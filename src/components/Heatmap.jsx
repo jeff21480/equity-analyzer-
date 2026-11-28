@@ -22,7 +22,7 @@ function colorFor(p) {
   return STEPS[6][1];
 }
 
-export default function Heatmap({ lang, t }) {
+export default function Heatmap({ lang, t, onOpen }) {
   const Hm = t.heat;
   const [quotes, setQuotes] = useState({});
   const [source, setSource] = useState("demo");
@@ -125,7 +125,7 @@ export default function Heatmap({ lang, t }) {
                 </text>
               </g>
             ) : (
-              <g key={n.key} onMouseEnter={() => setHover(n)} onClick={() => !zoom && setZoom(n.sector)} className="heat-tile">
+              <g key={n.key} onMouseEnter={() => setHover(n)} onClick={() => onOpen({ ticker: n.ticker, symbol: n.ticker, name: n.ticker, currency: "USD" }, quotes[n.ticker])} className="heat-tile">
                 <rect x={n.x + 1} y={n.y + 1} width={Math.max(0, n.w - 2)} height={Math.max(0, n.h - 2)} rx="3" fill={colorFor(quotes[n.ticker]?.changePct)} stroke={hover?.key === n.key ? "#fff" : "none"} strokeWidth="1.5" />
                 {n.w > 34 && n.h > 18 && (
                   <text x={n.x + n.w / 2} y={n.y + n.h / 2 - (n.h > 38 ? 4 : -4)} textAnchor="middle" className="heat-tk" style={{ fontSize: Math.min(18, Math.max(10, Math.sqrt(n.w * n.h) / 7)) }}>{n.ticker}</text>

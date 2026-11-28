@@ -83,21 +83,37 @@ export function demoFundamentals(symbols, prices = {}) {
 }
 
 // DEMO daily closes for the last ~month (22 trading days), ending at `price`.
-export function demoHistory(symbols, prices = {}) {
+export function demoHistory(symbols, prices = {}, days = 22) {
   const out = {};
   for (const sym of symbols) {
     const key = sym.toUpperCase();
     const end = prices[sym];
     if (!Number.isFinite(end)) continue;
-    const drift = (hash(key + "m") - 0.5) * 0.25; // −12.5 % … +12.5 % over the month
+    const drift = (hash(key + "m") - 0.5) * 0.25 * Math.sqrt(days / 22); // trend over the period
     const pts = [];
     let v = 1;
-    for (let i = 0; i < 22; i++) {
-      v *= 1 + drift / 22 + (hash(key + "d" + i) - 0.5) * 0.04;
+    for (let i = 0; i < days; i++) {
+      v *= 1 + drift / days + (hash(key + "d" + i) - 0.5) * 0.022;
       pts.push(v);
     }
     const k = end / pts[pts.length - 1];
     out[sym] = pts.map((p) => +(p * k).toFixed(4));
   }
   return out;
+}
+
+// DEMO key statistics – NOT real company data (shape matches /api/stats).
+export function demoStats(symbol, price) {
+  const k = String(symbol).toUpperCase();
+  const r = (salt, a, b) => a + hash(k + salt) * (b - a);
+  const pe = r("pe", 10, 45);
+  const eps = Number.isFinite(price) ? price / pe : r("eps", 1, 10);
+  return {
+    symbol, demo: true,
+    pe, fpe: pe * r("f", 0.8, 1.0), peg: r("peg", 0.7, 3.2), ps: r("ps", 1, 14), pb: r("pb", 1.5, 30),
+    evEbitda: r("ev", 6, 32), evSales: r("evs", 1, 13),
+    roe: r("roe", -5, 60), netMargin: r("nm", -5, 32), grossMargin: r("gm", 20, 75), fcfMargin: r("fm", -3, 30),
+    eps, fcfPerShare: eps * r("fps", 0.6, 1.3), revGrowth: r("rg", -5, 35), epsGrowth: r("eg", -15, 45),
+    debtToEquity: r("de", 5, 220), currentRatio: r("cr", 0.6, 3), marketCap: null,
+  };
 }

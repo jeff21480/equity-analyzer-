@@ -4,6 +4,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { fxRate, quoteSymbol } from "../data/provider.js";
 
 export default function Watchlist({
+  onOpen,
   watchTickers, setWatchTickers, saved, setSaved, quotes, fundamentals, portfolio, sectorOverrides, displayCcy, lang, t, onLoadSaved,
 }) {
   const [input, setInput] = useState("");
@@ -136,7 +137,7 @@ export default function Watchlist({
                   const de = daysUntil(r.f.nextEarnings);
                   return (
                     <tr key={r.ticker}>
-                      <td><div className="tk">{r.ticker}</div>{r.name && <div className="sub">{r.name}</div>}</td>
+                      <td className="clickable" onClick={() => onOpen && onOpen({ ticker: r.ticker, symbol: r.symbol, name: r.name, currency: r.ccy }, r.q)}><div className="tk wl-company">{r.ticker}</div>{r.name && <div className="sub">{r.name}</div>}</td>
                       <td className="num">{fmtMoney(r.price, r.ccy, lang)}</td>
                       <td className={`num ${tone(r.q?.changePct)}`}>{fmtPct(r.q?.changePct, lang)}</td>
                       <td>

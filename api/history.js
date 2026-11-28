@@ -10,11 +10,12 @@ export default async function handler(req, res) {
     return;
   }
   const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 60);
+  const days = Math.min(1300, Math.max(5, Number(req.query.days) || 23));
   const history = {};
   await Promise.all(
     symbols.map(async (sym) => {
       try {
-        const r = await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(toProviderSymbol(sym))}&interval=1day&outputsize=23&apikey=${encodeURIComponent(key)}`);
+        const r = await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(toProviderSymbol(sym))}&interval=1day&outputsize=${days}&apikey=${encodeURIComponent(key)}`);
         if (!r.ok) return;
         const d = await r.json();
         if (!Array.isArray(d.values)) return;

@@ -4,7 +4,7 @@
 // 2) If the endpoint is missing or not configured, falls back to DEMO prices so
 //    the app stays usable. The UI shows which source is active.
 
-import { demoQuotes, demoFx, demoFundamentals, demoHistory } from "./demo.js";
+import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats } from "./demo.js";
 
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
@@ -119,12 +119,12 @@ export function newsLinks(symbol) {
 
 // ~1 month of daily closes per symbol (for sparklines). /api/history, else demo.
 let histLive = null;
-export async function getHistory(symbols, prices = {}) {
+export async function getHistory(symbols, prices = {}, days = 22) {
   const list = [...new Set(symbols.filter(Boolean))];
   if (!list.length) return {};
   if (histLive !== false) {
     try {
-      const res = await fetch(`/api/history?symbols=${encodeURIComponent(list.join(","))}`);
+      const res = await fetch(`/api/history?symbols=${encodeURIComponent(list.join(","))}&days=${days}`);
       const ct = res.headers.get("content-type") || "";
       if (res.ok && ct.includes("application/json")) {
         const d = await res.json();
@@ -135,7 +135,7 @@ export async function getHistory(symbols, prices = {}) {
       histLive = false;
     }
   }
-  return demoHistory(list, prices);
+  return demoHistory(list, prices, days);
 }
 
 // Exchange label from a broker symbol suffix (until live data provides it).
@@ -164,6 +164,22 @@ export async function getInsiders(tickers) {
     Object.assign(out, d.insiders || {});
   }
   return { insiders: out };
+}
+
+// Key statistics for the stock detail. /api/stats, else demo (marked demo: true).
+let statsLive = null;
+export async function getStats(symbol, price) {
+  if (statsLive !== false) {
+    try {
+      const r = await fetch(`/api/stats?symbol=${encodeURIComponent(symbol)}`);
+      const ct = r.headers.get("content-type") || "";
+      if (r.ok && ct.includes("application/json")) { statsLive = true; return await r.json(); }
+      if (r.status === 501 || !ct.includes("application/json")) statsLive = false;
+    } catch {
+      statsLive = false;
+    }
+  }
+  return demoStats(symbol, price);
 }
 
 // FX: rate to convert 1 unit of `from` into `to`.

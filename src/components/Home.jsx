@@ -10,7 +10,7 @@ import { MAG7, EXCHANGES } from "../data/markets.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
-export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
+export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, onOpen, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -161,7 +161,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
               return (
                 <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : ""} ${editing === it.ticker ? "editing-buy" : ""}`}>
                   <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
-                  <div className="wl-id">
+                  <div className="wl-id clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     <div className="wl-company">{it.name || it.ticker}</div>
                     <div className="sub">
                       {it.ticker} · {exchangeOf(it.symbol, it.q)}
