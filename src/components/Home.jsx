@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
-import { getLogos, quoteSymbol } from "../data/provider.js";
+import { exchangeOf, getHistory, getLogos, quoteSymbol } from "../data/provider.js";
+import Sparkline from "./Sparkline.jsx";
+import { fmtNum, parseNum } from "../lib/format.js";
 import TickerLogo from "./TickerLogo.jsx";
 import { MAG7, EXCHANGES } from "../data/markets.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
-export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, lang, t }) {
+export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, buyLevels = {}, setBuyLevel, lang, t }) {
   const H = t.home;
   const [input, setInput] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState({ key: null, dir: -1 });
+  const [editing, setEditing] = useState(null);
 
   // holdings across brokers, one tile per ticker
   const holdings = useMemo(() => {
@@ -43,6 +48,15 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
     if (logoKey) getLogos(logoKey.split(",")).then(setLogos);
   }, [logoKey]);
 
+  const [history, setHistory] = useState({});
+  const quotesReady = Object.keys(quotes).length > 0;
+  useEffect(() => {
+    if (!logoKey || !quotesReady) return;
+    const prices = Object.fromEntries(Object.entries(quotes).map(([k, q]) => [k, q.price]));
+    getHistory(logoKey.split(","), prices).then(setHistory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logoKey, quotesReady]);
+
   function add(e) {
     e.preventDefault();
     const tk = input.trim().toUpperCase();
@@ -52,6 +66,33 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
 
   const gainers = tiles.filter((x) => quotes[x.symbol]?.changePct > 0).length;
   const losers = tiles.filter((x) => quotes[x.symbol]?.changePct < 0).length;
+
+  // enrich, filter, sort
+  const enriched = tiles.map((it) => {
+    const q = quotes[it.symbol];
+    const f = fundamentals[it.symbol] || {};
+    const fv = fair[it.ticker];
+    const price = q?.price;
+    const hist = history[it.symbol];
+    const month = hist && hist.length > 1 ? (hist[hist.length - 1] / hist[0] - 1) * 100 : NaN;
+    const de = daysUntil(f.nextEarnings);
+    return {
+      ...it, q, f, fv, price, day: q?.changePct, month,
+      up: fv && price ? (fv.base / price - 1) * 100 : NaN,
+      earnSoon: de >= 0 && de <= 7,
+      name: it.name || q?.name,
+    };
+  });
+  const ql = query.trim().toLowerCase();
+  let rowsView = ql ? enriched.filter((x) => x.ticker.toLowerCase().includes(ql) || String(x.name || "").toLowerCase().includes(ql)) : enriched;
+  if (sort.key) {
+    const val = (x) => ({ name: x.name || x.ticker, price: x.price, day: x.day, month: x.month, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
+    rowsView = [...rowsView].sort((a, b) => {
+      const va = val(a), vb = val(b);
+      if (typeof va === "string") return va.localeCompare(vb) * sort.dir;
+      return ((Number.isFinite(va) ? va : -Infinity) - (Number.isFinite(vb) ? vb : -Infinity)) * sort.dir;
+    });
+  }
 
   const closures = upcomingClosures(EXCHANGES, 3);
   const when = (c) => {
@@ -80,61 +121,86 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
       <div className="section-head">
         <div>
           <h2>{H.myWatchlist}</h2>
-          {tiles.length > 0 && <div className="muted small">{H.summary(gainers, losers)}</div>}
+          {tiles.length > 0 && <div className="muted small">{H.count(rowsView.length, tiles.length)} · {H.summary(gainers, losers)}</div>}
         </div>
       </div>
 
-      <form className="form-row" onSubmit={add}>
-        <label className="grow">
-          {t.addTicker}
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.tickerPh} />
-        </label>
-        <button className="btn" type="submit">{t.add}</button>
-      </form>
+      <div className="wl-toolbar">
+        <div className="wl-search">
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={H.searchPh} aria-label={H.searchPh} />
+        </div>
+        <form className="wl-add" onSubmit={add}>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.tickerPh} aria-label={t.addTicker} />
+          <button className="btn" type="submit">+ {H.addTitle}</button>
+        </form>
+      </div>
 
       {!tiles.length ? (
         <p className="muted">{H.emptyWatch}</p>
       ) : (
-        <ul className="wl-list">
-          {tiles.map((it) => {
-            const q = quotes[it.symbol];
-            const f = fundamentals[it.symbol] || {};
-            const fv = fair[it.ticker];
-            const up = fv && q?.price ? (fv.base / q.price - 1) * 100 : NaN;
-            const de = daysUntil(f.nextEarnings);
-            return (
-              <li key={it.ticker} className="wl-row">
-                <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
-                <div className="wl-id">
-                  <div className="wl-name-line">
-                    <span className="tk">{it.ticker}</span>
-                    {it.held && <span className="held-badge">{H.inPortfolio}</span>}
-                    {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
+        <div className="wl-table">
+          <div className="wl-head">
+            <span />
+            {[["name", H.colTitle], ["price", H.colPrice], ["day", H.colDay], ["buy", H.colBuy], ["month", H.colMonth]].map(([k, label]) => (
+              <button key={k} className={`wl-h wl-h-${k} ${sort.key === k ? "sorted" : ""}`} onClick={() => setSort((x) => ({ key: k, dir: x.key === k ? -x.dir : -1 }))}>
+                {label}{sort.key === k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
+              </button>
+            ))}
+            <span />
+          </div>
+          <ul className="wl-list">
+            {rowsView.map((it) => {
+              const lvl = buyLevels[it.ticker];
+              const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
+              const dist = Number.isFinite(lvl) && Number.isFinite(it.price) ? (lvl / it.price - 1) * 100 : NaN;
+              return (
+                <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : ""}`}>
+                  <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
+                  <div className="wl-id">
+                    <div className="wl-company">{it.name || it.ticker}</div>
+                    <div className="sub">
+                      {it.ticker} · {exchangeOf(it.symbol, it.q)}
+                      {it.held && <span className="held-badge">{H.inPortfolio}</span>}
+                      {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
+                      {it.earnSoon && <span className="soon-badge" title={t.earningsShort}>{t.earningsShort} {fmtDate(it.f.nextEarnings, lang)}</span>}
+                    </div>
                   </div>
-                  <div className="sub">{it.name || ""}</div>
-                </div>
-                <div className="wl-info">
-                  {f.nextEarnings && (
-                    <span className={de <= 7 ? "soon-txt" : ""}>{t.earningsShort}: {fmtDate(f.nextEarnings, lang)}</span>
-                  )}
-                  {f.dividendYield > 0 && <span>{t.wl.yield}: {fmtPct(f.dividendYield, lang, 2, false)}</span>}
-                  {fv && <span className={tone(up)}>{t.fairValue}: {fmtMoney(fv.base, fv.currency, lang, 0)} ({fmtPct(up, lang, 0)})</span>}
-                </div>
-                <div className="wl-quote">
-                  <div className="wl-price">{q ? fmtMoney(q.price, q.currency || it.currency || "", lang) : "—"}</div>
-                  <div className={`wl-chg ${tone(q?.changePct)}`}>
-                    {q ? `${q.changePct > 0 ? "▲ " : q.changePct < 0 ? "▼ " : ""}${fmtPct(q.changePct, lang)}` : "—"}
+                  <div className="wl-price-c">
+                    <div className="wl-price">{it.q ? fmtMoney(it.price, it.q.currency || it.currency || "", lang) : "—"}</div>
+                    {it.fv && <div className={`sub ${tone(it.up)}`}>{t.fairValue}: {fmtMoney(it.fv.base, "", lang, 0)} ({fmtPct(it.up, lang, 0)})</div>}
                   </div>
-                </div>
-                <div className="wl-act">
-                  {!it.held && !it.mag7 && (
-                    <button className="wl-x" title={t.remove} onClick={() => setWatchTickers(watchTickers.filter((x) => x !== it.ticker))}>×</button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  <div className="wl-day-c">
+                    <span className={`day-pill ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "↑" : it.day < 0 ? "↓" : ""} ${fmtPct(Math.abs(it.day), lang, 1, false)}` : "—"}</span>
+                  </div>
+                  <div className="wl-buy-c">
+                    {editing === it.ticker ? (
+                      <form onSubmit={(e) => { e.preventDefault(); const v = parseNum(e.currentTarget.elements.lvl.value); setBuyLevel(it.ticker, Number.isFinite(v) && v > 0 ? v : null); setEditing(null); }}>
+                        <input name="lvl" autoFocus defaultValue={Number.isFinite(lvl) ? String(lvl) : ""} inputMode="decimal" className="buy-input" placeholder={H.buyPh} onBlur={(e) => e.currentTarget.form.requestSubmit()} />
+                      </form>
+                    ) : Number.isFinite(lvl) ? (
+                      <button className="buy-btn set" onClick={() => setEditing(it.ticker)} title={H.buyEdit}>
+                        <b>{fmtMoney(lvl, "", lang)}</b>
+                        <span className={inZone ? "up" : "muted"}>{inZone ? H.inZone : fmtPct(dist, lang, 1)}</span>
+                      </button>
+                    ) : (
+                      <button className="buy-btn" onClick={() => setEditing(it.ticker)}>+ {H.colBuy}</button>
+                    )}
+                  </div>
+                  <div className="wl-month-c">
+                    <Sparkline values={history[it.symbol]} />
+                    <span className={`day-pill small ${tone(it.month)}`}>{Number.isFinite(it.month) ? `${it.month > 0 ? "↑" : "↓"} ${fmtPct(Math.abs(it.month), lang, 1, false)}` : ""}</span>
+                  </div>
+                  <div className="wl-act">
+                    {!it.held && !it.mag7 && (
+                      <button className="wl-x" title={t.remove} onClick={() => setWatchTickers(watchTickers.filter((x) => x !== it.ticker))}>×</button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {query && !rowsView.length && <p className="muted small" style={{ padding: 12 }}>{H.noMatch}</p>}
+        </div>
       )}
     </section>
     </>

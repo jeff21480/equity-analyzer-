@@ -81,3 +81,23 @@ export function demoFundamentals(symbols, prices = {}) {
   }
   return out;
 }
+
+// DEMO daily closes for the last ~month (22 trading days), ending at `price`.
+export function demoHistory(symbols, prices = {}) {
+  const out = {};
+  for (const sym of symbols) {
+    const key = sym.toUpperCase();
+    const end = prices[sym];
+    if (!Number.isFinite(end)) continue;
+    const drift = (hash(key + "m") - 0.5) * 0.25; // −12.5 % … +12.5 % over the month
+    const pts = [];
+    let v = 1;
+    for (let i = 0; i < 22; i++) {
+      v *= 1 + drift / 22 + (hash(key + "d" + i) - 0.5) * 0.04;
+      pts.push(v);
+    }
+    const k = end / pts[pts.length - 1];
+    out[sym] = pts.map((p) => +(p * k).toFixed(4));
+  }
+  return out;
+}

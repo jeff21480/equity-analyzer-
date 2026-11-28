@@ -5,8 +5,12 @@ export const T = {
     home: {
       markets: "Trhy",
       open: "Burza je otevřená", closed: "Burza je zavřená",
-      myWatchlist: "Moje akcie a watchlist",
+      myWatchlist: "Hlavní přehled",
       inPortfolio: "v portfoliu",
+      searchPh: "Hledat v seznamu…", addTitle: "Přidat titul",
+      colTitle: "Titul", colPrice: "Cena", colDay: "Dnes", colBuy: "Nákupní úroveň", colMonth: "Měsíc",
+      buyPh: "cena", buyEdit: "Upravit nákupní úroveň (prázdné = smazat)", inZone: "v nákupní zóně",
+      count: (n, total) => `${n} z ${total} titulů`, noMatch: "Nic nenalezeno.",
       mag7Desc: "Sedm největších technologických firem USA.",
       todayCap: "Dnes", tomorrowCap: "Zítra",
       exClosed: (ex) => `bude burza ${ex === "New York" ? "v New Yorku" : ex === "Frankfurt" ? "ve Frankfurtu" : "v Praze"} zavřená`,
@@ -146,6 +150,7 @@ export const T = {
 
     // portfolio
     myBrokers: "Moji brokeři",
+    brokerLabel: "Broker",
     addBroker: "Přidat brokera / nahrát výpis",
     supported: "Podporovaní brokeři",
     ready: "Podporováno",
@@ -225,8 +230,12 @@ export const T = {
     home: {
       markets: "Markets",
       open: "Exchange open", closed: "Exchange closed",
-      myWatchlist: "My stocks & watchlist",
+      myWatchlist: "Main list",
       inPortfolio: "in portfolio",
+      searchPh: "Search the list…", addTitle: "Add stock",
+      colTitle: "Stock", colPrice: "Price", colDay: "Today", colBuy: "Buy level", colMonth: "Month",
+      buyPh: "price", buyEdit: "Edit buy level (empty = remove)", inZone: "in buy zone",
+      count: (n, total) => `${n} of ${total} stocks`, noMatch: "Nothing found.",
       mag7Desc: "The seven largest US tech companies.",
       todayCap: "Today", tomorrowCap: "Tomorrow",
       exClosed: (ex) => `the ${ex} exchange is closed`,
@@ -365,6 +374,7 @@ export const T = {
     showAll: "Show all",
 
     myBrokers: "My brokers",
+    brokerLabel: "Broker",
     addBroker: "Add broker / upload statement",
     supported: "Supported brokers",
     ready: "Supported",

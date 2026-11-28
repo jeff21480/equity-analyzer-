@@ -95,8 +95,14 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
         {fileInput}
         <div className="section-head">
           <div>
-            <button className="link-btn" onClick={() => setOpenBroker(null)}>← {t.back}</button>
-            <h2>{brokerName(b, lang)}</h2>
+            <button className="link-btn" onClick={() => setOpenBroker(null)}>← {t.myBrokers}</button>
+            <div className="broker-title">
+              <span className="broker-mono" aria-hidden="true">{brokerName(b, lang).charAt(0)}</span>
+              <div>
+                <div className="broker-kicker">{t.brokerLabel}</div>
+                <h2 className="broker-name">{brokerName(b, lang)}</h2>
+              </div>
+            </div>
             <div className="muted small">
               {acc.fileName && <>{t.importedFrom}: {acc.fileName} · </>}
               {acc.reportDate && <>{t.reportDate}: {new Date(acc.reportDate).toLocaleString(lang === "en" ? "en-US" : "cs-CZ")} · </>}

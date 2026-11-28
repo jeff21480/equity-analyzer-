@@ -37,6 +37,7 @@ export default function App() {
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
   const [sectorOverrides, setSectorOverrides] = usePersisted(KEYS.sectors, {});
   const [riskOverrides, setRiskOverrides] = usePersisted(KEYS.risk, {});
+  const [buyLevels, setBuyLevels] = usePersisted(KEYS.buyLevels, {});
   const [baseCcy, setBaseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
@@ -54,8 +55,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, baseCcy, lang }),
-    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, baseCcy, lang]
+    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, baseCcy, lang }),
+    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, baseCcy, lang]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -66,6 +67,7 @@ export default function App() {
     if (d.watchTickers) setWatchTickers(d.watchTickers);
     if (d.sectorOverrides) setSectorOverrides(d.sectorOverrides);
     if (d.riskOverrides) setRiskOverrides(d.riskOverrides);
+    if (d.buyLevels) setBuyLevels(d.buyLevels);
     if (d.baseCcy) setBaseCcy(d.baseCcy);
   }
 
@@ -117,7 +119,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, baseCcy]);
+  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, baseCcy]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -129,6 +131,7 @@ export default function App() {
       setWatchTickers([]);
       setSectorOverrides({});
       setRiskOverrides({});
+      setBuyLevels({});
     }
   }
 
@@ -242,7 +245,7 @@ export default function App() {
 
       <main>
         {tab === "home" && (
-          <Home portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
+          <Home portfolio={portfolio} buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && (

@@ -34,6 +34,7 @@ async function twelveData(symbols, key) {
       change: Number(q.change),
       changePct: Number(q.percent_change),
       marketOpen: q.is_market_open,
+      exchange: q.exchange,
     };
   }
   return quotes;

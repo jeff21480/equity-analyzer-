@@ -4,7 +4,7 @@
 // 2) If the endpoint is missing or not configured, falls back to DEMO prices so
 //    the app stays usable. The UI shows which source is active.
 
-import { demoQuotes, demoFx, demoFundamentals } from "./demo.js";
+import { demoQuotes, demoFx, demoFundamentals, demoHistory } from "./demo.js";
 
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
@@ -115,6 +115,34 @@ export function newsLinks(symbol) {
     yahoo: `https://finance.yahoo.com/quote/${encodeURIComponent(base + yahooSuffix)}/news`,
     google: `https://news.google.com/search?q=${encodeURIComponent(base + " stock")}`,
   };
+}
+
+// ~1 month of daily closes per symbol (for sparklines). /api/history, else demo.
+let histLive = null;
+export async function getHistory(symbols, prices = {}) {
+  const list = [...new Set(symbols.filter(Boolean))];
+  if (!list.length) return {};
+  if (histLive !== false) {
+    try {
+      const res = await fetch(`/api/history?symbols=${encodeURIComponent(list.join(","))}`);
+      const ct = res.headers.get("content-type") || "";
+      if (res.ok && ct.includes("application/json")) {
+        const d = await res.json();
+        if (d && d.history) { histLive = true; return d.history; }
+      }
+      histLive = false;
+    } catch {
+      histLive = false;
+    }
+  }
+  return demoHistory(list, prices);
+}
+
+// Exchange label from a broker symbol suffix (until live data provides it).
+export function exchangeOf(symbol, quote) {
+  if (quote?.exchange) return quote.exchange;
+  const suffix = (String(symbol).split(".")[1] || "").toUpperCase();
+  return { DE: "XETRA", NL: "Euronext", UK: "LSE", FR: "Euronext", PL: "GPW", CZ: "BCPP", DK: "Nasdaq CPH" }[suffix] || "USA";
 }
 
 // FX: rate to convert 1 unit of `from` into `to`.
