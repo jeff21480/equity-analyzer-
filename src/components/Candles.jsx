@@ -1,5 +1,5 @@
 // Mini candlestick chart for table rows. candles: [[o, h, l, c], …]
-export default function Candles({ candles: raw, width = 110, height = 30, max = 11 }) {
+export default function Candles({ candles: raw, width = 150, height = 42, max = 5 }) {
   if (!raw || raw.length < 2) return <span className="spark-empty">—</span>;
   // merge neighbouring days so the mini chart stays readable
   const n = Math.ceil(raw.length / max);
@@ -11,7 +11,7 @@ export default function Candles({ candles: raw, width = 110, height = 30, max = 
   const lo = Math.min(...candles.map((c) => c[2])), hi = Math.max(...candles.map((c) => c[1]));
   const span = hi - lo || 1;
   const step = width / candles.length;
-  const bw = Math.max(1.5, step * 0.6);
+  const bw = Math.max(4, step * 0.5);
   const y = (v) => 1 + (1 - (v - lo) / span) * (height - 2);
   return (
     <svg className="candles" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">

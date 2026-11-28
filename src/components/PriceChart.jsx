@@ -109,7 +109,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
               <g className="candles">
                 {cnd.map(([o, hh, l, c], i) => {
                   const step = (w - padL - padR) / Math.max(1, cnd.length);
-                  const bw = Math.max(2, Math.min(14, step * 0.65));
+                  const bw = Math.max(3, Math.min(20, step * 0.7));
                   const cx = x(i);
                   return (
                     <g key={i} className={c >= o ? "cu" : "cd"}>
