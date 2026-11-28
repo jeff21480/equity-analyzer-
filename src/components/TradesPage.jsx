@@ -109,7 +109,7 @@ export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {
           <button className="btn" onClick={() => goTab("portfolio")}>{t.goImport}</button>
         </>
       ) : (
-        <TradesSection key={broker} trades={trades} ccy={displayCcy} cashSummary={cash} lang={lang} t={t} showBroker={broker === "all"} />
+        <TradesSection key={broker} trades={trades} positions={pick.flatMap(([id, acc]) => (acc.positions || []).map((p) => ({ ...p, brokerId: id, brokerName: brokerById(id)?.name || id })))} ccy={displayCcy} cashSummary={cash} lang={lang} t={t} showBroker={broker === "all"} />
       )}
       </>)}
     </section>

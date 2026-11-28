@@ -1194,3 +1194,46 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .tls-leg { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; }
 .tls-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .bk-src.active { box-shadow: 0 0 0 2px var(--bk); } .bk-src:not(.active) { opacity: .7; } .bk-sources .bk-src-list { margin-bottom: 4px; }
+/* cumulative profit */
+.teq { margin: 16px 0 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: radial-gradient(120% 140% at 0% 0%, rgba(42,168,255,.08), transparent 60%), rgba(255,255,255,.015); }
+.teq-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.teq-kicker { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.teq-total { font-size: 38px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.teq-chart { position: relative; margin-top: 8px; }
+.teq-svg { width: 100%; height: auto; display: block; }
+.teq-grid { stroke: rgba(255,255,255,.06); }
+.teq-zero { stroke: rgba(255,255,255,.25); stroke-dasharray: 3 4; }
+.teq-ax { fill: var(--muted2); font-size: 11px; }
+.teq-line { filter: drop-shadow(0 0 6px rgba(31,201,95,.35)); }
+.teq-cross { stroke: rgba(255,255,255,.3); }
+.teq-tip { position: absolute; top: 4px; transform: translateX(-50%); background: rgba(8,6,20,.95); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12.5px; pointer-events: none; white-space: nowrap; }
+.teq-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 6px; }
+.teq-m { display: grid; grid-template-rows: 46px auto auto; justify-items: center; gap: 2px; }
+.teq-mbar { display: flex; align-items: flex-end; height: 46px; width: 60%; }
+.teq-mbar span { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 1px 1px; }
+.teq-mbar .pos { background: linear-gradient(180deg, #1fc95f, #13a04f); }
+.teq-mbar .neg { background: linear-gradient(180deg, #ff5c6c, #c62a3a); }
+.teq-ml { font-size: 11px; color: var(--muted); }
+.teq-mv { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) { .teq-total { font-size: 30px; } .teq-mv { font-size: 9.5px; } }
+/* trade journal */
+.tj { margin-top: 18px; }
+.tj-sorts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 10px; }
+.tj-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.tj-chip.on { background: #fff; color: #111; border-color: #fff; }
+.tj-table td { vertical-align: middle; }
+.tj-st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.tj-st i { width: 8px; height: 8px; border-radius: 50%; }
+.tj-st.win { color: #1fc95f; } .tj-st.win i { background: #1fc95f; }
+.tj-st.loss { color: #ff7a87; } .tj-st.loss i { background: #ff5c6c; }
+.tj-st.open { color: #8cc8ff; } .tj-st.open i { background: #2aa8ff; box-shadow: 0 0 0 3px rgba(42,168,255,.2); }
+.tj-st.unknown { color: var(--muted); } .tj-st.unknown i { background: var(--muted2); }
+.tj-when { white-space: nowrap; font-size: 13px; }
+.tj-dir { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; letter-spacing: .04em; }
+.tj-dir.long { background: rgba(42,168,255,.16); color: #8cc8ff; } .tj-dir.short { background: rgba(180,140,255,.18); color: #cdb6ff; }
+.tj-pl { min-width: 120px; }
+.tj-pl b { display: block; }
+.tj-plbar { display: block; height: 4px; border-radius: 99px; background: rgba(255,255,255,.06); margin-top: 4px; overflow: hidden; }
+.tj-plbar span { display: block; height: 100%; float: right; border-radius: 99px; }
+.tj-plbar .pos { background: #1fc95f; } .tj-plbar .neg { background: #ff5c6c; }
+.tj-live { color: #8cc8ff; white-space: nowrap; }

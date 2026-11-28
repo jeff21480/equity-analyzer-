@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { brokerColor } from "../lib/brokerUi.js";
 import TradesByStock from "./TradesByStock.jsx";
+import TradeJournal from "./TradeJournal.jsx";
+import TradeEquity from "./TradeEquity.jsx";
 import TradesLongShort from "./TradesLongShort.jsx";
 import TradesByWeekday from "./TradesByWeekday.jsx";
 import { byTicker, filterTrades, monthOf, monthlyBreakdown, tradeStats, yearOf } from "../lib/trades.js";
@@ -15,23 +17,19 @@ const monthLabel = (ym, lang) => {
  * trades: [{ ticker, name, closeTime, qty, openPrice, closePrice, currency, pl, fees, broker? }]
  * pl / fees already in `ccy`.
  */
-export default function TradesSection({ trades, ccy, cashSummary, lang, t, showBroker = false }) {
+export default function TradesSection({ trades, positions = [], ccy, cashSummary, lang, t, showBroker = false }) {
   const T = t.trades;
   const [kind, setKind] = useState("all");
   const years = useMemo(() => [...new Set(trades.map(yearOf).filter(Boolean))].sort().reverse(), [trades]);
   const months = useMemo(() => [...new Set(trades.map(monthOf).filter(Boolean))].sort().reverse(), [trades]);
   const [year, setYear] = useState(years[0] || "");
   const [month, setMonth] = useState(months[0] || "");
-  const [filter, setFilter] = useState("all"); // all | win | loss
-  const [showAll, setShowAll] = useState(false);
 
   const period = kind === "year" ? { kind, value: year || years[0] } : kind === "month" ? { kind, value: month || months[0] } : { kind: "all" };
   const list = filterTrades(trades, period);
   const s = tradeStats(list);
   const monthly = kind === "month" ? [] : monthlyBreakdown(list);
   const perStock = byTicker(list);
-  const shown = list.filter((x) => (filter === "win" ? x.pl > 0 : filter === "loss" ? x.pl < 0 : true));
-  const visible = showAll ? shown : shown.slice(0, 15);
 
   if (!trades.length) {
     return (
@@ -108,6 +106,7 @@ export default function TradesSection({ trades, ccy, cashSummary, lang, t, showB
         {Number.isFinite(s.avgHoldDays) && <span>{T.hold}: <b>{T.days(Math.round(s.avgHoldDays))}</b></span>}
       </div>
 
+      <TradeEquity trades={trades} ccy={ccy} lang={lang} />
       <TradesLongShort trades={list} ccy={ccy} lang={lang} />
       <TradesByStock trades={list} ccy={ccy} lang={lang} />
       <TradesByWeekday trades={list} ccy={ccy} lang={lang} />
@@ -141,43 +140,7 @@ export default function TradesSection({ trades, ccy, cashSummary, lang, t, showB
         </>
       )}
 
-      <div className="section-head" style={{ margin: "14px 0 8px" }}>
-        <h4 className="mini-title" style={{ margin: 0 }}>{T.list}</h4>
-        <div className="seg">
-          {["all", "win", "loss"].map((k) => (
-            <button key={k} className={filter === k ? "active" : ""} onClick={() => setFilter(k)}>{T.filters[k]}</button>
-          ))}
-        </div>
-      </div>
-      <div className="table-wrap">
-        <table className="positions">
-          <thead>
-            <tr>
-              <th>{T.date}</th><th>{t.cols.name}</th>{showBroker && <th>{T.broker}</th>}<th className="num">{t.cols.qty}</th>
-              <th className="num">{T.buy}</th><th className="num">{T.sell}</th><th className="num">{T.result}</th><th className="num">{T.fees}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((x, i) => (
-              <tr key={i}>
-                <td>{fmtDate(String(x.closeTime).slice(0, 10), lang)}</td>
-                <td><div className="tk">{x.ticker}</div><div className="sub">{x.name}</div></td>
-                {showBroker && <td><span className="bk-tag" style={{ "--bk": brokerColor(x.brokerId) }}>{x.brokerName}</span></td>}
-                <td className="num">{fmtNum(x.qty, lang, 4)}</td>
-                <td className="num">{Number.isFinite(x.openPrice) ? fmtMoney(x.openPrice, x.currency || "", lang) : "—"}</td>
-                <td className="num">{fmtMoney(x.closePrice, x.currency || "", lang)}</td>
-                <td className={`num strong ${tone(x.pl)}`}>{Number.isFinite(x.pl) ? fmtSignedMoney(x.pl, ccy, lang, 0) : <span className="muted" title={T.unknownTip}>?</span>}</td>
-                <td className="num">{fmtMoney(x.fees, ccy, lang, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {shown.length > 15 && (
-        <button className="link-btn" style={{ marginTop: 8 }} onClick={() => setShowAll((v) => !v)}>
-          {showAll ? T.less : T.more(shown.length)}
-        </button>
-      )}
+      <TradeJournal trades={list} positions={positions} ccy={ccy} lang={lang} showBroker={showBroker} />
 
       {cashSummary && kind === "all" && (
         <div className="cash-summary">
