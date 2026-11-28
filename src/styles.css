@@ -843,3 +843,16 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .mb2-spark { flex: 1; display: flex; min-height: 32px; }
 .mb2-spark svg { height: 100%; min-height: 32px; }
 .mini-area path, .mini-area line { vector-effect: non-scaling-stroke; }
+
+/* brokers inside My portfolio */
+.my-brokers-wrap { margin-top: 16px; scroll-margin-top: 12px; }
+/* About tab */
+.about-lead { font-size: 15.5px; line-height: 1.55; max-width: 70ch; }
+.about-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.about-feature { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.02); }
+.about-feature p { margin: 3px 0 0; }
+.af-ic { font-size: 22px; line-height: 1; }
+.about-brokers2 { list-style: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.ab-broker { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.ab-broker.ready { border-color: rgba(10,172,35,.45); }
+.ab-bname { font-weight: 800; flex: 1; }

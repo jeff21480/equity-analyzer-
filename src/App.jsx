@@ -244,12 +244,19 @@ export default function App() {
   }
 
   function goTab(k) {
+    // "portfolio" (brokers) now lives inside the "My portfolio" tab
+    if (k === "portfolio") {
+      setTab("dashboard");
+      setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      return;
+    }
     setTab(k);
-    if (k !== "portfolio") setOpenBroker(null);
+    setOpenBroker(null);
     window.scrollTo({ top: 0 });
   }
+  const openBrokerDetail = (id) => { setOpenBroker(id); window.scrollTo({ top: 0 }); };
 
-  const tabs = ["home", "heat", "dashboard", "trades", "portfolio", "watchlist", "smart", "news", "dcf", "calc"];
+  const tabs = ["home", "heat", "dashboard", "trades", "watchlist", "smart", "news", "dcf", "calc", "about"];
 
   return (
     <div className="app">
@@ -321,10 +328,11 @@ export default function App() {
             buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
-        {tab === "dashboard" && (
+        {tab === "dashboard" && !openBroker && (
           <Dashboard onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "portfolio" && (
+        {tab === "dashboard" && (
+          <div id="my-brokers" className="my-brokers-wrap">
           <Portfolio
             portfolio={portfolio}
             setPortfolio={setPortfolio}
@@ -339,8 +347,9 @@ export default function App() {
             t={t}
             toast={toast}
             openBroker={openBroker}
-            setOpenBroker={setOpenBroker}
+            setOpenBroker={(id) => { if (id) openBrokerDetail(id); else { setOpenBroker(null); setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ block: "start" }), 30); } }}
           />
+          </div>
         )}
         {tab === "watchlist" && (
           <Watchlist
@@ -383,7 +392,6 @@ export default function App() {
         />
       )}
       <footer className="app-footer">
-        <button className="link-btn" onClick={() => goTab("about")}>{t.tabs.about}</button>
         <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>
       </footer>
 
