@@ -53,7 +53,7 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
           <p className="muted">{t.noPortfolio}</p>
         ) : (
           <>
-            <StatTiles total={total} ccy={baseCcy} lang={lang} t={t} />
+            <StatTiles total={total} ccy={baseCcy} lang={lang} t={t} compact />
             <ul className="ticker-list">
               {stocks.map((r) => (
                 <li key={r.ticker}>

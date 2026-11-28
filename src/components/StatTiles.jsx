@@ -1,8 +1,8 @@
 import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 
-export default function StatTiles({ total, ccy, lang, t }) {
+export default function StatTiles({ total, ccy, lang, t, compact = false }) {
   return (
-    <div className="tiles">
+    <div className={`tiles ${compact ? "compact" : ""}`}>
       <div className="tile">
         <div className="tile-label">{t.totalValue}</div>
         <div className="tile-value">{fmtMoney(total.value, ccy, lang, 0)}</div>

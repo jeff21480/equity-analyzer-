@@ -39,6 +39,14 @@ export function tradeStats(trades) {
     winRate: known.length ? (wins.length / known.length) * 100 : NaN,
     avgWin: wins.length ? profit / wins.length : NaN,
     avgLoss: losses.length ? loss / losses.length : NaN,
+    profitFactor: loss < 0 ? profit / Math.abs(loss) : NaN,
+    payoff: wins.length && losses.length ? (profit / wins.length) / Math.abs(loss / losses.length) : NaN,
+    avgHoldDays: (() => {
+      const d = trades
+        .map((t) => (t.openTime && t.closeTime ? (new Date(t.closeTime) - new Date(t.openTime)) / 86400000 : NaN))
+        .filter((x) => Number.isFinite(x) && x >= 0);
+      return d.length ? d.reduce((a, b) => a + b, 0) / d.length : NaN;
+    })(),
     best: known.reduce((b, t) => (!b || t.pl > b.pl ? t : b), null),
     worst: known.reduce((w, t) => (!w || t.pl < w.pl ? t : w), null),
   };
@@ -54,4 +62,16 @@ export function monthlyBreakdown(trades) {
     m.get(k).push(t);
   }
   return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, list]) => ({ month, ...tradeStats(list) }));
+}
+
+// Per-stock summary: [{ ticker, name, ...stats }] sorted by net result
+export function byTicker(trades) {
+  const m = new Map();
+  for (const t of trades) {
+    if (!m.has(t.ticker)) m.set(t.ticker, []);
+    m.get(t.ticker).push(t);
+  }
+  return [...m.entries()]
+    .map(([ticker, list]) => ({ ticker, name: list[0].name, ...tradeStats(list) }))
+    .sort((a, b) => b.net - a.net);
 }

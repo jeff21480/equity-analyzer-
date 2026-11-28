@@ -129,17 +129,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           </>
         ) : (
         <>
-        <div className="detail-top">
-          <div className="detail-tiles">
-            <StatTiles total={total} ccy={displayCcy} lang={lang} t={t} />
-            <div className="panel" style={{ marginTop: 12 }}>
-              <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
-            </div>
-          </div>
-          <div className="panel">
-            <SectorDonut data={sectors} currency={displayCcy} lang={lang} title={t.sectors} />
-          </div>
-        </div>
+        <StatTiles total={total} ccy={displayCcy} lang={lang} t={t} compact />
 
         <div className="panel">
           <h3 className="card-title">{t.positions} ({rows.length})</h3>
@@ -153,6 +143,15 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             onAvgChange={(sym, v) => setAvg(setPortfolio, openBroker, sym, v)}
             onRemove={b.id === "manual" ? (r) => removeManual(setPortfolio, r) : null}
           />
+        </div>
+
+        <div className="detail-bottom">
+          <div className="panel">
+            <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
+          </div>
+          <div className="panel">
+            <SectorDonut data={sectors} currency={displayCcy} lang={lang} title={t.sectors} />
+          </div>
         </div>
 
         </>
