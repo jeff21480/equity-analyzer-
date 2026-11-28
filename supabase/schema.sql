@@ -20,3 +20,8 @@ create policy "own data: select" on public.user_data for select using (auth.uid(
 create policy "own data: insert" on public.user_data for insert with check (auth.uid() = user_id);
 create policy "own data: update" on public.user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "own data: delete" on public.user_data for delete using (auth.uid() = user_id);
+
+-- Allow signed-in users to use the table through the API (RLS above still
+-- limits each user to their own row). Anonymous visitors get no access.
+grant select, insert, update, delete on public.user_data to authenticated;
+revoke all on public.user_data from anon;
