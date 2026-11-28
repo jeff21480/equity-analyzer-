@@ -64,8 +64,8 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
               <div className="mb2-earn-list">
                 {earn.map((e) => (
                   <button key={e.tk} className={`mb2-earn-chip ${e.d <= 1 ? "soon" : ""}`} title={fmtDate(e.date, lang)}
-                    onClick={() => onOpen?.({ ticker: e.tk, symbol: e.tk, name: e.tk }, quotes[e.tk])}>
-                    <b>{e.tk}</b><span>{when(e.d)}</span>
+                    onClick={() => onOpen?.({ ticker: e.tk.replace(/\.US$/, ""), symbol: e.tk, name: e.tk.replace(/\.US$/, "") }, quotes[e.tk])}>
+                    <b>{e.tk.replace(/\.US$/, "")}</b><span>{when(e.d)}</span>
                   </button>
                 ))}
               </div>

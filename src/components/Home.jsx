@@ -128,6 +128,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
         <div>
           <h2>{H.myWatchlist}</h2>
           {tiles.length > 0 && <div className="muted small">{H.count(rowsView.length, tiles.length)} · {H.summary(gainers, losers)}</div>}
+          <div className="muted small">{H.autoNote}</div>
         </div>
       </div>
 
@@ -172,8 +173,9 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                     </div>
                     {it.f?.nextEarnings && it.earnDays >= 0 && (
                       <div className={`wl-earn ${it.earnSoon ? "soon" : ""}`}>
-                        📅 {t.earningsShort}: <b>{fmtDate(it.f.nextEarnings, lang)}</b>
+                        📅 <span className="wl-earn-lbl">{t.earningsShort}: </span><b>{fmtDate(it.f.nextEarnings, lang)}</b>
                         <span className="wl-earn-in"> · {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</span>
+                        {it.f.dividendYield > 0 && <span className="wl-div"> · 💰 {H.divShort} <b>{fmtPct(it.f.dividendYield, lang, 1, false)}</b></span>}
                       </div>
                     )}
                   </div>

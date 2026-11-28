@@ -979,3 +979,4 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .dash { grid-template-columns: minmax(0, 1fr); }
 .bk-src.big b:first-child { font-size: 15px; }
 .ticker-list .bk-tag { margin-left: 6px; font-size: 10.5px; padding: 1px 7px; }
+@media (max-width: 640px) { .wl-earn-lbl, .wl-earn-in, .wl-div { display: none; } .wl-earn { font-size: 11px; } }

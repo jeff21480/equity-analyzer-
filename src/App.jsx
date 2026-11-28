@@ -187,6 +187,14 @@ export default function App() {
     return { symbols: [...s], hints: h };
   }, [portfolio, watchTickers]);
 
+  // tickers for the earnings strip: everything held at brokers + manually watched
+  const earnTickers = useMemo(() => {
+    const s = new Set();
+    for (const acc of Object.values(portfolio.brokers || {})) for (const p of acc.positions || []) s.add(quoteSymbol(p));
+    for (const tk of watchTickers) s.add(tk);
+    return [...s];
+  }, [portfolio, watchTickers]);
+
   const refresh = useCallback(async () => {
     const r = await getQuotes(symbols, hints);
     setQuotes(r.quotes);
@@ -245,6 +253,7 @@ export default function App() {
 
   function goTab(k) {
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
+    if (k === "watchlist") k = "home"; // the main list is the watchlist now
     if (k === "portfolio") {
       setTab("dashboard");
       setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -256,7 +265,7 @@ export default function App() {
   }
   const openBrokerDetail = (id) => { setOpenBroker(id); window.scrollTo({ top: 0 }); };
 
-  const tabs = ["home", "heat", "dashboard", "trades", "watchlist", "smart", "news", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
   return (
     <div className="app">
@@ -302,7 +311,7 @@ export default function App() {
         </div>
       </header>
 
-      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={watchTickers} fundamentals={fundamentals} onOpen={openDetail} />
+      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
 
       {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
 
@@ -327,6 +336,21 @@ export default function App() {
             onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); goTab("dcf"); }}
             buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
+        {tab === "home" && <Watchlist section="events"
+            onOpen={openDetail}
+            watchTickers={watchTickers}
+            setWatchTickers={setWatchTickers}
+            saved={saved}
+            setSaved={setSaved}
+            quotes={quotes}
+            fundamentals={fundamentals}
+            portfolio={portfolio}
+            sectorOverrides={sectorOverrides}
+            displayCcy={baseCcy}
+            lang={lang}
+            t={t}
+            onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
+          />}
         {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && !openBroker && (
           <Dashboard onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
@@ -351,8 +375,10 @@ export default function App() {
           />
           </div>
         )}
-        {tab === "watchlist" && (
-          <Watchlist
+        {tab === "news" && (
+          <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+        )}
+        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} /><Watchlist section="saved"
             onOpen={openDetail}
             watchTickers={watchTickers}
             setWatchTickers={setWatchTickers}
@@ -366,12 +392,7 @@ export default function App() {
             lang={lang}
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
-          />
-        )}
-        {tab === "news" && (
-          <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
-        )}
-        {tab === "dcf" && <Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} />}
+          /></>}
         {tab === "heat" && <Heatmap lang={lang} t={t} onOpen={openDetail} />}
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
         {tab === "calc" && <CompoundCalc lang={lang} t={t} displayCcy={baseCcy} />}

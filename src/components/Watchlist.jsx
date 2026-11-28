@@ -5,7 +5,7 @@ import { fxRate, quoteSymbol } from "../data/provider.js";
 
 export default function Watchlist({
   onOpen,
-  watchTickers, setWatchTickers, saved, setSaved, quotes, fundamentals, portfolio, sectorOverrides, displayCcy, lang, t, onLoadSaved,
+  watchTickers, setWatchTickers, saved, setSaved, quotes, fundamentals, portfolio, sectorOverrides, displayCcy, lang, t, onLoadSaved, section,
 }) {
   const [input, setInput] = useState("");
   const [mode, setMode] = useState("watch"); // watch | holdings
@@ -89,9 +89,10 @@ export default function Watchlist({
   const inDays = (d) => (d === 0 ? W.todayLbl : d === 1 ? W.tomorrow : W.inDays(d));
   const anyDemo = Object.values(fundamentals).some((f) => f?.demo);
 
+  const show = (k) => !section || section === k;
   return (
     <>
-      <section className="card">
+      {show("table") && <section className="card">
         <div className="section-head">
           <div>
             <h2>{t.watchlist}</h2>
@@ -186,9 +187,9 @@ export default function Watchlist({
             {W.incomeTotal(fmtMoney(totalIncome, displayCcy, lang, 0), fmtMoney(heldValue, displayCcy, lang, 0), fmtPct(heldValue ? (totalIncome / heldValue) * 100 : NaN, lang, 2, false))}
           </div>
         )}
-      </section>
+      </section>}
 
-      {events.length > 0 && (
+      {show("events") && events.length > 0 && (
         <section className="card">
           <h2 style={{ marginBottom: 12 }}>{W.upcoming}</h2>
           <ul className="events">
@@ -210,7 +211,7 @@ export default function Watchlist({
         </section>
       )}
 
-      <section className="card">
+      {show("saved") && saved.length > 0 && <section className="card">
         <div className="section-head">
           <h2>{t.savedDcf}</h2>
           <div className="row-actions">
@@ -251,7 +252,7 @@ export default function Watchlist({
             </table>
           </div>
         )}
-      </section>
+      </section>}
     </>
   );
 }
