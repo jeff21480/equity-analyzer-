@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
 import { exchangeOf, getHistory, getLogos, quoteSymbol } from "../data/provider.js";
 import Sparkline from "./Sparkline.jsx";
+import RowMenu from "./RowMenu.jsx";
+import { brokerById } from "../brokers/index.js";
 import { fmtNum, parseNum } from "../lib/format.js";
 import TickerLogo from "./TickerLogo.jsx";
 import { MAG7, EXCHANGES } from "../data/markets.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
-export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, buyLevels = {}, setBuyLevel, lang, t }) {
+export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -18,9 +20,12 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
   // holdings across brokers, one tile per ticker
   const holdings = useMemo(() => {
     const m = new Map();
-    for (const acc of Object.values(portfolio.brokers || {})) {
+    for (const [id, a] of Object.entries(portfolio.brokers || {})) {
+      const acc = { ...a, __id: id };
       for (const p of acc.positions || []) {
-        if (!m.has(p.ticker)) m.set(p.ticker, { ticker: p.ticker, name: p.name, symbol: quoteSymbol(p), currency: p.currency });
+        if (!m.has(p.ticker)) m.set(p.ticker, { ticker: p.ticker, name: p.name, symbol: quoteSymbol(p), currency: p.currency, brokers: [] });
+        const h = m.get(p.ticker);
+        if (!h.brokers.includes(acc.__id)) h.brokers.push(acc.__id);
       }
     }
     return [...m.values()];
@@ -154,7 +159,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
               const dist = Number.isFinite(lvl) && Number.isFinite(it.price) ? (lvl / it.price - 1) * 100 : NaN;
               return (
-                <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : ""}`}>
+                <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : ""} ${editing === it.ticker ? "editing-buy" : ""}`}>
                   <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
                   <div className="wl-id">
                     <div className="wl-company">{it.name || it.ticker}</div>
@@ -191,9 +196,20 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                     <span className={`day-pill small ${tone(it.month)}`}>{Number.isFinite(it.month) ? `${it.month > 0 ? "↑" : "↓"} ${fmtPct(Math.abs(it.month), lang, 1, false)}` : ""}</span>
                   </div>
                   <div className="wl-act">
-                    {!it.held && !it.mag7 && (
-                      <button className="wl-x" title={t.remove} onClick={() => setWatchTickers(watchTickers.filter((x) => x !== it.ticker))}>×</button>
-                    )}
+                    {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}
+                    {alerts[it.ticker] && <span className="row-ico" title={H.alertSet}>🔔</span>}
+                    <RowMenu
+                      it={it}
+                      note={notes[it.ticker]}
+                      alert={alerts[it.ticker]}
+                      onSaveNote={(n) => setNote(it.ticker, n.thesis || n.note ? n : null)}
+                      onSaveAlert={(a) => setAlert(it.ticker, a ? { ...a, symbol: it.symbol } : null)}
+                      onBuyLevel={() => setEditing(it.ticker)}
+                      onValuate={() => onValuate({ ticker: it.ticker, name: it.name, currency: it.q?.currency || it.currency || "USD", price: it.price })}
+                      onRemove={!it.held && !it.mag7 ? () => setWatchTickers(watchTickers.filter((x) => x !== it.ticker)) : null}
+                      brokerName={(id) => brokerById(id)?.name || id}
+                      t={t}
+                    />
                   </div>
                 </li>
               );

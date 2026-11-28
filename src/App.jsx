@@ -38,6 +38,8 @@ export default function App() {
   const [sectorOverrides, setSectorOverrides] = usePersisted(KEYS.sectors, {});
   const [riskOverrides, setRiskOverrides] = usePersisted(KEYS.risk, {});
   const [buyLevels, setBuyLevels] = usePersisted(KEYS.buyLevels, {});
+  const [notes, setNotes] = usePersisted(KEYS.notes, {});
+  const [alerts, setAlerts] = usePersisted(KEYS.alerts, {});
   const [baseCcy, setBaseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
@@ -55,8 +57,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, baseCcy, lang }),
-    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, baseCcy, lang]
+    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang }),
+    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -68,6 +70,8 @@ export default function App() {
     if (d.sectorOverrides) setSectorOverrides(d.sectorOverrides);
     if (d.riskOverrides) setRiskOverrides(d.riskOverrides);
     if (d.buyLevels) setBuyLevels(d.buyLevels);
+    if (d.notes) setNotes(d.notes);
+    if (d.alerts) setAlerts(d.alerts);
     if (d.baseCcy) setBaseCcy(d.baseCcy);
   }
 
@@ -119,7 +123,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, baseCcy]);
+  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -132,6 +136,8 @@ export default function App() {
       setSectorOverrides({});
       setRiskOverrides({});
       setBuyLevels({});
+      setNotes({});
+      setAlerts({});
     }
   }
 
@@ -169,6 +175,28 @@ export default function App() {
     const id = setInterval(refresh, REFRESH_MS);
     return () => clearInterval(id);
   }, [refresh]);
+
+  // price alerts: fire once when a level is crossed (while the app is open)
+  const firedRef = useRef({});
+  useEffect(() => {
+    for (const [tk, a] of Object.entries(alerts)) {
+      const q = quotes[a.symbol || tk];
+      if (!q || !Number.isFinite(q.price)) continue;
+      const hitAbove = Number.isFinite(a.above) && q.price >= a.above;
+      const hitBelow = Number.isFinite(a.below) && q.price <= a.below;
+      const key = `${tk}|${hitAbove ? "a" : ""}${hitBelow ? "b" : ""}`;
+      if ((hitAbove || hitBelow) && !firedRef.current[key]) {
+        firedRef.current[key] = true;
+        const msg = t.rowMenu.alertFired(tk, q.price.toFixed(2), hitAbove ? a.above : a.below, hitAbove);
+        toast(msg);
+        try {
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("Equity Analyzer", { body: msg, icon: "/icon-192-v2.png" });
+        } catch { /* ignore */ }
+      }
+      if (!hitAbove && !hitBelow) { delete firedRef.current[`${tk}|a`]; delete firedRef.current[`${tk}|b`]; delete firedRef.current[`${tk}|ab`]; }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quotes, alerts]);
 
   // earnings / dividends – slow-changing, fetched when the symbol list changes
   const symbolsKey = symbols.join(",");
@@ -245,7 +273,16 @@ export default function App() {
 
       <main>
         {tab === "home" && (
-          <Home portfolio={portfolio} buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
+          <Home portfolio={portfolio}
+            notes={notes}
+            setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
+            alerts={alerts}
+            setAlert={(tk, a) => {
+              setAlerts((o) => { const x = { ...o }; if (a == null) delete x[tk]; else x[tk] = a; return x; });
+              if (a && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+            }}
+            onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); goTab("dcf"); }}
+            buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && (

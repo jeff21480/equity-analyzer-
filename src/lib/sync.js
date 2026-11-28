@@ -35,6 +35,8 @@ export function mergeData(a = {}, b = {}) {
   out.sectorOverrides = { ...(a.sectorOverrides || {}), ...(b.sectorOverrides || {}) };
   out.riskOverrides = { ...(a.riskOverrides || {}), ...(b.riskOverrides || {}) };
   out.buyLevels = { ...(a.buyLevels || {}), ...(b.buyLevels || {}) };
+  out.notes = { ...(a.notes || {}), ...(b.notes || {}) };
+  out.alerts = { ...(a.alerts || {}), ...(b.alerts || {}) };
   return out;
 }
 

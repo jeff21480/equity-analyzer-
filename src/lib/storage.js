@@ -7,6 +7,8 @@ export const KEYS = {
   sectors: "ea_sector_overrides_v1",
   risk: "ea_risk_overrides_v1",
   buyLevels: "ea_buy_levels_v1",
+  notes: "ea_notes_v1",
+  alerts: "ea_alerts_v1",
   baseCurrency: "ea_base_currency_v1",
 };
 
