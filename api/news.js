@@ -10,6 +10,20 @@ export default async function handler(req, res) {
     res.status(501).json({ error: "not_configured" });
     return;
   }
+  // ?market=1 → general market headlines of the day
+  if (req.query.market) {
+    try {
+      const r = await fetch(`https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(key)}`);
+      const items = r.ok ? await r.json() : [];
+      res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
+      res.status(200).json({
+        market: (Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, time: n.datetime * 1000 })),
+      });
+    } catch (e) {
+      res.status(502).json({ error: "provider_failed" });
+    }
+    return;
+  }
   const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean).slice(0, 25);
   const to = new Date();
   const from = new Date(to.getTime() - 7 * 86400000);

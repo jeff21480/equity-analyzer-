@@ -8,6 +8,10 @@ import Watchlist from "./components/Watchlist.jsx";
 import DcfModel from "./components/DcfModel.jsx";
 import About from "./components/About.jsx";
 import News from "./components/News.jsx";
+import Home from "./components/Home.jsx";
+import Logo from "./components/Logo.jsx";
+import MarketBar from "./components/MarketBar.jsx";
+import { MARKETS } from "./data/markets.js";
 
 const REFRESH_MS = 60_000;
 
@@ -20,7 +24,7 @@ function usePersisted(key, initial) {
 export default function App() {
   const [lang, setLang] = usePersisted(KEYS.lang, "cz");
   const t = T[lang] || T.cz;
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState("home");
   const [openBroker, setOpenBroker] = useState(null);
   const [portfolio, setPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
@@ -46,6 +50,7 @@ export default function App() {
   const { symbols, hints } = useMemo(() => {
     const s = new Set(watchTickers);
     const h = {};
+    for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
     for (const acc of Object.values(portfolio.brokers || {})) {
       for (const p of acc.positions || []) {
         const sym = quoteSymbol(p);
@@ -96,13 +101,13 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  const tabs = ["dashboard", "portfolio", "watchlist", "news", "dcf", "about"];
+  const tabs = ["home", "dashboard", "portfolio", "watchlist", "news", "dcf", "about"];
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <div className="logo" aria-hidden="true" />
+          <Logo />
           <div>
             <h1>Equity Analyzer</h1>
             <div className="sub">{t.appSub}</div>
@@ -127,6 +132,8 @@ export default function App() {
         </div>
       </header>
 
+      <MarketBar quotes={quotes} source={source} lang={lang} t={t} />
+
       {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
 
       <nav className="tabs">
@@ -138,6 +145,9 @@ export default function App() {
       </nav>
 
       <main>
+        {tab === "home" && (
+          <Home watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
+        )}
         {tab === "dashboard" && (
           <Dashboard portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}

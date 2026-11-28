@@ -1,0 +1,36 @@
+// Market strip: major indices, crypto, gold.
+// `symbol` is what /api/quotes receives; `demo` is an illustrative DEMO level only.
+export const MARKETS = [
+  { id: "spx", label: "S&P 500", symbol: "SPX", demo: 6850 },
+  { id: "ndx", label: "Nasdaq", symbol: "IXIC", demo: 23200 },
+  { id: "rut", label: "Russell 2000", symbol: "RUT", demo: 2450 },
+  { id: "dji", label: "Dow Jones", symbol: "DJI", demo: 47500 },
+  { id: "dax", label: "DAX", symbol: "DAX", demo: 24100 },
+  { id: "sx5e", label: "Euro Stoxx 50", symbol: "SX5E", demo: 5650 },
+  { id: "px", label: "PX (Praha)", symbol: "PX", demo: 2350 },
+  { id: "btc", label: "Bitcoin", symbol: "BTC/USD", demo: 95000, ccy: "USD" },
+  { id: "eth", label: "Ethereum", symbol: "ETH/USD", demo: 3300, ccy: "USD" },
+  { id: "gold", label: "Zlato", labelEn: "Gold", symbol: "XAU/USD", demo: 4050, ccy: "USD" },
+];
+
+// Exchange sessions (local exchange time). Public holidays are NOT considered.
+export const EXCHANGES = [
+  { id: "nyse", label: "New York", tz: "America/New_York", open: [9, 30], close: [16, 0] },
+  { id: "xetra", label: "Frankfurt", tz: "Europe/Berlin", open: [9, 0], close: [17, 30] },
+  { id: "pse", label: "Praha", tz: "Europe/Prague", open: [9, 0], close: [16, 20] },
+];
+
+function partsIn(tz, date) {
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false });
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  return { h: Number(p.hour) % 24, m: Number(p.minute), wd: p.weekday };
+}
+
+export function exchangeStatus(ex, date = new Date()) {
+  const { h, m, wd } = partsIn(ex.tz, date);
+  const mins = h * 60 + m;
+  const o = ex.open[0] * 60 + ex.open[1];
+  const c = ex.close[0] * 60 + ex.close[1];
+  const weekend = wd === "Sat" || wd === "Sun";
+  return { open: !weekend && mins >= o && mins < c, time: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` };
+}

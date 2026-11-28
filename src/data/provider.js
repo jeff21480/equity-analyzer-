@@ -74,6 +74,18 @@ export async function getNews(symbols) {
   return {};
 }
 
+// General market headlines of the day (live only).
+export async function getMarketNews() {
+  try {
+    const res = await fetch("/api/news?market=1");
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) return (await res.json()).market || [];
+  } catch {
+    /* not configured */
+  }
+  return [];
+}
+
 // Links to public news pages for a symbol (work without any data provider).
 export function newsLinks(symbol) {
   const [base, suffix] = String(symbol).toUpperCase().split(".");

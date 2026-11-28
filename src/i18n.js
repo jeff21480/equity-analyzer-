@@ -2,6 +2,17 @@
 export const T = {
   cz: {
     appSub: "Portfolio • Watchlist • DCF férová hodnota",
+    home: {
+      markets: "Trhy",
+      open: "Burza je otevřená", closed: "Burza je zavřená",
+      myWatchlist: "Můj watchlist",
+      summary: (up, down) => `Dnes roste ${up}, klesá ${down}`,
+      details: "Podrobnosti",
+      emptyWatch: "Přidejte akcie, které chcete sledovat – uvidíte je tu hned po otevření aplikace.",
+      briefTitle: "Co se dnes děje na trzích",
+      briefDesc: "Krátký přehled nejdůležitějších finančních zpráv dne.",
+      briefNotConnected: "Automatický přehled zpráv se zobrazí po připojení zpravodajské služby. Zatím můžete otevřít tyto zdroje:",
+    },
     displayCcy: "Měna zobrazení",
     earningsShort: "Výsledky",
     risk: {
@@ -40,7 +51,7 @@ export const T = {
       byStock: "Podle akcií",
       more: "Zobrazit víc ▾", less: "Méně ▴", openArticle: "Otevřít celý článek",
     },
-    tabs: { dashboard: "Přehled", portfolio: "Portfolio", watchlist: "Watchlist", news: "Novinky", dcf: "DCF model", about: "O aplikaci" },
+    tabs: { home: "Domů", dashboard: "Moje portfolio", portfolio: "Brokeři", watchlist: "Watchlist", news: "Novinky", dcf: "DCF model", about: "O aplikaci" },
     dataLive: "Živá data",
     dataDemo: "Ukázková data",
     dataDemoTip: "Ceny jsou zatím ukázkové. Po připojení datového poskytovatele se zobrazí skutečné ceny.",
@@ -138,6 +149,17 @@ export const T = {
 
   en: {
     appSub: "Portfolio • Watchlist • DCF fair value",
+    home: {
+      markets: "Markets",
+      open: "Exchange open", closed: "Exchange closed",
+      myWatchlist: "My watchlist",
+      summary: (up, down) => `Today ${up} up, ${down} down`,
+      details: "Details",
+      emptyWatch: "Add stocks you want to follow – you'll see them here right after opening the app.",
+      briefTitle: "What's happening in markets today",
+      briefDesc: "A short brief of the day's key financial news.",
+      briefNotConnected: "An automatic news brief appears once a news service is connected. Meanwhile you can open these sources:",
+    },
     displayCcy: "Display currency",
     earningsShort: "Earnings",
     risk: {
@@ -176,7 +198,7 @@ export const T = {
       byStock: "By stock",
       more: "Show more ▾", less: "Less ▴", openArticle: "Open full article",
     },
-    tabs: { dashboard: "Overview", portfolio: "Portfolio", watchlist: "Watchlist", news: "News", dcf: "DCF model", about: "About" },
+    tabs: { home: "Home", dashboard: "My portfolio", portfolio: "Brokers", watchlist: "Watchlist", news: "News", dcf: "DCF model", about: "About" },
     dataLive: "Live data",
     dataDemo: "Demo data",
     dataDemoTip: "Prices are demo values for now. Real prices appear once a data provider is connected.",
