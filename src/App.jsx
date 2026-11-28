@@ -230,7 +230,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  const tabs = ["home", "heat", "dashboard", "trades", "portfolio", "watchlist", "smart", "news", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "dashboard", "trades", "portfolio", "watchlist", "smart", "news", "dcf", "calc"];
 
   return (
     <div className="app">
@@ -242,33 +242,45 @@ export default function App() {
             <div className="sub">{t.appSub}</div>
           </div>
         </div>
-        <div className="top-actions">
-          <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : ""}>
-            <span className="dot" /> {source === "live" ? t.dataLive : t.dataDemo}
-          </span>
-          <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""}>
-            ↻ {t.refresh}
-          </button>
-          <div className="seg" aria-label={t.displayCcy} title={t.displayCcy}>
-            {["CZK", "USD", "EUR"].map((c) => (
-              <button key={c} className={baseCcy === c ? "active" : ""} onClick={() => setBaseCcy(c)}>{c}</button>
-            ))}
+        <div className="top-actions2">
+          <div className="ta-group">
+            <span className="ta-label">{t.displayCcy}</span>
+            <div className="seg big" aria-label={t.displayCcy}>
+              {["CZK", "USD", "EUR"].map((c) => (
+                <button key={c} className={baseCcy === c ? "active" : ""} onClick={() => setBaseCcy(c)}>{c}</button>
+              ))}
+            </div>
           </div>
-          <div className="seg" aria-label="Language">
-            <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
-            <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+          <div className="ta-group">
+            <span className="ta-label">{t.langLabel}</span>
+            <div className="seg big" aria-label={t.langLabel}>
+              <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
+              <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+            </div>
+          </div>
+          <div className="ta-group ta-data">
+            <span className="ta-label">{t.dataLabel}</span>
+            <div className="ta-row">
+              <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : ""}>
+                <span className="dot" /> {source === "live" ? t.dataLive : t.dataDemo}
+              </span>
+              <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻</button>
+            </div>
           </div>
           {authConfigured() && (
-            <AccountMenu user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
+            <div className="ta-group ta-account">
+              <span className="ta-label">{t.accountLabel}</span>
+              <AccountMenu user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
+            </div>
           )}
         </div>
       </header>
 
-      <MarketBar quotes={quotes} source={source} lang={lang} t={t} />
+      <MarketBar quotes={quotes} lang={lang} t={t} />
 
       {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
 
-      <nav className="tabs">
+      <nav className="tabs2">
         {tabs.map((k) => (
           <button key={k} className={`tab ${tab === k ? "active" : ""}`} onClick={() => goTab(k)}>
             {t.tabs[k]}
@@ -349,6 +361,11 @@ export default function App() {
           t={t}
         />
       )}
+      <footer className="app-footer">
+        <button className="link-btn" onClick={() => goTab("about")}>{t.tabs.about}</button>
+        <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>
+      </footer>
+
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>

@@ -12,6 +12,7 @@ export default async function handler(req, res) {
   const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 60);
   const days = Math.min(1300, Math.max(5, Number(req.query.days) || 23));
   const history = {};
+  const ohlc = {};
   await Promise.all(
     symbols.map(async (sym) => {
       try {
@@ -19,12 +20,14 @@ export default async function handler(req, res) {
         if (!r.ok) return;
         const d = await r.json();
         if (!Array.isArray(d.values)) return;
-        history[sym] = d.values.map((v) => Number(v.close)).filter(Number.isFinite).reverse();
+        const rows = d.values.slice().reverse();
+        history[sym] = rows.map((v) => Number(v.close)).filter(Number.isFinite);
+        ohlc[sym] = rows.map((v) => [Number(v.open), Number(v.high), Number(v.low), Number(v.close)]).filter((r) => r.every(Number.isFinite));
       } catch {
         /* skip */
       }
     })
   );
   res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=7200");
-  res.status(200).json({ history });
+  res.status(200).json(req.query.ohlc ? { ohlc } : { history });
 }

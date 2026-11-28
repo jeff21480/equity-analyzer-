@@ -117,3 +117,19 @@ export function demoStats(symbol, price) {
     debtToEquity: r("de", 5, 220), currentRatio: r("cr", 0.6, 3), marketCap: null,
   };
 }
+
+// DEMO daily candles [open, high, low, close] ending at `price`.
+export function demoOhlc(symbols, prices = {}, days = 22) {
+  const closes = demoHistory(symbols, prices, days + 1);
+  const out = {};
+  for (const [sym, c] of Object.entries(closes)) {
+    const key = sym.toUpperCase();
+    out[sym] = c.slice(1).map((close, i) => {
+      const open = c[i] * (1 + (hash(key + "o" + i) - 0.5) * 0.006);
+      const hi = Math.max(open, close) * (1 + hash(key + "h" + i) * 0.012);
+      const lo = Math.min(open, close) * (1 - hash(key + "l" + i) * 0.012);
+      return [+open.toFixed(4), +hi.toFixed(4), +lo.toFixed(4), close];
+    });
+  }
+  return out;
+}

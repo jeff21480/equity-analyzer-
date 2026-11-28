@@ -4,7 +4,7 @@
 // 2) If the endpoint is missing or not configured, falls back to DEMO prices so
 //    the app stays usable. The UI shows which source is active.
 
-import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats } from "./demo.js";
+import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats, demoOhlc } from "./demo.js";
 
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
@@ -136,6 +136,27 @@ export async function getHistory(symbols, prices = {}, days = 22) {
     }
   }
   return demoHistory(list, prices, days);
+}
+
+// Daily candles [o, h, l, c] per symbol. /api/history?ohlc=1, else demo.
+let ohlcLive = null;
+export async function getOhlc(symbols, prices = {}, days = 22) {
+  const list = [...new Set(symbols.filter(Boolean))];
+  if (!list.length) return {};
+  if (ohlcLive !== false) {
+    try {
+      const res = await fetch(`/api/history?ohlc=1&symbols=${encodeURIComponent(list.join(","))}&days=${days}`);
+      const ct = res.headers.get("content-type") || "";
+      if (res.ok && ct.includes("application/json")) {
+        const d = await res.json();
+        if (d && d.ohlc) { ohlcLive = true; return d.ohlc; }
+      }
+      ohlcLive = false;
+    } catch {
+      ohlcLive = false;
+    }
+  }
+  return demoOhlc(list, prices, days);
 }
 
 // Exchange label from a broker symbol suffix (until live data provides it).
