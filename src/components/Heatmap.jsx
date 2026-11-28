@@ -4,22 +4,28 @@ import { squarify } from "../lib/treemap.js";
 import { getQuotes } from "../data/provider.js";
 import { fmtPct } from "../lib/format.js";
 
-// Diverging scale: red ← neutral grey → green (equal steps per arm).
-const STEPS = [
-  [-3, "#a8323f"], [-2, "#c4485a"], [-1, "#8c4352"], [-0.25, "#4a3f55"],
-  [0.25, "#3c4a52"], [1, "#2e6b48"], [2, "#2f9150"], [3, "#33ad59"],
+// Diverging scale: vivid red ← dark neutral → vivid green, interpolated smoothly.
+const NEUTRAL = "#2a2d36";
+const STOPS = [
+  [-3, "#f23645"], [-2, "#c62a3a"], [-1, "#8e2433"], [-0.2, "#4a2430"],
+  [0, NEUTRAL],
+  [0.2, "#1e4632"], [1, "#16753f"], [2, "#13a04f"], [3, "#1fc95f"],
 ];
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 function colorFor(p) {
-  if (!Number.isFinite(p)) return "#2a2540";
-  if (p <= -3) return STEPS[0][1];
-  if (p >= 3) return STEPS[7][1];
-  if (p <= -2) return STEPS[1][1];
-  if (p <= -1) return STEPS[2][1];
-  if (p < -0.25) return STEPS[3][1];
-  if (p <= 0.25) return "#3a3550";
-  if (p < 1) return STEPS[4][1];
-  if (p < 2) return STEPS[5][1];
-  return STEPS[6][1];
+  if (!Number.isFinite(p)) return "#1c1e26";
+  if (p <= STOPS[0][0]) return STOPS[0][1];
+  if (p >= STOPS[STOPS.length - 1][0]) return STOPS[STOPS.length - 1][1];
+  for (let i = 1; i < STOPS.length; i++) {
+    const [p1, c1] = STOPS[i];
+    if (p <= p1) {
+      const [p0, c0] = STOPS[i - 1];
+      const k = (p - p0) / (p1 - p0);
+      const a = hex(c0), b = hex(c1);
+      return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
+    }
+  }
+  return NEUTRAL;
 }
 
 export default function Heatmap({ lang, t, onOpen }) {
@@ -106,7 +112,7 @@ export default function Heatmap({ lang, t, onOpen }) {
           <span className="muted small">{Hm.clickHint}</span>
         )}
         <div className="heat-scale" aria-label={Hm.scale}>
-          {[["−3", STEPS[0][1]], ["−2", STEPS[1][1]], ["−1", STEPS[2][1]], ["0", "#3a3550"], ["+1", STEPS[5][1]], ["+2", STEPS[6][1]], ["+3", STEPS[7][1]]].map(([l, c]) => (
+          {[["−3", colorFor(-3)], ["−2", colorFor(-2)], ["−1", colorFor(-1)], ["0", colorFor(0)], ["+1", colorFor(1)], ["+2", colorFor(2)], ["+3", colorFor(3)]].map(([l, c]) => (
             <span key={l}><i style={{ background: c }} />{l}</span>
           ))}
         </div>
@@ -119,7 +125,7 @@ export default function Heatmap({ lang, t, onOpen }) {
           {tiles.map((n) =>
             n.type === "sector" ? (
               <g key={"s" + n.key} className="heat-sector" onClick={() => setZoom(zoom ? null : n.key)}>
-                <rect x={n.x} y={n.y} width={n.w} height={n.h} fill="var(--bg0)" />
+                <rect x={n.x} y={n.y} width={n.w} height={n.h} fill="#050508" />
                 <text x={n.x + 5} y={n.y + 13} className="heat-sec-label">
                   {n.w > 90 ? (SP_SECTORS[n.key][lang] || SP_SECTORS[n.key].cz) : ""}{n.w > 170 && Number.isFinite(n.change) ? `  ${fmtPct(n.change, lang, 2)}` : ""}
                 </text>

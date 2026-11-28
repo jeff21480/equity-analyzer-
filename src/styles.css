@@ -934,3 +934,9 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .wl-earn.soon { color: #f2b544; }
 .wl-earn.soon b { color: #f2b544; }
 @media (max-width: 640px) { .dm-val { font-size: 0; } .div-months { height: 110px; } }
+
+/* heatmap: deep black background, crisper text */
+.heat-wrap { background: #050508; border: 1px solid rgba(255,255,255,.06); }
+.heat-sec-label { fill: #cfd3e0; letter-spacing: .02em; }
+.heat-tk { paint-order: stroke; stroke: rgba(0,0,0,.28); stroke-width: 2px; }
+.heat-pct { fill: rgba(255,255,255,.92); }
