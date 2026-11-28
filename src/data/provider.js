@@ -4,7 +4,7 @@
 // 2) If the endpoint is missing or not configured, falls back to DEMO prices so
 //    the app stays usable. The UI shows which source is active.
 
-import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats, demoOhlc } from "./demo.js";
+import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats, demoOhlc, demoFinancials } from "./demo.js";
 
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
@@ -201,6 +201,21 @@ export async function getStats(symbol, price) {
     }
   }
   return demoStats(symbol, price);
+}
+
+let finLive = null;
+export async function getFinancials(symbol, price, period = "annual") {
+  if (finLive !== false) {
+    try {
+      const r = await fetch(`/api/financials?symbol=${encodeURIComponent(symbol)}&period=${period}`);
+      const ct = r.headers.get("content-type") || "";
+      if (r.ok && ct.includes("application/json")) { finLive = true; return await r.json(); }
+      if (r.status === 501 || !ct.includes("application/json")) finLive = false;
+    } catch {
+      finLive = false;
+    }
+  }
+  return demoFinancials(symbol, price, period);
 }
 
 // FX: rate to convert 1 unit of `from` into `to`.

@@ -138,8 +138,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
           <svg width={w} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={C.chart}>
             <defs>
               <linearGradient id={`pg-${up ? "u" : "d"}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={up ? "#3ddc84" : "#ff5c6c"} stopOpacity="0.42" />
-                <stop offset="1" stopColor={up ? "#3ddc84" : "#ff5c6c"} stopOpacity="0.02" />
+                <stop offset="0" stopColor={up ? "#3ddc84" : "#ff5c6c"} stopOpacity="0.26" />
+                <stop offset="1" stopColor={up ? "#3ddc84" : "#ff5c6c"} stopOpacity="0" />
               </linearGradient>
             </defs>
             {ticks.map((v, i) => (
@@ -152,7 +152,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
               <>
                 <path d={area} fill={`url(#pg-${up ? "u" : "d"})`} />
                 <line x1={padL} x2={w - padR} y1={y(cnd[0].o)} y2={y(cnd[0].o)} className="pc-base" />
-                <path d={line} fill="none" stroke={up ? "#3ddc84" : "#ff5c6c"} strokeWidth="2" strokeLinejoin="round" />
+                <path d={line} fill="none" stroke={up ? "#3ddc84" : "#ff5c6c"} strokeWidth="1.7" strokeLinejoin="round" />
               </>
             ) : (
               <g className="candles">
@@ -183,8 +183,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
                 <text x={w - padR + 6} y={y(cnd[n - 1].c) + 4} className="pc-last-text">{fmtNum(cnd[n - 1].c, lang, cnd[n - 1].c < 100 ? 2 : 0)}</text>
               </g>
             )}
-            {show.s200 && <path d={path(cnd.map((c) => c.s200))} fill="none" stroke={SMA_COLORS[200]} strokeWidth="1.8" />}
-            {show.s50 && <path d={path(cnd.map((c) => c.s50))} fill="none" stroke={SMA_COLORS[50]} strokeWidth="1.8" />}
+            {show.s200 && <path d={path(cnd.map((c) => c.s200))} fill="none" stroke={SMA_COLORS[200]} strokeWidth="1.3" opacity=".9" />}
+            {show.s50 && <path d={path(cnd.map((c) => c.s50))} fill="none" stroke={SMA_COLORS[50]} strokeWidth="1.3" opacity=".9" />}
             {show.buys && Number.isFinite(avgPrice) && lots.length > 0 && (
               <g>
                 <line x1={padL} x2={w - padR} y1={y(avgPrice)} y2={y(avgPrice)} className="pc-avg" />

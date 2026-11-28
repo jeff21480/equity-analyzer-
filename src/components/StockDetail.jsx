@@ -4,6 +4,7 @@ import { stockHealth, vsSector } from "../lib/stockHealth.js";
 import { sectorOf, sectorLabel } from "../lib/sectors.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
+import FinancialFlow from "./FinancialFlow.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 
 function scoreColor(s) {
@@ -136,6 +137,10 @@ export default function StockDetail({ stock, quote, holding, inWatch, onToggleWa
             {metric(D.revGrowth, stats?.revGrowth, (v) => fmtPct(v, lang, 1), null, false, D.tips.revGrowth)}
             {metric(D.debtEq, stats?.debtToEquity, (v) => `${fmtNum(v, lang, 0)} %`, null, true, D.tips.debtEq)}
           </div>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <FinancialFlow symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} />
         </div>
 
         <p className="muted tiny" style={{ marginTop: 12 }}>{D.disclaimer}</p>

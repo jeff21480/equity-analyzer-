@@ -12,6 +12,8 @@ const BASE = {
 function hash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  // final avalanche mix so similar strings ("d1", "d2") give unrelated values
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   return (h >>> 0) / 4294967295;
 }
 
@@ -138,4 +140,41 @@ export function demoOhlc(symbols, prices = {}, days = 22) {
     });
   }
   return out;
+}
+
+// DEMO income statements – NOT real company data (shape matches /api/financials).
+export function demoFinancials(symbol, price, period = "annual") {
+  const k = String(symbol).toUpperCase();
+  const r = (salt, a, b) => a + hash(k + salt) * (b - a);
+  const st = demoStats(symbol, price);
+  const yearRev = r("rev", 4e9, 3.5e11);
+  const growth = st.revGrowth / 100;
+  const now = new Date();
+  const periods = [];
+  for (let i = 4; i >= 0; i--) {
+    let revenue, date;
+    if (period === "quarterly") {
+      const q = new Date(now.getFullYear(), now.getMonth() - 3 * (i + 1), 1);
+      const qn = Math.floor(q.getMonth() / 3);
+      date = `${q.getFullYear()}-${String(qn * 3 + 3).padStart(2, "0")}-30`;
+      revenue = (yearRev / 4) * Math.pow(1 + growth, -i / 4) * (0.9 + hash(k + "qs" + qn) * 0.2);
+    } else {
+      date = `${now.getFullYear() - 1 - i}-12-31`;
+      revenue = yearRev * Math.pow(1 + growth, -i);
+    }
+    const gm = Math.min(0.85, Math.max(0.15, st.grossMargin / 100 + (hash(k + "g" + i) - 0.5) * 0.04));
+    const nm = Math.min(gm - 0.03, st.netMargin / 100 + (hash(k + "n" + i) - 0.5) * 0.04);
+    const gross = revenue * gm, net = revenue * nm;
+    const tax = Math.max(0, net) * r("tax", 0.12, 0.24);
+    const opInc = net + tax + revenue * r("oth", -0.01, 0.02);
+    const opex = gross - opInc;
+    const rnd = opex * r("rnd", 0.15, 0.6), sga = opex * r("sga", 0.3, 0.7) * (1 - rnd / opex);
+    periods.push({ date, revenue, costOfRevenue: revenue - gross, grossProfit: gross, rnd, sga, otherOpex: Math.max(0, opex - rnd - sga), operatingIncome: opInc, tax, netIncome: net });
+  }
+  const nSeg = 2 + Math.floor(hash(k + "ns") * 3);
+  const w = Array.from({ length: nSeg }, (_, i) => 0.3 + hash(k + "sw" + i));
+  const sw = w.reduce((a, b) => a + b, 0);
+  const last = periods[periods.length - 1].revenue;
+  const names = ["Hlavní produkty", "Služby", "Licence a předplatné", "Ostatní"];
+  return { symbol, demo: true, currency: null, period, periods, segments: w.map((x, i) => ({ name: names[i], value: (x / sw) * last })) };
 }
