@@ -145,6 +145,27 @@ export function exchangeOf(symbol, quote) {
   return { DE: "XETRA", NL: "Euronext", UK: "LSE", FR: "Euronext", PL: "GPW", CZ: "BCPP", DK: "Nasdaq CPH" }[suffix] || "USA";
 }
 
+// SEC data (13F superinvestors, Form 4 insiders) – live only, never invented.
+export async function getSuperinvestor(cik) {
+  const r = await fetch(`/api/superinvestors?cik=${encodeURIComponent(cik)}`);
+  const ct = r.headers.get("content-type") || "";
+  if (!ct.includes("application/json")) return { error: "not_configured" };
+  const d = await r.json();
+  return r.ok ? d : { error: d.error || "failed" };
+}
+export async function getInsiders(tickers) {
+  const out = {};
+  for (let i = 0; i < tickers.length; i += 5) {
+    const r = await fetch(`/api/insiders?tickers=${encodeURIComponent(tickers.slice(i, i + 5).join(","))}`);
+    const ct = r.headers.get("content-type") || "";
+    if (!ct.includes("application/json")) return { error: "not_configured" };
+    const d = await r.json();
+    if (!r.ok) return { error: d.error || "failed" };
+    Object.assign(out, d.insiders || {});
+  }
+  return { insiders: out };
+}
+
 // FX: rate to convert 1 unit of `from` into `to`.
 export function fxRate(from, to, fxTable) {
   if (!from || !to || from === to) return 1;

@@ -11,6 +11,8 @@ import News from "./components/News.jsx";
 import Home from "./components/Home.jsx";
 import TradesPage from "./components/TradesPage.jsx";
 import CompoundCalc from "./components/CompoundCalc.jsx";
+import SmartMoney from "./components/SmartMoney.jsx";
+import Heatmap from "./components/Heatmap.jsx";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7 } from "./data/markets.js";
@@ -225,7 +227,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  const tabs = ["home", "dashboard", "trades", "portfolio", "watchlist", "news", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "dashboard", "trades", "portfolio", "watchlist", "smart", "news", "dcf", "calc", "about"];
 
   return (
     <div className="app">
@@ -325,6 +327,8 @@ export default function App() {
           <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dcf" && <Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} />}
+        {tab === "heat" && <Heatmap lang={lang} t={t} />}
+        {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
         {tab === "calc" && <CompoundCalc lang={lang} t={t} displayCcy={baseCcy} />}
         {tab === "about" && <About lang={lang} t={t} />}
       </main>
