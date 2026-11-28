@@ -235,7 +235,7 @@ export default function Watchlist({
               <tbody>
                 {saved.map((it, i) => (
                   <tr key={i}>
-                    <td><div className="tk">{it.ticker || it.name}</div><div className="sub">{it.date}</div></td>
+                    <td><div className="tk">{it.ticker || it.name}</div><div className="sub">{it.date}{it.modelName ? ` · ${it.modelName}` : ""}</div></td>
                     <td className="num strong">{fmtMoney(it.base, it.currency, lang)}</td>
                     <td className="num">{fmtMoney(it.bear, "", lang)} → {fmtMoney(it.bull, "", lang)}</td>
                     <td className="num">{it.price != null ? fmtMoney(it.price, it.currency, lang) : "—"}</td>

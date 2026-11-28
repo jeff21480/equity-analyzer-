@@ -5,7 +5,7 @@ import { getQuotes, getFundamentals, quoteSymbol } from "./data/provider.js";
 import Dashboard from "./components/Dashboard.jsx";
 import Portfolio from "./components/Portfolio.jsx";
 import Watchlist from "./components/Watchlist.jsx";
-import DcfModel from "./components/DcfModel.jsx";
+import Valuation from "./components/Valuation.jsx";
 import About from "./components/About.jsx";
 import News from "./components/News.jsx";
 import Home from "./components/Home.jsx";
@@ -188,7 +188,7 @@ export default function App() {
         {tab === "news" && (
           <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "dcf" && <DcfModel lang={lang} t={t} toast={toast} onSave={saveDcf} preset={dcfPreset} />}
+        {tab === "dcf" && <Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} />}
         {tab === "about" && <About lang={lang} t={t} />}
       </main>
 

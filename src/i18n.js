@@ -1,7 +1,7 @@
 // UI texts (CZ / EN). Use: const t = T[lang]
 export const T = {
   cz: {
-    appSub: "Portfolio • Watchlist • DCF férová hodnota",
+    appSub: "Portfolio • Watchlist • Férová hodnota",
     home: {
       markets: "Trhy",
       open: "Burza je otevřená", closed: "Burza je zavřená",
@@ -53,7 +53,7 @@ export const T = {
       byStock: "Podle akcií",
       more: "Zobrazit víc ▾", less: "Méně ▴", openArticle: "Otevřít celý článek",
     },
-    tabs: { home: "Domů", dashboard: "Moje portfolio", portfolio: "Brokeři", watchlist: "Watchlist", news: "Novinky", dcf: "DCF model", about: "O aplikaci" },
+    tabs: { home: "Domů", dashboard: "Moje portfolio", portfolio: "Brokeři", watchlist: "Watchlist", news: "Novinky", dcf: "Férová hodnota", about: "O aplikaci" },
     dataLive: "Živá data",
     dataDemo: "Ukázková data",
     dataDemoTip: "Ceny jsou zatím ukázkové. Po připojení datového poskytovatele se zobrazí skutečné ceny.",
@@ -116,7 +116,7 @@ export const T = {
     tickerPh: "např. AAPL",
     fairValue: "Férová hodnota",
     upside: "Potenciál",
-    savedDcf: "Uložené DCF výpočty",
+    savedDcf: "Uložené výpočty férové hodnoty",
     noSaved: "Zatím žádné uložené výpočty.",
     load: "Načíst",
     exportCsv: "Export CSV",
@@ -150,7 +150,7 @@ export const T = {
   },
 
   en: {
-    appSub: "Portfolio • Watchlist • DCF fair value",
+    appSub: "Portfolio • Watchlist • Fair value",
     home: {
       markets: "Markets",
       open: "Exchange open", closed: "Exchange closed",
@@ -202,7 +202,7 @@ export const T = {
       byStock: "By stock",
       more: "Show more ▾", less: "Less ▴", openArticle: "Open full article",
     },
-    tabs: { home: "Home", dashboard: "My portfolio", portfolio: "Brokers", watchlist: "Watchlist", news: "News", dcf: "DCF model", about: "About" },
+    tabs: { home: "Home", dashboard: "My portfolio", portfolio: "Brokers", watchlist: "Watchlist", news: "News", dcf: "Fair value", about: "About" },
     dataLive: "Live data",
     dataDemo: "Demo data",
     dataDemoTip: "Prices are demo values for now. Real prices appear once a data provider is connected.",
@@ -262,7 +262,7 @@ export const T = {
     tickerPh: "e.g. AAPL",
     fairValue: "Fair value",
     upside: "Upside",
-    savedDcf: "Saved DCF results",
+    savedDcf: "Saved fair value results",
     noSaved: "No saved results yet.",
     load: "Load",
     exportCsv: "Export CSV",

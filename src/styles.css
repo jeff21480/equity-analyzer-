@@ -378,3 +378,21 @@ table.positions { width: 100%; border-collapse: collapse; font-size: 13px; }
   .wl-name-line { flex-wrap: wrap; gap: 4px 8px; }
 }
 .mag7-badge { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; color: #9fc8ff; border: 1px solid rgba(51,140,237,.4); background: rgba(51,140,237,.12); }
+
+/* ---------- valuation ---------- */
+.model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.model-card { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px;
+  border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.model-card:hover { border-color: var(--line2); }
+.model-card.active { border-color: rgba(195,140,255,.6); background: linear-gradient(135deg, rgba(107,43,255,.3), rgba(42,168,255,.12)); }
+.model-card.recommended { box-shadow: 0 0 0 2px rgba(83,197,86,.45); }
+.model-card .badge { align-self: flex-start; margin-top: 4px; }
+.model-name { font-weight: 900; font-size: 14px; }
+.model-short { font-size: 12.5px; color: var(--muted); }
+.helper { margin-top: 8px; }
+.type-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.type-opt { flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; font-weight: 700; color: var(--text); }
+.type-opt input { width: auto; }
+.type-opt.active { border-color: rgba(83,197,86,.5); background: rgba(83,197,86,.07); }
+.model-info { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(42,168,255,.06); border: 1px solid rgba(42,168,255,.22); font-size: 13.5px; line-height: 1.5; display: grid; gap: 6px; }
+.disclaimer { margin-top: 16px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }

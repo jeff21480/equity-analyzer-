@@ -1,0 +1,237 @@
+import { useEffect, useState } from "react";
+import { VT } from "../valuationText.js";
+import { MODELS, TYPE_TO_MODEL, dcfFcf, dcfRevenue, ddm, peMultiple, graham, bookValue } from "../lib/valuation.js";
+import { fmtMoney, fmtPct, parseNum, tone } from "../lib/format.js";
+
+// Field kinds: money = scaled by units (DCF models), pct = percent, num = plain number, int = whole number
+const FIELDS = {
+  dcf: [["fcf", "money"], ["g", "pct"], ["years", "int"], ["r", "pct"], ["gT", "pct"], ["spread", "pct"], ["shares", "money"], ["cash", "money", true], ["debt", "money", true]],
+  revenue: [["revenue", "money"], ["g", "pct"], ["m0", "pct"], ["m1", "pct"], ["years", "int"], ["r", "pct"], ["gT", "pct"], ["spread", "pct"], ["shares", "money"], ["cash", "money", true], ["debt", "money", true]],
+  ddm: [["d0", "num"], ["g1", "pct"], ["years", "int"], ["gT", "pct"], ["r", "pct"], ["spread", "pct"]],
+  pe: [["eps", "num"], ["g", "pct"], ["peBear", "num"], ["peBase", "num"], ["peBull", "num"]],
+  graham: [["eps", "num"], ["gPct", "num"], ["yPct", "num"], ["spread", "num"]],
+  pb: [["bvps", "num"], ["roe", "pct"], ["g", "pct"], ["r", "pct"], ["spread", "pct"]],
+};
+
+// Defaults (assumptions) and illustrative example inputs – NOT real company data.
+const DEFAULTS = {
+  dcf: { years: "10", r: "9", gT: "2.5", g: "10", spread: "2" },
+  revenue: { years: "10", r: "10", gT: "2.5", g: "20", m0: "-5", m1: "20", spread: "4" },
+  ddm: { years: "5", r: "8", gT: "3", g1: "6", spread: "1" },
+  pe: { g: "8" },
+  graham: { yPct: "5", spread: "2" },
+  pb: { r: "10", g: "3", spread: "2" },
+};
+const EXAMPLES = {
+  dcf: { ticker: "EXAMPLE", price: "52", units: "b", fcf: "10", g: "10", years: "10", r: "9", gT: "2.5", spread: "2", shares: "5", cash: "20", debt: "10" },
+  revenue: { ticker: "EXAMPLE", price: "40", units: "b", revenue: "2", g: "25", m0: "-5", m1: "20", years: "10", r: "11", gT: "3", spread: "5", shares: "0.5", cash: "1", debt: "0.3" },
+  ddm: { ticker: "EXAMPLE", price: "60", d0: "2", g1: "5", years: "5", gT: "3", r: "7.5", spread: "1" },
+  pe: { ticker: "EXAMPLE", price: "150", eps: "6.5", g: "8", peBear: "18", peBase: "24", peBull: "30" },
+  graham: { ticker: "EXAMPLE", price: "90", eps: "5", gPct: "6", yPct: "5", spread: "2" },
+  pb: { ticker: "EXAMPLE", price: "200", bvps: "110", roe: "15", g: "4", r: "10", spread: "2" },
+};
+
+export default function Valuation({ lang, toast, onSave, preset }) {
+  const V = VT[lang] || VT.cz;
+  const [model, setModel] = useState("dcf");
+  const [common, setCommon] = useState({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" });
+  const [vals, setVals] = useState({ ...DEFAULTS.dcf });
+  const [res, setRes] = useState(null);
+  const [helperType, setHelperType] = useState("");
+  const [showHelper, setShowHelper] = useState(false);
+
+  useEffect(() => {
+    if (!preset) return;
+    setCommon((c) => ({ ...c, ticker: preset.ticker || preset.name || "", currency: preset.currency || "USD", price: preset.price != null ? String(preset.price) : "" }));
+    if (preset.model && FIELDS[preset.model]) {
+      setModel(preset.model);
+      setVals(preset.inputs || { ...DEFAULTS[preset.model] });
+      if (preset.inputs?.units) setCommon((c) => ({ ...c, units: preset.inputs.units }));
+    }
+    setRes(preset.base != null ? { ...preset, warns: [] } : null);
+  }, [preset]);
+
+  function pickModel(m) {
+    setModel(m);
+    setVals({ ...DEFAULTS[m] });
+    setRes(null);
+  }
+
+  const M = V.models[model];
+  const scale = common.units === "m" ? 1e6 : common.units === "b" ? 1e9 : 1;
+
+  function num(k, kind, optional) {
+    const v = parseNum(vals[k]);
+    if (!Number.isFinite(v)) return optional ? 0 : NaN;
+    if (kind === "pct") return v / 100;
+    if (kind === "money") return v * scale;
+    if (kind === "int") return Math.round(v);
+    return v;
+  }
+
+  function calc() {
+    const x = {};
+    for (const [k, kind, opt] of FIELDS[model]) x[k] = num(k, kind, opt);
+    if (Object.values(x).some((v) => !Number.isFinite(v)) || (x.years != null && (x.years < 1 || x.years > 50))) return toast(V.errInput);
+    if (["dcf", "revenue", "ddm"].includes(model) && x.r <= x.gT) return toast(V.errRates);
+    if (model === "pb" && x.r <= x.g) return toast(V.errRates);
+    if ((x.shares != null && x.shares <= 0)) return toast(V.errInput);
+
+    const s = x.spread || 0;
+    let bear, base, bull;
+    if (model === "dcf") [bear, base, bull] = [-s, 0, s].map((d) => dcfFcf({ ...x, g: x.g + d }));
+    if (model === "revenue") [bear, base, bull] = [-s, 0, s].map((d) => dcfRevenue({ ...x, g: x.g + d }));
+    if (model === "ddm") [bear, base, bull] = [-s, 0, s].map((d) => ddm({ ...x, g1: x.g1 + d }));
+    if (model === "pe") [bear, base, bull] = [x.peBear, x.peBase, x.peBull].map((pe) => peMultiple({ ...x, pe }));
+    if (model === "graham") [bear, base, bull] = [-s, 0, s].map((d) => graham({ ...x, gPct: Math.max(0, x.gPct + d) }));
+    if (model === "pb") [bear, base, bull] = [-s, 0, s].map((d) => bookValue({ ...x, roe: x.roe + d }));
+
+    const mos = parseNum(common.mos) / 100 || 0;
+    const baseMos = mos > 0 ? base * (1 - mos) : base;
+    const price = parseNum(common.price);
+    const upside = Number.isFinite(price) && price > 0 ? (baseMos / price - 1) * 100 : NaN;
+
+    const warns = [];
+    const growth = x.g ?? x.g1;
+    if (x.r != null && growth != null && growth + s > x.r - 0.01) warns.push(V.warn.close);
+    if (x.gT != null && x.gT > 0.03) warns.push(V.warn.term);
+    if ([x.fcf, x.eps, x.d0, x.bvps].some((v) => v != null && v < 0)) warns.push(V.warn.neg);
+
+    setRes({
+      ticker: common.ticker.trim().toUpperCase(),
+      name: common.ticker.trim() || "—",
+      currency: common.currency,
+      date: new Date().toISOString().slice(0, 10),
+      model,
+      modelName: M.name,
+      inputs: { ...vals, units: common.units },
+      base: baseMos,
+      bear: Math.min(bear, bull),
+      bull: Math.max(bear, bull),
+      price: Number.isFinite(price) ? price : null,
+      upside: Number.isFinite(upside) ? upside : null,
+      warns,
+    });
+  }
+
+  function save() {
+    if (!res) return toast(V.calcFirst);
+    const { warns, ...item } = res;
+    onSave(item);
+    toast(V.saved);
+  }
+
+  const usesUnits = FIELDS[model].some(([, kind]) => kind === "money");
+  const recommended = helperType ? TYPE_TO_MODEL[helperType] : null;
+
+  return (
+    <section className="card">
+      <div className="section-head">
+        <div>
+          <h2>{V.title}</h2>
+          <div className="muted small">{V.desc}</div>
+        </div>
+      </div>
+
+      <h3 className="card-title">{V.pickModel}</h3>
+      <div className="model-grid">
+        {MODELS.map((m) => (
+          <button key={m} className={`model-card ${model === m ? "active" : ""} ${recommended === m ? "recommended" : ""}`} onClick={() => pickModel(m)}>
+            <span className="model-name">{V.models[m].name}</span>
+            <span className="model-short">{V.models[m].short}</span>
+            {recommended === m && <span className="badge ready">{V.recommend}</span>}
+          </button>
+        ))}
+      </div>
+
+      <button className="link-btn" style={{ marginTop: 10 }} onClick={() => setShowHelper((v) => !v)}>
+        {showHelper ? "▾" : "▸"} {V.helper}
+      </button>
+      {showHelper && (
+        <div className="panel helper">
+          <div className="muted small" style={{ marginBottom: 8 }}>{V.helperQ}</div>
+          <div className="type-list">
+            {Object.entries(V.types).map(([k, label]) => (
+              <label key={k} className={`type-opt ${helperType === k ? "active" : ""}`}>
+                <input type="radio" name="ctype" checked={helperType === k} onChange={() => { setHelperType(k); pickModel(TYPE_TO_MODEL[k]); }} />
+                {label}
+              </label>
+            ))}
+          </div>
+          {helperType && (
+            <div className="hint-box">
+              {V.recommend}: <b>{V.models[TYPE_TO_MODEL[helperType]].name}</b>
+              {helperType === "cyclical" && <> – {V.cyclicalNote}</>}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="model-info">
+        <div><b>{V.goodFor}:</b> {M.goodFor}</div>
+        <div><b>{V.howItWorks}:</b> {M.how}</div>
+      </div>
+
+      <h3 className="card-title" style={{ marginTop: 16 }}>{V.inputs}</h3>
+      <div className="form-grid">
+        <label className="field"><span>{V.common.ticker}</span>
+          <input value={common.ticker} onChange={(e) => setCommon({ ...common, ticker: e.target.value })} placeholder="AAPL" />
+        </label>
+        <label className="field"><span>{V.common.currency}</span>
+          <select value={common.currency} onChange={(e) => setCommon({ ...common, currency: e.target.value })}>
+            {["USD", "EUR", "CZK", "GBP"].map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="field"><span>{V.common.price}</span>
+          <input value={common.price} inputMode="decimal" onChange={(e) => setCommon({ ...common, price: e.target.value })} />
+        </label>
+        <label className="field"><span>{V.common.mos}</span>
+          <select value={common.mos} onChange={(e) => setCommon({ ...common, mos: e.target.value })}>
+            {["0", "10", "15", "20", "30"].map((v) => <option key={v} value={v}>{v} %</option>)}
+          </select>
+        </label>
+        {usesUnits && (
+          <label className="field"><span>{V.units}</span>
+            <select value={common.units} onChange={(e) => setCommon({ ...common, units: e.target.value })}>
+              {Object.entries(V.unitsOpt).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+        )}
+        {FIELDS[model].map(([k]) => (
+          <label key={model + k} className="field"><span>{M.f[k]}</span>
+            <input value={vals[k] ?? ""} inputMode="decimal" onChange={(e) => setVals({ ...vals, [k]: e.target.value })} />
+          </label>
+        ))}
+      </div>
+
+      <div className="row-actions">
+        <button className="btn" onClick={calc}>{V.calc}</button>
+        <button className="btn secondary" onClick={() => { const ex = EXAMPLES[model]; setCommon({ ...common, ticker: ex.ticker, price: ex.price, units: ex.units || "raw" }); setVals(ex); setRes(null); }}>{V.demo}</button>
+        <button className="btn secondary" onClick={() => { setVals({ ...DEFAULTS[model] }); setCommon({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" }); setRes(null); }}>{V.reset}</button>
+        <button className="btn secondary" onClick={save}>{V.save}</button>
+      </div>
+
+      <div className="tiles four">
+        <div className="tile">
+          <div className="tile-label">{V.outBase}</div>
+          <div className="tile-value">{res ? fmtMoney(res.base, res.currency, lang) : "—"}</div>
+          {res?.modelName && <div className="tile-sub">{res.modelName}</div>}
+        </div>
+        <div className="tile">
+          <div className="tile-label">{V.outRange}</div>
+          <div className="tile-value small">{res ? `${fmtMoney(res.bear, "", lang)} → ${fmtMoney(res.bull, "", lang)}` : "—"}</div>
+        </div>
+        <div className="tile">
+          <div className="tile-label">{V.outUpside}</div>
+          <div className={`tile-value ${tone(res?.upside)}`}>{res?.upside != null ? fmtPct(res.upside, lang) : "—"}</div>
+        </div>
+        <div className="tile">
+          <div className="tile-label">{V.outWarn}</div>
+          <div className="tile-sub">{res?.warns?.length ? res.warns.join(" • ") : "—"}</div>
+        </div>
+      </div>
+
+      <p className="warn-box disclaimer">{V.disclaimer}</p>
+    </section>
+  );
+}
