@@ -329,7 +329,7 @@ export default function App() {
         )}
         {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && !openBroker && (
-          <Dashboard onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          <Dashboard onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (
           <div id="my-brokers" className="my-brokers-wrap">

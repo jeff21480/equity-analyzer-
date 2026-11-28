@@ -7,11 +7,13 @@ import Dividends, { dividendRows } from "./Dividends.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
+import { brokerColor, periodOf } from "../lib/brokerUi.js";
+import { buildRows } from "../lib/portfolio.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
 
-export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ onOpenBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -22,9 +24,9 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
     const k = r.ticker;
     const cur = byTicker.get(k);
     const bn = brokerById(r.brokerId)?.name || r.brokerId;
-    if (!cur) byTicker.set(k, { ...r, brokerNames: [bn] });
+    if (!cur) byTicker.set(k, { ...r, brokerNames: [bn], brokerIds: [r.brokerId] });
     else {
-      if (!cur.brokerNames.includes(bn)) cur.brokerNames.push(bn);
+      if (!cur.brokerNames.includes(bn)) { cur.brokerNames.push(bn); cur.brokerIds.push(r.brokerId); }
       cur.qty = (cur.qty || 0) + (r.qty || 0);
       cur.valueAcc += r.valueAcc;
       cur.investedAcc += r.investedAcc;
@@ -58,6 +60,29 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
           <button className="btn secondary" onClick={() => goTab("portfolio")}>{brokers ? t.tabs.portfolio : t.goImport}</button>
         </div>
 
+        {brokers > 0 && (
+          <div className="bk-sources">
+            <div className="bk-kicker">{lang === "en" ? (brokers > 1 ? "Data from these statements" : "Data from statement") : (brokers > 1 ? "Data z těchto výpisů" : "Data z výpisu")}</div>
+            <div className="bk-src-list">
+              {Object.entries(portfolio.brokers).map(([id, acc]) => {
+                const v = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides).total.value * fxRate(acc.accountCurrency, baseCcy);
+                const name = brokerById(id)?.name || id;
+                return (
+                  <button key={id} className="bk-src big" style={{ "--bk": brokerColor(id) }} onClick={() => onOpenBroker?.(id)}>
+                    <span className="bk-mono sm">{name.charAt(0)}</span>
+                    <span className="bk-src-main">
+                      <b>{lang === "en" ? `${name} statement` : `Výpis z ${name}`}</b>
+                      <span className="muted small">{(acc.positions || []).length} {lang === "en" ? "positions" : "pozic"}</span>
+                      {periodOf(acc.fileName) && <span className="muted small nowrap">📅 {periodOf(acc.fileName)}</span>}
+                    </span>
+                    <b>{fmtMoney(v, baseCcy, lang, 0)}</b>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {!rows.length ? (
           <p className="muted">{t.noPortfolio}</p>
         ) : (
@@ -70,7 +95,7 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
                     <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
                     <div style={{ minWidth: 0 }}>
                       <div className="tk wl-company">{r.ticker}</div>
-                      <div className="sub">{r.name} {r.brokerNames.map((b) => <span key={b} className="broker-chip">{b}</span>)}</div>
+                      <div className="sub">{r.name} {r.brokerNames.map((b, i) => <span key={b} className="bk-tag" style={{ "--bk": brokerColor(r.brokerIds[i]) }}>{b}</span>)}</div>
                     </div>
                   </div>
                   <div className="num">
@@ -97,35 +122,6 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
         )}
       </section>
 
-      <aside className="dash-side">
-        <section className="card">
-          <div className="section-head">
-            <h2>{t.watchlist}</h2>
-            <button className="btn secondary small" onClick={() => goTab("watchlist")}>{t.showAll}</button>
-          </div>
-          {!watchTickers.length ? (
-            <p className="muted small">{t.noWatch}</p>
-          ) : (
-            <ul className="ticker-list compact">
-              {watchTickers.map((tk) => {
-                const q = quotes[tk];
-                const f = fundamentals[tk];
-                return (
-                  <li key={tk}>
-                    <div>
-                      <div className="tk">{tk}</div>
-                      {f?.nextEarnings && <div className="sub">{t.earningsShort}: {fmtDate(f.nextEarnings, lang)}</div>}
-                    </div>
-                    <div className="num">{q ? fmtMoney(q.price, q.currency || "", lang) : "—"}</div>
-                    <div className={`num ${tone(q?.changePct)}`}>{fmtPct(q?.changePct, lang)}</div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-      </aside>
     </div>
     {rows.length > 0 && (
       <div className="analysis">

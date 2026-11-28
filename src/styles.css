@@ -976,3 +976,6 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .bk-src-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .nowrap { white-space: nowrap; }
 @media (max-width: 420px) { .bk-src-list { grid-template-columns: minmax(0, 1fr); } }
+.dash { grid-template-columns: minmax(0, 1fr); }
+.bk-src.big b:first-child { font-size: 15px; }
+.ticker-list .bk-tag { margin-left: 6px; font-size: 10.5px; padding: 1px 7px; }
