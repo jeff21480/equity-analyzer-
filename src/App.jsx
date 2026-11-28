@@ -11,7 +11,7 @@ import News from "./components/News.jsx";
 import Home from "./components/Home.jsx";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
-import { MARKETS } from "./data/markets.js";
+import { MARKETS, MAG7 } from "./data/markets.js";
 
 const REFRESH_MS = 60_000;
 
@@ -51,6 +51,7 @@ export default function App() {
     const s = new Set(watchTickers);
     const h = {};
     for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
+    for (const m of MAG7) s.add(m.ticker);
     for (const acc of Object.values(portfolio.brokers || {})) {
       for (const p of acc.positions || []) {
         const sym = quoteSymbol(p);

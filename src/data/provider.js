@@ -86,6 +86,27 @@ export async function getMarketNews() {
   return [];
 }
 
+// Company logos (live only). Cached in memory for the session.
+const logoCache = {};
+let logoLive = null;
+export async function getLogos(symbols) {
+  const missing = [...new Set(symbols.filter((x) => x && !(x in logoCache)))];
+  if (missing.length && logoLive !== false) {
+    try {
+      const res = await fetch(`/api/logo?symbols=${encodeURIComponent(missing.join(","))}`);
+      const ct = res.headers.get("content-type") || "";
+      if (res.ok && ct.includes("application/json")) {
+        const d = await res.json();
+        logoLive = true;
+        for (const sym of missing) logoCache[sym] = d.logos?.[sym] || null;
+      } else logoLive = false;
+    } catch {
+      logoLive = false;
+    }
+  }
+  return Object.fromEntries(symbols.map((x) => [x, logoCache[x] || null]));
+}
+
 // Links to public news pages for a symbol (work without any data provider).
 export function newsLinks(symbol) {
   const [base, suffix] = String(symbol).toUpperCase().split(".");

@@ -2,11 +2,15 @@ import { useMemo, useState } from "react";
 import { fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import { SECTORS, sectorLabel } from "../lib/sectors.js";
 import { RISK_LABELS } from "../lib/risk.js";
+import { useLogos } from "../lib/useLogos.js";
+import { quoteSymbol } from "../data/provider.js";
+import TickerLogo from "./TickerLogo.jsx";
 
 const NUM_COLS = ["risk", "qty", "avgPrice", "price", "dayChangePct", "investedAcc", "valueAcc", "plAcc", "plPct", "weight"];
 
 export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onRiskChange, onAvgChange, onRemove }) {
   const [sort, setSort] = useState({ key: "valueAcc", dir: -1 });
+  const logos = useLogos(rows.map(quoteSymbol));
 
   const sorted = useMemo(() => {
     const k = sort.key;
@@ -53,8 +57,13 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
           {sorted.map((r) => (
             <tr key={r.brokerSymbol || r.ticker}>
               <td>
-                <div className="tk">{r.ticker}</div>
-                <div className="sub">{r.name}</div>
+                <div className="name-cell">
+                  <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={28} />
+                  <div>
+                    <div className="tk">{r.ticker}</div>
+                    <div className="sub">{r.name}</div>
+                  </div>
+                </div>
               </td>
               <td className="num">{fmtNum(r.qty, lang, 4)}</td>
               <td className="num">

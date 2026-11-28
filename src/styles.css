@@ -337,3 +337,44 @@ table.positions { width: 100%; border-collapse: collapse; font-size: 13px; }
 
 .held-badge { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; color: #b8a6ff; border: 1px solid rgba(185,140,255,.4); background: rgba(107,43,255,.15); }
 .wl-tile .sub { margin-top: 0; }
+
+/* ---------- home list ---------- */
+.wl-list { list-style: none; padding: 0; margin: 0; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; }
+.wl-row {
+  display: grid; grid-template-columns: 38px minmax(0, 1.3fr) minmax(0, 1.6fr) minmax(110px, auto) 24px; gap: 14px; align-items: center;
+  padding: 11px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.02);
+}
+.wl-row:last-child { border-bottom: 0; }
+.wl-row:hover { background: rgba(255,255,255,.05); }
+.tlogo { border-radius: 10px; object-fit: contain; background: #fff; display: block; }
+.tlogo.letter { display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; border-radius: 10px; }
+.wl-id { min-width: 0; }
+.wl-name-line { display: flex; align-items: center; gap: 8px; }
+.wl-name-line .tk { font-size: 15px; }
+.wl-info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted2); }
+.wl-quote { text-align: right; }
+.wl-row .wl-price { font-size: 16px; margin-top: 0; }
+.wl-row .wl-chg { font-size: 12.5px; }
+.wl-act { text-align: right; }
+@media (max-width: 700px) {
+  .wl-row { grid-template-columns: 34px minmax(0, 1fr) auto 20px; gap: 10px; padding: 10px 10px; }
+  .wl-info { display: none; }
+  .wl-row .wl-price { font-size: 15px; }
+}
+.name-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.name-cell .tlogo { flex: 0 0 auto; }
+
+.held-badge { white-space: nowrap; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 14px; align-items: start; }
+.home-grid .mag7 { order: 2; position: sticky; top: 12px; }
+.home-grid .home-main { order: 1; }
+.wl-row.mini { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; padding: 9px 12px; }
+.wl-row.mini .wl-price { font-size: 14.5px; }
+@media (max-width: 900px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-grid .mag7 { order: 0; position: static; }
+}
+@media (max-width: 700px) {
+  .wl-name-line { flex-wrap: wrap; gap: 4px 8px; }
+}
+.mag7-badge { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; color: #9fc8ff; border: 1px solid rgba(51,140,237,.4); background: rgba(51,140,237,.12); }

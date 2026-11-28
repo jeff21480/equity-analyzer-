@@ -3,6 +3,9 @@ import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
 import HealthCard from "./HealthCard.jsx";
+import TickerLogo from "./TickerLogo.jsx";
+import { useLogos } from "../lib/useLogos.js";
+import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
 
 export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
@@ -24,6 +27,7 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
     }
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  const logos = useLogos(stocks.map(quoteSymbol));
 
   return (
     <div className="dash">
@@ -44,9 +48,12 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
             <ul className="ticker-list">
               {stocks.map((r) => (
                 <li key={r.ticker}>
-                  <div>
-                    <div className="tk">{r.ticker}</div>
-                    <div className="sub">{r.name}</div>
+                  <div className="name-cell">
+                    <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
+                    <div style={{ minWidth: 0 }}>
+                      <div className="tk">{r.ticker}</div>
+                      <div className="sub">{r.name}</div>
+                    </div>
                   </div>
                   <div className="num">
                     <div>{fmtMoney(r.price, r.currency, lang)}</div>

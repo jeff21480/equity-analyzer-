@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
-import { quoteSymbol } from "../data/provider.js";
+import { getLogos, quoteSymbol } from "../data/provider.js";
+import TickerLogo from "./TickerLogo.jsx";
+import { MAG7 } from "../data/markets.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
 export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, lang, t }) {
@@ -25,10 +27,20 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
   }
 
   const heldSet = new Set(holdings.map((h) => h.ticker));
+  const watchOnly = watchTickers.filter((tk) => !heldSet.has(tk));
+  const shown = new Set([...heldSet, ...watchOnly]);
+  // order: my holdings → my watchlist → Magnificent 7 (always present)
   const tiles = [
     ...holdings.map((h) => ({ ...h, held: true })),
-    ...watchTickers.filter((tk) => !heldSet.has(tk)).map((tk) => ({ ticker: tk, symbol: tk, held: false })),
+    ...watchOnly.map((tk) => ({ ticker: tk, symbol: tk, name: MAG7.find((m) => m.ticker === tk)?.name, held: false })),
+    ...MAG7.filter((m) => !shown.has(m.ticker)).map((m) => ({ ticker: m.ticker, symbol: m.ticker, name: m.name, mag7: true })),
   ];
+
+  const [logos, setLogos] = useState({});
+  const logoKey = tiles.map((x) => x.symbol).join(",");
+  useEffect(() => {
+    if (logoKey) getLogos(logoKey.split(",")).then(setLogos);
+  }, [logoKey]);
 
   function add(e) {
     e.preventDefault();
@@ -60,7 +72,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
       {!tiles.length ? (
         <p className="muted">{H.emptyWatch}</p>
       ) : (
-        <div className="wl-grid">
+        <ul className="wl-list">
           {tiles.map((it) => {
             const q = quotes[it.symbol];
             const f = fundamentals[it.symbol] || {};
@@ -68,31 +80,38 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
             const up = fv && q?.price ? (fv.base / q.price - 1) * 100 : NaN;
             const de = daysUntil(f.nextEarnings);
             return (
-              <div key={it.ticker} className={`wl-tile t-${tone(q?.changePct)}`}>
-                <div className="wl-top">
-                  <span className="tk">{it.ticker}</span>
-                  {it.held ? (
-                    <span className="held-badge">{H.inPortfolio}</span>
-                  ) : (
-                    <button className="wl-x" title={t.remove} onClick={() => setWatchTickers(watchTickers.filter((x) => x !== it.ticker))}>×</button>
-                  )}
+              <li key={it.ticker} className="wl-row">
+                <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
+                <div className="wl-id">
+                  <div className="wl-name-line">
+                    <span className="tk">{it.ticker}</span>
+                    {it.held && <span className="held-badge">{H.inPortfolio}</span>}
+                    {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
+                  </div>
+                  <div className="sub">{it.name || ""}</div>
                 </div>
-                {it.name && <div className="sub">{it.name}</div>}
-                <div className="wl-price">{q ? fmtMoney(q.price, q.currency || it.currency || "", lang) : "—"}</div>
-                <div className={`wl-chg ${tone(q?.changePct)}`}>
-                  {q ? `${q.changePct > 0 ? "▲ " : q.changePct < 0 ? "▼ " : ""}${fmtPct(q.changePct, lang)}` : "—"}
-                </div>
-                <div className="wl-meta">
+                <div className="wl-info">
                   {f.nextEarnings && (
                     <span className={de <= 7 ? "soon-txt" : ""}>{t.earningsShort}: {fmtDate(f.nextEarnings, lang)}</span>
                   )}
                   {f.dividendYield > 0 && <span>{t.wl.yield}: {fmtPct(f.dividendYield, lang, 2, false)}</span>}
                   {fv && <span className={tone(up)}>{t.fairValue}: {fmtMoney(fv.base, fv.currency, lang, 0)} ({fmtPct(up, lang, 0)})</span>}
                 </div>
-              </div>
+                <div className="wl-quote">
+                  <div className="wl-price">{q ? fmtMoney(q.price, q.currency || it.currency || "", lang) : "—"}</div>
+                  <div className={`wl-chg ${tone(q?.changePct)}`}>
+                    {q ? `${q.changePct > 0 ? "▲ " : q.changePct < 0 ? "▼ " : ""}${fmtPct(q.changePct, lang)}` : "—"}
+                  </div>
+                </div>
+                <div className="wl-act">
+                  {!it.held && !it.mag7 && (
+                    <button className="wl-x" title={t.remove} onClick={() => setWatchTickers(watchTickers.filter((x) => x !== it.ticker))}>×</button>
+                  )}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </section>
   );

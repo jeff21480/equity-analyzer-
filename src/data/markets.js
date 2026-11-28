@@ -13,6 +13,17 @@ export const MARKETS = [
   { id: "gold", label: "Zlato", labelEn: "Gold", symbol: "XAU/USD", demo: 4050, ccy: "USD" },
 ];
 
+// "Magnificent 7" – always shown on Home.
+export const MAG7 = [
+  { ticker: "AAPL", name: "Apple" },
+  { ticker: "MSFT", name: "Microsoft" },
+  { ticker: "GOOGL", name: "Alphabet" },
+  { ticker: "AMZN", name: "Amazon" },
+  { ticker: "NVDA", name: "Nvidia" },
+  { ticker: "META", name: "Meta" },
+  { ticker: "TSLA", name: "Tesla" },
+];
+
 // Exchange sessions (local exchange time). Public holidays are NOT considered.
 export const EXCHANGES = [
   { id: "nyse", label: "New York", tz: "America/New_York", open: [9, 30], close: [16, 0] },
