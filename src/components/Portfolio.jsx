@@ -93,31 +93,40 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     return (
       <section className="card">
         {fileInput}
-        <div className="section-head">
-          <div>
-            <button className="link-btn" onClick={() => setOpenBroker(null)}>← {t.myBrokers}</button>
-            <div className="broker-title">
-              <span className="broker-mono" aria-hidden="true">{brokerName(b, lang).charAt(0)}</span>
-              <div>
-                <div className="broker-kicker">{t.brokerLabel}</div>
-                <h2 className="broker-name">{brokerName(b, lang)}</h2>
-              </div>
-            </div>
-            <div className="muted small">
-              {acc.fileName && <>{t.importedFrom}: {acc.fileName} · </>}
-              {acc.reportDate && <>{t.reportDate}: {new Date(acc.reportDate).toLocaleString(lang === "en" ? "en-US" : "cs-CZ")} · </>}
-              {t.accountCcy}: {acc.accountCurrency}
-              {acc.cash && Object.entries(acc.cash).filter(([, v]) => v > 0).map(([c, v]) => (
-                <span key={c}> · {t.cash}: {fmtMoney(v, c, lang, 0)}</span>
+        <div className="bk-switch">
+          <button className="link-btn" onClick={() => setOpenBroker(null)}>← {t.myBrokers}</button>
+          {Object.keys(accounts).length > 1 && (
+            <div className="bk-chips">
+              {Object.keys(accounts).map((id) => (
+                <button key={id} className={`bk-chip ${id === openBroker ? "active" : ""}`} style={{ "--bk": brokerColor(id) }} onClick={() => setOpenBroker(id)}>
+                  <span className="bk-dot" />{brokerName(brokerById(id), lang)}
+                </button>
               ))}
             </div>
-            {rows.some((r) => !Number.isFinite(r.avgPrice)) && <div className="hint-box">{t.missingAvg}</div>}
+          )}
+        </div>
+
+        <div className="bk-banner" style={{ "--bk": brokerColor(b.id) }}>
+          <span className="bk-mono" aria-hidden="true">{brokerName(b, lang).charAt(0)}</span>
+          <div className="bk-main">
+            <div className="bk-kicker">{lang === "en" ? "Statement from broker" : "Výpis od brokera"}</div>
+            <h2 className="bk-name">{brokerName(b, lang)}</h2>
+            <div className="bk-meta">
+              {periodOf(acc.fileName) && <span>📅 {lang === "en" ? "Period" : "Období"}: <b>{periodOf(acc.fileName)}</b></span>}
+              {acc.reportDate && <span>🕒 {t.reportDate}: <b>{new Date(acc.reportDate).toLocaleDateString(lang === "en" ? "en-US" : "cs-CZ")}</b></span>}
+              <span>💱 {t.accountCcy}: <b>{acc.accountCurrency}</b></span>
+              {acc.cash && Object.entries(acc.cash).filter(([, v]) => v > 0).map(([c, v]) => (
+                <span key={c}>💵 {t.cash}: <b>{fmtMoney(v, c, lang, 0)}</b></span>
+              ))}
+              {acc.fileName && <span className="bk-file" title={acc.fileName}>📄 {acc.fileName}</span>}
+            </div>
           </div>
-          <div className="row-actions">
+          <div className="bk-actions">
             {(b.parse || b.parseFile) && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
             <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
           </div>
         </div>
+        {rows.some((r) => !Number.isFinite(r.avgPrice)) && <div className="hint-box">{t.missingAvg}</div>}
 
         <div className="seg view-switch">
           <button className={detailView === "positions" ? "active" : ""} onClick={() => setDetailView("positions")}>{t.positions} ({rows.length})</button>
@@ -140,7 +149,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
         <StatTiles total={total} ccy={displayCcy} lang={lang} t={t} compact />
 
         <div className="panel">
-          <h3 className="card-title">{t.positions} ({rows.length})</h3>
+          <h3 className="card-title">{t.positions} · {brokerName(b, lang)} ({rows.length})</h3>
           <PositionsTable
             rows={rows}
             accCcy={displayCcy}
@@ -235,6 +244,15 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
       )}
     </section>
   );
+}
+
+// accent colour per broker (simple brand-like hues, no logos)
+const BK_COLORS = { xtb: "#e0313b", revolut: "#3b7bff", trading212: "#1aa3e8", ibkr: "#d6282e", tastytrade: "#f05a28", etoro: "#13c636", degiro: "#2a9df4", fio: "#1f5fbf", portu: "#00b386", manual: "#8b7cf6" };
+function brokerColor(id) { return BK_COLORS[id] || "#8b7cf6"; }
+// statement period from a file name like ..._2026-10-05_2026-11-05.xlsx
+function periodOf(name) {
+  const m = String(name || "").match(/(\d{4})-(\d{2})-(\d{2})_(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${+m[3]}. ${+m[2]}. ${m[1]} – ${+m[6]}. ${+m[5]}. ${m[4]}` : "";
 }
 
 // adds up cash-operation totals of all uploaded statements, converted by k

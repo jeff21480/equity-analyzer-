@@ -940,3 +940,28 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .heat-sec-label { fill: #cfd3e0; letter-spacing: .02em; }
 .heat-tk { paint-order: stroke; stroke: rgba(0,0,0,.28); stroke-width: 2px; }
 .heat-pct { fill: rgba(255,255,255,.92); }
+
+/* broker detail banner */
+.bk-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.bk-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.bk-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.bk-chip.active { border-color: var(--bk); background: color-mix(in srgb, var(--bk) 22%, transparent); }
+.bk-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bk); }
+.bk-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 18px; margin-bottom: 14px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--bk) 55%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--bk) 30%, transparent), color-mix(in srgb, var(--bk) 6%, transparent) 60%, transparent); }
+.bk-mono { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; font-weight: 900; color: #fff; background: var(--bk); box-shadow: 0 6px 20px color-mix(in srgb, var(--bk) 45%, transparent); }
+.bk-kicker { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.card h2.bk-name { font-size: 32px; line-height: 1.05; margin: 2px 0 8px; }
+.bk-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.bk-meta b { color: var(--text); }
+.bk-file { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-actions { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 760px) {
+  .bk-banner { grid-template-columns: auto minmax(0, 1fr); }
+  .bk-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .bk-mono { width: 48px; height: 48px; font-size: 22px; }
+  .card h2.bk-name { font-size: 26px; }
+}
+.my-brokers-wrap, .analysis, main > * { min-width: 0; }
+.mb2-spark svg { max-height: 44px; }
