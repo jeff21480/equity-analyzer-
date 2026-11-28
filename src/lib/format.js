@@ -1,0 +1,53 @@
+// Number parsing and formatting helpers.
+
+// Accepts "1 234,56" | "1,234.56" | "1234.56" | "1234,56" | numbers.
+export function parseNum(v) {
+  if (v == null) return NaN;
+  if (typeof v === "number") return Number.isFinite(v) ? v : NaN;
+  let s = String(v).trim().replace(/\s+/g, "").replace(/ /g, "");
+  if (!s) return NaN;
+  const hasComma = s.includes(",");
+  const hasDot = s.includes(".");
+  if (hasComma && hasDot) {
+    if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+    else s = s.replace(/,/g, "");
+  } else if (hasComma) {
+    s = s.replace(",", ".");
+  }
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function locale(lang) {
+  return lang === "en" ? "en-US" : "cs-CZ";
+}
+
+export function fmtNum(n, lang, digits = 2) {
+  if (!Number.isFinite(n)) return "—";
+  return n.toLocaleString(locale(lang), { minimumFractionDigits: 0, maximumFractionDigits: digits });
+}
+
+export function fmtMoney(n, currency, lang, digits = 2) {
+  if (!Number.isFinite(n)) return "—";
+  const v = n.toLocaleString(locale(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return currency ? `${v} ${currency}` : v;
+}
+
+export function fmtPct(n, lang, digits = 2, signed = true) {
+  if (!Number.isFinite(n)) return "—";
+  const v = Math.abs(n).toLocaleString(locale(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  return `${signed ? sign : n < 0 ? "−" : ""}${v} %`;
+}
+
+export function fmtSignedMoney(n, currency, lang, digits = 2) {
+  if (!Number.isFinite(n)) return "—";
+  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  return sign + fmtMoney(Math.abs(n), currency, lang, digits);
+}
+
+// CSS class for positive / negative values.
+export function tone(n) {
+  if (!Number.isFinite(n) || n === 0) return "flat";
+  return n > 0 ? "up" : "down";
+}

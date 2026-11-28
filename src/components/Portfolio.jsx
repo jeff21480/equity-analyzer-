@@ -1,0 +1,218 @@
+import { useRef, useState } from "react";
+import { BROKERS, brokerById, readSpreadsheet } from "../brokers/index.js";
+import { buildRows, sectorBreakdown } from "../lib/portfolio.js";
+import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.js";
+import PositionsTable from "./PositionsTable.jsx";
+import SectorDonut from "./SectorDonut.jsx";
+import StatTiles from "./StatTiles.jsx";
+
+const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
+
+export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, lang, t, toast, openBroker, setOpenBroker }) {
+  const fileRef = useRef(null);
+  const [pendingBroker, setPendingBroker] = useState(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const accounts = portfolio.brokers || {};
+
+  function pickFile(brokerId) {
+    setPendingBroker(brokerId);
+    fileRef.current.value = "";
+    fileRef.current.click();
+  }
+
+  async function onFile(e) {
+    const file = e.target.files?.[0];
+    const b = brokerById(pendingBroker);
+    if (!file || !b?.parse) return;
+    try {
+      const sheets = await readSpreadsheet(file);
+      const res = b.parse(sheets, file.name);
+      if (!res.positions.length) throw new Error("0");
+      setPortfolio((p) => ({
+        ...p,
+        brokers: {
+          ...p.brokers,
+          [b.id]: { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, fileName: file.name, importedAt: new Date().toISOString() },
+        },
+      }));
+      toast(t.importOk(res.positions.length));
+      setShowAdd(false);
+      setOpenBroker(b.id);
+    } catch (err) {
+      console.error(err);
+      toast(`${t.importFail}${err?.message && err.message !== "0" ? ": " + err.message : ""}`);
+    }
+  }
+
+  function removeBroker(id) {
+    if (!window.confirm(t.removeConfirm)) return;
+    setPortfolio((p) => {
+      const brokers = { ...p.brokers };
+      delete brokers[id];
+      return { ...p, brokers };
+    });
+    setOpenBroker(null);
+  }
+
+  const fileInput = <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={onFile} />;
+
+  // ---------- Broker detail ----------
+  if (openBroker && accounts[openBroker]) {
+    const acc = accounts[openBroker];
+    const b = brokerById(openBroker);
+    const { rows, total } = buildRows(acc.positions, quotes, acc.accountCurrency, sectorOverrides);
+    const sectors = sectorBreakdown(rows);
+    return (
+      <section className="card">
+        {fileInput}
+        <div className="section-head">
+          <div>
+            <button className="link-btn" onClick={() => setOpenBroker(null)}>← {t.back}</button>
+            <h2>{brokerName(b, lang)}</h2>
+            <div className="muted small">
+              {acc.fileName && <>{t.importedFrom}: {acc.fileName} · </>}
+              {acc.reportDate && <>{t.reportDate}: {new Date(acc.reportDate).toLocaleString(lang === "en" ? "en-US" : "cs-CZ")} · </>}
+              {t.accountCcy}: {acc.accountCurrency}
+            </div>
+          </div>
+          <div className="row-actions">
+            {b.parse && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
+            <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
+          </div>
+        </div>
+
+        <div className="detail-top">
+          <div className="detail-tiles">
+            <StatTiles total={total} ccy={acc.accountCurrency} lang={lang} t={t} />
+          </div>
+          <div className="panel">
+            <SectorDonut data={sectors} currency={acc.accountCurrency} lang={lang} title={t.sectors} />
+          </div>
+        </div>
+
+        <div className="panel">
+          <h3 className="card-title">{t.positions} ({rows.length})</h3>
+          <PositionsTable
+            rows={rows}
+            accCcy={acc.accountCurrency}
+            lang={lang}
+            t={t}
+            onSectorChange={setSectorOverride}
+            onRemove={b.id === "manual" ? (r) => removeManual(setPortfolio, r) : null}
+          />
+        </div>
+
+        {b.id === "manual" && <ManualForm setPortfolio={setPortfolio} lang={lang} t={t} />}
+      </section>
+    );
+  }
+
+  // ---------- Broker list ----------
+  const connected = Object.keys(accounts);
+  return (
+    <section className="card">
+      {fileInput}
+      <div className="section-head">
+        <h2>{t.myBrokers}</h2>
+        <button className="btn" onClick={() => setShowAdd((v) => !v)}>{t.addBroker}</button>
+      </div>
+
+      {!connected.length && !showAdd && <p className="muted">{t.noPortfolio}</p>}
+
+      <div className="broker-cards">
+        {connected.map((id) => {
+          const acc = accounts[id];
+          const b = brokerById(id);
+          const { total, rows } = buildRows(acc.positions, quotes, acc.accountCurrency, sectorOverrides);
+          return (
+            <button key={id} className="broker-card" onClick={() => setOpenBroker(id)}>
+              <div className="bc-head">
+                <span className="bc-name">{brokerName(b, lang)}</span>
+                <span className="muted small">{rows.length} {t.positions.toLowerCase()}</span>
+              </div>
+              <div className="bc-value">{fmtMoney(total.value, acc.accountCurrency, lang, 0)}</div>
+              <div className="bc-row">
+                <span>{t.today}</span>
+                <span className={tone(total.day)}>{fmtSignedMoney(total.day, acc.accountCurrency, lang, 0)} ({fmtPct(total.dayPct, lang)})</span>
+              </div>
+              <div className="bc-row">
+                <span>{t.totalPl}</span>
+                <span className={tone(total.pl)}>{fmtSignedMoney(total.pl, acc.accountCurrency, lang, 0)} ({fmtPct(total.plPct, lang)})</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {(showAdd || !connected.length) && (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <h3 className="card-title">{t.supported}</h3>
+          <p className="muted small">{t.privacy}</p>
+          <div className="broker-grid">
+            {BROKERS.map((b) => (
+              <div key={b.id} className={`broker-tile ${b.status}`}>
+                <div className="bt-name">{brokerName(b, lang)}</div>
+                <div className={`badge ${b.status}`}>{b.status === "ready" ? t.ready : t.soon}</div>
+                {b.formats && <div className="muted small">{b.formats}</div>}
+                {b.status === "ready" && b.parse && (
+                  <>
+                    <button className="btn small" onClick={() => pickFile(b.id)}>{t.uploadFile}</button>
+                    {b.howto && <div className="muted tiny">{t.howto}: {b.howto[lang] || b.howto.cz}</div>}
+                  </>
+                )}
+                {b.id === "manual" && (
+                  <button className="btn small" onClick={() => ensureManual(setPortfolio, setOpenBroker)}>{t.add}</button>
+                )}
+                {b.status === "soon" && <div className="muted tiny">{t.soonNote}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ensureManual(setPortfolio, setOpenBroker) {
+  setPortfolio((p) => (p.brokers?.manual ? p : { ...p, brokers: { ...p.brokers, manual: { accountCurrency: "CZK", positions: [] } } }));
+  setOpenBroker("manual");
+}
+
+function removeManual(setPortfolio, row) {
+  setPortfolio((p) => {
+    const m = p.brokers.manual;
+    return { ...p, brokers: { ...p.brokers, manual: { ...m, positions: m.positions.filter((x) => x.ticker !== row.ticker) } } };
+  });
+}
+
+function ManualForm({ setPortfolio, t }) {
+  const [f, setF] = useState({ ticker: "", qty: "", avg: "", currency: "USD" });
+  function add(e) {
+    e.preventDefault();
+    const ticker = f.ticker.trim().toUpperCase();
+    const qty = parseNum(f.qty), avg = parseNum(f.avg);
+    if (!ticker || !Number.isFinite(qty) || !Number.isFinite(avg)) return;
+    setPortfolio((p) => {
+      const m = p.brokers.manual || { accountCurrency: "CZK", positions: [] };
+      const positions = [...m.positions.filter((x) => x.ticker !== ticker), { ticker, brokerSymbol: ticker, name: ticker, qty, avgPrice: avg, currency: f.currency, statementPrice: avg }];
+      return { ...p, brokers: { ...p.brokers, manual: { ...m, positions } } };
+    });
+    setF({ ...f, ticker: "", qty: "", avg: "" });
+  }
+  return (
+    <form className="panel manual-form" onSubmit={add}>
+      <h3 className="card-title">{t.manualTitle}</h3>
+      <div className="form-row">
+        <label>{t.ticker}<input value={f.ticker} onChange={(e) => setF({ ...f, ticker: e.target.value })} placeholder="AAPL" /></label>
+        <label>{t.quantity}<input value={f.qty} inputMode="decimal" onChange={(e) => setF({ ...f, qty: e.target.value })} /></label>
+        <label>{t.avgPrice}<input value={f.avg} inputMode="decimal" onChange={(e) => setF({ ...f, avg: e.target.value })} /></label>
+        <label>{t.currency}
+          <select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>
+            {["USD", "EUR", "CZK", "GBP"].map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <button className="btn" type="submit">{t.add}</button>
+      </div>
+    </form>
+  );
+}

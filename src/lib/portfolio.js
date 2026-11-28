@@ -1,0 +1,93 @@
+// Portfolio maths: combines imported positions with market quotes.
+import { fxRate, quoteSymbol } from "../data/provider.js";
+import { sectorOf } from "./sectors.js";
+
+/**
+ * Builds table rows for one broker account.
+ * Values are in the account currency (accCcy).
+ */
+export function buildRows(positions, quotes, accCcy, sectorOverrides) {
+  const rows = positions.map((p) => {
+    const q = quotes[quoteSymbol(p)];
+    const price = q && Number.isFinite(q.price) ? q.price : p.statementPrice;
+    const prev = q && Number.isFinite(q.previousClose) ? q.previousClose : NaN;
+    const fx = Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
+    const valueAcc = p.qty * price * fx;
+    const investedAcc = Number.isFinite(p.investedAcc) ? p.investedAcc : p.qty * p.avgPrice * fx;
+    const plAcc = valueAcc - investedAcc;
+    const dayChangePct = Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : NaN;
+    const dayChangeAcc = Number.isFinite(prev) ? p.qty * (price - prev) * fx : NaN;
+    return {
+      ...p,
+      price,
+      prev,
+      fx,
+      valueAcc,
+      investedAcc,
+      plAcc,
+      plPct: investedAcc ? (plAcc / investedAcc) * 100 : NaN,
+      dayChangePct,
+      dayChangeAcc,
+      sector: sectorOf(p.brokerSymbol || p.ticker, sectorOverrides, p.category),
+    };
+  });
+  const total = sumRows(rows);
+  for (const r of rows) r.weight = total.value ? (r.valueAcc / total.value) * 100 : NaN;
+  return { rows, total };
+}
+
+export function sumRows(rows) {
+  let value = 0, invested = 0, day = 0, dayKnown = false;
+  for (const r of rows) {
+    if (Number.isFinite(r.valueAcc)) value += r.valueAcc;
+    if (Number.isFinite(r.investedAcc)) invested += r.investedAcc;
+    if (Number.isFinite(r.dayChangeAcc)) { day += r.dayChangeAcc; dayKnown = true; }
+  }
+  const pl = value - invested;
+  const prevValue = value - day;
+  return {
+    value,
+    invested,
+    pl,
+    plPct: invested ? (pl / invested) * 100 : NaN,
+    day: dayKnown ? day : NaN,
+    dayPct: dayKnown && prevValue ? (day / prevValue) * 100 : NaN,
+  };
+}
+
+// Groups rows by sector → [{ key, value, pct }], largest first.
+export function sectorBreakdown(rows, valueKey = "valueAcc") {
+  const m = new Map();
+  let total = 0;
+  for (const r of rows) {
+    const v = r[valueKey];
+    if (!Number.isFinite(v) || v <= 0) continue;
+    m.set(r.sector, (m.get(r.sector) || 0) + v);
+    total += v;
+  }
+  return [...m.entries()]
+    .map(([key, value]) => ({ key, value, pct: total ? (value / total) * 100 : 0 }))
+    .sort((a, b) => b.value - a.value);
+}
+
+// All brokers → rows converted into one base currency (for the overview).
+export function buildOverview(portfolio, quotes, baseCcy, sectorOverrides) {
+  const all = [];
+  for (const [brokerId, acc] of Object.entries(portfolio.brokers || {})) {
+    const { rows } = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides);
+    const k = fxRate(acc.accountCurrency, baseCcy);
+    for (const r of rows) {
+      all.push({
+        ...r,
+        brokerId,
+        valueAcc: r.valueAcc * k,
+        investedAcc: r.investedAcc * k,
+        plAcc: r.plAcc * k,
+        dayChangeAcc: r.dayChangeAcc * k,
+      });
+    }
+  }
+  const total = sumRows(all);
+  for (const r of all) r.weight = total.value ? (r.valueAcc / total.value) * 100 : NaN;
+  return { rows: all, total };
+}

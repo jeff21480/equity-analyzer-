@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { T } from "./i18n.js";
+import { KEYS, load, save } from "./lib/storage.js";
+import { getQuotes, quoteSymbol } from "./data/provider.js";
+import Dashboard from "./components/Dashboard.jsx";
+import Portfolio from "./components/Portfolio.jsx";
+import Watchlist from "./components/Watchlist.jsx";
+import DcfModel from "./components/DcfModel.jsx";
+import About from "./components/About.jsx";
+
+const REFRESH_MS = 60_000;
+
+function usePersisted(key, initial) {
+  const [v, setV] = useState(() => load(key, initial));
+  useEffect(() => save(key, v), [key, v]);
+  return [v, setV];
+}
+
+export default function App() {
+  const [lang, setLang] = usePersisted(KEYS.lang, "cz");
+  const t = T[lang] || T.cz;
+  const [tab, setTab] = useState("dashboard");
+  const [openBroker, setOpenBroker] = useState(null);
+  const [portfolio, setPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
+  const [saved, setSaved] = usePersisted(KEYS.watch, []);
+  const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
+  const [sectorOverrides, setSectorOverrides] = usePersisted(KEYS.sectors, {});
+  const [baseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
+  const [quotes, setQuotes] = useState({});
+  const [source, setSource] = useState("demo");
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [toastMsg, setToastMsg] = useState("");
+  const [dcfPreset, setDcfPreset] = useState(null);
+  const toastTimer = useRef(null);
+
+  const toast = useCallback((msg) => {
+    setToastMsg(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMsg(""), 2600);
+  }, []);
+
+  // all symbols we need prices for + last known prices (for demo fallback)
+  const { symbols, hints } = useMemo(() => {
+    const s = new Set(watchTickers);
+    const h = {};
+    for (const acc of Object.values(portfolio.brokers || {})) {
+      for (const p of acc.positions || []) {
+        const sym = quoteSymbol(p);
+        s.add(sym);
+        if (Number.isFinite(p.statementPrice)) h[sym] = p.statementPrice;
+      }
+    }
+    return { symbols: [...s], hints: h };
+  }, [portfolio, watchTickers]);
+
+  const refresh = useCallback(async () => {
+    const r = await getQuotes(symbols, hints);
+    setQuotes(r.quotes);
+    setSource(r.source);
+    setUpdatedAt(new Date());
+  }, [symbols, hints]);
+
+  useEffect(() => {
+    refresh();
+    const id = setInterval(refresh, REFRESH_MS);
+    return () => clearInterval(id);
+  }, [refresh]);
+
+  const setSectorOverride = (symbol, sector) =>
+    setSectorOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: sector }));
+
+  function saveDcf(item) {
+    setSaved((s) => [item, ...s]);
+    const tk = (item.ticker || "").toUpperCase();
+    if (tk) setWatchTickers((w) => (w.includes(tk) ? w : [...w, tk]));
+  }
+
+  function goTab(k) {
+    setTab(k);
+    if (k !== "portfolio") setOpenBroker(null);
+    window.scrollTo({ top: 0 });
+  }
+
+  const tabs = ["dashboard", "portfolio", "watchlist", "dcf", "about"];
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <div className="logo" aria-hidden="true" />
+          <div>
+            <h1>Equity Analyzer</h1>
+            <div className="sub">{t.appSub}</div>
+          </div>
+        </div>
+        <div className="top-actions">
+          <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : ""}>
+            <span className="dot" /> {source === "live" ? t.dataLive : t.dataDemo}
+          </span>
+          <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""}>
+            ↻ {t.refresh}
+          </button>
+          <div className="seg" aria-label="Language">
+            <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
+            <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+          </div>
+        </div>
+      </header>
+
+      {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
+
+      <nav className="tabs">
+        {tabs.map((k) => (
+          <button key={k} className={`tab ${tab === k ? "active" : ""}`} onClick={() => goTab(k)}>
+            {t.tabs[k]}
+          </button>
+        ))}
+      </nav>
+
+      <main>
+        {tab === "dashboard" && (
+          <Dashboard portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+        )}
+        {tab === "portfolio" && (
+          <Portfolio
+            portfolio={portfolio}
+            setPortfolio={setPortfolio}
+            quotes={quotes}
+            sectorOverrides={sectorOverrides}
+            setSectorOverride={setSectorOverride}
+            lang={lang}
+            t={t}
+            toast={toast}
+            openBroker={openBroker}
+            setOpenBroker={setOpenBroker}
+          />
+        )}
+        {tab === "watchlist" && (
+          <Watchlist
+            watchTickers={watchTickers}
+            setWatchTickers={setWatchTickers}
+            saved={saved}
+            setSaved={setSaved}
+            quotes={quotes}
+            lang={lang}
+            t={t}
+            onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
+          />
+        )}
+        {tab === "dcf" && <DcfModel lang={lang} t={t} toast={toast} onSave={saveDcf} preset={dcfPreset} />}
+        {tab === "about" && <About lang={lang} t={t} />}
+      </main>
+
+      {toastMsg && <div className="toast">{toastMsg}</div>}
+    </div>
+  );
+}

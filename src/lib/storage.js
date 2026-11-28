@@ -1,0 +1,27 @@
+// localStorage helpers. All user data stays in the browser.
+export const KEYS = {
+  lang: "ea_lang_v1",
+  watch: "ea_watchlist_v1", // saved DCF results (kept compatible with v1 app)
+  watchTickers: "ea_watch_tickers_v1",
+  portfolio: "ea_portfolio_v1",
+  sectors: "ea_sector_overrides_v1",
+  baseCurrency: "ea_base_currency_v1",
+};
+
+export function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw == null) return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+export function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage full or blocked – ignore */
+  }
+}
