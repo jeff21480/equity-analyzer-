@@ -25,7 +25,7 @@ function group(rows, n) {
   for (let i = 0; i < rows.length; i += n) {
     const g = rows.slice(i, i + n);
     const last = g[g.length - 1];
-    out.push({ o: g[0].o, h: Math.max(...g.map((x) => x.h)), l: Math.min(...g.map((x) => x.l)), c: last.c, date: last.date, from: g[0].date, s50: last.s50, s200: last.s200 });
+    out.push({ o: g[0].o, h: Math.max(...g.map((x) => x.h)), l: Math.min(...g.map((x) => x.l)), c: last.c, date: last.date, from: g[0].date, s50: last.s50, s200: last.s200, v: g.reduce((a, x) => a + (x.v || 0), 0) });
   }
   return out;
 }
@@ -37,23 +37,25 @@ function group(rows, n) {
 export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand, lots = [], avgPrice }) {
   const C = t.detail;
   const [period, setPeriod] = useState(lots.length ? "1R" : "3M");
-  const [mode, setMode] = useState("candles");
+  const [mode, setMode] = useState("line");
   const [show, setShow] = useState({ s50: true, s200: true, buys: true });
   const [series, setSeries] = useState(null);
+  const [daily, setDaily] = useState([]);
   const [hover, setHover] = useState(null);
   const [w, setW] = useState(640);
   const box = useRef(null);
-  const H = tall ? 480 : 260;
+  const H = tall ? 500 : 300;
 
   useEffect(() => {
     const days = PERIODS.find((p) => p[0] === period)[1];
     setSeries(null);
     // 200 extra days so the 200-day average exists from the first visible candle
     getOhlc([symbol], { [symbol]: price }, days + 200).then((h) => {
-      const raw = (h[symbol] || []).map(([o, hi, lo, c, date]) => ({ o, h: hi, l: lo, c, date }));
+      const raw = (h[symbol] || []).map(([o, hi, lo, c, date, v]) => ({ o, h: hi, l: lo, c, date, v: v || 0 }));
       const closes = raw.map((r) => r.c);
       const a50 = sma(closes, 50), a200 = sma(closes, 200);
       raw.forEach((r, i) => { r.s50 = a50[i]; r.s200 = a200[i]; });
+      setDaily(raw.slice(-days));
       setSeries(group(raw.slice(-days), GROUP[period]));
     });
   }, [symbol, period, price]);
@@ -66,7 +68,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
     return () => ro.disconnect();
   }, []);
 
-  const padL = 8, padR = 60, padT = 12, padB = 24;
+  const padL = 8, padR = 68, padT = 12, padB = 24;
+  const VOL_H = (H - padT - padB) * 0.18; // volume band at the bottom
   const cnd = series || [];
   const n = cnd.length;
   const firstDate = cnd[0]?.from || cnd[0]?.date;
@@ -88,10 +91,12 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
   const min = Math.min(...lows, ...extra), max = Math.max(...highs, ...extra);
   const span = max - min || 1;
   const x = (i) => (mode === "candles" ? padL + ((i + 0.5) / Math.max(1, n)) * (w - padL - padR) : padL + (i / Math.max(1, n - 1)) * (w - padL - padR));
-  const y = (v) => padT + (1 - (v - min) / span) * (H - padT - padB);
+  const y = (v) => padT + (1 - (v - min) / span) * (H - padT - padB - VOL_H - 6);
+  const maxVol = Math.max(1, ...cnd.map((c) => c.v || 0));
+  const yv = (v) => H - padB - (v / maxVol) * VOL_H;
   const path = (vals) => vals.map((v, i) => (Number.isFinite(v) ? `${i && Number.isFinite(vals[i - 1]) ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}` : "")).join("");
   const line = path(cnd.map((c) => c.c));
-  const area = n ? `${line}L${x(n - 1)},${H - padB}L${x(0)},${H - padB}Z` : "";
+  const area = n ? `${line}L${x(n - 1)},${H - padB - VOL_H - 6}L${x(0)},${H - padB - VOL_H - 6}Z` : "";
   const change = n > 1 ? (cnd[n - 1].c / cnd[0].o - 1) * 100 : NaN;
   const up = change >= 0;
   const ticks = [max, (max + min) / 2, min];
@@ -133,8 +138,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
           <svg width={w} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={C.chart}>
             <defs>
               <linearGradient id={`pg-${up ? "u" : "d"}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={up ? "#53c556" : "#ff6b81"} stopOpacity="0.28" />
-                <stop offset="1" stopColor={up ? "#53c556" : "#ff6b81"} stopOpacity="0" />
+                <stop offset="0" stopColor={up ? "#3ddc84" : "#ff5c6c"} stopOpacity="0.42" />
+                <stop offset="1" stopColor={up ? "#3ddc84" : "#ff5c6c"} stopOpacity="0.02" />
               </linearGradient>
             </defs>
             {ticks.map((v, i) => (
@@ -146,7 +151,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
             {mode === "line" ? (
               <>
                 <path d={area} fill={`url(#pg-${up ? "u" : "d"})`} />
-                <path d={line} fill="none" stroke={up ? "#53c556" : "#ff6b81"} strokeWidth="2" strokeLinejoin="round" />
+                <line x1={padL} x2={w - padR} y1={y(cnd[0].o)} y2={y(cnd[0].o)} className="pc-base" />
+                <path d={line} fill="none" stroke={up ? "#3ddc84" : "#ff5c6c"} strokeWidth="2" strokeLinejoin="round" />
               </>
             ) : (
               <g className="candles">
@@ -161,6 +167,20 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
                     </g>
                   );
                 })}
+              </g>
+            )}
+            <g className="vol-bars">
+              {cnd.map((c, i) => {
+                const step = (w - padL - padR) / Math.max(1, n);
+                const bw = Math.max(1, Math.min(16, step * 0.7));
+                return <rect key={i} x={(mode === "candles" ? x(i) : padL + (i + 0.5) * step) - bw / 2} y={yv(c.v || 0)} width={bw} height={H - padB - yv(c.v || 0)} className={c.c >= c.o ? "vu" : "vd"} />;
+              })}
+            </g>
+            {n > 0 && (
+              <g>
+                <line x1={padL} x2={w - padR} y1={y(cnd[n - 1].c)} y2={y(cnd[n - 1].c)} className="pc-last" />
+                <rect x={w - padR + 2} y={y(cnd[n - 1].c) - 10} width={padR - 4} height="20" rx="4" className={up ? "pc-last-tag up" : "pc-last-tag down"} />
+                <text x={w - padR + 6} y={y(cnd[n - 1].c) + 4} className="pc-last-text">{fmtNum(cnd[n - 1].c, lang, cnd[n - 1].c < 100 ? 2 : 0)}</text>
               </g>
             )}
             {show.s200 && <path d={path(cnd.map((c) => c.s200))} fill="none" stroke={SMA_COLORS[200]} strokeWidth="1.8" />}
@@ -195,10 +215,29 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
               </div>
             )}
             {hb.map((b, i) => <div key={i} className="pc-buy">▲ {C.bought} {fmtNum(b.qty, lang, 4)} × {fmtNum(b.price, lang, 2)}{b.broker ? ` (${b.broker})` : ""}</div>)}
+            {cnd[hover].v > 0 && <div className="pc-ohlc">{C.volume}: {fmtNum(cnd[hover].v, lang, 0)}</div>}
             <div className="muted">{fd(cnd[hover].date)} · {fmtPct((cnd[hover].c / cnd[0].o - 1) * 100, lang, 1)}</div>
           </div>
         )}
       </div>
+      {daily.length > 1 && (() => {
+        const last = daily[daily.length - 1], prev = daily[daily.length - 2];
+        const vols = daily.map((d) => d.v || 0);
+        const avgV = vols.reduce((a, b) => a + b, 0) / vols.length;
+        const lo = Math.min(...daily.map((d) => d.l)), hi = Math.max(...daily.map((d) => d.h));
+        const vf = (v) => (v >= 1e9 ? `${fmtNum(v / 1e9, lang, 2)} mld.` : v >= 1e6 ? `${fmtNum(v / 1e6, lang, 1)} mil.` : fmtNum(v, lang, 0));
+        const nf = (v) => fmtNum(v, lang, 2);
+        return (
+          <div className="pc-stats">
+            <div><span>{C.prevClose}</span><b>{nf(prev.c)}</b></div>
+            <div><span>{C.open}</span><b>{nf(last.o)}</b></div>
+            <div><span>{C.dayRange}</span><b>{nf(last.l)} – {nf(last.h)}</b></div>
+            <div><span>{C.periodRange}</span><b>{nf(lo)} – {nf(hi)}</b></div>
+            <div><span>{C.volume}</span><b>{vf(last.v || 0)}</b></div>
+            <div><span>{C.avgVolume}</span><b>{vf(avgV)}</b></div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

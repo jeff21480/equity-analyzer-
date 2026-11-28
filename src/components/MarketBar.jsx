@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
 import { MARKETS, EXCHANGES, exchangeStatus } from "../data/markets.js";
 import { fmtNum, fmtPct, tone } from "../lib/format.js";
+import { getHistory } from "../data/provider.js";
+import MiniArea from "./MiniArea.jsx";
 
 const SHOWN_EXCHANGES = ["nyse", "pse"]; // New York + Praha
 
 // Clock panel + static grid of indices / crypto (no sideways scrolling).
 export default function MarketBar({ quotes, lang, t }) {
   const [now, setNow] = useState(new Date());
+  const [hist, setHist] = useState({});
+  const ready = MARKETS.some((m) => quotes[m.symbol]);
+  useEffect(() => {
+    if (!ready) return;
+    const prices = Object.fromEntries(MARKETS.map((m) => [m.symbol, quotes[m.symbol]?.price]));
+    getHistory(MARKETS.map((m) => m.symbol), prices, 22).then(setHist);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(id);
@@ -46,9 +56,12 @@ export default function MarketBar({ quotes, lang, t }) {
           const q = quotes[m.symbol];
           return (
             <div key={m.id} className={`mb2-tile t-${tone(q?.changePct)}`}>
-              <div className="mb2-label">{(lang === "en" && m.labelEn) || m.label}</div>
-              <div className="mb2-price">{q ? fmtNum(q.price, lang, q.price < 100 ? 2 : 0) : "—"}{m.ccy && q ? " $" : ""}</div>
-              <div className={`mb2-chg ${tone(q?.changePct)}`}>{q ? `${q.changePct > 0 ? "▲" : q.changePct < 0 ? "▼" : ""} ${fmtPct(q.changePct, lang, 2)}` : ""}</div>
+              <div className="mb2-text">
+                <div className="mb2-label">{(lang === "en" && m.labelEn) || m.label}</div>
+                <div className="mb2-price">{q ? fmtNum(q.price, lang, q.price < 100 ? 2 : 0) : "—"}{m.ccy && q ? " $" : ""}</div>
+                <div className={`mb2-chg ${tone(q?.changePct)}`}>{q ? `${q.changePct > 0 ? "+" : ""}${fmtPct(q.changePct, lang, 2).replace(/^\+/, "")}` : ""}</div>
+              </div>
+              <div className="mb2-spark"><MiniArea values={hist[m.symbol]} width={84} height={34} /></div>
             </div>
           );
         })}

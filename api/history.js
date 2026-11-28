@@ -22,7 +22,7 @@ export default async function handler(req, res) {
         if (!Array.isArray(d.values)) return;
         const rows = d.values.slice().reverse();
         history[sym] = rows.map((v) => Number(v.close)).filter(Number.isFinite);
-        ohlc[sym] = rows.map((v) => [Number(v.open), Number(v.high), Number(v.low), Number(v.close), String(v.datetime).slice(0, 10)]).filter((r) => r.slice(0, 4).every(Number.isFinite));
+        ohlc[sym] = rows.map((v) => [Number(v.open), Number(v.high), Number(v.low), Number(v.close), String(v.datetime).slice(0, 10), Number(v.volume) || 0]).filter((r) => r.slice(0, 4).every(Number.isFinite));
       } catch {
         /* skip */
       }

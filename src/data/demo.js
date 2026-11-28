@@ -132,7 +132,9 @@ export function demoOhlc(symbols, prices = {}, days = 22) {
       const open = c[i] * (1 + (hash(key + "o" + i) - 0.5) * 0.006);
       const hi = Math.max(open, close) * (1 + hash(key + "h" + i) * 0.012);
       const lo = Math.min(open, close) * (1 - hash(key + "l" + i) * 0.012);
-      return [+open.toFixed(4), +hi.toFixed(4), +lo.toFixed(4), close, dates[i]];
+      const baseVol = 2e6 + hash(key + "vol") * 4e7;
+      const vol = Math.round(baseVol * (0.5 + hash(key + "v" + i) + Math.abs(close / c[i] - 1) * 20));
+      return [+open.toFixed(4), +hi.toFixed(4), +lo.toFixed(4), close, dates[i], vol];
     });
   }
   return out;

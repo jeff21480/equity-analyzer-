@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
 import { exchangeOf, getOhlc, getLogos, quoteSymbol } from "../data/provider.js";
-import Candles from "./Candles.jsx";
+import MiniArea from "./MiniArea.jsx";
 import RowMenu from "./RowMenu.jsx";
 import { brokerById } from "../brokers/index.js";
 import { fmtNum, parseNum } from "../lib/format.js";
@@ -179,7 +179,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                     <span className={`day-pill ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "↑" : it.day < 0 ? "↓" : ""} ${fmtPct(Math.abs(it.day), lang, 1, false)}` : "—"}</span>
                   </div>
                   <div className="wl-month-c">
-                    <Candles candles={history[it.symbol]} />
+                    <MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={140} height={40} />
                     <span className={`day-pill small ${tone(it.month)}`}>{Number.isFinite(it.month) ? `${it.month > 0 ? "↑" : "↓"} ${fmtPct(Math.abs(it.month), lang, 1, false)}` : ""}</span>
                   </div>
                   <div className="wl-act">
