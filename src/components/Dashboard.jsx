@@ -3,6 +3,7 @@ import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
 import HealthCard from "./HealthCard.jsx";
+import Dividends, { dividendRows } from "./Dividends.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
@@ -22,8 +23,9 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
     const cur = byTicker.get(k);
     const bn = brokerById(r.brokerId)?.name || r.brokerId;
     if (!cur) byTicker.set(k, { ...r, brokerNames: [bn] });
-    else if (!cur.brokerNames.includes(bn)) cur.brokerNames.push(bn);
     else {
+      if (!cur.brokerNames.includes(bn)) cur.brokerNames.push(bn);
+      cur.qty = (cur.qty || 0) + (r.qty || 0);
       cur.valueAcc += r.valueAcc;
       cur.investedAcc += r.investedAcc;
       cur.plAcc += r.plAcc;
@@ -40,7 +42,12 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
     })
     .sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
 
+  const divRows = dividendRows(stocks, fundamentals);
+  const divYear = divRows.reduce((s, r) => s + r.annual, 0);
+  const divYield = total.value ? (divYear / total.value) * 100 : NaN;
+
   return (
+    <>
     <div className="dash">
       <section className="card dash-main">
         <div className="section-head">
@@ -118,17 +125,21 @@ export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, 
           )}
         </section>
 
-        {rows.length > 0 && (
-          <>
-            <section className="card">
-              <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
-            </section>
-            <section className="card">
-              <SectorDonut data={sectors} currency={baseCcy} lang={lang} title={t.sectors} />
-            </section>
-          </>
-        )}
       </aside>
     </div>
+    {rows.length > 0 && (
+      <div className="analysis">
+        <section className="card an-sectors">
+          <SectorDonut data={sectors} currency={baseCcy} lang={lang} title={t.sectors} />
+        </section>
+        <section className="card an-divs">
+          <Dividends stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
+        </section>
+        <section className="card an-health">
+          <HealthCard rows={rows} sectors={sectors} stocks={stocks} brokers={brokers} divYield={divYield} lang={lang} t={t} />
+        </section>
+      </div>
+    )}
+    </>
   );
 }

@@ -85,6 +85,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
       ...it, q, f, fv, price, day: q?.changePct, month,
       up: fv && price ? (fv.base / price - 1) * 100 : NaN,
       earnSoon: de >= 0 && de <= 7,
+      earnDays: de,
       name: it.name || q?.name,
     };
   });
@@ -168,8 +169,13 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                       {it.held && <span className="held-badge">{H.inPortfolio}</span>}
                       {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
                       {inZone && <span className="zone-badge" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 {H.inZone}</span>}
-                      {it.earnSoon && <span className="soon-badge" title={t.earningsShort}>{t.earningsShort} {fmtDate(it.f.nextEarnings, lang)}</span>}
                     </div>
+                    {it.f?.nextEarnings && it.earnDays >= 0 && (
+                      <div className={`wl-earn ${it.earnSoon ? "soon" : ""}`}>
+                        📅 {t.earningsShort}: <b>{fmtDate(it.f.nextEarnings, lang)}</b>
+                        <span className="wl-earn-in"> · {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="wl-price-c">
                     <div className="wl-price">{it.q ? fmtMoney(it.price, it.q.currency || it.currency || "", lang) : "—"}</div>
