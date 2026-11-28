@@ -334,3 +334,6 @@ table.positions { width: 100%; border-collapse: collapse; font-size: 13px; }
   .wl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wl-price { font-size: 19px; }
 }
+
+.held-badge { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; color: #b8a6ff; border: 1px solid rgba(185,140,255,.4); background: rgba(107,43,255,.15); }
+.wl-tile .sub { margin-top: 0; }

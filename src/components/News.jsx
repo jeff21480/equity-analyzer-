@@ -1,15 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildOverview } from "../lib/portfolio.js";
-import { getNews, newsLinks, quoteSymbol } from "../data/provider.js";
+import { getMarketNews, getNews, newsLinks, quoteSymbol } from "../data/provider.js";
 import { fmtMoney } from "../lib/format.js";
 import NewsItem from "./NewsItem.jsx";
 
-// "Novinky" – news only about stocks the user holds (optionally + watchlist).
+const NEWS_SITES = [
+  { name: "Yahoo Finance", url: "https://finance.yahoo.com/topic/stock-market-news/" },
+  { name: "Reuters – Markets", url: "https://www.reuters.com/markets/" },
+  { name: "CNBC", url: "https://www.cnbc.com/markets/" },
+  { name: "Patria.cz", url: "https://www.patria.cz/zpravodajstvi.html" },
+  { name: "E15 – Investice", url: "https://www.e15.cz/finexpert" },
+];
+
+// "Novinky" – what's new today in markets + news only about stocks the user holds (optionally + watchlist).
 export default function News({ portfolio, quotes, sectorOverrides, watchTickers, displayCcy, lang, t, goTab }) {
   const N = t.news;
   const [withWatch, setWithWatch] = useState(false);
   const [news, setNews] = useState({});
   const [loading, setLoading] = useState(false);
+  const [brief, setBrief] = useState(null);
+  useEffect(() => {
+    getMarketNews().then(setBrief);
+  }, []);
 
   const items = useMemo(() => {
     const { rows } = buildOverview(portfolio, quotes, displayCcy, sectorOverrides);
@@ -39,6 +51,26 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
   const live = Object.keys(news).length > 0;
 
   return (
+    <>
+    <section className="card">
+      <h2>{t.home.briefTitle}</h2>
+      <div className="muted small" style={{ marginBottom: 12 }}>{t.home.briefDesc}</div>
+      {brief && brief.length > 0 ? (
+        <ul className="news-feed">
+          {brief.map((n, i) => <NewsItem key={i} n={n} lang={lang} t={t} />)}
+        </ul>
+      ) : (
+        <>
+          <div className="hint-box" style={{ marginBottom: 12 }}>{t.home.briefNotConnected}</div>
+          <div className="news-links">
+            {NEWS_SITES.map((x) => (
+              <a key={x.name} href={x.url} target="_blank" rel="noopener noreferrer">{x.name} ↗</a>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+
     <section className="card">
       <div className="section-head">
         <div>
@@ -103,5 +135,6 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
         </>
       )}
     </section>
+    </>
   );
 }
