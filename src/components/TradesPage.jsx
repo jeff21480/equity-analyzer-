@@ -4,11 +4,15 @@ import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
 import { sumCash } from "./Portfolio.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
+import TradeCalc from "./TradeCalc.jsx";
+import TradeCalendar from "./TradeCalendar.jsx";
+import { buildOverview } from "../lib/portfolio.js";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
 
 // "Obchody" tab: closed trades of all brokers, with a broker filter.
-export default function TradesPage({ portfolio, displayCcy, lang, t, goTab }) {
+export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab }) {
+  const [view, setView] = useState("closed");
   const T = t.trades;
   const accounts = portfolio.brokers || {};
   const withTrades = Object.entries(accounts).filter(([, a]) => (a.trades || []).length > 0);
@@ -24,6 +28,16 @@ export default function TradesPage({ portfolio, displayCcy, lang, t, goTab }) {
     })
     .sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
 
+  // purchases (opened positions) for the calendar: from position lots and closed trades' open time
+  const openings = Object.entries(accounts)
+    .filter(([id]) => broker === "all" || id === broker)
+    .flatMap(([id, acc]) => {
+      const bn = brokerById(id)?.name || id;
+      const fromLots = (acc.positions || []).flatMap((p) => (p.lots || []).filter((l) => l.date && (!l.side || /buy/i.test(l.side))).map((l) => ({ date: l.date, ticker: p.ticker, qty: l.qty, brokerName: bn })));
+      const fromTrades = (acc.trades || []).filter((x) => x.openTime).map((x) => ({ date: x.openTime, ticker: x.ticker, qty: x.qty, brokerName: bn }));
+      return [...fromLots, ...fromTrades];
+    });
+
   // cash totals only make sense for one broker at a time
   const cash = broker !== "all" && pick[0] ? sumCash(pick[0][1].statements, fxRate(pick[0][1].accountCurrency, displayCcy)) : null;
 
@@ -35,6 +49,30 @@ export default function TradesPage({ portfolio, displayCcy, lang, t, goTab }) {
           <div className="muted small">{T.pageDesc}</div>
         </div>
       </div>
+
+      <div className="tp-switch">
+        <button className={view === "closed" ? "active" : ""} onClick={() => setView("closed")}>📒 {lang === "en" ? "Closed trades" : "Uzavřené obchody"}</button>
+        <button className={view === "cal" ? "active" : ""} onClick={() => setView("cal")}>📅 {lang === "en" ? "Calendar" : "Kalendář"}</button>
+        <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : "Kalkulačka obchodu"}</button>
+      </div>
+
+      {view === "cal" ? (
+        <>
+          {withTrades.length > 1 && (
+            <div className="bk-chips" style={{ marginBottom: 12 }}>
+              <button className={`bk-chip ${broker === "all" ? "active" : ""}`} style={{ "--bk": "#8b7cf6" }} onClick={() => setBroker("all")}>{T.allBrokers}</button>
+              {withTrades.map(([id]) => (
+                <button key={id} className={`bk-chip ${broker === id ? "active" : ""}`} style={{ "--bk": brokerColor(id) }} onClick={() => setBroker(id)}>
+                  <span className="bk-dot" />{brokerById(id)?.name || id}
+                </button>
+              ))}
+            </div>
+          )}
+          <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />
+        </>
+      ) : view === "calc" ? (
+        <TradeCalc lang={lang} quotes={quotes} portfolioValue={buildOverview(portfolio, quotes, displayCcy, sectorOverrides).total.value} portfolioCcy={displayCcy} />
+      ) : (<>
 
       {withTrades.length > 1 && (
         <div className="bk-chips" style={{ marginBottom: 12 }}>
@@ -91,6 +129,7 @@ export default function TradesPage({ portfolio, displayCcy, lang, t, goTab }) {
       ) : (
         <TradesSection key={broker} trades={trades} ccy={displayCcy} cashSummary={cash} lang={lang} t={t} showBroker={broker === "all"} />
       )}
+      </>)}
     </section>
   );
 }
