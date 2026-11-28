@@ -4,6 +4,9 @@ import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
 import HealthCard from "./HealthCard.jsx";
 import TickerLogo from "./TickerLogo.jsx";
+import TradesSection from "./TradesSection.jsx";
+import { fxRate } from "../data/provider.js";
+import { brokerById } from "../brokers/index.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
@@ -28,6 +31,13 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
   const logos = useLogos(stocks.map(quoteSymbol));
+  const allTrades = Object.entries(portfolio.brokers || {})
+    .flatMap(([id, acc]) => {
+      const k = fxRate(acc.accountCurrency, baseCcy);
+      const bn = brokerById(id)?.name || id;
+      return (acc.trades || []).map((x) => ({ ...x, pl: x.pl * k, fees: x.fees * k, brokerName: bn }));
+    })
+    .sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
 
   return (
     <div className="dash">
@@ -67,6 +77,11 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
               ))}
             </ul>
           </>
+        )}
+        {allTrades.length > 0 && (
+          <div style={{ marginTop: 14 }}>
+            <TradesSection trades={allTrades} ccy={baseCcy} lang={lang} t={t} showBroker />
+          </div>
         )}
       </section>
 

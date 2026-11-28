@@ -396,3 +396,20 @@ table.positions { width: 100%; border-collapse: collapse; font-size: 13px; }
 .type-opt.active { border-color: rgba(83,197,86,.5); background: rgba(83,197,86,.07); }
 .model-info { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(42,168,255,.06); border: 1px solid rgba(42,168,255,.22); font-size: 13.5px; line-height: 1.5; display: grid; gap: 6px; }
 .disclaimer { margin-top: 16px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+
+/* ---------- trades ---------- */
+.trades { margin-top: 14px; }
+.period-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.period-pick select { width: auto; padding: 7px 10px; font-size: 13px; }
+.trade-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.trade-tiles .tile-value { font-size: 20px; }
+.winbar { height: 6px; border-radius: 999px; background: rgba(255,107,129,.55); overflow: hidden; margin-top: 8px; }
+.winbar .w { display: block; height: 100%; background: var(--up); }
+.cash-summary { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cs-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto; gap: 6px 14px; font-size: 13px; align-items: baseline; }
+@media (max-width: 800px) { .cs-grid { grid-template-columns: 1fr auto; } }
+.cs-grid span { color: var(--muted); }
+.cs-grid b { text-align: right; font-variant-numeric: tabular-nums; }
+
+.closure-box { padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(251,179,21,.4); background: rgba(251,179,21,.08); font-size: 13.5px; display: grid; gap: 4px; }
+.closure-row { display: flex; gap: 8px; align-items: baseline; }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
 import { getLogos, quoteSymbol } from "../data/provider.js";
 import TickerLogo from "./TickerLogo.jsx";
-import { MAG7 } from "../data/markets.js";
+import { MAG7, EXCHANGES } from "../data/markets.js";
+import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
 export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, lang, t }) {
@@ -52,7 +53,29 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
   const gainers = tiles.filter((x) => quotes[x.symbol]?.changePct > 0).length;
   const losers = tiles.filter((x) => quotes[x.symbol]?.changePct < 0).length;
 
+  const closures = upcomingClosures(EXCHANGES, 3);
+  const when = (c) => {
+    const d = new Date(c.date + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
+    return c.inDays === 0 ? `${H.todayCap} (${d})` : c.inDays === 1 ? `${H.tomorrowCap} (${d})` : d;
+  };
+
   return (
+    <>
+    {closures.length > 0 && (
+      <div className="closure-box">
+        {closures.map((c, i) => (
+          <div key={i} className="closure-row">
+            <span className="closure-ico" aria-hidden="true">{c.closed ? "⛔" : "⏰"}</span>
+            <span>
+              <b>{when(c)}</b>{" "}
+              {c.closed ? H.exClosed(c.ex.label) : H.exEarly(c.ex.label, c.early)}
+              {" – "}{c.name[lang] || c.name.cz}
+            </span>
+          </div>
+        ))}
+        <div className="muted tiny" style={{ marginTop: 4 }}>{H.holidayNote}</div>
+      </div>
+    )}
     <section className="card">
       <div className="section-head">
         <div>
@@ -114,5 +137,6 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
         </ul>
       )}
     </section>
+    </>
   );
 }

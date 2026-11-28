@@ -1,3 +1,5 @@
+import { dayInfo, localDate } from "./holidays.js";
+
 // Market strip: major indices, crypto, gold.
 // `symbol` is what /api/quotes receives; `demo` is an illustrative DEMO level only.
 export const MARKETS = [
@@ -41,7 +43,17 @@ export function exchangeStatus(ex, date = new Date()) {
   const { h, m, wd } = partsIn(ex.tz, date);
   const mins = h * 60 + m;
   const o = ex.open[0] * 60 + ex.open[1];
-  const c = ex.close[0] * 60 + ex.close[1];
+  let c = ex.close[0] * 60 + ex.close[1];
   const weekend = wd === "Sat" || wd === "Sun";
-  return { open: !weekend && mins >= o && mins < c, time: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` };
+  const info = dayInfo(ex.id, localDate(ex.tz, date));
+  if (info?.early) {
+    const [eh, em] = info.early.split(":").map(Number);
+    c = eh * 60 + em;
+  }
+  return {
+    open: !weekend && !info?.closed && mins >= o && mins < c,
+    holiday: info?.closed ? info.name : null,
+    early: info?.early || null,
+    time: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+  };
 }

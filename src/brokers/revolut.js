@@ -32,6 +32,7 @@ export function parseRevolutLines(lines) {
   const trades = {}; // symbol -> [{side, qty, value}]
   let section = null, sectionCcy = null;
   let cashByCcy = {};
+  const cashOps = {};
   let reportDate = null;
 
   for (const l of lines) {
@@ -61,7 +62,17 @@ export function parseRevolutLines(lines) {
       const iSide = l.findIndex((c) => c === "Buy" || c === "Sell");
       if (iSide >= 4 && /^Trade/.test(l[2] || "")) {
         const sym = l[1];
-        (trades[sym] ||= []).push({ side: l[iSide], qty: money(l[3]), value: money(l[iSide + 1]) });
+        (trades[sym] ||= []).push({
+          side: l[iSide], qty: money(l[3]), price: money(l[4]), value: money(l[iSide + 1]),
+          cost: (money(l[iSide + 2]) || 0) + (money(l[iSide + 3]) || 0), // fees + commission
+          time: l[0], ccy: ccyOf(l[4]) || sectionCcy,
+        });
+      } else if (/^Cash (top-up|withdrawal)/.test(l[1] || "")) {
+        const amt = money(l[2]);
+        if (Number.isFinite(amt)) (cashOps[sectionCcy] ||= []).push({ type: l[1], amt });
+      } else if (/Dividend/i.test(l[2] || l[1] || "")) {
+        const amt = money(l[l.length - 3] ?? l[3]);
+        if (Number.isFinite(amt)) (cashOps[sectionCcy] ||= []).push({ type: "Dividend", amt });
       }
     }
   }
@@ -89,9 +100,44 @@ export function parseRevolutLines(lines) {
     };
   });
 
+  // realized trades: sells matched against average cost of buys seen in this statement
+  const closed = [];
+  for (const [sym, list] of Object.entries(trades)) {
+    let qty = 0, cost = 0;
+    const name = holdings.find((h) => h.ticker === sym)?.name || sym;
+    for (const t of list) {
+      if (!Number.isFinite(t.qty)) continue;
+      if (t.side === "Buy") { qty += t.qty; cost += t.value + t.cost; continue; }
+      const known = qty >= t.qty - 1e-6;
+      const avg = qty > 0 ? cost / qty : NaN;
+      const basis = known ? avg * t.qty : NaN;
+      const d = new Date(String(t.time).replace(" GMT", "Z").replace(/^(\d{2}) (\w{3}) (\d{4}) /, "$2 $1 $3 "));
+      closed.push({
+        ticker: sym, brokerSymbol: sym, name, side: "SELL",
+        closeTime: isNaN(d) ? null : d.toISOString(), qty: t.qty,
+        openPrice: known ? avg : NaN, closePrice: t.price, currency: t.ccy,
+        pl: known ? t.value - t.cost - basis : NaN,
+        gross: known ? t.value - (t.qty * avg) : NaN,
+        fees: t.cost + (known ? 0 : 0),
+      });
+      if (known) { qty -= t.qty; cost -= basis; } else { qty = 0; cost = 0; }
+      if (qty < 1e-9) { qty = 0; cost = 0; }
+    }
+  }
+  const allFees = Object.values(trades).flat().reduce((s, t) => s + (t.cost || 0), 0);
+  const ops = Object.values(cashOps).flat();
+  const cashSummary = {
+    fees: allFees,
+    taxes: 0,
+    dividends: ops.filter((o) => o.type === "Dividend").reduce((s, o) => s + o.amt, 0),
+    interest: 0,
+    deposits: ops.filter((o) => /top-up/.test(o.type)).reduce((s, o) => s + o.amt, 0),
+    withdrawals: -ops.filter((o) => /withdrawal/.test(o.type)).reduce((s, o) => s + o.amt, 0),
+  };
+
   const ccys = [...new Set(positions.map((p) => p.currency))];
   const accountCurrency = ccys.length === 1 ? ccys[0] : "USD";
-  return { accountCurrency, positions, reportDate, cash: cashByCcy };
+  return { accountCurrency, positions, reportDate, cash: cashByCcy, trades: closed, cashSummary };
 }
 
 export async function parseRevolutPdf(file) {

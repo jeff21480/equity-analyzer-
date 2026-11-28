@@ -119,5 +119,76 @@ export function parseXtb(sheets, fileName = "") {
       };
     });
 
-  return { accountCurrency, positions, reportDate };
+  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets), cashSummary: parseXtbCash(sheets) };
+}
+
+// ---------- closed trades + cash operations ----------
+
+const toIso = (v) => (v instanceof Date ? v.toISOString() : v ? String(v) : null);
+
+/**
+ * Closed trades from the "Closed Positions" sheet. Lots closed by one order
+ * (same ticker, same close time to the second) are merged into one trade.
+ * Profit/Loss in XTB is net of commissions, in the account currency.
+ */
+export function parseXtbClosed(sheets) {
+  const name = Object.keys(sheets).find((n) => norm(n) === "closed positions");
+  if (!name) return [];
+  const rows = sheets[name];
+  const h = findHeader(rows, ["ticker", "profit/loss", "close time (utc)"]);
+  if (h < 0) return [];
+  const head = rows[h].map(norm);
+  const c = (k) => head.indexOf(k);
+  const C = {
+    name: c("instrument"), ticker: c("ticker"), type: c("type"), volume: c("volume"),
+    open: c("open price"), openTime: c("open time (utc)"), close: c("close price"), closeTime: c("close time (utc)"),
+    pl: c("profit/loss"), gross: c("gross profit"), comm: c("commission"), swap: c("swap"), rollover: c("rollover"),
+  };
+  const groups = new Map();
+  for (const r of rows.slice(h + 1)) {
+    const ticker = String(r?.[C.ticker] ?? "").trim();
+    if (!ticker) continue;
+    const closeIso = toIso(r[C.closeTime]);
+    const key = `${ticker}|${String(closeIso).slice(0, 19)}`;
+    const qty = parseNum(r[C.volume]);
+    const g = groups.get(key) || {
+      ticker: ticker.replace(/\.US$/i, ""), brokerSymbol: ticker, name: String(r[C.name] ?? ticker).trim(),
+      side: String(r[C.type] ?? "BUY").toUpperCase(), closeTime: closeIso, openTime: toIso(r[C.openTime]),
+      qty: 0, openValue: 0, closePrice: parseNum(r[C.close]), pl: 0, gross: 0, fees: 0,
+    };
+    g.qty += qty;
+    g.openValue += qty * parseNum(r[C.open]);
+    const ot = toIso(r[C.openTime]);
+    if (ot && (!g.openTime || ot < g.openTime)) g.openTime = ot;
+    g.pl += parseNum(r[C.pl]) || 0;
+    g.gross += parseNum(r[C.gross]) || 0;
+    // commission, swap and rollover are costs (negative numbers in the statement)
+    g.fees += -((parseNum(r[C.comm]) || 0) + (parseNum(r[C.swap]) || 0) + (parseNum(r[C.rollover]) || 0));
+    groups.set(key, g);
+  }
+  return [...groups.values()].map(({ openValue, ...g }) => ({ ...g, openPrice: g.qty ? openValue / g.qty : NaN }));
+}
+
+// Totals from "Cash Operations" (account currency).
+export function parseXtbCash(sheets) {
+  const name = Object.keys(sheets).find((n) => norm(n) === "cash operations");
+  if (!name) return null;
+  const rows = sheets[name];
+  const h = findHeader(rows, ["type", "amount"]);
+  if (h < 0) return null;
+  const head = rows[h].map(norm);
+  const iType = head.indexOf("type"), iAmt = head.indexOf("amount");
+  const s = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
+  for (const r of rows.slice(h + 1)) {
+    const type = norm(r?.[iType]);
+    const amt = parseNum(r?.[iAmt]);
+    if (!type || !Number.isFinite(amt) || type === "total") continue;
+    if (type === "sec fee" || type === "commission" || type.includes("fee")) s.fees += -amt;
+    else if (type.includes("tax")) s.taxes += -amt;
+    else if (type.startsWith("dividend")) s.dividends += amt;
+    else if (type.includes("interest")) s.interest += amt;
+    else if (type === "deposit") s.deposits += amt;
+    else if (type.includes("withdraw")) s.withdrawals += -amt;
+  }
+  return s;
 }

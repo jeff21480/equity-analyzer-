@@ -42,7 +42,8 @@ export function fmtPct(n, lang, digits = 2, signed = true) {
 
 export function fmtSignedMoney(n, currency, lang, digits = 2) {
   if (!Number.isFinite(n)) return "—";
-  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  const r = Number(n.toFixed(digits)); // no "−0" after rounding
+  const sign = r > 0 ? "+" : r < 0 ? "−" : "";
   return sign + fmtMoney(Math.abs(n), currency, lang, digits);
 }
 

@@ -3,6 +3,8 @@ import { BROKERS, brokerById, readSpreadsheet } from "../brokers/index.js";
 import { buildRows, convertRows, sectorBreakdown } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
 import HealthCard from "./HealthCard.jsx";
+import TradesSection from "./TradesSection.jsx";
+import { mergeTrades } from "../lib/trades.js";
 import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.js";
 import PositionsTable from "./PositionsTable.jsx";
 import SectorDonut from "./SectorDonut.jsx";
@@ -36,13 +38,28 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     try {
       const res = b.parseFile ? await b.parseFile(file) : b.parse(await readSpreadsheet(file), file.name);
       if (!res.positions.length) throw new Error("0");
-      setPortfolio((p) => ({
-        ...p,
-        brokers: {
-          ...p.brokers,
-          [b.id]: { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: file.name, importedAt: new Date().toISOString() },
-        },
-      }));
+      setPortfolio((p) => {
+        const prev = p.brokers?.[b.id] || {};
+        // positions: keep the newest statement; trades & cash totals: accumulate over statements
+        const newer = !prev.reportDate || !res.reportDate || res.reportDate >= prev.reportDate;
+        const statements = { ...(prev.statements || {}), [file.name]: { reportDate: res.reportDate, cashSummary: res.cashSummary || null } };
+        return {
+          ...p,
+          brokers: {
+            ...p.brokers,
+            [b.id]: {
+              ...prev,
+              ...(newer || !prev.positions
+                ? { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: file.name }
+                : {}),
+              accountCurrency: prev.accountCurrency || res.accountCurrency,
+              trades: mergeTrades(prev.trades, res.trades || []),
+              statements,
+              importedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
       toast(t.importOk(res.positions.length));
       setShowAdd(false);
       setOpenBroker(b.id);
@@ -119,6 +136,14 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           />
         </div>
 
+        <TradesSection
+          trades={(acc.trades || []).map((x) => ({ ...x, pl: x.pl * fxRate(acc.accountCurrency, displayCcy), fees: x.fees * fxRate(acc.accountCurrency, displayCcy) }))}
+          ccy={displayCcy}
+          cashSummary={sumCash(acc.statements, fxRate(acc.accountCurrency, displayCcy))}
+          lang={lang}
+          t={t}
+        />
+
         {b.id === "manual" && <ManualForm setPortfolio={setPortfolio} lang={lang} t={t} />}
       </section>
     );
@@ -188,6 +213,15 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
       )}
     </section>
   );
+}
+
+// adds up cash-operation totals of all uploaded statements, converted by k
+export function sumCash(statements, k = 1) {
+  const list = Object.values(statements || {}).map((s) => s.cashSummary).filter(Boolean);
+  if (!list.length) return null;
+  const out = {};
+  for (const c of list) for (const [key, v] of Object.entries(c)) out[key] = (out[key] || 0) + (Number(v) || 0) * k;
+  return out;
 }
 
 function setAvg(setPortfolio, brokerId, symbol, value) {

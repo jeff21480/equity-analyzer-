@@ -34,7 +34,7 @@ export default function MarketBar({ quotes, source, lang, t }) {
         {EXCHANGES.map((ex) => {
           const s = exchangeStatus(ex, now);
           return (
-            <div key={ex.id} className="mb-ex" title={s.open ? t.home.open : t.home.closed}>
+            <div key={ex.id} className="mb-ex" title={s.holiday ? `${t.home.closed} – ${s.holiday[lang] || s.holiday.cz}` : s.open ? t.home.open : t.home.closed}>
               <span className={`mb-dot ${s.open ? "open" : ""}`} />
               <span className="mb-ex-name">{ex.label}</span>
               <span className="mb-ex-time">{s.time}</span>
