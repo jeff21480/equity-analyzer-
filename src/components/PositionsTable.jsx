@@ -4,7 +4,7 @@ import { SECTORS, sectorLabel } from "../lib/sectors.js";
 
 const NUM_COLS = ["qty", "avgPrice", "price", "dayChangePct", "investedAcc", "valueAcc", "plAcc", "plPct", "weight"];
 
-export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onRemove }) {
+export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onAvgChange, onRemove }) {
   const [sort, setSort] = useState({ key: "valueAcc", dir: -1 });
 
   const sorted = useMemo(() => {
@@ -55,7 +55,19 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
                 <div className="sub">{r.name}</div>
               </td>
               <td className="num">{fmtNum(r.qty, lang, 4)}</td>
-              <td className="num">{fmtMoney(r.avgPrice, r.currency, lang)}</td>
+              <td className="num">
+                {Number.isFinite(r.avgPrice) || !onAvgChange ? (
+                  fmtMoney(r.avgPrice, r.currency, lang)
+                ) : (
+                  <input
+                    className="avg-input"
+                    inputMode="decimal"
+                    placeholder={t.fillAvg}
+                    onKeyDown={(e) => e.key === "Enter" && onAvgChange(r.brokerSymbol || r.ticker, e.currentTarget.value)}
+                    onBlur={(e) => e.currentTarget.value && onAvgChange(r.brokerSymbol || r.ticker, e.currentTarget.value)}
+                  />
+                )}
+              </td>
               <td className="num">{fmtMoney(r.price, r.currency, lang)}</td>
               <td className={`num ${tone(r.dayChangePct)}`}>{fmtPct(r.dayChangePct, lang)}</td>
               <td className="num">{fmtMoney(r.investedAcc, accCcy, lang, 0)}</td>

@@ -23,16 +23,15 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
   async function onFile(e) {
     const file = e.target.files?.[0];
     const b = brokerById(pendingBroker);
-    if (!file || !b?.parse) return;
+    if (!file || !(b?.parse || b?.parseFile)) return;
     try {
-      const sheets = await readSpreadsheet(file);
-      const res = b.parse(sheets, file.name);
+      const res = b.parseFile ? await b.parseFile(file) : b.parse(await readSpreadsheet(file), file.name);
       if (!res.positions.length) throw new Error("0");
       setPortfolio((p) => ({
         ...p,
         brokers: {
           ...p.brokers,
-          [b.id]: { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, fileName: file.name, importedAt: new Date().toISOString() },
+          [b.id]: { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: file.name, importedAt: new Date().toISOString() },
         },
       }));
       toast(t.importOk(res.positions.length));
@@ -54,7 +53,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     setOpenBroker(null);
   }
 
-  const fileInput = <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={onFile} />;
+  const fileInput = <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" hidden onChange={onFile} />;
 
   // ---------- Broker detail ----------
   if (openBroker && accounts[openBroker]) {
@@ -73,10 +72,14 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
               {acc.fileName && <>{t.importedFrom}: {acc.fileName} · </>}
               {acc.reportDate && <>{t.reportDate}: {new Date(acc.reportDate).toLocaleString(lang === "en" ? "en-US" : "cs-CZ")} · </>}
               {t.accountCcy}: {acc.accountCurrency}
+              {acc.cash && Object.entries(acc.cash).filter(([, v]) => v > 0).map(([c, v]) => (
+                <span key={c}> · {t.cash}: {fmtMoney(v, c, lang, 0)}</span>
+              ))}
             </div>
+            {rows.some((r) => !Number.isFinite(r.avgPrice)) && <div className="hint-box">{t.missingAvg}</div>}
           </div>
           <div className="row-actions">
-            {b.parse && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
+            {(b.parse || b.parseFile) && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
             <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
           </div>
         </div>
@@ -98,6 +101,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             lang={lang}
             t={t}
             onSectorChange={setSectorOverride}
+            onAvgChange={(sym, v) => setAvg(setPortfolio, openBroker, sym, v)}
             onRemove={b.id === "manual" ? (r) => removeManual(setPortfolio, r) : null}
           />
         </div>
@@ -154,7 +158,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                 <div className="bt-name">{brokerName(b, lang)}</div>
                 <div className={`badge ${b.status}`}>{b.status === "ready" ? t.ready : t.soon}</div>
                 {b.formats && <div className="muted small">{b.formats}</div>}
-                {b.status === "ready" && b.parse && (
+                {b.status === "ready" && (b.parse || b.parseFile) && (
                   <>
                     <button className="btn small" onClick={() => pickFile(b.id)}>{t.uploadFile}</button>
                     {b.howto && <div className="muted tiny">{t.howto}: {b.howto[lang] || b.howto.cz}</div>}
@@ -171,6 +175,16 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
       )}
     </section>
   );
+}
+
+function setAvg(setPortfolio, brokerId, symbol, value) {
+  const avg = parseNum(value);
+  if (!Number.isFinite(avg) || avg <= 0) return;
+  setPortfolio((p) => {
+    const acc = p.brokers[brokerId];
+    const positions = acc.positions.map((x) => ((x.brokerSymbol || x.ticker) === symbol ? { ...x, avgPrice: avg, investedAcc: undefined } : x));
+    return { ...p, brokers: { ...p.brokers, [brokerId]: { ...acc, positions } } };
+  });
 }
 
 function ensureManual(setPortfolio, setOpenBroker) {

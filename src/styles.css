@@ -228,3 +228,6 @@ table.positions { width: 100%; border-collapse: collapse; font-size: 13px; }
   .ticker-list li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr); font-size: 13px; }
   .about-brokers { columns: 1; }
 }
+
+.avg-input { width: 110px; padding: 5px 8px; font-size: 12px; text-align: right; }
+.hint-box { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; color: var(--muted); background: rgba(42,168,255,.08); border: 1px solid rgba(42,168,255,.25); }

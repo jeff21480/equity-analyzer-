@@ -13,7 +13,9 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides) {
     const prev = q && Number.isFinite(q.previousClose) ? q.previousClose : NaN;
     const fx = Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
     const valueAcc = p.qty * price * fx;
-    const investedAcc = Number.isFinite(p.investedAcc) ? p.investedAcc : p.qty * p.avgPrice * fx;
+    const investedAcc = Number.isFinite(p.investedAcc)
+      ? p.investedAcc
+      : Number.isFinite(p.avgPrice) ? p.qty * p.avgPrice * fx : NaN; // unknown purchase price
     const plAcc = valueAcc - investedAcc;
     const dayChangePct = Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : NaN;
     const dayChangeAcc = Number.isFinite(prev) ? p.qty * (price - prev) * fx : NaN;
@@ -37,17 +39,22 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides) {
 }
 
 export function sumRows(rows) {
-  let value = 0, invested = 0, day = 0, dayKnown = false;
+  let value = 0, invested = 0, valueWithCost = 0, day = 0, dayKnown = false, costKnown = false;
   for (const r of rows) {
     if (Number.isFinite(r.valueAcc)) value += r.valueAcc;
-    if (Number.isFinite(r.investedAcc)) invested += r.investedAcc;
+    if (Number.isFinite(r.investedAcc) && Number.isFinite(r.valueAcc)) {
+      invested += r.investedAcc;
+      valueWithCost += r.valueAcc;
+      costKnown = true;
+    }
     if (Number.isFinite(r.dayChangeAcc)) { day += r.dayChangeAcc; dayKnown = true; }
   }
-  const pl = value - invested;
+  // P/L only over positions whose purchase price is known
+  const pl = costKnown ? valueWithCost - invested : NaN;
   const prevValue = value - day;
   return {
     value,
-    invested,
+    invested: costKnown ? invested : NaN,
     pl,
     plPct: invested ? (pl / invested) * 100 : NaN,
     day: dayKnown ? day : NaN,

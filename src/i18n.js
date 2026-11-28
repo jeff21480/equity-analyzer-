@@ -32,7 +32,7 @@ export const T = {
     reupload: "Nahrát nový výpis",
     removeBroker: "Odebrat",
     removeConfirm: "Opravdu odebrat tohoto brokera a jeho pozice?",
-    importOk: (n) => `Načteno ${n} pozic`,
+    importOk: (n) => `Načteno ${n} ${n === 1 ? "pozice" : n < 5 ? "pozice" : "pozic"}`,
     importFail: "Výpis se nepodařilo načíst",
     soonNote: "Import pro tohoto brokera připravujeme. Pošlete nám ukázkový výpis a přidáme ho.",
     howto: "Kde najdu výpis",
@@ -42,6 +42,9 @@ export const T = {
     reportDate: "Stav k",
     accountCcy: "Měna účtu",
     privacy: "Výpisy se zpracují jen ve vašem prohlížeči a nikam se neodesílají.",
+    cash: "Hotovost",
+    fillAvg: "doplnit",
+    missingAvg: "U některých pozic výpis neobsahuje nákupní cenu. Doplňte ji v tabulce (sloupec Nákupní cena) a zisk se dopočítá.",
 
     cols: {
       name: "Akcie", qty: "Kusy", avg: "Nákupní cena", price: "Aktuální cena", day: "Denně",
@@ -136,6 +139,9 @@ export const T = {
     reportDate: "As of",
     accountCcy: "Account currency",
     privacy: "Statements are processed only in your browser and never uploaded.",
+    cash: "Cash",
+    fillAvg: "fill in",
+    missingAvg: "The statement has no purchase price for some positions. Fill it in (Avg. cost column) to see profit / loss.",
 
     cols: {
       name: "Stock", qty: "Qty", avg: "Avg. cost", price: "Price", day: "Day",

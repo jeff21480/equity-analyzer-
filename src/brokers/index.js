@@ -1,6 +1,7 @@
 // Broker registry. `status: "ready"` = statement import works,
 // "soon" = listed but the parser still needs a sample statement.
 import { parseXtb } from "./xtb.js";
+import { parseRevolutPdf } from "./revolut.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -11,7 +12,8 @@ export const BROKERS = [
   { id: "etoro", name: "eToro", status: "soon", formats: ".xlsx" },
   { id: "degiro", name: "Degiro", status: "soon", formats: ".csv" },
   { id: "fio", name: "Fio e-Broker", status: "soon", formats: ".csv" },
-  { id: "revolut", name: "Revolut", status: "soon", formats: ".csv" },
+  { id: "revolut", name: "Revolut", status: "ready", formats: ".pdf", parseFile: parseRevolutPdf,
+    howto: { cz: "Aplikace Revolut → Investice → Dokumenty → Výpis z účtu (Account statement, PDF).", en: "Revolut app → Invest → Documents → Account statement (PDF)." } },
   { id: "portu", name: "Portu", status: "soon", formats: ".csv" },
   { id: "manual", name: "Ruční zadání", nameEn: "Manual entry", status: "ready", formats: "" },
 ];
