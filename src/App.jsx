@@ -14,6 +14,7 @@ import CompoundCalc from "./components/CompoundCalc.jsx";
 import SmartMoney from "./components/SmartMoney.jsx";
 import Heatmap from "./components/Heatmap.jsx";
 import StockDetail from "./components/StockDetail.jsx";
+import { brokerById } from "./brokers/index.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7 } from "./data/markets.js";
@@ -52,6 +53,24 @@ export default function App() {
   const [dcfPreset, setDcfPreset] = useState(null);
   const [detail, setDetail] = useState(null); // { stock, quote }
   const openDetail = (stock, quote) => setDetail({ stock, quote });
+  // user's holding of a ticker across all brokers (lots, qty, average price)
+  const holdingFor = (ticker) => {
+    const lots = [];
+    let qty = 0, cost = 0, currency = null;
+    const brokers = [];
+    for (const [id, acc] of Object.entries(portfolio.brokers || {})) {
+      for (const p of acc.positions || []) {
+        if (p.ticker !== ticker) continue;
+        const bn = id === "manual" ? t.manualTitle : brokerById(id)?.name || id;
+        brokers.push(bn);
+        currency = currency || p.currency;
+        if (Number.isFinite(p.qty) && Number.isFinite(p.avgPrice)) { qty += p.qty; cost += p.qty * p.avgPrice; }
+        for (const l of p.lots || []) lots.push({ ...l, broker: bn });
+      }
+    }
+    if (!brokers.length) return null;
+    return { lots, qty, avgPrice: qty ? cost / qty : NaN, currency: currency || "USD", brokers };
+  };
   const toastTimer = useRef(null);
 
   // ---------- account & cloud sync ----------
@@ -303,7 +322,7 @@ export default function App() {
         )}
         {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && (
-          <Dashboard portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          <Dashboard onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "portfolio" && (
           <Portfolio
@@ -315,6 +334,7 @@ export default function App() {
             riskOverrides={riskOverrides}
             setRiskOverride={setRiskOverride}
             displayCcy={baseCcy}
+            onOpen={openDetail}
             lang={lang}
             t={t}
             toast={toast}
@@ -352,6 +372,7 @@ export default function App() {
       {detail && (
         <StockDetail
           stock={detail.stock}
+          holding={holdingFor(detail.stock.ticker)}
           quote={quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote}
           inWatch={watchTickers.includes(detail.stock.ticker)}
           onToggleWatch={() => setWatchTickers((w) => (w.includes(detail.stock.ticker) ? w.filter((x) => x !== detail.stock.ticker) : [...w, detail.stock.ticker]))}

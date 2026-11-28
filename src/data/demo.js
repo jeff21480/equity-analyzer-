@@ -121,6 +121,10 @@ export function demoStats(symbol, price) {
 // DEMO daily candles [open, high, low, close] ending at `price`.
 export function demoOhlc(symbols, prices = {}, days = 22) {
   const closes = demoHistory(symbols, prices, days + 1);
+  // trading dates (weekdays) ending today
+  const dates = [];
+  const d = new Date();
+  while (dates.length < days) { if (d.getDay() % 6 !== 0) dates.unshift(d.toISOString().slice(0, 10)); d.setDate(d.getDate() - 1); }
   const out = {};
   for (const [sym, c] of Object.entries(closes)) {
     const key = sym.toUpperCase();
@@ -128,7 +132,7 @@ export function demoOhlc(symbols, prices = {}, days = 22) {
       const open = c[i] * (1 + (hash(key + "o" + i) - 0.5) * 0.006);
       const hi = Math.max(open, close) * (1 + hash(key + "h" + i) * 0.012);
       const lo = Math.min(open, close) * (1 - hash(key + "l" + i) * 0.012);
-      return [+open.toFixed(4), +hi.toFixed(4), +lo.toFixed(4), close];
+      return [+open.toFixed(4), +hi.toFixed(4), +lo.toFixed(4), close, dates[i]];
     });
   }
   return out;

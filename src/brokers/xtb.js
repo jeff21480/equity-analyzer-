@@ -66,6 +66,7 @@ export function parseXtb(sheets, fileName = "") {
     current: col("current price"),
     open: col("open price"),
     netProfit: col("net profit"),
+    openTime: col("open time (utc)"),
   };
 
   const byTicker = new Map();
@@ -95,6 +96,16 @@ export function parseXtb(sheets, fileName = "") {
       const p = byTicker.get(ticker) || current;
       const cp = parseNum(r[C.current]);
       if (p && Number.isFinite(cp)) p.lastPrice = cp;
+      // individual purchase (lot)
+      if (p) {
+        const ot = r[C.openTime];
+        (p.lots ||= []).push({
+          date: ot instanceof Date ? ot.toISOString() : ot ? String(ot) : null,
+          qty: parseNum(r[C.volume]),
+          price: parseNum(r[C.open]),
+          side: type,
+        });
+      }
     }
   }
 
@@ -116,6 +127,7 @@ export function parseXtb(sheets, fileName = "") {
         valueAcc: p.valueAcc,
         investedAcc: p.valueAcc - p.profitAcc,
         profitAcc: p.profitAcc,
+        lots: (p.lots || []).filter((l) => Number.isFinite(l.qty) && Number.isFinite(l.price)).sort((a, b) => String(a.date).localeCompare(String(b.date))),
       };
     });
 

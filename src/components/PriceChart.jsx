@@ -1,35 +1,61 @@
 import { useEffect, useRef, useState } from "react";
 import { getOhlc } from "../data/provider.js";
-import { fmtNum, fmtPct } from "../lib/format.js";
+import { fmtDate, fmtNum, fmtPct } from "../lib/format.js";
 
 const PERIODS = [["1M", 22], ["3M", 66], ["1R", 252], ["5R", 1260]];
 // candles per period: daily for short ranges, weekly / monthly for long ones
 const GROUP = { "1M": 1, "3M": 1, "1R": 5, "5R": 21 };
-function group(c, n) {
-  if (n <= 1) return c;
-  const out = [];
-  for (let i = 0; i < c.length; i += n) {
-    const g = c.slice(i, i + n);
-    out.push([g[0][0], Math.max(...g.map((x) => x[1])), Math.min(...g.map((x) => x[2])), g[g.length - 1][3]]);
+const SMA_COLORS = { 50: "#f2a600", 200: "#9887ef" };
+
+function sma(closes, n) {
+  const out = new Array(closes.length).fill(NaN);
+  let sum = 0;
+  for (let i = 0; i < closes.length; i++) {
+    sum += closes[i];
+    if (i >= n) sum -= closes[i - n];
+    if (i >= n - 1) out[i] = sum / n;
   }
   return out;
 }
 
-// Area chart of daily closes with crosshair tooltip and period switch.
-export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand }) {
+// groups daily candles; keeps the last date and the SMA value at the group end
+function group(rows, n) {
+  if (n <= 1) return rows;
+  const out = [];
+  for (let i = 0; i < rows.length; i += n) {
+    const g = rows.slice(i, i + n);
+    const last = g[g.length - 1];
+    out.push({ o: g[0].o, h: Math.max(...g.map((x) => x.h)), l: Math.min(...g.map((x) => x.l)), c: last.c, date: last.date, from: g[0].date, s50: last.s50, s200: last.s200 });
+  }
+  return out;
+}
+
+/**
+ * Candlestick / line chart with moving averages and the user's purchases.
+ * lots: [{ date, qty, price, broker }], avgPrice: number (optional)
+ */
+export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand, lots = [], avgPrice }) {
   const C = t.detail;
-  const [period, setPeriod] = useState("3M");
-  const [series, setSeries] = useState(null);
+  const [period, setPeriod] = useState(lots.length ? "1R" : "3M");
   const [mode, setMode] = useState("candles");
+  const [show, setShow] = useState({ s50: true, s200: true, buys: true });
+  const [series, setSeries] = useState(null);
   const [hover, setHover] = useState(null);
   const [w, setW] = useState(640);
   const box = useRef(null);
-  const H = tall ? 460 : 240;
+  const H = tall ? 480 : 260;
 
   useEffect(() => {
     const days = PERIODS.find((p) => p[0] === period)[1];
     setSeries(null);
-    getOhlc([symbol], { [symbol]: price }, days).then((h) => setSeries(group(h[symbol] || [], GROUP[period])));
+    // 200 extra days so the 200-day average exists from the first visible candle
+    getOhlc([symbol], { [symbol]: price }, days + 200).then((h) => {
+      const raw = (h[symbol] || []).map(([o, hi, lo, c, date]) => ({ o, h: hi, l: lo, c, date }));
+      const closes = raw.map((r) => r.c);
+      const a50 = sma(closes, 50), a200 = sma(closes, 200);
+      raw.forEach((r, i) => { r.s50 = a50[i]; r.s200 = a200[i]; });
+      setSeries(group(raw.slice(-days), GROUP[period]));
+    });
   }, [symbol, period, price]);
 
   useEffect(() => {
@@ -40,35 +66,44 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
     return () => ro.disconnect();
   }, []);
 
-  const padL = 8, padR = 56, padT = 12, padB = 24;
+  const padL = 8, padR = 60, padT = 12, padB = 24;
   const cnd = series || [];
-  const vals = cnd.map((c) => c[3]);
-  const min = mode === "candles" ? Math.min(...cnd.map((c) => c[2])) : Math.min(...vals);
-  const max = mode === "candles" ? Math.max(...cnd.map((c) => c[1])) : Math.max(...vals);
+  const n = cnd.length;
+  const firstDate = cnd[0]?.from || cnd[0]?.date;
+  // purchases inside the visible range, mapped to their candle
+  const buys = show.buys ? lots.filter((l) => l.date && firstDate && l.date.slice(0, 10) >= firstDate).map((l) => {
+    const d = l.date.slice(0, 10);
+    let idx = cnd.findIndex((c) => (c.from || c.date) <= d && d <= c.date);
+    if (idx < 0) idx = cnd.findIndex((c) => c.date >= d);
+    return { ...l, idx: idx < 0 ? n - 1 : idx };
+  }) : [];
+  const extra = [
+    ...(show.s50 ? cnd.map((c) => c.s50) : []),
+    ...(show.s200 ? cnd.map((c) => c.s200) : []),
+    ...buys.map((b) => b.price),
+    ...(Number.isFinite(avgPrice) && show.buys && lots.length ? [avgPrice] : []),
+  ].filter(Number.isFinite);
+  const lows = mode === "candles" ? cnd.map((c) => c.l) : cnd.map((c) => c.c);
+  const highs = mode === "candles" ? cnd.map((c) => c.h) : cnd.map((c) => c.c);
+  const min = Math.min(...lows, ...extra), max = Math.max(...highs, ...extra);
   const span = max - min || 1;
-  const x = (i) => mode === "candles" ? padL + ((i + 0.5) / Math.max(1, vals.length)) * (w - padL - padR) : padL + (i / Math.max(1, vals.length - 1)) * (w - padL - padR);
+  const x = (i) => (mode === "candles" ? padL + ((i + 0.5) / Math.max(1, n)) * (w - padL - padR) : padL + (i / Math.max(1, n - 1)) * (w - padL - padR));
   const y = (v) => padT + (1 - (v - min) / span) * (H - padT - padB);
-  const line = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const area = vals.length ? `${line}L${x(vals.length - 1)},${H - padB}L${x(0)},${H - padB}Z` : "";
-  const change = cnd.length > 1 ? (cnd[cnd.length - 1][3] / cnd[0][0] - 1) * 100 : NaN;
+  const path = (vals) => vals.map((v, i) => (Number.isFinite(v) ? `${i && Number.isFinite(vals[i - 1]) ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}` : "")).join("");
+  const line = path(cnd.map((c) => c.c));
+  const area = n ? `${line}L${x(n - 1)},${H - padB}L${x(0)},${H - padB}Z` : "";
+  const change = n > 1 ? (cnd[n - 1].c / cnd[0].o - 1) * 100 : NaN;
   const up = change >= 0;
   const ticks = [max, (max + min) / 2, min];
-  const days = PERIODS.find((p) => p[0] === period)[1];
-  const dateAt = (i) => {
-    // trading days back from today (approximate, weekends skipped)
-    const back = (vals.length - 1 - i) * GROUP[period];
-    const d = new Date();
-    let n = 0;
-    while (n < back) { d.setDate(d.getDate() - 1); if (d.getDay() % 6 !== 0) n++; }
-    return d.toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { day: "numeric", month: "numeric", year: days > 66 ? "2-digit" : undefined });
-  };
+  const fd = (d) => (d ? fmtDate(d, lang) : "");
 
   function onMove(e) {
     const r = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - r.left;
-    const i = mode === "candles" ? Math.floor(((px - padL) / (w - padL - padR)) * vals.length) : Math.round(((px - padL) / (w - padL - padR)) * (vals.length - 1));
-    if (i >= 0 && i < vals.length) setHover(i);
+    const i = mode === "candles" ? Math.floor(((px - padL) / (w - padL - padR)) * n) : Math.round(((px - padL) / (w - padL - padR)) * (n - 1));
+    if (i >= 0 && i < n) setHover(i);
   }
+  const hb = hover != null ? buys.filter((b) => b.idx === hover) : [];
 
   return (
     <div className="pchart">
@@ -84,6 +119,14 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
           </div>
           {onExpand && <button className="btn secondary small" onClick={onExpand}>⤢ {C.expand}</button>}
         </div>
+      </div>
+      <div className="pchart-toggles">
+        <label className="pt-toggle"><input type="checkbox" checked={show.s50} onChange={(e) => setShow({ ...show, s50: e.target.checked })} /><i style={{ background: SMA_COLORS[50] }} />{C.sma50}</label>
+        <label className="pt-toggle"><input type="checkbox" checked={show.s200} onChange={(e) => setShow({ ...show, s200: e.target.checked })} /><i style={{ background: SMA_COLORS[200] }} />{C.sma200}</label>
+        {lots.length > 0 && (
+          <label className="pt-toggle"><input type="checkbox" checked={show.buys} onChange={(e) => setShow({ ...show, buys: e.target.checked })} /><span className="buy-mark-legend">▲</span>{C.myBuys}</label>
+        )}
+        {lots.length > 0 && show.buys && Number.isFinite(avgPrice) && <span className="pt-avg"><i />{C.avgBuy}: {fmtNum(avgPrice, lang, 2)} {currency}</span>}
       </div>
       <div ref={box} style={{ position: "relative", height: H }}>
         {!series ? <div className="muted small" style={{ padding: 20 }}>…</div> : (
@@ -107,35 +150,52 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
               </>
             ) : (
               <g className="candles">
-                {cnd.map(([o, hh, l, c], i) => {
-                  const step = (w - padL - padR) / Math.max(1, cnd.length);
+                {cnd.map((c, i) => {
+                  const step = (w - padL - padR) / Math.max(1, n);
                   const bw = Math.max(3, Math.min(20, step * 0.7));
                   const cx = x(i);
                   return (
-                    <g key={i} className={c >= o ? "cu" : "cd"}>
-                      <line x1={cx} x2={cx} y1={y(hh)} y2={y(l)} />
-                      <rect x={cx - bw / 2} y={y(Math.max(o, c))} width={bw} height={Math.max(1, Math.abs(y(o) - y(c)))} rx="1" />
+                    <g key={i} className={c.c >= c.o ? "cu" : "cd"}>
+                      <line x1={cx} x2={cx} y1={y(c.h)} y2={y(c.l)} />
+                      <rect x={cx - bw / 2} y={y(Math.max(c.o, c.c))} width={bw} height={Math.max(1, Math.abs(y(c.o) - y(c.c)))} rx="1" />
                     </g>
                   );
                 })}
               </g>
             )}
-            {[0, Math.floor(vals.length / 2), vals.length - 1].map((i) => (
-              <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === vals.length - 1 ? "end" : "middle"} className="pc-axis">{dateAt(i)}</text>
-            ))}
-            {hover != null && (
+            {show.s200 && <path d={path(cnd.map((c) => c.s200))} fill="none" stroke={SMA_COLORS[200]} strokeWidth="1.8" />}
+            {show.s50 && <path d={path(cnd.map((c) => c.s50))} fill="none" stroke={SMA_COLORS[50]} strokeWidth="1.8" />}
+            {show.buys && Number.isFinite(avgPrice) && lots.length > 0 && (
               <g>
-                <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} className="pc-cross" />
-                {mode === "line" && <circle cx={x(hover)} cy={y(vals[hover])} r="4.5" fill={up ? "#53c556" : "#ff6b81"} stroke="var(--surface)" strokeWidth="2" />}
+                <line x1={padL} x2={w - padR} y1={y(avgPrice)} y2={y(avgPrice)} className="pc-avg" />
+                <rect x={w - padR + 2} y={y(avgPrice) - 9} width={padR - 4} height="18" rx="4" className="pc-avg-tag" />
+                <text x={w - padR + 6} y={y(avgPrice) + 4} className="pc-avg-text">{fmtNum(avgPrice, lang, avgPrice < 100 ? 2 : 0)}</text>
               </g>
             )}
+            {buys.map((b, i) => (
+              <g key={i} className="buy-mark">
+                <path d={`M${x(b.idx)},${y(b.price) + 3} l-6,11 h12 z`} />
+                <circle cx={x(b.idx)} cy={y(b.price)} r="2.5" />
+              </g>
+            ))}
+            {hover != null && <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} className="pc-cross" />}
+            {[0, Math.floor(n / 2), n - 1].map((i) => cnd[i] && (
+              <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="pc-axis">{fd(cnd[i].date)}</text>
+            ))}
           </svg>
         )}
-        {hover != null && series && (
-          <div className="pc-tip" style={{ left: Math.min(w - 150, Math.max(0, x(hover) - 70)) }}>
-            <b>{fmtNum(vals[hover], lang, 2)} {currency}</b>
-            {mode === "candles" && <div className="pc-ohlc">O {fmtNum(cnd[hover][0], lang, 2)} · H {fmtNum(cnd[hover][1], lang, 2)}<br />L {fmtNum(cnd[hover][2], lang, 2)} · C {fmtNum(cnd[hover][3], lang, 2)}</div>}
-            <div className="muted">{dateAt(hover)} · {fmtPct((vals[hover] / cnd[0][0] - 1) * 100, lang, 1)}</div>
+        {hover != null && series && cnd[hover] && (
+          <div className="pc-tip" style={{ left: Math.min(w - 190, Math.max(0, x(hover) - 85)) }}>
+            <b>{fmtNum(cnd[hover].c, lang, 2)} {currency}</b>
+            {mode === "candles" && <div className="pc-ohlc">O {fmtNum(cnd[hover].o, lang, 2)} · H {fmtNum(cnd[hover].h, lang, 2)}<br />L {fmtNum(cnd[hover].l, lang, 2)} · C {fmtNum(cnd[hover].c, lang, 2)}</div>}
+            {(show.s50 || show.s200) && (
+              <div className="pc-ohlc">
+                {show.s50 && Number.isFinite(cnd[hover].s50) && <span style={{ color: SMA_COLORS[50] }}>MA50 {fmtNum(cnd[hover].s50, lang, 2)} </span>}
+                {show.s200 && Number.isFinite(cnd[hover].s200) && <span style={{ color: SMA_COLORS[200] }}>MA200 {fmtNum(cnd[hover].s200, lang, 2)}</span>}
+              </div>
+            )}
+            {hb.map((b, i) => <div key={i} className="pc-buy">▲ {C.bought} {fmtNum(b.qty, lang, 4)} × {fmtNum(b.price, lang, 2)}{b.broker ? ` (${b.broker})` : ""}</div>)}
+            <div className="muted">{fd(cnd[hover].date)} · {fmtPct((cnd[hover].c / cnd[0].o - 1) * 100, lang, 1)}</div>
           </div>
         )}
       </div>

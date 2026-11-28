@@ -18,7 +18,7 @@ export default function SectorDonut({ data, currency, lang, title }) {
   const [hover, setHover] = useState(null);
   if (!data.length) return null;
 
-  let slices = data.map((d, i) => ({ ...d, label: sectorLabel(d.key, lang), color: COLORS[i] }));
+  let slices = [...data].sort((a, b) => b.value - a.value).map((d, i) => ({ ...d, label: sectorLabel(d.key, lang), color: COLORS[i] }));
   if (slices.length > MAX_SLICES) {
     const rest = slices.slice(MAX_SLICES - 1);
     slices = slices.slice(0, MAX_SLICES - 1);
@@ -93,8 +93,9 @@ export default function SectorDonut({ data, currency, lang, title }) {
               onMouseEnter={() => setHover(i)}
               onMouseLeave={() => setHover(null)}
             >
+              <span className="legend-rank">{p.key === "other" ? "" : i + 1}</span>
               <span className="swatch" style={{ background: p.color }} />
-              <span className="legend-label">{p.label}</span>
+              <span className="legend-label">{p.label}<span className="legend-bar"><span style={{ width: `${(p.pct / paths[0].pct) * 100}%`, background: p.color }} /></span></span>
               <span className="legend-pct">{fmtPct(p.pct, lang, 1, false)}</span>
               <span className="legend-val">{fmtMoney(p.value, currency, lang, 0)}</span>
             </li>

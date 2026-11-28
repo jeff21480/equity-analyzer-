@@ -10,7 +10,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
 
-export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -20,7 +20,9 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
   for (const r of rows) {
     const k = r.ticker;
     const cur = byTicker.get(k);
-    if (!cur) byTicker.set(k, { ...r });
+    const bn = brokerById(r.brokerId)?.name || r.brokerId;
+    if (!cur) byTicker.set(k, { ...r, brokerNames: [bn] });
+    else if (!cur.brokerNames.includes(bn)) cur.brokerNames.push(bn);
     else {
       cur.valueAcc += r.valueAcc;
       cur.investedAcc += r.investedAcc;
@@ -57,11 +59,11 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
             <ul className="ticker-list">
               {stocks.map((r) => (
                 <li key={r.ticker}>
-                  <div className="name-cell">
+                  <div className="name-cell clickable" onClick={() => onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category }, quotes[quoteSymbol(r)])}>
                     <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
                     <div style={{ minWidth: 0 }}>
-                      <div className="tk">{r.ticker}</div>
-                      <div className="sub">{r.name}</div>
+                      <div className="tk wl-company">{r.ticker}</div>
+                      <div className="sub">{r.name} {r.brokerNames.map((b) => <span key={b} className="broker-chip">{b}</span>)}</div>
                     </div>
                   </div>
                   <div className="num">

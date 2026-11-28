@@ -8,7 +8,7 @@ import TickerLogo from "./TickerLogo.jsx";
 
 const NUM_COLS = ["risk", "qty", "avgPrice", "price", "dayChangePct", "investedAcc", "valueAcc", "plAcc", "plPct", "weight"];
 
-export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onRiskChange, onAvgChange, onRemove }) {
+export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onRiskChange, onAvgChange, onRemove, onOpen }) {
   const [sort, setSort] = useState({ key: "valueAcc", dir: -1 });
   const logos = useLogos(rows.map(quoteSymbol));
 
@@ -57,10 +57,10 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
           {sorted.map((r) => (
             <tr key={r.brokerSymbol || r.ticker}>
               <td>
-                <div className="name-cell">
+                <div className={`name-cell ${onOpen ? "clickable" : ""}`} onClick={() => onOpen && onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category })}>
                   <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={28} />
                   <div>
-                    <div className="tk">{r.ticker}</div>
+                    <div className="tk wl-company">{r.ticker}</div>
                     <div className="sub">{r.name}</div>
                   </div>
                 </div>

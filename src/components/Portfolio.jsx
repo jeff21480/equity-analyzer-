@@ -12,7 +12,7 @@ import StatTiles from "./StatTiles.jsx";
 
 const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
 
-export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, lang, t, toast, openBroker, setOpenBroker }) {
+export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, onOpen, lang, t, toast, openBroker, setOpenBroker }) {
   // account rows converted into the selected display currency
   const view = (acc) => {
     const built = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides);
@@ -148,6 +148,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             t={t}
             onSectorChange={setSectorOverride}
             onRiskChange={setRiskOverride}
+            onOpen={onOpen}
             onAvgChange={(sym, v) => setAvg(setPortfolio, openBroker, sym, v)}
             onRemove={b.id === "manual" ? (r) => removeManual(setPortfolio, r) : null}
           />

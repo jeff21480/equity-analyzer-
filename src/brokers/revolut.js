@@ -86,6 +86,20 @@ export function parseRevolutLines(lines) {
       else if (qty > 0) { const avg = cost / qty; qty -= t.qty; cost -= avg * t.qty; if (qty < 1e-9) { qty = 0; cost = 0; } }
     }
     const matches = Math.abs(qty - h.qty) <= Math.max(1e-6, h.qty * 1e-6);
+    // remaining buy lots (FIFO) – only when the statement explains the whole holding
+    let lots = [];
+    if (matches) {
+      const q = [];
+      for (const t of trades[h.ticker] || []) {
+        if (!Number.isFinite(t.qty)) continue;
+        if (t.side === "Buy") q.push({ date: t.time, qty: t.qty, price: t.price });
+        else { let left = t.qty; while (left > 1e-9 && q.length) { const l = q[0]; const take = Math.min(l.qty, left); l.qty -= take; left -= take; if (l.qty < 1e-9) q.shift(); } }
+      }
+      lots = q.map((l) => {
+        const d = new Date(String(l.date).replace(" GMT", "Z").replace(/^(\d{2}) (\w{3}) (\d{4}) /, "$2 $1 $3 "));
+        return { date: isNaN(d) ? null : d.toISOString(), qty: l.qty, price: l.price, side: "BUY" };
+      });
+    }
     return {
       ticker: h.ticker,
       brokerSymbol: h.ticker,
@@ -97,6 +111,7 @@ export function parseRevolutLines(lines) {
       avgFromTrades: matches,
       currency: h.currency,
       statementPrice: h.price,
+      lots,
     };
   });
 

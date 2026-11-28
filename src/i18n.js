@@ -134,7 +134,8 @@ export const T = {
     detail: {
       today: "Dnes", close: "Zavřít", inWatch: "Ve watchlistu", addWatch: "Přidat do watchlistu", valuate: "Férová hodnota", news: "Zprávy",
       demo: "Ukazatele jsou zatím UKÁZKOVÉ (vymyšlené) – skutečná čísla z výkazů se zobrazí po připojení datového poskytovatele.",
-      chart: "Graf ceny", periodChange: "Za období", expand: "Zvětšit", candles: "Svíčkový graf", line: "Čárový graf", periods: { "1M": "1M", "3M": "3M", "1R": "1R", "5R": "5R" },
+      chart: "Graf ceny", periodChange: "Za období", expand: "Zvětšit", sma50: "Klouzavý průměr 50 dní", sma200: "Klouzavý průměr 200 dní", myBuys: "Moje nákupy", avgBuy: "Průměrná nákupní cena", bought: "Nákup",
+      myPosition: "Moje pozice", held: "Držím (ks)", costBasis: "Investováno", nowValue: "Hodnota teď", result: "Výsledek", buyDate: "Datum nákupu", broker: "Broker", qty: "Kusy", buyPrice: "Nákupní cena", lotCost: "Nakoupeno za", lotNow: "Hodnota teď", noLots: "Jednotlivé nákupy výpis neobsahuje – nahrajte prosím výpis znovu (starší nahrání je neukládalo).", candles: "Svíčkový graf", line: "Čárový graf", periods: { "1M": "1M", "3M": "3M", "1R": "1R", "5R": "5R" },
       health: "Zdraví firmy", parts: { profitability: "Ziskovost", growth: "Růst", lowDebt: "Nízký dluh", valuation: "Valuace" },
       partTips: { profitability: "ROE, čistá a FCF marže", growth: "Růst tržeb a zisku na akcii", lowDebt: "Dluh k vlastnímu kapitálu, běžná likvidita", valuation: "P/E a EV/EBITDA vůči sektoru, PEG – vyšší skóre = levnější" },
       vGood: "Zdravá firma", vOk: "Průměrná", vBad: "Slabší ukazatele",
@@ -425,7 +426,8 @@ export const T = {
     detail: {
       today: "Today", close: "Close", inWatch: "In watchlist", addWatch: "Add to watchlist", valuate: "Fair value", news: "News",
       demo: "Metrics are DEMO (made-up) values – real figures appear once a data provider is connected.",
-      chart: "Price chart", periodChange: "Period", expand: "Expand", candles: "Candlestick chart", line: "Line chart", periods: { "1M": "1M", "3M": "3M", "1R": "1Y", "5R": "5Y" },
+      chart: "Price chart", periodChange: "Period", expand: "Expand", sma50: "50-day moving average", sma200: "200-day moving average", myBuys: "My purchases", avgBuy: "Average buy price", bought: "Bought",
+      myPosition: "My position", held: "Held (qty)", costBasis: "Invested", nowValue: "Value now", result: "Result", buyDate: "Buy date", broker: "Broker", qty: "Qty", buyPrice: "Buy price", lotCost: "Cost", lotNow: "Value now", noLots: "The statement has no individual purchases – please upload it again (older uploads did not store them).", candles: "Candlestick chart", line: "Line chart", periods: { "1M": "1M", "3M": "3M", "1R": "1Y", "5R": "5Y" },
       health: "Company health", parts: { profitability: "Profitability", growth: "Growth", lowDebt: "Low debt", valuation: "Valuation" },
       partTips: { profitability: "ROE, net and FCF margin", growth: "Revenue and EPS growth", lowDebt: "Debt to equity, current ratio", valuation: "P/E and EV/EBITDA vs sector, PEG – higher score = cheaper" },
       vGood: "Healthy company", vOk: "Average", vBad: "Weaker metrics",

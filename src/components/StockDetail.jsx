@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { exchangeOf, getStats, newsLinks } from "../data/provider.js";
 import { stockHealth, vsSector } from "../lib/stockHealth.js";
 import { sectorOf, sectorLabel } from "../lib/sectors.js";
-import { fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
+import { fmtDate, fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 
@@ -14,7 +14,7 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, quote, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail({ stock, quote, holding, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
@@ -79,8 +79,10 @@ export default function StockDetail({ stock, quote, inWatch, onToggleWatch, onVa
         {stats?.demo && <div className="hint-box" style={{ margin: "10px 0" }}>{D.demo}</div>}
 
         <div className="panel" style={{ marginTop: 12 }}>
-          <PriceChart symbol={sym} price={price} currency={ccy} lang={lang} t={t} onExpand={() => setFull(true)} />
+          <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} onExpand={() => setFull(true)} lots={holding?.lots || []} avgPrice={holding?.avgPrice} />
         </div>
+
+        {holding && <MyBuys holding={holding} price={price} lang={lang} D={D} />}
 
         <div className="detail-grid2">
           <div className="panel health-panel">
@@ -146,9 +148,58 @@ export default function StockDetail({ stock, quote, inWatch, onToggleWatch, onVa
               <h2>{stock.name || stock.ticker} <span className="muted small">{stock.ticker}</span></h2>
               <button className="wl-x" onClick={() => setFull(false)} aria-label={D.close}>×</button>
             </div>
-            <PriceChart symbol={sym} price={price} currency={ccy} lang={lang} t={t} tall />
+            <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} tall lots={holding?.lots || []} avgPrice={holding?.avgPrice} />
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+// The user's own purchases of this stock (from imported statements).
+function MyBuys({ holding, price, lang, D }) {
+  const ccy = holding.currency;
+  const value = Number.isFinite(price) ? holding.qty * price : NaN;
+  const cost = holding.qty * holding.avgPrice;
+  const pl = value - cost;
+  const lots = [...holding.lots].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return (
+    <div className="panel mybuys" style={{ marginTop: 14 }}>
+      <div className="section-head" style={{ marginBottom: 10 }}>
+        <h3 className="card-title" style={{ margin: 0 }}>{D.myPosition}</h3>
+        <div className="mb-brokers">{holding.brokers.map((b) => <span key={b} className="broker-chip">{b}</span>)}</div>
+      </div>
+      <div className="mybuys-stats">
+        <div><span>{D.held}</span><b>{fmtNum(holding.qty, lang, 4)}</b></div>
+        <div><span>{D.avgBuy}</span><b>{fmtMoney(holding.avgPrice, ccy, lang)}</b></div>
+        <div><span>{D.costBasis}</span><b>{fmtMoney(cost, ccy, lang, 0)}</b></div>
+        <div><span>{D.nowValue}</span><b>{fmtMoney(value, ccy, lang, 0)}</b></div>
+        <div><span>{D.result}</span><b className={tone(pl)}>{Number.isFinite(pl) ? `${pl >= 0 ? "+" : "−"}${fmtMoney(Math.abs(pl), ccy, lang, 0)}` : "—"} <small>{fmtPct((pl / cost) * 100, lang, 1)}</small></b></div>
+      </div>
+      {lots.length ? (
+        <div className="table-wrap" style={{ marginTop: 10 }}>
+          <table className="positions">
+            <thead><tr><th>{D.buyDate}</th><th>{D.broker}</th><th className="num">{D.qty}</th><th className="num">{D.buyPrice}</th><th className="num">{D.lotCost}</th><th className="num">{D.lotNow}</th><th className="num">{D.result}</th></tr></thead>
+            <tbody>
+              {lots.map((l, i) => {
+                const lc = l.qty * l.price, lv = Number.isFinite(price) ? l.qty * price : NaN, lp = lv - lc;
+                return (
+                  <tr key={i}>
+                    <td>{l.date ? fmtDate(l.date.slice(0, 10), lang) : "—"}</td>
+                    <td>{l.broker}</td>
+                    <td className="num">{fmtNum(l.qty, lang, 4)}</td>
+                    <td className="num">{fmtMoney(l.price, ccy, lang)}</td>
+                    <td className="num">{fmtMoney(lc, ccy, lang, 0)}</td>
+                    <td className="num">{fmtMoney(lv, ccy, lang, 0)}</td>
+                    <td className={`num strong ${tone(lp)}`}>{fmtPct((lp / lc) * 100, lang, 1)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="muted small">{D.noLots}</p>
       )}
     </div>
   );
