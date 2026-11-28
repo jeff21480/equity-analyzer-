@@ -3,6 +3,8 @@ import { BROKERS, brokerById, readSpreadsheet } from "../brokers/index.js";
 import { buildRows, convertRows, sectorBreakdown } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
 import HealthCard from "./HealthCard.jsx";
+import BrokerBanner from "./BrokerBanner.jsx";
+import { brokerColor } from "../lib/brokerUi.js";
 import TradesSection from "./TradesSection.jsx";
 import { mergeTrades } from "../lib/trades.js";
 import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.js";
@@ -106,26 +108,10 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           )}
         </div>
 
-        <div className="bk-banner" style={{ "--bk": brokerColor(b.id) }}>
-          <span className="bk-mono" aria-hidden="true">{brokerName(b, lang).charAt(0)}</span>
-          <div className="bk-main">
-            <div className="bk-kicker">{lang === "en" ? "Statement from broker" : "Výpis od brokera"}</div>
-            <h2 className="bk-name">{brokerName(b, lang)}</h2>
-            <div className="bk-meta">
-              {periodOf(acc.fileName) && <span>📅 {lang === "en" ? "Period" : "Období"}: <b>{periodOf(acc.fileName)}</b></span>}
-              {acc.reportDate && <span>🕒 {t.reportDate}: <b>{new Date(acc.reportDate).toLocaleDateString(lang === "en" ? "en-US" : "cs-CZ")}</b></span>}
-              <span>💱 {t.accountCcy}: <b>{acc.accountCurrency}</b></span>
-              {acc.cash && Object.entries(acc.cash).filter(([, v]) => v > 0).map(([c, v]) => (
-                <span key={c}>💵 {t.cash}: <b>{fmtMoney(v, c, lang, 0)}</b></span>
-              ))}
-              {acc.fileName && <span className="bk-file" title={acc.fileName}>📄 {acc.fileName}</span>}
-            </div>
-          </div>
-          <div className="bk-actions">
-            {(b.parse || b.parseFile) && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
-            <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
-          </div>
-        </div>
+        <BrokerBanner id={b.id} name={brokerName(b, lang)} acc={acc} kicker={lang === "en" ? "Statement from broker" : "Výpis od brokera"} lang={lang} t={t}>
+          {(b.parse || b.parseFile) && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
+          <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
+        </BrokerBanner>
         {rows.some((r) => !Number.isFinite(r.avgPrice)) && <div className="hint-box">{t.missingAvg}</div>}
 
         <div className="seg view-switch">
@@ -244,15 +230,6 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
       )}
     </section>
   );
-}
-
-// accent colour per broker (simple brand-like hues, no logos)
-const BK_COLORS = { xtb: "#e0313b", revolut: "#3b7bff", trading212: "#1aa3e8", ibkr: "#d6282e", tastytrade: "#f05a28", etoro: "#13c636", degiro: "#2a9df4", fio: "#1f5fbf", portu: "#00b386", manual: "#8b7cf6" };
-function brokerColor(id) { return BK_COLORS[id] || "#8b7cf6"; }
-// statement period from a file name like ..._2026-10-05_2026-11-05.xlsx
-function periodOf(name) {
-  const m = String(name || "").match(/(\d{4})-(\d{2})-(\d{2})_(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${+m[3]}. ${+m[2]}. ${m[1]} – ${+m[6]}. ${+m[5]}. ${m[4]}` : "";
 }
 
 // adds up cash-operation totals of all uploaded statements, converted by k

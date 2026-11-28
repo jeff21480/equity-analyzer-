@@ -1,0 +1,8 @@
+// Broker presentation helpers (accent colours, statement period).
+const BK_COLORS = { xtb: "#e0313b", revolut: "#3b7bff", trading212: "#1aa3e8", ibkr: "#d6282e", tastytrade: "#f05a28", etoro: "#13c636", degiro: "#2a9df4", fio: "#1f5fbf", portu: "#00b386", manual: "#8b7cf6" };
+export function brokerColor(id) { return BK_COLORS[id] || "#8b7cf6"; }
+// statement period from a file name like ..._2026-10-05_2026-11-05.xlsx
+export function periodOf(name) {
+  const m = String(name || "").match(/(\d{4})-(\d{2})-(\d{2})_(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${+m[3]}. ${+m[2]}. ${m[1]} – ${+m[6]}. ${+m[5]}. ${m[4]}` : "";
+}

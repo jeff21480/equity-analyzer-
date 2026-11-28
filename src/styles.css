@@ -965,3 +965,14 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 }
 .my-brokers-wrap, .analysis, main > * { min-width: 0; }
 .mb2-spark svg { max-height: 44px; }
+
+.bk-mono.sm { width: 36px; height: 36px; font-size: 17px; border-radius: 10px; box-shadow: none; }
+.bk-sources { margin-bottom: 14px; }
+.bk-src-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 6px; }
+.bk-src { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 12px; cursor: pointer; font: inherit; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--bk) 50%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--bk) 20%, transparent), transparent 70%); }
+.bk-src-main { display: grid; gap: 2px; min-width: 0; }
+.bk-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: color-mix(in srgb, var(--bk) 75%, transparent); white-space: nowrap; }
+.bk-src-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.nowrap { white-space: nowrap; }
+@media (max-width: 420px) { .bk-src-list { grid-template-columns: minmax(0, 1fr); } }

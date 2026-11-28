@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { brokerColor } from "../lib/brokerUi.js";
 import { byTicker, filterTrades, monthOf, monthlyBreakdown, tradeStats, yearOf } from "../lib/trades.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 
@@ -183,7 +184,7 @@ export default function TradesSection({ trades, ccy, cashSummary, lang, t, showB
               <tr key={i}>
                 <td>{fmtDate(String(x.closeTime).slice(0, 10), lang)}</td>
                 <td><div className="tk">{x.ticker}</div><div className="sub">{x.name}</div></td>
-                {showBroker && <td>{x.brokerName}</td>}
+                {showBroker && <td><span className="bk-tag" style={{ "--bk": brokerColor(x.brokerId) }}>{x.brokerName}</span></td>}
                 <td className="num">{fmtNum(x.qty, lang, 4)}</td>
                 <td className="num">{Number.isFinite(x.openPrice) ? fmtMoney(x.openPrice, x.currency || "", lang) : "—"}</td>
                 <td className="num">{fmtMoney(x.closePrice, x.currency || "", lang)}</td>
