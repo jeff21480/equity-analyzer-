@@ -128,7 +128,7 @@ export function parseRevolutLines(lines) {
       const basis = known ? avg * t.qty : NaN;
       const d = new Date(String(t.time).replace(" GMT", "Z").replace(/^(\d{2}) (\w{3}) (\d{4}) /, "$2 $1 $3 "));
       closed.push({
-        ticker: sym, brokerSymbol: sym, name, side: "SELL",
+        ticker: sym, brokerSymbol: sym, name, side: "BUY", dir: "long", // Revolut Invest: closing a long position
         closeTime: isNaN(d) ? null : d.toISOString(), qty: t.qty,
         openPrice: known ? avg : NaN, closePrice: t.price, currency: t.ccy,
         pl: known ? t.value - t.cost - basis : NaN,

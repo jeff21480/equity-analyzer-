@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { brokerColor } from "../lib/brokerUi.js";
+import TradesByStock from "./TradesByStock.jsx";
+import TradesLongShort from "./TradesLongShort.jsx";
+import TradesByWeekday from "./TradesByWeekday.jsx";
 import { byTicker, filterTrades, monthOf, monthlyBreakdown, tradeStats, yearOf } from "../lib/trades.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 
@@ -105,34 +108,9 @@ export default function TradesSection({ trades, ccy, cashSummary, lang, t, showB
         {Number.isFinite(s.avgHoldDays) && <span>{T.hold}: <b>{T.days(Math.round(s.avgHoldDays))}</b></span>}
       </div>
 
-      {perStock.length > 1 && (
-        <>
-          <h4 className="mini-title">{T.byStock}</h4>
-          <div className="table-wrap">
-            <table className="positions">
-              <thead>
-                <tr>
-                  <th>{t.cols.name}</th><th className="num">{T.count}</th><th className="num">{T.winsShort}</th><th className="num">{T.lossesShort}</th>
-                  <th className="num">{T.winRate}</th><th className="num">{T.net}</th><th className="num">{T.fees}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {perStock.map((x) => (
-                  <tr key={x.ticker}>
-                    <td><div className="tk">{x.ticker}</div><div className="sub">{x.name}</div></td>
-                    <td className="num">{x.count}</td>
-                    <td className="num up">{x.wins}</td>
-                    <td className="num down">{x.losses}</td>
-                    <td className="num">{fmtPct(x.winRate, lang, 0, false)}</td>
-                    <td className={`num strong ${tone(x.net)}`}>{x.known ? fmtSignedMoney(x.net, ccy, lang, 0) : "?"}</td>
-                    <td className="num">{fmtMoney(x.fees, ccy, lang, 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      <TradesLongShort trades={list} ccy={ccy} lang={lang} />
+      <TradesByStock trades={list} ccy={ccy} lang={lang} />
+      <TradesByWeekday trades={list} ccy={ccy} lang={lang} />
 
       {monthly.length > 1 && (
         <>

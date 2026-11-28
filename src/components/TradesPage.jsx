@@ -17,7 +17,9 @@ export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {
   const accounts = portfolio.brokers || {};
   const withTrades = Object.entries(accounts).filter(([, a]) => (a.trades || []).length > 0);
   const stale = Object.entries(accounts).filter(([id, a]) => id !== "manual" && !a.trades);
-  const [broker, setBroker] = useState(withTrades.length === 1 ? withTrades[0][0] : "all");
+  const [brokerSel, setBroker] = useState(null);
+  // every broker is evaluated on its own – never mixed together
+  const broker = brokerSel && withTrades.some(([id]) => id === brokerSel) ? brokerSel : withTrades[0]?.[0] || "all";
 
   const pick = broker === "all" ? withTrades : withTrades.filter(([id]) => id === broker);
   const trades = pick
@@ -56,50 +58,15 @@ export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {
         <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : "Kalkulačka obchodu"}</button>
       </div>
 
-      {view === "cal" ? (
-        <>
-          {withTrades.length > 1 && (
-            <div className="bk-chips" style={{ marginBottom: 12 }}>
-              <button className={`bk-chip ${broker === "all" ? "active" : ""}`} style={{ "--bk": "#8b7cf6" }} onClick={() => setBroker("all")}>{T.allBrokers}</button>
-              {withTrades.map(([id]) => (
-                <button key={id} className={`bk-chip ${broker === id ? "active" : ""}`} style={{ "--bk": brokerColor(id) }} onClick={() => setBroker(id)}>
-                  <span className="bk-dot" />{brokerById(id)?.name || id}
-                </button>
-              ))}
-            </div>
-          )}
-          <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />
-        </>
-      ) : view === "calc" ? (
-        <TradeCalc lang={lang} quotes={quotes} portfolioValue={buildOverview(portfolio, quotes, displayCcy, sectorOverrides).total.value} portfolioCcy={displayCcy} />
-      ) : (<>
-
-      {withTrades.length > 1 && (
-        <div className="bk-chips" style={{ marginBottom: 12 }}>
-          <button className={`bk-chip ${broker === "all" ? "active" : ""}`} style={{ "--bk": "#8b7cf6" }} onClick={() => setBroker("all")}>{T.allBrokers}</button>
-          {withTrades.map(([id]) => (
-            <button key={id} className={`bk-chip ${broker === id ? "active" : ""}`} style={{ "--bk": brokerColor(id) }} onClick={() => setBroker(id)}>
-              <span className="bk-dot" />{brokerById(id)?.name || id}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {broker !== "all" && pick[0] && (
-        <BrokerBanner id={pick[0][0]} name={brokerById(pick[0][0])?.name || pick[0][0]} acc={pick[0][1]}
-          kicker={lang === "en" ? "Closed trades from broker" : "Uzavřené obchody od brokera"} lang={lang} t={t}
-          extra={<span>🔁 {lang === "en" ? "Trades" : "Obchodů"}: <b>{pick[0][1].trades.length}</b></span>} />
-      )}
-
-      {broker === "all" && withTrades.length > 1 && (
+      {view !== "calc" && withTrades.length > 1 && (
         <div className="bk-sources">
-          <div className="bk-kicker">{lang === "en" ? "Trades from these statements" : "Obchody z těchto výpisů"}</div>
+          <div className="bk-kicker">{lang === "en" ? "Pick a broker – each is evaluated separately" : "Vyberte brokera – každý se vyhodnocuje zvlášť"}</div>
           <div className="bk-src-list">
             {withTrades.map(([id, acc]) => {
               const k = fxRate(acc.accountCurrency, displayCcy);
               const net = acc.trades.reduce((s2, x) => s2 + (Number.isFinite(x.pl) ? x.pl * k : 0), 0);
               return (
-                <button key={id} className="bk-src" style={{ "--bk": brokerColor(id) }} onClick={() => setBroker(id)}>
+                <button key={id} className={`bk-src ${broker === id ? "active" : ""}`} style={{ "--bk": brokerColor(id) }} onClick={() => setBroker(id)}>
                   <span className="bk-mono sm">{(brokerById(id)?.name || id).charAt(0)}</span>
                   <span className="bk-src-main">
                     <b>{brokerById(id)?.name || id}</b>
@@ -112,6 +79,21 @@ export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {
             })}
           </div>
         </div>
+      )}
+
+      {view === "cal" ? (
+        <>
+          <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />
+        </>
+      ) : view === "calc" ? (
+        <TradeCalc lang={lang} quotes={quotes} portfolioValue={buildOverview(portfolio, quotes, displayCcy, sectorOverrides).total.value} portfolioCcy={displayCcy} />
+      ) : (<>
+
+
+      {broker !== "all" && pick[0] && (
+        <BrokerBanner id={pick[0][0]} name={brokerById(pick[0][0])?.name || pick[0][0]} acc={pick[0][1]}
+          kicker={lang === "en" ? "Closed trades from broker" : "Uzavřené obchody od brokera"} lang={lang} t={t}
+          extra={<span>🔁 {lang === "en" ? "Trades" : "Obchodů"}: <b>{pick[0][1].trades.length}</b></span>} />
       )}
 
       {stale.length > 0 && (

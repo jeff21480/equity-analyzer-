@@ -123,7 +123,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           <>
             {!acc.trades && b.id !== "manual" && <div className="hint-box" style={{ marginBottom: 12 }}>{t.trades.staleOne}</div>}
             <TradesSection
-              trades={(acc.trades || []).map((x) => ({ ...x, pl: x.pl * fxRate(acc.accountCurrency, displayCcy), fees: x.fees * fxRate(acc.accountCurrency, displayCcy) }))}
+              trades={(acc.trades || []).map((x) => ({ ...x, brokerId: openBroker, pl: x.pl * fxRate(acc.accountCurrency, displayCcy), fees: x.fees * fxRate(acc.accountCurrency, displayCcy) }))}
               ccy={displayCcy}
               cashSummary={sumCash(acc.statements, fxRate(acc.accountCurrency, displayCcy))}
               lang={lang}
