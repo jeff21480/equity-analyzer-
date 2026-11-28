@@ -295,7 +295,7 @@ export default function App() {
         </div>
       </header>
 
-      <MarketBar quotes={quotes} lang={lang} t={t} />
+      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={watchTickers} fundamentals={fundamentals} onOpen={openDetail} />
 
       {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
 

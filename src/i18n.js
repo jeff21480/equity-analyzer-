@@ -4,7 +4,7 @@ export const T = {
     appSub: "Portfolio • Watchlist • Férová hodnota",
     home: {
       markets: "Trhy",
-      open: "Burza je otevřená", closed: "Burza je zavřená", openShort: "otevřeno", closedShort: "zavřeno",
+      open: "Burza je otevřená", closed: "Burza je zavřená", openShort: "otevřeno", closedShort: "zavřeno", earnTitle: "Výsledky z watchlistu", earnToday: "dnes", earnTomorrow: "zítra", earnIn: "za {n} d", earnNone: "Během 14 dní žádné výsledky z watchlistu",
       myWatchlist: "Hlavní přehled",
       inPortfolio: "v portfoliu",
       searchPh: "Hledat v seznamu…", addTitle: "Přidat titul",
@@ -296,7 +296,7 @@ export const T = {
     appSub: "Portfolio • Watchlist • Fair value",
     home: {
       markets: "Markets",
-      open: "Exchange open", closed: "Exchange closed", openShort: "open", closedShort: "closed",
+      open: "Exchange open", closed: "Exchange closed", openShort: "open", closedShort: "closed", earnTitle: "Watchlist earnings", earnToday: "today", earnTomorrow: "tomorrow", earnIn: "in {n} d", earnNone: "No watchlist earnings in the next 14 days",
       myWatchlist: "Main list",
       inPortfolio: "in portfolio",
       searchPh: "Search the list…", addTitle: "Add stock",

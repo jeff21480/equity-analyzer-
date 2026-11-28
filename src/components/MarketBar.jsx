@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { MARKETS, EXCHANGES, exchangeStatus } from "../data/markets.js";
-import { fmtNum, fmtPct, tone } from "../lib/format.js";
+import { daysUntil, fmtDate, fmtNum, fmtPct, tone } from "../lib/format.js";
 import { getHistory } from "../data/provider.js";
 import MiniArea from "./MiniArea.jsx";
 
 const SHOWN_EXCHANGES = ["nyse", "pse"]; // New York + Praha
 
 // Clock panel + static grid of indices / crypto (no sideways scrolling).
-export default function MarketBar({ quotes, lang, t }) {
+export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamentals = {}, onOpen }) {
   const [now, setNow] = useState(new Date());
   const [hist, setHist] = useState({});
   const ready = MARKETS.some((m) => quotes[m.symbol]);
@@ -26,6 +26,14 @@ export default function MarketBar({ quotes, lang, t }) {
   const local = now.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
   const weekday = now.toLocaleDateString(loc, { weekday: "long" });
   const date = now.toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" });
+
+  // watchlist companies reporting earnings in the next 14 days (soonest first)
+  const earn = watchTickers
+    .map((tk) => ({ tk, date: fundamentals[tk]?.nextEarnings, d: daysUntil(fundamentals[tk]?.nextEarnings) }))
+    .filter((e) => e.d >= 0 && e.d <= 14)
+    .sort((a, b) => a.d - b.d);
+  const H = t.home;
+  const when = (d) => (d === 0 ? H.earnToday : d === 1 ? H.earnTomorrow : H.earnIn.replace("{n}", d));
 
   return (
     <div className="marketbar2">
@@ -49,6 +57,21 @@ export default function MarketBar({ quotes, lang, t }) {
             );
           })}
         </div>
+        {watchTickers.length > 0 && (
+          <div className="mb2-earn">
+            <div className="mb2-earn-title">📣 {H.earnTitle}</div>
+            {earn.length ? (
+              <div className="mb2-earn-list">
+                {earn.map((e) => (
+                  <button key={e.tk} className={`mb2-earn-chip ${e.d <= 1 ? "soon" : ""}`} title={fmtDate(e.date, lang)}
+                    onClick={() => onOpen?.({ ticker: e.tk, symbol: e.tk, name: e.tk }, quotes[e.tk])}>
+                    <b>{e.tk}</b><span>{when(e.d)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : <div className="mb2-earn-none">{H.earnNone}</div>}
+          </div>
+        )}
       </div>
 
       <div className="mb2-grid" aria-label={t.home.markets}>
