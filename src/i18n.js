@@ -4,7 +4,7 @@ export const T = {
     appSub: "Portfolio • Watchlist • Férová hodnota",
     home: {
       markets: "Trhy",
-      open: "Burza je otevřená", closed: "Burza je zavřená", openShort: "otevřeno", closedShort: "zavřeno", earnTitle: "Výsledky z watchlistu", earnToday: "dnes", earnTomorrow: "zítra", earnIn: "za {n} d", earnNone: "Během 14 dní žádné výsledky z watchlistu",
+      open: "Burza je otevřená", closed: "Burza je zavřená", openShort: "otevřeno", closedShort: "zavřeno", earnTitle: "Blížící se výsledky", earnToday: "dnes", earnTomorrow: "zítra", earnIn: "za {n} d", earnNone: "Během 14 dní žádné blížící se výsledky",
       myWatchlist: "Můj watchlist", autoNote: "Akcie od vašich brokerů se sem přidávají automaticky. Další akcie přidáte níže.", divShort: "Div.",
       inPortfolio: "v portfoliu",
       searchPh: "Hledat v seznamu…", addTitle: "Přidat titul",
@@ -310,7 +310,7 @@ export const T = {
     appSub: "Portfolio • Watchlist • Fair value",
     home: {
       markets: "Markets",
-      open: "Exchange open", closed: "Exchange closed", openShort: "open", closedShort: "closed", earnTitle: "Watchlist earnings", earnToday: "today", earnTomorrow: "tomorrow", earnIn: "in {n} d", earnNone: "No watchlist earnings in the next 14 days",
+      open: "Exchange open", closed: "Exchange closed", openShort: "open", closedShort: "closed", earnTitle: "Upcoming earnings", earnToday: "today", earnTomorrow: "tomorrow", earnIn: "in {n} d", earnNone: "No upcoming earnings in the next 14 days",
       myWatchlist: "My watchlist", autoNote: "Stocks from your brokers are added here automatically. Add more below.", divShort: "Div.",
       inPortfolio: "in portfolio",
       searchPh: "Search the list…", addTitle: "Add stock",
