@@ -9,6 +9,7 @@ import Valuation from "./components/Valuation.jsx";
 import About from "./components/About.jsx";
 import News from "./components/News.jsx";
 import Home from "./components/Home.jsx";
+import TradesPage from "./components/TradesPage.jsx";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7 } from "./data/markets.js";
@@ -102,7 +103,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  const tabs = ["home", "dashboard", "portfolio", "watchlist", "news", "dcf", "about"];
+  const tabs = ["home", "dashboard", "trades", "portfolio", "watchlist", "news", "dcf", "about"];
 
   return (
     <div className="app">
@@ -149,6 +150,7 @@ export default function App() {
         {tab === "home" && (
           <Home portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
+        {tab === "trades" && <TradesPage portfolio={portfolio} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && (
           <Dashboard portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}

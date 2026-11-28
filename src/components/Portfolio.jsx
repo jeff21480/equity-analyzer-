@@ -23,6 +23,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
   const fileRef = useRef(null);
   const [pendingBroker, setPendingBroker] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [detailView, setDetailView] = useState("positions");
   const accounts = portfolio.brokers || {};
 
   function pickFile(brokerId) {
@@ -110,6 +111,24 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           </div>
         </div>
 
+        <div className="seg view-switch">
+          <button className={detailView === "positions" ? "active" : ""} onClick={() => setDetailView("positions")}>{t.positions} ({rows.length})</button>
+          <button className={detailView === "trades" ? "active" : ""} onClick={() => setDetailView("trades")}>{t.trades.title} ({(acc.trades || []).length})</button>
+        </div>
+
+        {detailView === "trades" ? (
+          <>
+            {!acc.trades && b.id !== "manual" && <div className="hint-box" style={{ marginBottom: 12 }}>{t.trades.staleOne}</div>}
+            <TradesSection
+              trades={(acc.trades || []).map((x) => ({ ...x, pl: x.pl * fxRate(acc.accountCurrency, displayCcy), fees: x.fees * fxRate(acc.accountCurrency, displayCcy) }))}
+              ccy={displayCcy}
+              cashSummary={sumCash(acc.statements, fxRate(acc.accountCurrency, displayCcy))}
+              lang={lang}
+              t={t}
+            />
+          </>
+        ) : (
+        <>
         <div className="detail-top">
           <div className="detail-tiles">
             <StatTiles total={total} ccy={displayCcy} lang={lang} t={t} />
@@ -136,13 +155,8 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           />
         </div>
 
-        <TradesSection
-          trades={(acc.trades || []).map((x) => ({ ...x, pl: x.pl * fxRate(acc.accountCurrency, displayCcy), fees: x.fees * fxRate(acc.accountCurrency, displayCcy) }))}
-          ccy={displayCcy}
-          cashSummary={sumCash(acc.statements, fxRate(acc.accountCurrency, displayCcy))}
-          lang={lang}
-          t={t}
-        />
+        </>
+        )}
 
         {b.id === "manual" && <ManualForm setPortfolio={setPortfolio} lang={lang} t={t} />}
       </section>

@@ -4,7 +4,6 @@ import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
 import HealthCard from "./HealthCard.jsx";
 import TickerLogo from "./TickerLogo.jsx";
-import TradesSection from "./TradesSection.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
 import { useLogos } from "../lib/useLogos.js";
@@ -78,10 +77,14 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOver
             </ul>
           </>
         )}
-        {allTrades.length > 0 && (
-          <div style={{ marginTop: 14 }}>
-            <TradesSection trades={allTrades} ccy={baseCcy} lang={lang} t={t} showBroker />
-          </div>
+        {rows.length > 0 && (
+          <button className="trades-link" onClick={() => goTab("trades")}>
+            <span>
+              <b>{t.trades.title}</b>
+              <span className="muted small"> · {allTrades.length ? t.trades.linkSummary(allTrades.length) : t.trades.linkEmpty}</span>
+            </span>
+            <span className="link-arrow">→</span>
+          </button>
         )}
       </section>
 
