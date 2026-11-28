@@ -1,12 +1,13 @@
 // Portfolio maths: combines imported positions with market quotes.
 import { fxRate, quoteSymbol } from "../data/provider.js";
 import { sectorOf } from "./sectors.js";
+import { stockRisk } from "./risk.js";
 
 /**
  * Builds table rows for one broker account.
  * Values are in the account currency (accCcy).
  */
-export function buildRows(positions, quotes, accCcy, sectorOverrides) {
+export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}) {
   const rows = positions.map((p) => {
     const q = quotes[quoteSymbol(p)];
     const price = q && Number.isFinite(q.price) ? q.price : p.statementPrice;
@@ -33,9 +34,23 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides) {
       sector: sectorOf(p.brokerSymbol || p.ticker, sectorOverrides, p.category),
     };
   });
+  for (const r of rows) r.risk = stockRisk(r, riskOverrides);
   const total = sumRows(rows);
   for (const r of rows) r.weight = total.value ? (r.valueAcc / total.value) * 100 : NaN;
   return { rows, total };
+}
+
+// Converts money columns of rows by factor k (account → display currency).
+export function convertRows(rows, k) {
+  if (k === 1) return { rows, total: sumRows(rows) };
+  const out = rows.map((r) => ({
+    ...r,
+    valueAcc: r.valueAcc * k,
+    investedAcc: r.investedAcc * k,
+    plAcc: r.plAcc * k,
+    dayChangeAcc: r.dayChangeAcc * k,
+  }));
+  return { rows: out, total: sumRows(out) };
 }
 
 export function sumRows(rows) {
@@ -78,10 +93,10 @@ export function sectorBreakdown(rows, valueKey = "valueAcc") {
 }
 
 // All brokers → rows converted into one base currency (for the overview).
-export function buildOverview(portfolio, quotes, baseCcy, sectorOverrides) {
+export function buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides = {}) {
   const all = [];
   for (const [brokerId, acc] of Object.entries(portfolio.brokers || {})) {
-    const { rows } = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides);
+    const { rows } = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides);
     const k = fxRate(acc.accountCurrency, baseCcy);
     for (const r of rows) {
       all.push({

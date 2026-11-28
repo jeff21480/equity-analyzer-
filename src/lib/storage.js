@@ -5,6 +5,7 @@ export const KEYS = {
   watchTickers: "ea_watch_tickers_v1",
   portfolio: "ea_portfolio_v1",
   sectors: "ea_sector_overrides_v1",
+  risk: "ea_risk_overrides_v1",
   baseCurrency: "ea_base_currency_v1",
 };
 

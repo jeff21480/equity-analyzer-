@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { BROKERS, brokerById, readSpreadsheet } from "../brokers/index.js";
-import { buildRows, sectorBreakdown } from "../lib/portfolio.js";
+import { buildRows, convertRows, sectorBreakdown } from "../lib/portfolio.js";
+import { fxRate } from "../data/provider.js";
+import HealthCard from "./HealthCard.jsx";
 import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.js";
 import PositionsTable from "./PositionsTable.jsx";
 import SectorDonut from "./SectorDonut.jsx";
@@ -8,7 +10,14 @@ import StatTiles from "./StatTiles.jsx";
 
 const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
 
-export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, lang, t, toast, openBroker, setOpenBroker }) {
+export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, lang, t, toast, openBroker, setOpenBroker }) {
+  // account rows converted into the selected display currency
+  const view = (acc) => {
+    const built = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides);
+    const conv = convertRows(built.rows, fxRate(acc.accountCurrency, displayCcy));
+    for (const r of conv.rows) r.weight = conv.total.value ? (r.valueAcc / conv.total.value) * 100 : NaN;
+    return conv;
+  };
   const fileRef = useRef(null);
   const [pendingBroker, setPendingBroker] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -59,7 +68,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
   if (openBroker && accounts[openBroker]) {
     const acc = accounts[openBroker];
     const b = brokerById(openBroker);
-    const { rows, total } = buildRows(acc.positions, quotes, acc.accountCurrency, sectorOverrides);
+    const { rows, total } = view(acc);
     const sectors = sectorBreakdown(rows);
     return (
       <section className="card">
@@ -86,10 +95,13 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
 
         <div className="detail-top">
           <div className="detail-tiles">
-            <StatTiles total={total} ccy={acc.accountCurrency} lang={lang} t={t} />
+            <StatTiles total={total} ccy={displayCcy} lang={lang} t={t} />
+            <div className="panel" style={{ marginTop: 12 }}>
+              <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
+            </div>
           </div>
           <div className="panel">
-            <SectorDonut data={sectors} currency={acc.accountCurrency} lang={lang} title={t.sectors} />
+            <SectorDonut data={sectors} currency={displayCcy} lang={lang} title={t.sectors} />
           </div>
         </div>
 
@@ -97,10 +109,11 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           <h3 className="card-title">{t.positions} ({rows.length})</h3>
           <PositionsTable
             rows={rows}
-            accCcy={acc.accountCurrency}
+            accCcy={displayCcy}
             lang={lang}
             t={t}
             onSectorChange={setSectorOverride}
+            onRiskChange={setRiskOverride}
             onAvgChange={(sym, v) => setAvg(setPortfolio, openBroker, sym, v)}
             onRemove={b.id === "manual" ? (r) => removeManual(setPortfolio, r) : null}
           />
@@ -127,21 +140,21 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
         {connected.map((id) => {
           const acc = accounts[id];
           const b = brokerById(id);
-          const { total, rows } = buildRows(acc.positions, quotes, acc.accountCurrency, sectorOverrides);
+          const { total, rows } = view(acc);
           return (
             <button key={id} className="broker-card" onClick={() => setOpenBroker(id)}>
               <div className="bc-head">
                 <span className="bc-name">{brokerName(b, lang)}</span>
                 <span className="muted small">{rows.length} {t.positions.toLowerCase()}</span>
               </div>
-              <div className="bc-value">{fmtMoney(total.value, acc.accountCurrency, lang, 0)}</div>
+              <div className="bc-value">{fmtMoney(total.value, displayCcy, lang, 0)}</div>
               <div className="bc-row">
                 <span>{t.today}</span>
-                <span className={tone(total.day)}>{fmtSignedMoney(total.day, acc.accountCurrency, lang, 0)} ({fmtPct(total.dayPct, lang)})</span>
+                <span className={tone(total.day)}>{fmtSignedMoney(total.day, displayCcy, lang, 0)} ({fmtPct(total.dayPct, lang)})</span>
               </div>
               <div className="bc-row">
                 <span>{t.totalPl}</span>
-                <span className={tone(total.pl)}>{fmtSignedMoney(total.pl, acc.accountCurrency, lang, 0)} ({fmtPct(total.plPct, lang)})</span>
+                <span className={tone(total.pl)}>{fmtSignedMoney(total.pl, displayCcy, lang, 0)} ({fmtPct(total.plPct, lang)})</span>
               </div>
             </button>
           );

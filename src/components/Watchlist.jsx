@@ -1,8 +1,69 @@
-import { useState } from "react";
-import { fmtMoney, fmtPct, tone } from "../lib/format.js";
+import { useMemo, useState } from "react";
+import { daysUntil, fmtDate, fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
+import { buildOverview } from "../lib/portfolio.js";
+import { fxRate, quoteSymbol } from "../data/provider.js";
 
-export default function Watchlist({ watchTickers, setWatchTickers, saved, setSaved, quotes, lang, t, onLoadSaved }) {
+export default function Watchlist({
+  watchTickers, setWatchTickers, saved, setSaved, quotes, fundamentals, portfolio, sectorOverrides, displayCcy, lang, t, onLoadSaved,
+}) {
   const [input, setInput] = useState("");
+  const [mode, setMode] = useState("watch"); // watch | holdings
+  const W = t.wl;
+
+  // holdings across all brokers, merged per ticker
+  const holdings = useMemo(() => {
+    const { rows } = buildOverview(portfolio, quotes, displayCcy, sectorOverrides);
+    const m = new Map();
+    for (const r of rows) {
+      const cur = m.get(r.ticker);
+      if (cur) { cur.qty += r.qty; cur.valueAcc += r.valueAcc; }
+      else m.set(r.ticker, { ticker: r.ticker, name: r.name, symbol: quoteSymbol(r), currency: r.currency, qty: r.qty, valueAcc: r.valueAcc, price: r.price });
+    }
+    return m;
+  }, [portfolio, quotes, displayCcy, sectorOverrides]);
+
+  // latest saved fair value per ticker
+  const fair = {};
+  for (const s of saved) {
+    const k = (s.ticker || s.name || "").toUpperCase();
+    if (k && !fair[k]) fair[k] = s;
+  }
+
+  const list =
+    mode === "watch"
+      ? watchTickers.map((tk) => ({ ticker: tk, symbol: tk, held: holdings.get(tk) }))
+      : [...holdings.values()].sort((a, b) => b.valueAcc - a.valueAcc).map((h) => ({ ticker: h.ticker, symbol: h.symbol, held: h, name: h.name }));
+
+  const rows = list.map((it) => {
+    const q = quotes[it.symbol];
+    const f0 = fundamentals[it.symbol] || {};
+    // derive per-share dividend from yield × price when the source lacks it
+    const f = { ...f0 };
+    if (!Number.isFinite(f.dividendAnnual) && f.dividendYield > 0 && Number.isFinite(q?.price)) {
+      f.dividendAnnual = (q.price * f.dividendYield) / 100;
+      f.dividendPerPayment = f.frequency ? f.dividendAnnual / f.frequency : NaN;
+    }
+    const ccy = q?.currency || it.held?.currency || fair[it.ticker]?.currency || "";
+    const price = q?.price;
+    const k = it.held ? fxRate(it.held.currency, displayCcy) : NaN;
+    const myIncome = it.held && Number.isFinite(f.dividendAnnual) ? it.held.qty * f.dividendAnnual * k : NaN;
+    const myPayment = it.held && Number.isFinite(f.dividendPerPayment) ? it.held.qty * f.dividendPerPayment * k : NaN;
+    const fv = fair[it.ticker];
+    const upside = fv && Number.isFinite(price) && price > 0 ? (fv.base / price - 1) * 100 : NaN;
+    return { ...it, q, f, ccy, price, myIncome, myPayment, fv, upside };
+  });
+
+  // upcoming events (next 45 days)
+  const events = [];
+  for (const r of rows) {
+    const de = daysUntil(r.f.nextEarnings);
+    if (de >= 0 && de <= 45) events.push({ type: "earn", ticker: r.ticker, date: r.f.nextEarnings, days: de });
+    const dp = daysUntil(r.f.payDate);
+    if (dp >= 0 && dp <= 45) events.push({ type: "div", ticker: r.ticker, date: r.f.payDate, days: dp, amount: r.myPayment, perShare: r.f.dividendPerPayment, ccy: r.ccy });
+  }
+  events.sort((a, b) => a.days - b.days);
+  const totalIncome = rows.reduce((s, r) => s + (Number.isFinite(r.myIncome) ? r.myIncome : 0), 0);
+  const heldValue = rows.reduce((s, r) => s + (r.held && Number.isFinite(r.myIncome) ? r.held.valueAcc : 0), 0);
 
   function add(e) {
     e.preventDefault();
@@ -12,17 +73,10 @@ export default function Watchlist({ watchTickers, setWatchTickers, saved, setSav
     setInput("");
   }
 
-  // latest saved fair value per ticker
-  const fair = {};
-  for (const s of saved) {
-    const k = (s.ticker || s.name || "").toUpperCase();
-    if (k && !fair[k]) fair[k] = s;
-  }
-
   function exportCsv() {
     const header = ["date", "ticker", "currency", "base", "bear", "bull", "price", "upside"];
-    const rows = saved.map((it) => [it.date, it.ticker || it.name, it.currency, it.base, it.bear, it.bull, it.price ?? "", it.upside ?? ""]);
-    const csv = [header, ...rows].map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const out = saved.map((it) => [it.date, it.ticker || it.name, it.currency, it.base, it.bear, it.bull, it.price ?? "", it.upside ?? ""]);
+    const csv = [header, ...out].map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -31,19 +85,32 @@ export default function Watchlist({ watchTickers, setWatchTickers, saved, setSav
     URL.revokeObjectURL(url);
   }
 
+  const inDays = (d) => (d === 0 ? W.todayLbl : d === 1 ? W.tomorrow : W.inDays(d));
+  const anyDemo = Object.values(fundamentals).some((f) => f?.demo);
+
   return (
     <>
       <section className="card">
         <div className="section-head">
-          <h2>{t.watchlist}</h2>
+          <div>
+            <h2>{t.watchlist}</h2>
+            {anyDemo && <div className="muted small">{W.demoNote}</div>}
+          </div>
+          <div className="seg">
+            <button className={mode === "watch" ? "active" : ""} onClick={() => setMode("watch")}>{W.modeWatch}</button>
+            <button className={mode === "holdings" ? "active" : ""} onClick={() => setMode("holdings")}>{W.modeHoldings}</button>
+          </div>
         </div>
-        <form className="form-row" onSubmit={add}>
-          <label className="grow">{t.addTicker}<input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.tickerPh} /></label>
-          <button className="btn" type="submit">{t.add}</button>
-        </form>
 
-        {!watchTickers.length ? (
-          <p className="muted">{t.noWatch}</p>
+        {mode === "watch" && (
+          <form className="form-row" onSubmit={add}>
+            <label className="grow">{t.addTicker}<input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.tickerPh} /></label>
+            <button className="btn" type="submit">{t.add}</button>
+          </form>
+        )}
+
+        {!rows.length ? (
+          <p className="muted">{mode === "watch" ? t.noWatch : t.noPortfolio}</p>
         ) : (
           <div className="table-wrap">
             <table className="positions">
@@ -52,25 +119,59 @@ export default function Watchlist({ watchTickers, setWatchTickers, saved, setSav
                   <th>{t.ticker}</th>
                   <th className="num">{t.cols.price}</th>
                   <th className="num">{t.cols.day}</th>
-                  <th className="num">{t.fairValue}</th>
-                  <th className="num">{t.upside}</th>
-                  <th />
+                  <th>{W.earnings}</th>
+                  <th className="num">{W.yield}</th>
+                  <th className="num">{W.divPerShare}</th>
+                  <th>{W.exDate}</th>
+                  <th>{W.payDate}</th>
+                  <th className="num">{W.held}</th>
+                  <th className="num">{W.myIncome}</th>
+                  {mode === "watch" && <th className="num">{t.fairValue}</th>}
+                  {mode === "watch" && <th className="num">{t.upside}</th>}
+                  {mode === "watch" && <th />}
                 </tr>
               </thead>
               <tbody>
-                {watchTickers.map((tk) => {
-                  const q = quotes[tk];
-                  const f = fair[tk];
-                  const price = q?.price;
-                  const up = f && Number.isFinite(price) && price > 0 ? (f.base / price - 1) * 100 : NaN;
+                {rows.map((r) => {
+                  const de = daysUntil(r.f.nextEarnings);
                   return (
-                    <tr key={tk}>
-                      <td className="tk">{tk}</td>
-                      <td className="num">{fmtMoney(price, q?.currency || f?.currency || "", lang)}</td>
-                      <td className={`num ${tone(q?.changePct)}`}>{fmtPct(q?.changePct, lang)}</td>
-                      <td className="num">{f ? fmtMoney(f.base, f.currency, lang) : "—"}</td>
-                      <td className={`num ${tone(up)}`}>{fmtPct(up, lang)}</td>
-                      <td><button className="mini danger" onClick={() => setWatchTickers(watchTickers.filter((x) => x !== tk))}>{t.remove}</button></td>
+                    <tr key={r.ticker}>
+                      <td><div className="tk">{r.ticker}</div>{r.name && <div className="sub">{r.name}</div>}</td>
+                      <td className="num">{fmtMoney(r.price, r.ccy, lang)}</td>
+                      <td className={`num ${tone(r.q?.changePct)}`}>{fmtPct(r.q?.changePct, lang)}</td>
+                      <td>
+                        {r.f.nextEarnings ? (
+                          <>
+                            <div>{fmtDate(r.f.nextEarnings, lang)}</div>
+                            <div className={`sub ${de <= 7 ? "soon-txt" : ""}`}>{inDays(de)}</div>
+                          </>
+                        ) : "—"}
+                      </td>
+                      <td className="num">{r.f.dividendYield > 0 ? fmtPct(r.f.dividendYield, lang, 2, false) : W.noDiv}</td>
+                      <td className="num">
+                        {r.f.dividendYield > 0 ? (
+                          <>
+                            <div>{fmtMoney(r.f.dividendAnnual, r.ccy, lang)}</div>
+                            <div className="sub">{W.perPayment(fmtMoney(r.f.dividendPerPayment, r.ccy, lang), r.f.frequency)}</div>
+                          </>
+                        ) : "—"}
+                      </td>
+                      <td>{fmtDate(r.f.exDate, lang)}</td>
+                      <td>{fmtDate(r.f.payDate, lang)}</td>
+                      <td className="num">{r.held ? fmtNum(r.held.qty, lang, 4) : "—"}</td>
+                      <td className="num">
+                        {Number.isFinite(r.myIncome) && r.myIncome > 0 ? (
+                          <>
+                            <div className="up strong">{fmtMoney(r.myIncome, displayCcy, lang, 0)}</div>
+                            <div className="sub">{W.fromValue(fmtMoney(r.held.valueAcc, displayCcy, lang, 0))}</div>
+                          </>
+                        ) : "—"}
+                      </td>
+                      {mode === "watch" && <td className="num">{r.fv ? fmtMoney(r.fv.base, r.fv.currency, lang) : "—"}</td>}
+                      {mode === "watch" && <td className={`num ${tone(r.upside)}`}>{fmtPct(r.upside, lang)}</td>}
+                      {mode === "watch" && (
+                        <td><button className="mini danger" onClick={() => setWatchTickers(watchTickers.filter((x) => x !== r.ticker))}>{t.remove}</button></td>
+                      )}
                     </tr>
                   );
                 })}
@@ -78,7 +179,35 @@ export default function Watchlist({ watchTickers, setWatchTickers, saved, setSav
             </table>
           </div>
         )}
+
+        {totalIncome > 0 && (
+          <div className="income-box">
+            {W.incomeTotal(fmtMoney(totalIncome, displayCcy, lang, 0), fmtMoney(heldValue, displayCcy, lang, 0), fmtPct(heldValue ? (totalIncome / heldValue) * 100 : NaN, lang, 2, false))}
+          </div>
+        )}
       </section>
+
+      {events.length > 0 && (
+        <section className="card">
+          <h2 style={{ marginBottom: 12 }}>{W.upcoming}</h2>
+          <ul className="events">
+            {events.map((e, i) => (
+              <li key={i}>
+                <span className={`ev-badge ${e.type}`}>{e.type === "earn" ? W.evEarn : W.evDiv}</span>
+                <span className="tk">{e.ticker}</span>
+                <span className="muted">{fmtDate(e.date, lang)} · {inDays(e.days)}</span>
+                <span className="num">
+                  {e.type === "div"
+                    ? Number.isFinite(e.amount) && e.amount > 0
+                      ? <span className="up strong">+{fmtMoney(e.amount, displayCcy, lang, 0)}</span>
+                      : W.perShare(fmtMoney(e.perShare, e.ccy, lang))
+                    : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <div className="section-head">

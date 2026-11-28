@@ -9,21 +9,7 @@
 // NOTE: the Twelve Data adapter is written from its public docs and has not yet
 // been tested against a live key – verify on first connection.
 
-const EXCHANGE_BY_SUFFIX = {
-  US: null, // plain US ticker
-  DE: "XETR",
-  NL: "Euronext",
-  UK: "LSE",
-  FR: "Euronext",
-  PL: "WSE",
-  CZ: "PSE",
-};
-
-function toProviderSymbol(sym) {
-  const [base, suffix] = String(sym).toUpperCase().split(".");
-  if (!suffix || !(suffix in EXCHANGE_BY_SUFFIX) || EXCHANGE_BY_SUFFIX[suffix] === null) return base;
-  return `${base}:${EXCHANGE_BY_SUFFIX[suffix]}`;
-}
+import { toProviderSymbol } from "./_lib/symbols.js";
 
 async function twelveData(symbols, key) {
   const map = Object.fromEntries(symbols.map((s) => [toProviderSymbol(s), s]));

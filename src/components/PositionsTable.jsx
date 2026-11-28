@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import { SECTORS, sectorLabel } from "../lib/sectors.js";
+import { RISK_LABELS } from "../lib/risk.js";
 
-const NUM_COLS = ["qty", "avgPrice", "price", "dayChangePct", "investedAcc", "valueAcc", "plAcc", "plPct", "weight"];
+const NUM_COLS = ["risk", "qty", "avgPrice", "price", "dayChangePct", "investedAcc", "valueAcc", "plAcc", "plPct", "weight"];
 
-export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onAvgChange, onRemove }) {
+export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, onRiskChange, onAvgChange, onRemove }) {
   const [sort, setSort] = useState({ key: "valueAcc", dir: -1 });
 
   const sorted = useMemo(() => {
@@ -44,6 +45,7 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
             {th("plPct", c.plPct)}
             {th("weight", c.weight)}
             {th("sector", c.sector)}
+            {th("risk", c.risk)}
             {onRemove && <th />}
           </tr>
         </thead>
@@ -88,6 +90,20 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
                   </select>
                 ) : (
                   sectorLabel(r.sector, lang)
+                )}
+              </td>
+              <td>
+                {onRiskChange ? (
+                  <select
+                    className={`risk-select r${r.risk}`}
+                    value={r.risk}
+                    title={RISK_LABELS[lang][r.risk]}
+                    onChange={(e) => onRiskChange(r.brokerSymbol || r.ticker, e.target.value)}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} – {RISK_LABELS[lang][n]}</option>)}
+                  </select>
+                ) : (
+                  <span className={`risk-chip r${r.risk}`}>{r.risk}/5</span>
                 )}
               </td>
               {onRemove && (

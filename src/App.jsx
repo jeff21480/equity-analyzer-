@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
-import { getQuotes, quoteSymbol } from "./data/provider.js";
+import { getQuotes, getFundamentals, quoteSymbol } from "./data/provider.js";
 import Dashboard from "./components/Dashboard.jsx";
 import Portfolio from "./components/Portfolio.jsx";
 import Watchlist from "./components/Watchlist.jsx";
 import DcfModel from "./components/DcfModel.jsx";
 import About from "./components/About.jsx";
+import News from "./components/News.jsx";
 
 const REFRESH_MS = 60_000;
 
@@ -25,7 +26,9 @@ export default function App() {
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
   const [sectorOverrides, setSectorOverrides] = usePersisted(KEYS.sectors, {});
-  const [baseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
+  const [riskOverrides, setRiskOverrides] = usePersisted(KEYS.risk, {});
+  const [baseCcy, setBaseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
+  const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
   const [source, setSource] = useState("demo");
   const [updatedAt, setUpdatedAt] = useState(null);
@@ -66,8 +69,20 @@ export default function App() {
     return () => clearInterval(id);
   }, [refresh]);
 
+  // earnings / dividends – slow-changing, fetched when the symbol list changes
+  const symbolsKey = symbols.join(",");
+  const quotesReady = Object.keys(quotes).length > 0;
+  useEffect(() => {
+    if (!quotesReady) return;
+    const prices = Object.fromEntries(Object.entries(quotes).map(([k, q]) => [k, q.price]));
+    getFundamentals(symbols, prices).then((r) => setFundamentals(r.data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbolsKey, quotesReady]);
+
   const setSectorOverride = (symbol, sector) =>
     setSectorOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: sector }));
+  const setRiskOverride = (symbol, risk) =>
+    setRiskOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: Number(risk) }));
 
   function saveDcf(item) {
     setSaved((s) => [item, ...s]);
@@ -81,7 +96,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  const tabs = ["dashboard", "portfolio", "watchlist", "dcf", "about"];
+  const tabs = ["dashboard", "portfolio", "watchlist", "news", "dcf", "about"];
 
   return (
     <div className="app">
@@ -100,6 +115,11 @@ export default function App() {
           <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""}>
             ↻ {t.refresh}
           </button>
+          <div className="seg" aria-label={t.displayCcy} title={t.displayCcy}>
+            {["CZK", "USD", "EUR"].map((c) => (
+              <button key={c} className={baseCcy === c ? "active" : ""} onClick={() => setBaseCcy(c)}>{c}</button>
+            ))}
+          </div>
           <div className="seg" aria-label="Language">
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
@@ -119,7 +139,7 @@ export default function App() {
 
       <main>
         {tab === "dashboard" && (
-          <Dashboard portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          <Dashboard portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "portfolio" && (
           <Portfolio
@@ -128,6 +148,9 @@ export default function App() {
             quotes={quotes}
             sectorOverrides={sectorOverrides}
             setSectorOverride={setSectorOverride}
+            riskOverrides={riskOverrides}
+            setRiskOverride={setRiskOverride}
+            displayCcy={baseCcy}
             lang={lang}
             t={t}
             toast={toast}
@@ -142,10 +165,17 @@ export default function App() {
             saved={saved}
             setSaved={setSaved}
             quotes={quotes}
+            fundamentals={fundamentals}
+            portfolio={portfolio}
+            sectorOverrides={sectorOverrides}
+            displayCcy={baseCcy}
             lang={lang}
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />
+        )}
+        {tab === "news" && (
+          <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dcf" && <DcfModel lang={lang} t={t} toast={toast} onSave={saveDcf} preset={dcfPreset} />}
         {tab === "about" && <About lang={lang} t={t} />}

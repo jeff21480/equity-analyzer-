@@ -2,9 +2,12 @@ import { buildOverview, sectorBreakdown } from "../lib/portfolio.js";
 import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
+import HealthCard from "./HealthCard.jsx";
+import { fmtDate } from "../lib/format.js";
 
-export default function Dashboard({ portfolio, quotes, sectorOverrides, watchTickers, baseCcy, lang, t, goTab }) {
-  const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides);
+export default function Dashboard({ portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+  const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
+  const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
 
   // merge same ticker held at several brokers
@@ -72,9 +75,13 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, watchTic
             <ul className="ticker-list compact">
               {watchTickers.map((tk) => {
                 const q = quotes[tk];
+                const f = fundamentals[tk];
                 return (
                   <li key={tk}>
-                    <div className="tk">{tk}</div>
+                    <div>
+                      <div className="tk">{tk}</div>
+                      {f?.nextEarnings && <div className="sub">{t.earningsShort}: {fmtDate(f.nextEarnings, lang)}</div>}
+                    </div>
                     <div className="num">{q ? fmtMoney(q.price, q.currency || "", lang) : "—"}</div>
                     <div className={`num ${tone(q?.changePct)}`}>{fmtPct(q?.changePct, lang)}</div>
                   </li>
@@ -85,9 +92,14 @@ export default function Dashboard({ portfolio, quotes, sectorOverrides, watchTic
         </section>
 
         {rows.length > 0 && (
-          <section className="card">
-            <SectorDonut data={sectorBreakdown(rows)} currency={baseCcy} lang={lang} title={t.sectors} />
-          </section>
+          <>
+            <section className="card">
+              <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
+            </section>
+            <section className="card">
+              <SectorDonut data={sectors} currency={baseCcy} lang={lang} title={t.sectors} />
+            </section>
+          </>
         )}
       </aside>
     </div>

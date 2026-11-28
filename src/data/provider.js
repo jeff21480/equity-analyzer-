@@ -4,7 +4,7 @@
 // 2) If the endpoint is missing or not configured, falls back to DEMO prices so
 //    the app stays usable. The UI shows which source is active.
 
-import { demoQuotes, demoFx } from "./demo.js";
+import { demoQuotes, demoFx, demoFundamentals } from "./demo.js";
 
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
@@ -31,6 +31,57 @@ export async function getQuotes(symbols, hints = {}) {
     }
   }
   return { source: "demo", quotes: demoQuotes(list, hints) };
+}
+
+// Earnings dates + dividends. Same pattern: /api/fundamentals, else demo.
+let fundLive = null;
+export async function getFundamentals(symbols, prices = {}) {
+  const list = [...new Set(symbols.filter(Boolean))];
+  if (!list.length) return { source: "demo", data: {} };
+  if (fundLive !== false) {
+    try {
+      const res = await fetch(`/api/fundamentals?symbols=${encodeURIComponent(list.join(","))}`);
+      const ct = res.headers.get("content-type") || "";
+      if (res.ok && ct.includes("application/json")) {
+        const data = await res.json();
+        if (data && data.data) { fundLive = true; return { source: "live", data: data.data }; }
+      }
+      fundLive = false;
+    } catch {
+      fundLive = false;
+    }
+  }
+  return { source: "demo", data: demoFundamentals(list, prices) };
+}
+
+// Company news headlines (live only – no demo headlines are invented).
+let newsLive = null;
+export async function getNews(symbols) {
+  const list = [...new Set(symbols.filter(Boolean))];
+  if (!list.length || newsLive === false) return {};
+  try {
+    const res = await fetch(`/api/news?symbols=${encodeURIComponent(list.join(","))}`);
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
+      const data = await res.json();
+      newsLive = true;
+      return data.news || {};
+    }
+  } catch {
+    /* fall through */
+  }
+  newsLive = false;
+  return {};
+}
+
+// Links to public news pages for a symbol (work without any data provider).
+export function newsLinks(symbol) {
+  const [base, suffix] = String(symbol).toUpperCase().split(".");
+  const yahooSuffix = { DE: ".DE", NL: ".AS", UK: ".L", FR: ".PA", PL: ".WA", CZ: ".PR" }[suffix] || "";
+  return {
+    yahoo: `https://finance.yahoo.com/quote/${encodeURIComponent(base + yahooSuffix)}/news`,
+    google: `https://news.google.com/search?q=${encodeURIComponent(base + " stock")}`,
+  };
 }
 
 // FX: rate to convert 1 unit of `from` into `to`.

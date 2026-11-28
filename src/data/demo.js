@@ -33,6 +33,7 @@ export function demoQuotes(symbols, hints = {}) {
       previousClose: prev,
       change: price - prev,
       changePct: ((price - prev) / prev) * 100,
+      currency: /\.(DE|NL|FR)$/.test(key) ? "EUR" : "USD",
       demo: true,
     };
   }
@@ -42,4 +43,41 @@ export function demoQuotes(symbols, hints = {}) {
 // CZK per 1 unit (approximate, DEMO only)
 export function demoFx() {
   return { USD: 21.54, EUR: 24.19, GBP: 28.3, PLN: 5.7, CHF: 26.0, CZK: 1 };
+}
+
+// DEMO fundamentals (earnings dates, dividends) – NOT real data.
+// Approximate forward dividend yields (%) for a few well-known payers.
+const DEMO_YIELD = {
+  KO: 2.9, PEP: 3.6, PG: 2.5, JNJ: 3.0, MCD: 2.3, XOM: 3.4, CVX: 4.3, JPM: 2.0, V: 0.7, MA: 0.5,
+  AAPL: 0.4, MSFT: 0.7, AVGO: 0.8, "1YD.DE": 0.8, TSM: 1.3, META: 0.3, GOOGL: 0.3, WMT: 1.0, COST: 0.5,
+  AGNC: 15.0, ASML: 0.9, "ASML.NL": 0.9, "RRU.DE": 0.6, O: 5.5, ABBV: 3.3, MRK: 3.5, PM: 3.4, MO: 6.8,
+  NVDA: 0.03, SCHD: 3.6, VOO: 1.2, SPY: 1.2, VUSA: 1.1,
+};
+
+export function demoFundamentals(symbols, prices = {}) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const addDays = (d) => new Date(today.getTime() + d * 86400000).toISOString().slice(0, 10);
+  const out = {};
+  for (const sym of symbols) {
+    const key = sym.toUpperCase();
+    const y = DEMO_YIELD[key] ?? DEMO_YIELD[key.replace(/\.(US|DE|NL|UK)$/, "")] ?? 0;
+    const price = prices[sym];
+    const earningsIn = Math.floor(hash(key + "earn") * 85) + 1;
+    const exIn = Math.floor(hash(key + "ex") * 40) + 2;
+    const freq = key === "AGNC" ? 12 : 4;
+    const annual = y > 0 && Number.isFinite(price) ? (price * y) / 100 : NaN;
+    out[sym] = {
+      symbol: sym,
+      nextEarnings: addDays(earningsIn),
+      dividendYield: y || 0,
+      dividendAnnual: annual, // per share, quote currency
+      dividendPerPayment: Number.isFinite(annual) ? annual / freq : NaN,
+      frequency: y > 0 ? freq : 0,
+      exDate: y > 0 ? addDays(exIn) : null,
+      payDate: y > 0 ? addDays(exIn + 14) : null,
+      demo: true,
+    };
+  }
+  return out;
 }

@@ -39,7 +39,13 @@ export default function SectorDonut({ data, currency, lang, title }) {
     const a1 = a + (s.value / total) * Math.PI * 2;
     a = a1;
     const full = slices.length === 1;
-    return { ...s, d: full ? null : arc(cx, cy, r0, r1, a0, Math.max(a0, a1 - 0.0001)) };
+    const mid = (a0 + a1) / 2, rm = (r0 + r1) / 2;
+    return {
+      ...s,
+      d: full ? null : arc(cx, cy, r0, r1, a0, Math.max(a0, a1 - 0.0001)),
+      lx: full ? cx : cx + rm * Math.sin(mid),
+      ly: full ? cy - rm : cy - rm * Math.cos(mid),
+    };
   });
   const h = hover != null ? paths[hover] : null;
 
@@ -64,6 +70,13 @@ export default function SectorDonut({ data, currency, lang, title }) {
             ) : (
               <circle key={p.key} cx={cx} cy={cy} r={(r0 + r1) / 2} fill="none" stroke={p.color} strokeWidth={r1 - r0} />
             )
+          )}
+          {paths.map((p) =>
+            p.pct >= 6 ? (
+              <text key={"l" + p.key} x={p.lx} y={p.ly + 4} textAnchor="middle" className="donut-slice-label" pointerEvents="none">
+                {Math.round(p.pct)} %
+              </text>
+            ) : null
           )}
           <text x={cx} y={cy - 6} textAnchor="middle" className="donut-center-label">
             {h ? h.label : lang === "en" ? "Total" : "Celkem"}

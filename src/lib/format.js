@@ -51,3 +51,19 @@ export function tone(n) {
   if (!Number.isFinite(n) || n === 0) return "flat";
   return n > 0 ? "up" : "down";
 }
+
+export function fmtDate(iso, lang) {
+  if (!iso) return "—";
+  const d = new Date(iso + (String(iso).length === 10 ? "T00:00:00" : ""));
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleDateString(lang === "en" ? "en-US" : "cs-CZ", { day: "numeric", month: "numeric", year: "numeric" });
+}
+
+// whole days from today (local) to an ISO date
+export function daysUntil(iso) {
+  if (!iso) return NaN;
+  const d = new Date(iso + (String(iso).length === 10 ? "T00:00:00" : ""));
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return Math.round((d - now) / 86400000);
+}
