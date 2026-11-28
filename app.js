@@ -1267,38 +1267,35 @@
       setText("pillMode", I18N[state.lang].modePill(state.mode));
     });
 
-    // ============================
-// Init
-// ============================
+    // close tip pop on Esc
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hideTipPop();
+    });
 
-function init() {
-  // close tip pop on Esc
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideTipPop();
-  });
+    // initial values
+    const savedLang = localStorage.getItem(LS.lang);
+    state.lang = savedLang === "en" ? "en" : "cz";
 
-  // initial values
-  const savedLang = localStorage.getItem(LS.lang);
-  state.lang = savedLang === "cz" ? "cz" : "en";
+    // set defaults if empty
+    if ($("in_years")?.value === "") $("in_years").value = "10";
+    if ($("in_disc")?.value === "") $("in_disc").value = "9";
+    if ($("in_term")?.value === "") $("in_term").value = "2.5";
+    if ($("in_base")?.value === "") $("in_base").value = "12";
+    if ($("in_spread")?.value === "") $("in_spread").value = "2";
 
-  // set defaults if empty
-  if ($("in_years")?.value === "") $("in_years").value = "10";
-  if ($("in_disc")?.value === "") $("in_disc").value = "9";
-  if ($("in_term")?.value === "") $("in_term").value = "2.5";
-  if ($("in_base")?.value === "") $("in_base").value = "12";
-  if ($("in_spread")?.value === "") $("in_spread").value = "2";
+    // render watchlist and set language
+    renderWatchlist();
+    setLang(state.lang);
 
-  // render watchlist and set language
-  renderWatchlist();
-  setLang(state.lang);
+    // default view
+    showView("model");
+    setText("out_details", I18N[state.lang].detailsEmpty);
 
-  // default view
-  showView("model");
-  setText("out_details", I18N[state.lang].detailsEmpty);
+    // research prompts (optional module – only if it exists)
+    if (typeof window.renderResearchPromptsSafe === "function") {
+      window.renderResearchPromptsSafe(state.lang);
+    }
+  }
 
-  // research prompts
-  renderResearchPromptsSafe(state.lang);
-
-document.addEventListener("DOMContentLoaded", init);
+  document.addEventListener("DOMContentLoaded", init);
 })();
-  
