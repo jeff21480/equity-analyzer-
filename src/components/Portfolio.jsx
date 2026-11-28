@@ -38,12 +38,14 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     if (!file || !(b?.parse || b?.parseFile)) return;
     try {
       const res = b.parseFile ? await b.parseFile(file) : b.parse(await readSpreadsheet(file), file.name);
+      // hide account numbers (long digit runs) in the stored file name
+      const safeName = file.name.replace(/\d{6,}/g, "•••");
       if (!res.positions.length) throw new Error("0");
       setPortfolio((p) => {
         const prev = p.brokers?.[b.id] || {};
         // positions: keep the newest statement; trades & cash totals: accumulate over statements
         const newer = !prev.reportDate || !res.reportDate || res.reportDate >= prev.reportDate;
-        const statements = { ...(prev.statements || {}), [file.name]: { reportDate: res.reportDate, cashSummary: res.cashSummary || null } };
+        const statements = { ...(prev.statements || {}), [safeName]: { reportDate: res.reportDate, cashSummary: res.cashSummary || null } };
         return {
           ...p,
           brokers: {
@@ -51,7 +53,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             [b.id]: {
               ...prev,
               ...(newer || !prev.positions
-                ? { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: file.name }
+                ? { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: safeName }
                 : {}),
               accountCurrency: prev.accountCurrency || res.accountCurrency,
               trades: mergeTrades(prev.trades, res.trades || []),

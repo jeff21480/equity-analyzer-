@@ -447,3 +447,21 @@ table.positions { width: 100%; border-collapse: collapse; font-size: 13px; }
   .tiles.compact .tile-value { font-size: 13px; white-space: nowrap; }
   .tiles.compact .tile-sub { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ---------- auth ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(3,2,10,.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { width: min(440px, 100%); max-height: 92vh; overflow: auto; }
+.auth-form { display: grid; gap: 12px; }
+.ok-box { padding: 10px 12px; border-radius: 10px; font-size: 13px; background: rgba(83,197,86,.1); border: 1px solid rgba(83,197,86,.35); }
+.err-box { padding: 10px 12px; border-radius: 10px; font-size: 13px; background: rgba(255,107,129,.1); border: 1px solid rgba(255,107,129,.35); }
+.account { position: relative; }
+.account-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b6880; flex: 0 0 auto; }
+.sync-saved .acc-dot { background: var(--up); }
+.sync-syncing .acc-dot { background: var(--warn); }
+.sync-error .acc-dot { background: var(--down); }
+.sync-txt.sync-saved { color: var(--up); } .sync-txt.sync-error { color: var(--down); } .sync-txt.sync-syncing { color: var(--warn); }
+.account-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 270px; padding: 14px; }
+.account-actions { display: grid; gap: 8px; margin-top: 12px; }
+.account-actions .btn { text-align: left; }
+@media (max-width: 560px) { .account-pop { right: auto; left: 0; } }

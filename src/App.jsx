@@ -13,6 +13,10 @@ import TradesPage from "./components/TradesPage.jsx";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7 } from "./data/markets.js";
+import AuthModal from "./components/AuthModal.jsx";
+import AccountMenu from "./components/AccountMenu.jsx";
+import { authConfigured, getSupabase } from "./lib/supabase.js";
+import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
 
 const REFRESH_MS = 60_000;
 
@@ -40,6 +44,92 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState("");
   const [dcfPreset, setDcfPreset] = useState(null);
   const toastTimer = useRef(null);
+
+  // ---------- account & cloud sync ----------
+  const [user, setUser] = useState(null);
+  const [authModal, setAuthModal] = useState(null); // null | "signin" | "newpass"
+  const [syncState, setSyncState] = useState("off"); // off | syncing | saved | error
+  const syncedFor = useRef(null); // user id whose data has been merged
+  const saveTimer = useRef(null);
+
+  const snapshot = useCallback(
+    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, baseCcy, lang }),
+    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, baseCcy, lang]
+  );
+  const snapRef = useRef(snapshot);
+  snapRef.current = snapshot;
+
+  function applyData(d) {
+    if (d.portfolio) setPortfolio(d.portfolio);
+    if (d.saved) setSaved(d.saved);
+    if (d.watchTickers) setWatchTickers(d.watchTickers);
+    if (d.sectorOverrides) setSectorOverrides(d.sectorOverrides);
+    if (d.riskOverrides) setRiskOverrides(d.riskOverrides);
+    if (d.baseCcy) setBaseCcy(d.baseCcy);
+  }
+
+  useEffect(() => {
+    if (!authConfigured()) return;
+    let unsub = null;
+    getSupabase().then((sb) => {
+      sb.auth.getSession().then(({ data }) => setUser(data.session?.user || null));
+      const { data } = sb.auth.onAuthStateChange((event, session) => {
+        if (event === "PASSWORD_RECOVERY") setAuthModal("newpass");
+        setUser(session?.user || null);
+      });
+      unsub = data.subscription;
+    });
+    return () => unsub?.unsubscribe();
+  }, []);
+
+  // after sign-in: merge this device's data with the account, then upload
+  useEffect(() => {
+    if (!user || syncedFor.current === user.id) return;
+    let cancelled = false;
+    (async () => {
+      setSyncState("syncing");
+      try {
+        const remote = await loadRemote(user.id);
+        if (cancelled) return;
+        const merged = remote ? mergeData(remote, snapRef.current()) : snapRef.current();
+        applyData(merged);
+        await saveRemote(user.id, merged);
+        syncedFor.current = user.id;
+        setSyncState("saved");
+      } catch (e) {
+        console.error(e);
+        setSyncState("error");
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  // every change is saved to the account (debounced)
+  useEffect(() => {
+    if (!user || syncedFor.current !== user.id) return;
+    clearTimeout(saveTimer.current);
+    setSyncState("syncing");
+    saveTimer.current = setTimeout(() => {
+      saveRemote(user.id, snapRef.current())
+        .then(() => setSyncState("saved"))
+        .catch(() => setSyncState("error"));
+    }, 1200);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, baseCcy]);
+
+  function onSignedOut(clearLocal) {
+    syncedFor.current = null;
+    setUser(null);
+    setSyncState("off");
+    if (clearLocal) {
+      setPortfolio({ brokers: {} });
+      setSaved([]);
+      setWatchTickers([]);
+      setSectorOverrides({});
+      setRiskOverrides({});
+    }
+  }
 
   const toast = useCallback((msg) => {
     setToastMsg(msg);
@@ -131,6 +221,9 @@ export default function App() {
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
           </div>
+          {authConfigured() && (
+            <AccountMenu user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
+          )}
         </div>
       </header>
 
@@ -194,6 +287,7 @@ export default function App() {
         {tab === "about" && <About lang={lang} t={t} />}
       </main>
 
+      {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>
   );
