@@ -1302,3 +1302,9 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .tbs-dscroll { max-height: 420px; overflow: auto; }
 .tbw-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .tbw-tscroll { max-height: 330px; overflow: auto; }
+.tbs-head { flex-wrap: wrap; }
+.tbs-period { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tbs-pick { display: flex; gap: 4px; align-items: center; }
+.tbs-pick select { background: rgba(255,255,255,.05); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px; text-transform: capitalize; }
+.tbs-arrow { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font-size: 17px; cursor: pointer; }
+.tbs-arrow:disabled { opacity: .35; cursor: default; }

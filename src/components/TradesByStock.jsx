@@ -5,8 +5,8 @@ import { useLogos } from "../lib/useLogos.js";
 import TickerLogo from "./TickerLogo.jsx";
 
 const L = {
-  cz: { open: "Kliknutím na akcii zobrazíte všechny její obchody", trades2: "Obchody", close: "Zavřít", date: "Otevřeno → zavřeno", qty: "Kusy", entry: "Vstup", exit: "Výstup", ret: "Zhodnocení", dur: "Doba", d: "d", title: "Výsledek podle akcií", sub: "Od nejziskovějších po nejztrátovější", symbol: "Akcie", all: "Celkem", long: "Long", short: "Short", trades: "obch.", pl: "zisk", win: "Úspěšnost", fees: "Poplatky", chart: "Graf", table: "Tabulka", more: (n) => `Zobrazit všech ${n}`, less: "Zobrazit méně", unknown: "bez nákupní ceny" },
-  en: { open: "Click a stock to see all its trades", trades2: "Trades", close: "Close", date: "Opened → closed", qty: "Qty", entry: "Entry", exit: "Exit", ret: "Return", dur: "Duration", d: "d", title: "Result by stock", sub: "From most profitable to biggest loss", symbol: "Stock", all: "Total", long: "Long", short: "Short", trades: "trades", pl: "P/L", win: "Win rate", fees: "Fees", chart: "Chart", table: "Table", more: (n) => `Show all ${n}`, less: "Show less", unknown: "no buy price" },
+  cz: { pAll: "Vše", pDay: "Den", pMonth: "Měsíc", pYear: "Rok", none: "V tomto období žádné uzavřené obchody.", open: "Kliknutím na akcii zobrazíte všechny její obchody", trades2: "Obchody", close: "Zavřít", date: "Otevřeno → zavřeno", qty: "Kusy", entry: "Vstup", exit: "Výstup", ret: "Zhodnocení", dur: "Doba", d: "d", title: "Výsledek podle akcií", sub: "Od nejziskovějších po nejztrátovější", symbol: "Akcie", all: "Celkem", long: "Long", short: "Short", trades: "obch.", pl: "zisk", win: "Úspěšnost", fees: "Poplatky", chart: "Graf", table: "Tabulka", more: (n) => `Zobrazit všech ${n}`, less: "Zobrazit méně", unknown: "bez nákupní ceny" },
+  en: { pAll: "All", pDay: "Day", pMonth: "Month", pYear: "Year", none: "No closed trades in this period.", open: "Click a stock to see all its trades", trades2: "Trades", close: "Close", date: "Opened → closed", qty: "Qty", entry: "Entry", exit: "Exit", ret: "Return", dur: "Duration", d: "d", title: "Result by stock", sub: "From most profitable to biggest loss", symbol: "Stock", all: "Total", long: "Long", short: "Short", trades: "trades", pl: "P/L", win: "Win rate", fees: "Fees", chart: "Chart", table: "Table", more: (n) => `Show all ${n}`, less: "Show less", unknown: "no buy price" },
 };
 export const tradeDir = (t) => t.dir || (/sell|short/i.test(t.side || "") && t.brokerId !== "revolut" ? "short" : "long");
 
@@ -14,14 +14,28 @@ export default function TradesByStock({ trades, ccy, lang }) {
   const T = L[lang] || L.cz;
   const [all, setAll] = useState(false);
   const [sel, setSel] = useState(null);
+  const [per, setPer] = useState("all"); // all | day | month | year
+  const [pick, setPick] = useState(null);
+  const keyOf = (t, p) => { const d = t.closeTime ? new Date(t.closeTime) : null; if (!d) return null; const y = d.getFullYear(), mo = String(d.getMonth() + 1).padStart(2, "0"), da = String(d.getDate()).padStart(2, "0"); return p === "year" ? `${y}` : p === "month" ? `${y}-${mo}` : `${y}-${mo}-${da}`; };
+  const options = per === "all" ? [] : [...new Set(trades.map((t) => keyOf(t, per)).filter(Boolean))].sort().reverse();
+  const cur = per === "all" ? null : options.includes(pick) ? pick : options[0];
+  const fmtKey = (k) => {
+    if (!k) return "";
+    const [y, mo, da] = k.split("-").map(Number);
+    if (per === "year") return String(y);
+    if (per === "month") return new Date(y, mo - 1, 1).toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { month: "long", year: "numeric" });
+    return new Date(y, mo - 1, da).toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
+  };
+  const periodTrades = per === "all" ? trades : trades.filter((t) => keyOf(t, per) === cur);
+  const step = (dir) => { const i = options.indexOf(cur) + dir; if (i >= 0 && i < options.length) { setPick(options[i]); setSel(null); } };
   const m = new Map();
-  for (const t of trades) { if (!m.has(t.ticker)) m.set(t.ticker, []); m.get(t.ticker).push(t); }
+  for (const t of periodTrades) { if (!m.has(t.ticker)) m.set(t.ticker, []); m.get(t.ticker).push(t); }
   const rows = [...m.entries()].map(([ticker, list]) => {
     const lo = list.filter((t) => tradeDir(t) === "long"), sh = list.filter((t) => tradeDir(t) === "short");
     return { ticker, name: list[0].name, sym: list[0].brokerSymbol || ticker, list, all: tradeStats(list), long: tradeStats(lo), short: tradeStats(sh) };
   }).sort((a, b) => (b.all.known > 0) - (a.all.known > 0) || b.all.net - a.all.net); // unknown P/L last
   const logos = useLogos(rows.map((r) => r.ticker));
-  if (rows.length < 2) return null;
+  if (trades.length < 2) return null;
   const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.all.net)));
   const anyShort = rows.some((r) => r.short.count > 0);
   const shown = all ? rows : rows.slice(0, 15);
@@ -31,8 +45,21 @@ export default function TradesByStock({ trades, ccy, lang }) {
     <div className="tbs">
       <div className="tbs-head">
         <div><h4 className="mini-title" style={{ margin: 0 }}>{T.title}</h4><div className="muted small">{T.sub} · {T.open}</div></div>
+        <div className="tbs-period">
+          <div className="seg small">
+            {[["all", T.pAll], ["day", T.pDay], ["month", T.pMonth], ["year", T.pYear]].map(([k, l]) => <button key={k} className={per === k ? "active" : ""} onClick={() => { setPer(k); setPick(null); setSel(null); }}>{l}</button>)}
+          </div>
+          {per !== "all" && options.length > 0 && (
+            <div className="tbs-pick">
+              <button className="tbs-arrow" onClick={() => step(1)} disabled={options.indexOf(cur) >= options.length - 1} aria-label="‹">‹</button>
+              <select value={cur} onChange={(e) => { setPick(e.target.value); setSel(null); }}>{options.map((o) => <option key={o} value={o}>{fmtKey(o)}</option>)}</select>
+              <button className="tbs-arrow" onClick={() => step(-1)} disabled={options.indexOf(cur) <= 0} aria-label="›">›</button>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="tbs-grid">
+      {!rows.length && <p className="muted small">{T.none}</p>}
+      {rows.length > 0 && <div className="tbs-grid">
         <div className="table-wrap">
           <table className="positions tbs-table">
             <thead>
@@ -75,7 +102,7 @@ export default function TradesByStock({ trades, ccy, lang }) {
             );
           })}
         </ul>
-      </div>
+      </div>}
       {rows.length > 15 && <button className="link-btn" onClick={() => setAll(!all)}>{all ? T.less : T.more(rows.length)}</button>}
       {sel && (() => {
         const r = rows.find((x) => x.ticker === sel);
