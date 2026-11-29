@@ -1321,3 +1321,8 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .stmts-add { white-space: nowrap; font-weight: 800; }
 .stmts-note { grid-column: 1 / -1; }
 @media (max-width: 640px) { .stmts { grid-template-columns: minmax(0, 1fr); } .stmts-add { width: 100%; } }
+/* password show/hide */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { width: 100%; padding-right: 44px; box-sizing: border-box; }
+.pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.pw-eye:hover { color: var(--text); background: rgba(255,255,255,.06); }

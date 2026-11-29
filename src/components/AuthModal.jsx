@@ -8,6 +8,7 @@ export default function AuthModal({ mode: initialMode = "signin", onClose, lang,
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
+  const [show, setShow] = useState(false); // show password as plain text
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { kind: "ok" | "err", text }
 
@@ -82,12 +83,22 @@ export default function AuthModal({ mode: initialMode = "signin", onClose, lang,
           )}
           {mode !== "reset" && (
             <label>{mode === "newpass" ? A.newPassword : A.password}
-              <input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <span className="pw-wrap">
+                <input type={show ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" className="pw-eye" onClick={() => setShow((v) => !v)} aria-label={show ? "Skrýt heslo" : "Zobrazit heslo"} title={show ? "Skrýt heslo" : "Zobrazit heslo"}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{show && <line x1="3" y1="3" x2="21" y2="21" />}</svg>
+                </button>
+              </span>
             </label>
           )}
           {(mode === "signup" || mode === "newpass") && (
             <label>{A.password2}
-              <input type="password" autoComplete="new-password" required value={password2} onChange={(e) => setPassword2(e.target.value)} />
+              <span className="pw-wrap">
+                <input type={show ? "text" : "password"} autoComplete="new-password" required value={password2} onChange={(e) => setPassword2(e.target.value)} />
+                <button type="button" className="pw-eye" onClick={() => setShow((v) => !v)} aria-label={show ? "Skrýt heslo" : "Zobrazit heslo"} title={show ? "Skrýt heslo" : "Zobrazit heslo"}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{show && <line x1="3" y1="3" x2="21" y2="21" />}</svg>
+                </button>
+              </span>
             </label>
           )}
           {(mode === "signup" || mode === "newpass") && <div className="muted tiny">{A.passRule}</div>}
