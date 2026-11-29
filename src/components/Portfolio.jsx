@@ -42,7 +42,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
       const res = b.parseFile ? await b.parseFile(file) : b.parse(await readSpreadsheet(file), file.name);
       // hide account numbers (long digit runs) in the stored file name
       const safeName = file.name.replace(/\d{6,}/g, "•••");
-      if (!res.positions.length) throw new Error("0");
+      if (!res.positions.length && !(res.trades || []).length) throw new Error("0");
       setPortfolio((p) => {
         const prev = p.brokers?.[b.id] || {};
         // positions: keep the newest statement; trades & cash totals: accumulate over statements

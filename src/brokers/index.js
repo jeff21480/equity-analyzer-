@@ -2,11 +2,13 @@
 // "soon" = listed but the parser still needs a sample statement.
 import { parseXtb } from "./xtb.js";
 import { parseRevolutPdf } from "./revolut.js";
+import { parseTrading212 } from "./trading212.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
     howto: { cz: "xStation → Moje účty / Historie → Exportovat výpis (Excel).", en: "xStation → My accounts / History → Export statement (Excel)." } },
-  { id: "trading212", name: "Trading 212", status: "soon", formats: ".csv" },
+  { id: "trading212", name: "Trading 212", status: "ready", formats: ".csv", parse: parseTrading212,
+    howto: { cz: "Trading 212 → Historie → ikona Export → vyberte celé období a všechny typy → Export CSV.", en: "Trading 212 → History → Export icon → full period, all types → Export CSV." } },
   { id: "ibkr", name: "Interactive Brokers", status: "soon", formats: ".csv" },
   { id: "tastytrade", name: "Tastytrade", status: "soon", formats: ".csv" },
   { id: "etoro", name: "eToro", status: "soon", formats: ".xlsx" },

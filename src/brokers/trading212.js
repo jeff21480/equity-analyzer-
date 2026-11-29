@@ -1,0 +1,100 @@
+// Trading 212 – CSV export (History → Export). Written from the publicly known
+// column layout; header names are matched loosely because they vary between
+// export versions ("Total" + "Currency (Total)" vs. older "Total (EUR)").
+import { parseNum } from "../lib/format.js";
+
+const norm = (v) => String(v ?? "").trim().toLowerCase();
+
+function toIso(v) {
+  if (v instanceof Date) return v.toISOString();
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2} /.test(s) ? s.replace(" ", "T") + "Z" : s);
+  return isNaN(d) ? null : d.toISOString();
+}
+
+export function parseTrading212(sheets) {
+  const rows = Object.values(sheets)[0] || [];
+  const hi = rows.findIndex((r) => (r || []).map(norm).includes("action") && (r || []).map(norm).some((c) => c.startsWith("time")));
+  if (hi < 0) throw new Error("nejde o výpis z Trading 212 (chybí sloupce Action / Time)");
+  const head = rows[hi].map(norm);
+  const col = (...names) => { for (const n of names) { const i = head.findIndex((h) => h === n || h.startsWith(n + " (")); if (i >= 0) return i; } return -1; };
+  const C = {
+    action: col("action"), time: col("time"), ticker: col("ticker"), name: col("name"), isin: col("isin"),
+    qty: col("no. of shares"), price: col("price / share"), priceCcy: head.indexOf("currency (price / share)"),
+    rate: col("exchange rate"), result: col("result"), total: col("total"), totalCcy: head.indexOf("currency (total)"),
+    wht: col("withholding tax"), fx: col("currency conversion fee"), stamp: col("stamp duty reserve tax"), ftt: col("french transaction tax"), fee: col("transaction fee"),
+  };
+  const ccyFromHeader = (i) => (i >= 0 ? (rows[hi][i].match(/\(([A-Z]{3})\)/) || [])[1] : null);
+  const num = (r, i) => (i >= 0 ? parseNum(r[i]) : NaN);
+  const z = (v) => (Number.isFinite(v) ? v : 0);
+
+  const data = rows.slice(hi + 1).filter((r) => r && norm(r[C.action]))
+    .map((r) => ({ r, a: norm(r[C.action]), t: toIso(r[C.time]) }))
+    .sort((x, y) => String(x.t).localeCompare(String(y.t)));
+
+  // account currency: "Currency (Total)" column, else "(EUR)" in the Total header
+  const ccyCount = {};
+  for (const { r } of data) { const c = C.totalCcy >= 0 ? String(r[C.totalCcy] || "").trim() : ""; if (c) ccyCount[c] = (ccyCount[c] || 0) + 1; }
+  const accountCurrency = Object.entries(ccyCount).sort((a, b) => b[1] - a[1])[0]?.[0] || ccyFromHeader(C.total) || "EUR";
+
+  const pos = new Map(); // ticker -> state
+  const trades = [];
+  const cash = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
+  let reportDate = null;
+
+  for (const { r, a, t } of data) {
+    if (t && (!reportDate || t > reportDate)) reportDate = t;
+    const total = num(r, C.total);
+    const fees = z(num(r, C.fx)) + z(num(r, C.stamp)) + z(num(r, C.ftt)) + z(num(r, C.fee));
+    if (a.includes("buy") || a.includes("sell")) {
+      const tk = String(r[C.ticker] || "").trim();
+      if (!tk) continue;
+      const qty = num(r, C.qty), px = num(r, C.price), rate = num(r, C.rate);
+      const pccy = String(r[C.priceCcy] || "").trim() || accountCurrency;
+      const p = pos.get(tk) || { ticker: tk, name: String(r[C.name] || tk).trim(), currency: pccy, qty: 0, costAcc: 0, costPx: 0, rateW: 0, lots: [], last: px, isin: r[C.isin] };
+      p.last = px; p.currency = pccy;
+      cash.fees += fees;
+      if (a.includes("buy")) {
+        p.qty += qty;
+        p.costAcc += Number.isFinite(total) ? Math.abs(total) : qty * px / (rate || 1);
+        p.costPx += qty * px;
+        p.rateW += qty * px * (Number.isFinite(rate) && rate > 0 ? 1 / rate : NaN);
+        p.lots.push({ date: t, qty, price: px, side: "BUY" });
+      } else {
+        const known = p.qty >= qty - 1e-6 && p.qty > 0;
+        const share = known ? qty / p.qty : 0;
+        const basis = p.costAcc * share, avgPx = known ? p.costPx / p.qty : NaN;
+        const openFx = known && p.costPx ? p.rateW / p.costPx : NaN; // acc per 1 unit of price currency at open
+        const closeFx = Number.isFinite(rate) && rate > 0 ? 1 / rate : NaN;
+        const result = num(r, C.result);
+        const gross = Number.isFinite(result) ? result : known && Number.isFinite(total) ? Math.abs(total) - basis : NaN;
+        const fxEffect = Number.isFinite(openFx) && Number.isFinite(closeFx) ? qty * px * (closeFx - openFx) : NaN;
+        trades.push({
+          ticker: tk, brokerSymbol: tk, name: p.name, side: "BUY", dir: "long",
+          openTime: p.lots[0]?.date || null, closeTime: t, qty,
+          openPrice: avgPx, closePrice: px, currency: pccy,
+          gross, pl: Number.isFinite(gross) ? gross - fees : NaN, fees,
+          fxOpen: openFx, fxClose: closeFx,
+          fxEffect: pccy === accountCurrency ? 0 : fxEffect,
+          priceEffect: pccy === accountCurrency ? gross : Number.isFinite(fxEffect) && Number.isFinite(gross) ? gross - fxEffect : NaN,
+        });
+        if (known) { p.qty -= qty; p.costAcc -= basis; p.costPx -= qty * avgPx; p.rateW -= p.rateW * share; } else { p.qty = 0; p.costAcc = 0; p.costPx = 0; p.rateW = 0; }
+        if (p.qty < 1e-9) { p.qty = 0; p.costAcc = 0; p.costPx = 0; p.rateW = 0; p.lots = []; }
+      }
+      pos.set(tk, p);
+    } else if (a.includes("dividend")) {
+      cash.dividends += z(total);
+      cash.taxes += Math.abs(z(num(r, C.wht))) * (Number.isFinite(num(r, C.rate)) && num(r, C.rate) > 0 ? 1 / num(r, C.rate) : 1);
+    } else if (a.includes("deposit")) cash.deposits += Math.abs(z(total));
+    else if (a.includes("withdraw")) cash.withdrawals += Math.abs(z(total));
+    else if (a.includes("interest")) cash.interest += z(total);
+  }
+
+  const positions = [...pos.values()].filter((p) => p.qty > 1e-9).map((p) => ({
+    ticker: p.ticker, brokerSymbol: p.ticker, name: p.name, qty: p.qty,
+    avgPrice: p.costPx / p.qty, currency: p.currency, statementPrice: p.last,
+    investedAcc: p.costAcc, lots: p.lots,
+  }));
+  return { accountCurrency, positions, reportDate, trades: trades.reverse(), cashSummary: cash };
+}
