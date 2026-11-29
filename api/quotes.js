@@ -63,7 +63,7 @@ export default async function handler(req, res) {
   // DATA_MAX_PER_CALL new symbols per request (free plans allow ~8 a minute).
   const now = Date.now();
   const TTL = 60_000;
-  const maxPerCall = Math.max(1, Number(process.env.DATA_MAX_PER_CALL) || 50);
+  const maxPerCall = Math.max(1, Number(process.env.DATA_MAX_PER_CALL) || 8); // default = free plan limit
   // never-fetched symbols first (in the order asked), then the oldest ones – so with a
   // small plan every price is refreshed in rotation and older ones keep being shown
   const stale = symbols.filter((s) => !(CACHE.has(s) && now - CACHE.get(s).at < TTL))
