@@ -14,19 +14,20 @@ function arc(cx, cy, r0, r1, a0, a1) {
 }
 
 // Generic donut: items [{key, label, value}], sorted largest → smallest, legend under the ring.
-export default function Donut({ items, currency, lang, totalLabel, otherLabel, maxSlices = 7, valueDigits = 0, onPick }) {
+const EXTRA = [...DONUT_COLORS, "#2ec4d6", "#c96bd8", "#8aa83a", "#d65a4a", "#4a7bd6"];
+export default function Donut({ items, currency, lang, totalLabel, otherLabel, maxSlices = 12, valueDigits = 0, onPick }) {
   const [hover, setHover] = useState(null);
   const clean = items.filter((d) => Number.isFinite(d.value) && d.value > 0);
   if (!clean.length) return null;
   const sum = clean.reduce((s, d) => s + d.value, 0);
   let slices = [...clean].sort((a, b) => b.value - a.value).map((d, i) => ({ ...d, pct: (d.value / sum) * 100 }));
   let ci = 0;
-  slices = slices.map((d) => ({ ...d, color: d.key === "cash" ? CASH : DONUT_COLORS[ci++ % DONUT_COLORS.length] }));
+  slices = slices.map((d) => ({ ...d, color: d.key === "cash" ? CASH : EXTRA[ci++ % EXTRA.length] }));
   if (slices.length > maxSlices) {
     const rest = slices.slice(maxSlices - 1);
     slices = slices.slice(0, maxSlices - 1);
     const v = rest.reduce((s, d) => s + d.value, 0);
-    slices.push({ key: "__other", label: `${otherLabel} (${rest.length})`, value: v, pct: (v / sum) * 100, color: OTHER });
+    slices.push({ key: "__other", label: `${otherLabel}: ${rest.map((x) => x.label).join(", ")}`, value: v, pct: (v / sum) * 100, color: OTHER });
   }
 
   const size = 260, cx = 130, cy = 130, r1 = 112, r0 = 72;

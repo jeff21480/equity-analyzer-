@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sectorLabel } from "../lib/sectors.js";
 import { fmtPct } from "../lib/format.js";
 import { DONUT_COLORS } from "./Donut.jsx";
+const EXTRA = [...DONUT_COLORS, "#2ec4d6", "#c96bd8", "#8aa83a", "#d65a4a", "#4a7bd6"];
 
 const L = {
   cz: {
@@ -20,14 +21,15 @@ const L = {
 
 function slicesOf(items, other) {
   const tot = items.reduce((s, x) => s + x.value, 0) || 1;
-  let s = [...items].filter((x) => x.value > 0).sort((a, b) => b.value - a.value).map((x) => ({ ...x, pct: (x.value / tot) * 100 }));
-  if (s.length > 8) { const rest = s.slice(7); s = s.slice(0, 7); s.push({ label: `${other} (${rest.length})`, pct: rest.reduce((a, b) => a + b.pct, 0), other: true }); }
+  let s = [...items].filter((x) => x.value > 0 && x.value / tot >= 0.0005).sort((a, b) => b.value - a.value).map((x) => ({ ...x, pct: (x.value / tot) * 100 }));
+  // show up to 12 named slices; only beyond that the smallest ones are grouped (and named)
+  if (s.length > 12) { const rest = s.slice(11); s = s.slice(0, 11); s.push({ label: `${other}: ${rest.map((x) => x.label).join(", ")}`, pct: rest.reduce((a, b) => a + b.pct, 0), other: true }); }
   let ci = 0;
-  return s.map((x) => ({ ...x, color: x.other ? "#6b6880" : x.cash ? "#a3b1c2" : DONUT_COLORS[ci++ % DONUT_COLORS.length] }));
+  return s.map((x) => ({ ...x, color: x.other ? "#6b6880" : x.cash ? "#a3b1c2" : EXTRA[ci++ % EXTRA.length] }));
 }
 
 function draw(canvas, slices, title, subtitle, footer, lang) {
-  const W = 1080, H = 1350, ctx = canvas.getContext("2d");
+  const W = 1080, H = 1350 + Math.max(0, Math.ceil(slices.length / 2) - 4) * 84, ctx = canvas.getContext("2d");
   canvas.width = W; canvas.height = H;
   const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#1a1240"); g.addColorStop(1, "#0b0a18");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -37,8 +39,12 @@ function draw(canvas, slices, title, subtitle, footer, lang) {
   let a = -Math.PI / 2;
   for (const s of slices) {
     const a1 = a + (s.pct / 100) * Math.PI * 2;
-    ctx.beginPath(); ctx.arc(cx, cy, r1, a + 0.01, a1 - 0.01); ctx.arc(cx, cy, r0, a1 - 0.01, a + 0.01, true); ctx.closePath();
-    ctx.fillStyle = s.color; ctx.fill();
+    // tiny slices: no gap (a reversed arc would paint the whole ring)
+    const g = a1 - a > 0.03 ? 0.01 : 0;
+    if (a1 - a > 0.0005) {
+      ctx.beginPath(); ctx.arc(cx, cy, r1, a + g, a1 - g); ctx.arc(cx, cy, r0, a1 - g, a + g, true); ctx.closePath();
+      ctx.fillStyle = s.color; ctx.fill();
+    }
     if (s.pct >= 6) {
       const m = (a + a1) / 2, rm = (r0 + r1) / 2;
       ctx.fillStyle = "#fff"; ctx.font = "800 34px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
