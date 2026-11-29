@@ -3,6 +3,7 @@
 import { parseXtb } from "./xtb.js";
 import { parseRevolutPdf } from "./revolut.js";
 import { parseTrading212 } from "./trading212.js";
+import { parseEtoro } from "./etoro.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -11,7 +12,8 @@ export const BROKERS = [
     howto: { cz: "Trading 212 → Historie → ikona Export → vyberte celé období a všechny typy → Export CSV.", en: "Trading 212 → History → Export icon → full period, all types → Export CSV." } },
   { id: "ibkr", name: "Interactive Brokers", status: "soon", formats: ".csv" },
   { id: "tastytrade", name: "Tastytrade", status: "soon", formats: ".csv" },
-  { id: "etoro", name: "eToro", status: "soon", formats: ".xlsx" },
+  { id: "etoro", name: "eToro", status: "ready", formats: ".xlsx / .csv", parse: parseEtoro,
+    howto: { cz: "eToro → Nastavení (⚙️) → Účet → Výpis z účtu → období → Vytvořit → ikona XLS.", en: "eToro → Settings (⚙️) → Account → Account statement → dates → Create → XLS icon." } },
   { id: "degiro", name: "Degiro", status: "soon", formats: ".csv" },
   { id: "fio", name: "Fio e-Broker", status: "soon", formats: ".csv" },
   { id: "revolut", name: "Revolut", status: "ready", formats: ".pdf", parseFile: parseRevolutPdf,
