@@ -131,7 +131,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
           </div>
           <div className="panel">
-            <SectorDonut data={withCash(sectors, cashTotal([acc], displayCcy))} currency={displayCcy} lang={lang} title={t.sectors} />
+            <SectorDonut data={withCash(sectors, cashTotal([acc], displayCcy))} rows={rows} currency={displayCcy} lang={lang} title={t.sectors} />
           </div>
         </div>
 

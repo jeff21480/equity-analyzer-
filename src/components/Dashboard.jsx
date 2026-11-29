@@ -133,7 +133,7 @@ export default function Dashboard({ toast, onOpenBroker, onOpen, portfolio, quot
     {rows.length > 0 && (
       <div className="analysis">
         <section className="card an-sectors">
-          <SectorDonut data={sectorsCash} currency={baseCcy} lang={lang} title={t.sectors} />
+          <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} />
         </section>
         <section className="card an-divs">
           <Dividends stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />

@@ -65,14 +65,71 @@ const MAP = {
   // ETFs
   ARKK: "etf", SPY: "etf", VOO: "etf", QQQ: "etf", VWCE: "etf", CSPX: "etf", IWDA: "etf", VUSA: "etf",
   EUNL: "etf", SXR8: "etf", VTI: "etf", SCHD: "etf",
+  // ---- extended list (common holdings at European retail brokers) ----
+  NBIS: "tech", APP: "tech", TEAM: "tech", WDAY: "tech", HUBS: "tech", TTD: "tech", U: "tech", PATH: "tech", AI: "tech",
+  SOUN: "tech", IONQ: "tech", RGTI: "tech", QBTS: "tech", ASTS: "communication", RKLB: "industrials", CRWV: "tech",
+  STX: "tech", WDC: "tech", HPQ: "tech", HPE: "tech", ON: "tech", NXPI: "tech", MRVL: "tech", MCHP: "tech", ADI: "tech",
+  IFX: "tech", STM: "tech", NOKIA: "tech", ERIC: "tech", SONY: "tech", INFY: "tech", ACN: "tech", FTNT: "tech", OKTA: "tech",
+  SQ: "financials", XYZ: "financials", AFRM: "financials", UPST: "financials", ALLY: "financials", ING: "financials",
+  HSBC: "financials", UBS: "financials", DBK: "financials", BNP: "financials", SAN: "financials", ALV: "financials",
+  CS: "financials", MUV2: "financials", KOMB: "financials", MONET: "financials", VIG: "financials", ICE: "financials",
+  CME: "financials", SPGI: "financials", MCO: "financials", PGR: "financials", CB: "financials", MET: "financials",
+  MRNA: "health", BNTX: "health", NOVOB: "health", NOVO: "health", AZN: "health", GSK: "health", SNY: "health",
+  ROG: "health", NOVN: "health", BAYN: "health", VRTX: "health", REGN: "health", GILD: "health", BMY: "health",
+  CVS: "health", MDT: "health", DHR: "health", SYK: "health", BSX: "health", ELV: "health", CI: "health", HCA: "health",
+  ZTS: "health", DXCM: "health", TDOC: "health", OSCR: "health", RXRX: "health", CRSP: "health", BIIB: "health",
+  VOW3: "consumerDisc", VOW: "consumerDisc", BMW: "consumerDisc", MBG: "consumerDisc", P911: "consumerDisc",
+  POAHY: "consumerDisc", PAH3: "consumerDisc", STLA: "consumerDisc", RIVN: "consumerDisc", LCID: "consumerDisc",
+  NIO: "consumerDisc", XPEV: "consumerDisc", LI: "consumerDisc", BYD: "consumerDisc", BYDDY: "consumerDisc",
+  ADS: "consumerDisc", PUM: "consumerDisc", MC: "consumerDisc", RMS: "consumerDisc", KER: "consumerDisc",
+  DASH: "consumerDisc", ETSY: "consumerDisc", EBAY: "consumerDisc", JD: "consumerDisc", SE: "consumerDisc",
+  CPNG: "consumerDisc", DUOL: "consumerDisc", CHWY: "consumerDisc", ROST: "consumerDisc", TJX: "consumerDisc",
+  LOW: "consumerDisc", TGT: "consumerStaples", ONON: "consumerDisc", DECK: "consumerDisc", CROX: "consumerDisc",
+  NESN: "consumerStaples", ULVR: "consumerStaples", UL: "consumerStaples", BN: "consumerStaples", DGE: "consumerStaples",
+  BUD: "consumerStaples", ABI: "consumerStaples", KDP: "consumerStaples", MNST: "consumerStaples", CELH: "consumerStaples",
+  KMB: "consumerStaples", GIS: "consumerStaples", HSY: "consumerStaples", STZ: "consumerStaples", BTI: "consumerStaples",
+  ENGI: "utilities", EOAN: "utilities", RWE: "utilities", IBE: "utilities", ENEL: "utilities", D: "utilities", AEP: "utilities",
+  VST: "utilities", NRG: "utilities", TLN: "utilities", SMR: "energy", NNE: "energy", CCJ: "energy", UEC: "energy",
+  LEU: "energy", URA: "etf", TTE: "energy", ENI: "energy", EQNR: "energy", COP: "energy", SLB: "energy", HAL: "energy",
+  FSLR: "energy", ENPH: "energy", PLUG: "energy", NEL: "energy", VWS: "industrials", ORSTED: "utilities",
+  SIE: "industrials", ENR: "industrials", MTX: "industrials", HAG: "industrials", HENS: "industrials", R3NK: "industrials",
+  LDO: "industrials", SAF: "industrials", NOC: "industrials", GD: "industrials", ETN: "industrials",
+  MMM: "industrials", UNP: "industrials", FDX: "industrials", DAL: "industrials", UAL: "industrials", AAL: "industrials",
+  LHA: "industrials", RYA: "industrials", RYAAY: "industrials", CSG: "industrials", JOBY: "industrials", ACHR: "industrials",
+  PWR: "industrials", GEV: "industrials", VRT: "industrials", AXON: "industrials", DHL: "industrials",
+  GOLD: "materials", AEM: "materials", KGC: "materials", VALE: "materials", AA: "materials", MP: "materials", ALB: "materials",
+  BAS: "materials", SQM: "materials", GLEN: "materials", NUE: "materials", X: "materials", CLF: "materials",
+  AMT: "realEstate", PLD: "realEstate", EQIX: "realEstate", SPG: "realEstate", VNA: "realEstate", CTP: "realEstate",
+  HUT: "crypto", CIFR: "crypto", WULF: "crypto", BITF: "crypto", CORZ: "crypto", HIVE: "crypto", GLXY: "crypto",
+  BTC: "crypto", ETH: "crypto", SOL: "crypto", XRP: "crypto", IBIT: "etf", FBTC: "etf", BITO: "etf",
+  VWRL: "etf", VWRA: "etf", VUAA: "etf", SWDA: "etf", EQQQ: "etf", EQEU: "etf", SXRV: "etf", XDWD: "etf", SPPW: "etf",
+  IUSQ: "etf", EXSA: "etf", MEUD: "etf", CNDX: "etf", CSNDX: "etf", QDVE: "etf", IS3N: "etf", VFEM: "etf", VHYL: "etf",
+  SMH: "etf", SOXX: "etf", XLK: "etf", XLF: "etf", XLE: "etf", XLV: "etf", GLD: "etf", SLV: "etf", IWM: "etf", DIA: "etf",
+  TQQQ: "etf", SQQQ: "etf", JEPI: "etf", JEPQ: "etf", VYM: "etf", VGT: "etf", ARKG: "etf", ARKW: "etf", TLT: "etf", "4GLD": "etf",
 };
 
+// sector keywords in the company / fund name (used when the ticker is not in the list above)
+const NAME_RULES = [
+  [/\b(bitcoin|crypto|blockchain|digital mining|ethereum)\b/i, "crypto"],
+  [/\b(semiconductor|software|technolog|computing|cloud|cyber|micro systems|electronics|networks?|data|quantum|ai\b|robotics)/i, "tech"],
+  [/\b(bank|bancorp|financial|capital|insurance|assurance|holdings? corp|payments?|credit|invest|asset management|exchange)\b/i, "financials"],
+  [/\b(pharma|therapeutics|biotech|bio|medical|health|healthcare|genomics|diagnostics|oncology|clinic|surgical|labs?)\b/i, "health"],
+  [/\b(oil|gas|petroleum|energy|uranium|nuclear|solar|drilling|refin)/i, "energy"],
+  [/\b(gold|silver|mining|minerals?|metals?|steel|lithium|copper|chemicals?|materials|resources)\b/i, "materials"],
+  [/\b(utilit|electric|power|water)\b/i, "utilities"],
+  [/\b(reit|realty|real estate|properties|property)\b/i, "realEstate"],
+  [/\b(aerospace|defen[cs]e|airlines?|rail|logistics|industr|machinery|engineering|construction|motors? (?!vehicles)|aviation)\b/i, "industrials"],
+  [/\b(media|entertainment|telecom|communications?|music|games?|gaming|streaming|social)\b/i, "communication"],
+  [/\b(foods?|beverages?|drinks?|tobacco|brewer|grocery|household|consumer staples|nestl)\b/i, "consumerStaples"],
+  [/\b(retail|stores?|apparel|fashion|automotive|auto|cars?|vehicles?|hotels?|resorts?|restaurants?|travel|e-?commerce|luxury|leisure)\b/i, "consumerDisc"],
+];
+
 export function baseTicker(ticker) {
-  return String(ticker || "").toUpperCase().replace(/\.(US|DE|NL|UK|FR|PL|CZ|IT|ES|CH|L|PA|AS|XETRA)$/i, "");
+  return String(ticker || "").toUpperCase().replace(/\.(US|DE|NL|UK|FR|PL|CZ|IT|ES|CH|L|PA|AS|XETRA|DK|SE|NO|FI|BE|AT|PT|IE|HK|CA|JP|MI|SW|ST|CO|HE|OL)$/i, "");
 }
 
 // fund names: "Vanguard FTSE All-World (Acc)", "iShares Core S&P 500 UCITS ETF"…
-const FUND_RE = /\b(etf|etc|etn|ucits|index fund|vanguard|ishares|spdr|xtrackers|amundi|invesco|lyxor|wisdomtree|vaneck|global x|ftse|msci|s&p 500|stoxx|nasdaq[- ]100)\b/i;
+const FUND_RE = /\b(etf|etc|etn|ucits|index fund|vanguard|ishares|spdr|xtrackers|amundi|invesco|lyxor|wisdomtree|vaneck|global x|ftse|msci|s&p 500|stoxx|nasdaq[- ]?100|eqqq|ark innovation|proshares|direxion)\b/i;
 
 export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   const t = String(ticker || "").toUpperCase();
@@ -82,6 +139,7 @@ export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   if (MAP[b]) return MAP[b];
   if (["ETF", "ETC", "FUND"].includes(String(category).toUpperCase())) return "etf";
   if (FUND_RE.test(String(name))) return "etf";
+  for (const [re, sec] of NAME_RULES) if (re.test(String(name))) return sec;
   if (["VWRL", "VWRA", "VWRP", "VUAA", "VUAG", "VHVE", "VEVE", "VFEM", "VAGF", "SWDA", "CSNDX", "EQQQ", "XDWD", "SPPW", "IUSQ", "EXSA", "MEUD"].includes(b)) return "etf";
   return "unknown";
 }

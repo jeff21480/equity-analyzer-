@@ -1343,3 +1343,15 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .topbar.compact .brand svg, .topbar.compact .brand img { width: 30px; height: 30px; }
 .topbar.compact .eye-btn span { display: none; }
 .topbar.compact .eye-btn { height: 34px; padding: 0 9px; }
+/* legend: percentages never wrap on phones */
+.dl-pct { white-space: nowrap; }
+.dl-top { align-items: baseline; }
+@media (max-width: 520px) { .donut2-legend li { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; } .dl-val { min-width: 0; font-size: 11.5px; } }
+/* stocks of a picked sector */
+.sd-list { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.sd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.sd-list ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.sd-list li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; font-size: 13.5px; }
+.sd-list li .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-v { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .sd-m { display: none; } }
