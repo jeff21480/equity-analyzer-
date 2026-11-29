@@ -133,7 +133,7 @@ export function parseRevolutLines(lines) {
         openPrice: known ? avg : NaN, closePrice: t.price, currency: t.ccy,
         pl: known ? t.value - t.cost - basis : NaN,
         gross: known ? t.value - (t.qty * avg) : NaN,
-        fees: t.cost + (known ? 0 : 0),
+        fees: t.cost + (known ? 0 : 0), costAcc: known ? basis : NaN,
       });
       if (known) { qty -= t.qty; cost -= basis; } else { qty = 0; cost = 0; }
       if (qty < 1e-9) { qty = 0; cost = 0; }

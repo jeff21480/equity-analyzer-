@@ -2,6 +2,7 @@
 // column layout; header names are matched loosely because they vary between
 // export versions ("Total" + "Currency (Total)" vs. older "Total (EUR)").
 import { parseNum } from "../lib/format.js";
+import { demoFx } from "../data/demo.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
 
@@ -11,6 +12,19 @@ function toIso(v) {
   if (!s) return null;
   const d = new Date(/^\d{4}-\d{2}-\d{2} /.test(s) ? s.replace(" ", "T") + "Z" : s);
   return isNaN(d) ? null : d.toISOString();
+}
+
+// Instrument currency from the exchange rate (price currency per 1 unit of account currency)
+// when the export has no "Currency (Price / share)" column.
+function ccyFromRate(rate, acc) {
+  if (!(rate > 0) || Math.abs(rate - 1) < 0.003) return acc;
+  const t = demoFx(); // CZK per unit
+  const accCzk = acc === "CZK" ? 1 : t[acc];
+  if (!accCzk) return acc;
+  const implied = accCzk / rate; // CZK per 1 unit of the price currency
+  let best = acc, err = Infinity;
+  for (const c of ["USD", "EUR", "GBP", "CHF", "PLN"]) { const e = Math.abs(Math.log(implied / t[c])); if (e < err) { err = e; best = c; } }
+  return err < 0.12 ? best : acc;
 }
 
 export function parseTrading212(sheets) {
@@ -55,7 +69,8 @@ export function parseTrading212(sheets) {
       const tk = String(r[C.ticker] || "").trim();
       if (!tk) continue;
       const qty = num(r, C.qty), px = num(r, C.price), rate = num(r, C.rate);
-      const pccy = String(r[C.priceCcy] || "").trim() || accountCurrency;
+      let pccy = String((C.priceCcy >= 0 && r[C.priceCcy]) || "").trim();
+      if (!pccy || (pccy === accountCurrency && Number.isFinite(rate) && Math.abs(rate - 1) > 0.003)) pccy = ccyFromRate(rate, accountCurrency);
       const p = pos.get(tk) || { ticker: tk, name: String(r[C.name] || tk).trim(), currency: pccy, qty: 0, costAcc: 0, costPx: 0, rateW: 0, lots: [], last: px, isin: r[C.isin] };
       p.last = px; p.currency = pccy;
       cash.fees += fees;
@@ -78,7 +93,7 @@ export function parseTrading212(sheets) {
           ticker: tk, brokerSymbol: tk, name: p.name, side: "BUY", dir: "long",
           openTime: p.lots[0]?.date || null, closeTime: t, qty,
           openPrice: avgPx, closePrice: px, currency: pccy,
-          gross, pl: Number.isFinite(gross) ? gross - fees : NaN, fees,
+          gross, pl: Number.isFinite(gross) ? gross - fees : NaN, fees, costAcc: known ? basis : NaN,
           fxOpen: openFx, fxClose: closeFx,
           fxEffect: pccy === accountCurrency ? 0 : fxEffect,
           priceEffect: pccy === accountCurrency ? gross : Number.isFinite(fxEffect) && Number.isFinite(gross) ? gross - fxEffect : NaN,

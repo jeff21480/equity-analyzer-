@@ -29,7 +29,14 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
   // buckets: [{ key, label, short, all, long, short, n }]
   let buckets;
   // invested amount of a trade in the display currency (buy price × qty)
-  const costOf = (t) => { const c = t.openPrice * t.qty * fxRate(t.currency || ccy, ccy); return Number.isFinite(c) && c > 0 ? c : 0; };
+  // prefer the cost basis from the statement (account currency, already converted); else price × qty × FX
+  const costOf = (t) => {
+    const c = t.costAcc > 0 ? t.costAcc : t.openPrice * t.qty * fxRate(t.currency || ccy, ccy);
+    if (!(Number.isFinite(c) && c > 0)) return 0;
+    // a long position cannot lose more than it cost – if it seems to, the cost is wrong: skip it
+    if (tradeDir(t) === "long" && t.pl < -c * 1.05) return 0;
+    return c;
+  };
   const add = (b, t) => { b.all += t.pl; b.n++; b[tradeDir(t)] += t.pl; const c = costOf(t); if (c) { b.cost += c; b.plc += t.pl; } };
   const empty = (key, label, sh) => ({ key, label, sh, all: 0, long: 0, short: 0, n: 0, cost: 0, plc: 0 });
   const pctOf = (b) => (b.cost > 0 ? (b.plc / b.cost) * 100 : NaN);

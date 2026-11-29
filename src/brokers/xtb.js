@@ -155,7 +155,7 @@ export function parseXtbClosed(sheets, accountCurrency = "CZK") {
     name: c("instrument"), ticker: c("ticker"), type: c("type"), volume: c("volume"),
     open: c("open price"), openTime: c("open time (utc)"), close: c("close price"), closeTime: c("close time (utc)"),
     pl: c("profit/loss"), gross: c("gross profit"), comm: c("commission"), swap: c("swap"), rollover: c("rollover"),
-    rOpen: c("open conversion rate"), rClose: c("close conversion rate"),
+    rOpen: c("open conversion rate"), rClose: c("close conversion rate"), purchase: c("purchase value"),
   };
   const groups = new Map();
   for (const r of rows.slice(h + 1)) {
@@ -168,7 +168,7 @@ export function parseXtbClosed(sheets, accountCurrency = "CZK") {
       ticker: ticker.replace(/\.US$/i, ""), brokerSymbol: ticker, name: String(r[C.name] ?? ticker).trim(),
       side: String(r[C.type] ?? "BUY").toUpperCase(), closeTime: closeIso, openTime: toIso(r[C.openTime]),
       qty: 0, openValue: 0, closePrice: parseNum(r[C.close]), pl: 0, gross: 0, fees: 0,
-      priceEffect: 0, fxEffect: 0, fxOpenW: 0, fxCloseW: 0, fxKnown: true,
+      priceEffect: 0, fxEffect: 0, fxOpenW: 0, fxCloseW: 0, fxKnown: true, costAcc: 0,
     };
     g.qty += qty;
     g.openValue += qty * parseNum(r[C.open]);
@@ -176,6 +176,7 @@ export function parseXtbClosed(sheets, accountCurrency = "CZK") {
     if (ot && (!g.openTime || ot < g.openTime)) g.openTime = ot;
     g.pl += parseNum(r[C.pl]) || 0;
     g.gross += parseNum(r[C.gross]) || 0;
+    g.costAcc += Math.abs(parseNum(r[C.purchase]) || 0);
     // split gross P/L into the stock's own move and the currency move (account currency):
     // gross = s·qty·(close·rc − open·ro) = s·qty·(close − open)·ro  +  s·qty·close·(rc − ro)
     const ro = parseNum(r[C.rOpen]), rc = parseNum(r[C.rClose]), op = parseNum(r[C.open]), cp = parseNum(r[C.close]);

@@ -42,7 +42,7 @@ export function parseRevolutCsv(sheets) {
         const avg = known ? p.cost / p.qty : NaN;
         const proceeds = total || qty * px;
         trades.push({ ticker: tk, brokerSymbol: tk, name: tk, side: "BUY", dir: "long", openTime: p.lots[0]?.date || null, closeTime: t, qty,
-          openPrice: avg, closePrice: px, currency: ccy, gross: known ? proceeds - avg * qty : NaN, pl: known ? proceeds - avg * qty : NaN, fees: 0,
+          openPrice: avg, closePrice: px, currency: ccy, gross: known ? proceeds - avg * qty : NaN, pl: known ? proceeds - avg * qty : NaN, fees: 0, costAcc: known ? avg * qty : NaN,
           priceEffect: known ? proceeds - avg * qty : NaN, fxEffect: 0 });
         if (known) { p.qty -= qty; p.cost -= avg * qty; } else { p.qty = 0; p.cost = 0; }
         if (p.qty < 1e-9) { p.qty = 0; p.cost = 0; p.lots = []; }

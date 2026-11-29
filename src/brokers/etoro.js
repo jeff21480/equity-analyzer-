@@ -91,7 +91,7 @@ export function parseEtoro(sheets) {
     trades.push({
       ticker, brokerSymbol: ticker, name, side: isShort ? "SELL" : "BUY", dir: isShort ? "short" : "long",
       openTime: toIso(r[C.openDate]), closeTime, qty, openPrice, closePrice, currency: "USD",
-      gross: profit, pl, fees, type: String(r[C.type] ?? ""),
+      gross: profit, pl, fees, type: String(r[C.type] ?? ""), costAcc: Math.abs(num(r, C.amount)),
       // positions are held in USD; with a USD account there is no currency effect
       priceEffect: accountCurrency === "USD" ? profit : NaN, fxEffect: accountCurrency === "USD" ? 0 : NaN,
     });
