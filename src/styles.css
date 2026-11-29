@@ -1308,3 +1308,6 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .tbs-pick select { background: rgba(255,255,255,.05); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px; text-transform: capitalize; }
 .tbs-arrow { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font-size: 17px; cursor: pointer; }
 .tbs-arrow:disabled { opacity: .35; cursor: default; }
+/* period switch for "result by stock" sits right under the title, clearly visible */
+.tbs-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+.tbs-period { padding: 6px; border-radius: 12px; background: rgba(42,168,255,.07); border: 1px solid rgba(42,168,255,.25); }
