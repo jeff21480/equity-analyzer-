@@ -263,19 +263,28 @@ export default function App() {
     if (tk) setWatchTickers((w) => (w.includes(tk) ? w : [...w, tk]));
   }
 
+  // after switching a drawer, scroll so the tab strip sits at the very top and the content starts right under it
+  const navRef = useRef(null);
+  const toContent = (k) => setTimeout(() => {
+    if (k === "home" || !navRef.current) { window.scrollTo({ top: 0 }); return; }
+    const y = navRef.current.getBoundingClientRect().top + window.scrollY - 4;
+    window.scrollTo({ top: Math.max(0, y) });
+    navRef.current.querySelector(".tab.active")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, 0);
+
   function goTab(k) {
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
     if (k === "watchlist") k = "home"; // the main list is the watchlist now
     if (k === "portfolio") {
       setTab("dashboard");
-      setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
       return;
     }
     setTab(k);
     setOpenBroker(null);
-    window.scrollTo({ top: 0 });
+    toContent(k);
   }
-  const openBrokerDetail = (id) => { setOpenBroker(id); window.scrollTo({ top: 0 }); };
+  const openBrokerDetail = (id) => { setOpenBroker(id); toContent("dashboard"); };
 
   const tabs = ["home", "heat", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
@@ -334,11 +343,12 @@ export default function App() {
         </div>
       </header>
 
-      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
+      {/* markets strip + clocks only on the main page; other drawers open straight to their content */}
+      {tab === "home" && <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />}
 
-      {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
+      {tab === "home" && source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
 
-      <nav className="tabs2">
+      <nav className="tabs2" ref={navRef}>
         {tabs.map((k) => (
           <button key={k} className={`tab ${tab === k ? "active" : ""}`} onClick={() => goTab(k)}>
             {t.tabs[k]}

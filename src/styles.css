@@ -1326,3 +1326,12 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .pw-wrap input { width: 100%; padding-right: 44px; box-sizing: border-box; }
 .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
 .pw-eye:hover { color: var(--text); background: rgba(255,255,255,.06); }
+/* tab strip stays at the top while scrolling; on phones it is one swipeable row */
+.tabs2 { position: sticky; top: 0; z-index: 30; padding: 8px 0; margin: 10px 0; background: linear-gradient(180deg, var(--bg0, #0b0a18) 75%, transparent); }
+.my-brokers-wrap, #my-brokers { scroll-margin-top: 64px; }
+@media (max-width: 760px) {
+  .tabs2 { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 8px 2px; }
+  .tabs2::-webkit-scrollbar { display: none; }
+  .tabs2 .tab { flex: 0 0 auto; padding: 9px 14px; font-size: 13.5px; overflow: visible; }
+  .tabs2 .tab:last-child:nth-child(3n+1) { grid-column: auto; }
+}
