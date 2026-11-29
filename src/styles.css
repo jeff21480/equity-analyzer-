@@ -1335,3 +1335,11 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
   .tabs2 .tab { flex: 0 0 auto; padding: 9px 14px; font-size: 13.5px; overflow: visible; }
   .tabs2 .tab:last-child:nth-child(3n+1) { grid-column: auto; }
 }
+/* inside a drawer the big header collapses to one slim row (logo + amounts eye + account) */
+.topbar.compact { padding-top: 6px; padding-bottom: 6px; gap: 8px; flex-wrap: nowrap; }
+.topbar.compact .sub, .topbar.compact .ta-label, .topbar.compact .ta-ccy, .topbar.compact .ta-lang, .topbar.compact .ta-data { display: none; }
+.topbar.compact .top-actions2 { flex-wrap: nowrap; gap: 8px; }
+.topbar.compact h1 { font-size: 18px; }
+.topbar.compact .brand svg, .topbar.compact .brand img { width: 30px; height: 30px; }
+.topbar.compact .eye-btn span { display: none; }
+.topbar.compact .eye-btn { height: 34px; padding: 0 9px; }

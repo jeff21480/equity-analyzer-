@@ -265,12 +265,12 @@ export default function App() {
 
   // after switching a drawer, scroll so the tab strip sits at the very top and the content starts right under it
   const navRef = useRef(null);
-  const toContent = (k) => setTimeout(() => {
+  const toContent = (k) => requestAnimationFrame(() => requestAnimationFrame(() => {
     if (k === "home" || !navRef.current) { window.scrollTo({ top: 0 }); return; }
     const y = navRef.current.getBoundingClientRect().top + window.scrollY - 4;
     window.scrollTo({ top: Math.max(0, y) });
     navRef.current.querySelector(".tab.active")?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, 0);
+  }));
 
   function goTab(k) {
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
@@ -290,7 +290,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className={`topbar ${tab !== "home" ? "compact" : ""}`}>
         <div className="brand">
           <Logo />
           <div>
@@ -299,7 +299,7 @@ export default function App() {
           </div>
         </div>
         <div className="top-actions2">
-          <div className="ta-group">
+          <div className="ta-group ta-ccy">
             <span className="ta-label">{t.displayCcy}</span>
             <div className="seg big" aria-label={t.displayCcy}>
               {["CZK", "USD", "EUR"].map((c) => (
@@ -307,14 +307,14 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="ta-group">
+          <div className="ta-group ta-lang">
             <span className="ta-label">{t.langLabel}</span>
             <div className="seg big" aria-label={t.langLabel}>
               <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
               <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
             </div>
           </div>
-          <div className="ta-group">
+          <div className="ta-group ta-eye">
             <span className="ta-label">{lang === "en" ? "Amounts" : "Částky"}</span>
             <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
               title={privacy ? (lang === "en" ? "Show amounts" : "Zobrazit částky") : (lang === "en" ? "Hide amounts (for showing the app to others)" : "Skrýt částky (když aplikaci ukazujete ostatním)")}>
