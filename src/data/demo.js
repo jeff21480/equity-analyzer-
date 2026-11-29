@@ -25,7 +25,8 @@ export function demoQuotes(symbols, hints = {}) {
   for (const sym of symbols) {
     const key = sym.toUpperCase();
     const base = (Number.isFinite(hints[sym]) && hints[sym] > 0 ? hints[sym] : null) ?? BASE[key] ?? BASE[key.replace(/\.(US|DE|NL|UK)$/, "")] ?? 20 + hash(key) * 200;
-    const dayMove = (hash(key + day) - 0.5) * 0.06; // ±3 % per day
+    const isFx = key.includes("/");
+    const dayMove = (hash(key + day) - 0.5) * (isFx ? 0.012 : 0.06); // ±3 % per day (FX ±0.6 %)
     const wiggle = (hash(key + minute) - 0.5) * 0.004;
     const prev = base;
     const price = +(prev * (1 + dayMove + wiggle)).toFixed(2);
@@ -35,7 +36,7 @@ export function demoQuotes(symbols, hints = {}) {
       previousClose: prev,
       change: price - prev,
       changePct: ((price - prev) / prev) * 100,
-      currency: /\.(DE|NL|FR)$/.test(key) ? "EUR" : "USD",
+      currency: isFx ? key.split("/")[1] : /\.(DE|NL|FR)$/.test(key) ? "EUR" : "USD",
       demo: true,
     };
   }

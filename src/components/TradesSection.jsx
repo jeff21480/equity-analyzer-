@@ -3,6 +3,7 @@ import { brokerColor } from "../lib/brokerUi.js";
 import TradesByStock from "./TradesByStock.jsx";
 import TradeJournal from "./TradeJournal.jsx";
 import TradeEquity from "./TradeEquity.jsx";
+import TradesFx from "./TradesFx.jsx";
 import TradesLongShort from "./TradesLongShort.jsx";
 import TradesByWeekday from "./TradesByWeekday.jsx";
 import { byTicker, filterTrades, monthOf, monthlyBreakdown, tradeStats, yearOf } from "../lib/trades.js";
@@ -107,6 +108,7 @@ export default function TradesSection({ trades, positions = [], ccy, cashSummary
       </div>
 
       <TradeEquity trades={trades} ccy={ccy} lang={lang} />
+      <TradesFx trades={list} ccy={ccy} lang={lang} />
       <TradesLongShort trades={list} ccy={ccy} lang={lang} />
       <TradesByStock trades={list} ccy={ccy} lang={lang} />
       <TradesByWeekday trades={list} ccy={ccy} lang={lang} />

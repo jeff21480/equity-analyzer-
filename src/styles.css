@@ -1237,3 +1237,37 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .tj-plbar span { display: block; height: 100%; float: right; border-radius: 99px; }
 .tj-plbar .pos { background: #1fc95f; } .tj-plbar .neg { background: #ff5c6c; }
 .tj-live { color: #8cc8ff; white-space: nowrap; }
+/* currency effect */
+.tfx { margin-top: 16px; }
+.tfx-eq { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.tfx-box { flex: 1 1 140px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.02); display: grid; gap: 3px; }
+.tfx-box span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tfx-box b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.tfx-box.fx { border-color: rgba(242,181,68,.5); background: rgba(242,181,68,.08); }
+.tfx-box.res { border-color: rgba(42,168,255,.45); background: rgba(42,168,255,.07); }
+.tfx-op { align-self: center; font-size: 20px; color: var(--muted); font-weight: 800; }
+.tfx-split { display: flex; height: 22px; border-radius: 8px; overflow: hidden; margin: 12px 0 8px; font-size: 11px; font-weight: 700; }
+.tfx-split span { display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; color: #fff; }
+.tfx-split .pos { background: #13a04f; } .tfx-split .neg { background: #c62a3a; }
+.tfx-split .fx.pos { background: #d28e05; } .tfx-split .fx.neg { background: #b0477a; }
+.tfx-rate { margin: 4px 0; color: var(--muted); }
+.tfx-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 10px; }
+@media (max-width: 640px) { .tfx-op { display: none; } .tfx-box { flex-basis: 45%; } }
+/* portfolio currency effect */
+.an-fx { grid-column: 1 / -1; }
+.pfx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 6px; }
+.pfx-k { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.02); display: grid; gap: 4px; }
+.pfx-k > span { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.pfx-k > b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.pfx-sub { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding-top: 4px; border-top: 1px dashed var(--line); }
+.pfx-sub b { font-variant-numeric: tabular-nums; }
+.pfx-sub.fx span::before { content: "💱 "; }
+/* privacy eye */
+.eye-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.eye-btn.on { background: rgba(242,181,68,.16); border-color: rgba(242,181,68,.6); color: #f2b544; }
+/* share allocation */
+.share-btn { display: inline-flex; align-items: center; gap: 6px; }
+.share-modal { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; margin: 20px auto; }
+.share-canvas { width: 100%; max-width: 360px; aspect-ratio: 1080 / 1350; display: block; margin: 0 auto 12px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.btn.wa { background: #25d366; color: #062b14; text-decoration: none; }

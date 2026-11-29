@@ -218,10 +218,25 @@ export async function getFinancials(symbol, price, period = "annual") {
   return demoFinancials(symbol, price, period);
 }
 
+// FX pairs quoted alongside stocks (CZK per unit) – live when a data key is set, demo otherwise.
+export const FX_PAIRS = ["USD/CZK", "EUR/CZK", "GBP/CZK"];
+let fxNow = null, fxPrev = null;
+export function setFxFromQuotes(quotes) {
+  const now = {}, prev = {};
+  for (const pair of FX_PAIRS) {
+    const q = quotes[pair], c = pair.split("/")[0];
+    if (q && Number.isFinite(q.price) && q.price > 0) { now[c] = q.price; prev[c] = Number.isFinite(q.previousClose) && q.previousClose > 0 ? q.previousClose : q.price; }
+  }
+  if (Object.keys(now).length) { fxNow = { ...demoFx(), ...now }; fxPrev = { ...demoFx(), ...prev }; }
+}
+export const hasQuotedFx = (c) => !!(fxNow && c && FX_PAIRS.some((p) => p.startsWith(c + "/")) && fxNow[c]);
+// rate from yesterday's close (for the daily currency effect)
+export function fxPrevRate(from, to) { return fxRate(from, to, fxPrev || undefined); }
+
 // FX: rate to convert 1 unit of `from` into `to`.
 export function fxRate(from, to, fxTable) {
   if (!from || !to || from === to) return 1;
-  const t = fxTable || demoFx();
+  const t = fxTable || fxNow || demoFx();
   // table is quoted against CZK
   const a = from === "CZK" ? 1 : t[from];
   const b = to === "CZK" ? 1 : t[to];

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
-import { getQuotes, getFundamentals, quoteSymbol } from "./data/provider.js";
+import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes } from "./data/provider.js";
+import { demoFx } from "./data/demo.js";
+import { setPrivacy } from "./lib/format.js";
 import Dashboard from "./components/Dashboard.jsx";
 import Portfolio from "./components/Portfolio.jsx";
 import Watchlist from "./components/Watchlist.jsx";
@@ -33,6 +35,8 @@ function usePersisted(key, initial) {
 
 export default function App() {
   const [lang, setLang] = usePersisted(KEYS.lang, "cz");
+  const [privacy, setPrivacyState] = usePersisted(KEYS.privacy, false);
+  setPrivacy(privacy); // applied before children format any amount
   const t = T[lang] || T.cz;
   const [tab, setTab] = useState("home");
   const [openBroker, setOpenBroker] = useState(null);
@@ -177,6 +181,7 @@ export default function App() {
     const h = {};
     for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
     for (const m of MAG7) s.add(m.ticker);
+    for (const pair of FX_PAIRS) { s.add(pair); h[pair] = demoFx()[pair.split("/")[0]]; }
     for (const acc of Object.values(portfolio.brokers || {})) {
       for (const p of acc.positions || []) {
         const sym = quoteSymbol(p);
@@ -197,6 +202,7 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     const r = await getQuotes(symbols, hints);
+    setFxFromQuotes(r.quotes);
     setQuotes(r.quotes);
     setSource(r.source);
     setUpdatedAt(new Date());
@@ -236,7 +242,7 @@ export default function App() {
   useEffect(() => {
     if (!quotesReady) return;
     const prices = Object.fromEntries(Object.entries(quotes).map(([k, q]) => [k, q.price]));
-    getFundamentals(symbols, prices).then((r) => setFundamentals(r.data));
+    getFundamentals(symbols.filter((s) => !s.includes("/")), prices).then((r) => setFundamentals(r.data));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbolsKey, quotesReady]);
 
@@ -292,6 +298,17 @@ export default function App() {
               <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
               <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
             </div>
+          </div>
+          <div className="ta-group">
+            <span className="ta-label">{lang === "en" ? "Amounts" : "Částky"}</span>
+            <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
+              title={privacy ? (lang === "en" ? "Show amounts" : "Zobrazit částky") : (lang === "en" ? "Hide amounts (for showing the app to others)" : "Skrýt částky (když aplikaci ukazujete ostatním)")}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+                {privacy && <line x1="3" y1="3" x2="21" y2="21" />}
+              </svg>
+              <span>{privacy ? (lang === "en" ? "Hidden" : "Skryto") : (lang === "en" ? "Visible" : "Viditelné")}</span>
+            </button>
           </div>
           <div className="ta-group ta-data">
             <span className="ta-label">{t.dataLabel}</span>
@@ -353,7 +370,7 @@ export default function App() {
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && !openBroker && (
-          <Dashboard onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          <Dashboard toast={toast} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (
           <div id="my-brokers" className="my-brokers-wrap">

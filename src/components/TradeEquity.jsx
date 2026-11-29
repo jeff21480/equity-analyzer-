@@ -65,7 +65,7 @@ export default function TradeEquity({ trades, ccy, lang }) {
                   <stop offset="1" stopColor={up ? "#1fc95f" : "#ff5c6c"} stopOpacity="0" />
                 </linearGradient>
               </defs>
-              {ticks.map((v, i) => <g key={i}><line x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} className="teq-grid" /><text x={pl - 8} y={y(v) + 4} textAnchor="end" className="teq-ax">{fmtNum(v, lang, 0)}</text></g>)}
+              {ticks.map((v, i) => <g key={i}><line x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} className="teq-grid" /><text x={pl - 8} y={y(v) + 4} textAnchor="end" className="teq-ax">{fmtMoney(v, "", lang, 0)}</text></g>)}
               <line x1={pl} x2={W - pr} y1={y(0)} y2={y(0)} className="teq-zero" />
               <path d={area} fill="url(#teq-g)" />
               <path d={path} fill="none" stroke={up ? "#1fc95f" : "#ff5c6c"} strokeWidth="2.2" strokeLinejoin="round" className="teq-line" />

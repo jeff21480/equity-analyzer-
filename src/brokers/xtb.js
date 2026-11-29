@@ -17,7 +17,7 @@ function findHeader(rows, mustHave) {
 // Guess the instrument currency from the implied FX rate (account value / local value)
 function guessCurrency(ticker, impliedFx, accountCcy) {
   const suffix = (String(ticker).split(".")[1] || "").toUpperCase();
-  const bySuffix = { US: "USD", DE: "EUR", NL: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", PL: "PLN", CZ: "CZK", UK: "GBP", CH: "CHF" };
+  const bySuffix = { US: "USD", DE: "EUR", NL: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", BE: "EUR", FI: "EUR", PT: "EUR", IE: "EUR", AT: "EUR", PL: "PLN", CZ: "CZK", UK: "GBP", CH: "CHF", DK: "DKK", SE: "SEK", NO: "NOK", HK: "HKD", CA: "CAD", JP: "JPY" };
   if (accountCcy === "CZK" && Number.isFinite(impliedFx)) {
     // rough CZK bands; fall back to suffix when ambiguous
     if (impliedFx > 17 && impliedFx < 23) return "USD";
@@ -131,7 +131,7 @@ export function parseXtb(sheets, fileName = "") {
       };
     });
 
-  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets), cashSummary: parseXtbCash(sheets) };
+  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets, accountCurrency), cashSummary: parseXtbCash(sheets) };
 }
 
 // ---------- closed trades + cash operations ----------
@@ -143,7 +143,7 @@ const toIso = (v) => (v instanceof Date ? v.toISOString() : v ? String(v) : null
  * (same ticker, same close time to the second) are merged into one trade.
  * Profit/Loss in XTB is net of commissions, in the account currency.
  */
-export function parseXtbClosed(sheets) {
+export function parseXtbClosed(sheets, accountCurrency = "CZK") {
   const name = Object.keys(sheets).find((n) => norm(n) === "closed positions");
   if (!name) return [];
   const rows = sheets[name];
@@ -155,6 +155,7 @@ export function parseXtbClosed(sheets) {
     name: c("instrument"), ticker: c("ticker"), type: c("type"), volume: c("volume"),
     open: c("open price"), openTime: c("open time (utc)"), close: c("close price"), closeTime: c("close time (utc)"),
     pl: c("profit/loss"), gross: c("gross profit"), comm: c("commission"), swap: c("swap"), rollover: c("rollover"),
+    rOpen: c("open conversion rate"), rClose: c("close conversion rate"),
   };
   const groups = new Map();
   for (const r of rows.slice(h + 1)) {
@@ -167,6 +168,7 @@ export function parseXtbClosed(sheets) {
       ticker: ticker.replace(/\.US$/i, ""), brokerSymbol: ticker, name: String(r[C.name] ?? ticker).trim(),
       side: String(r[C.type] ?? "BUY").toUpperCase(), closeTime: closeIso, openTime: toIso(r[C.openTime]),
       qty: 0, openValue: 0, closePrice: parseNum(r[C.close]), pl: 0, gross: 0, fees: 0,
+      priceEffect: 0, fxEffect: 0, fxOpenW: 0, fxCloseW: 0, fxKnown: true,
     };
     g.qty += qty;
     g.openValue += qty * parseNum(r[C.open]);
@@ -174,11 +176,27 @@ export function parseXtbClosed(sheets) {
     if (ot && (!g.openTime || ot < g.openTime)) g.openTime = ot;
     g.pl += parseNum(r[C.pl]) || 0;
     g.gross += parseNum(r[C.gross]) || 0;
+    // split gross P/L into the stock's own move and the currency move (account currency):
+    // gross = s·qty·(close·rc − open·ro) = s·qty·(close − open)·ro  +  s·qty·close·(rc − ro)
+    const ro = parseNum(r[C.rOpen]), rc = parseNum(r[C.rClose]), op = parseNum(r[C.open]), cp = parseNum(r[C.close]);
+    if (C.rOpen >= 0 && Number.isFinite(ro) && Number.isFinite(rc) && Number.isFinite(op) && Number.isFinite(cp)) {
+      const sgn = /sell/i.test(String(r[C.type] ?? "")) ? -1 : 1;
+      g.priceEffect += sgn * qty * (cp - op) * ro;
+      g.fxEffect += sgn * qty * cp * (rc - ro);
+      g.fxOpenW += qty * op * ro; g.fxCloseW += qty * cp * rc;
+    } else g.fxKnown = false;
     // commission, swap and rollover are costs (negative numbers in the statement)
     g.fees += -((parseNum(r[C.comm]) || 0) + (parseNum(r[C.swap]) || 0) + (parseNum(r[C.rollover]) || 0));
     groups.set(key, g);
   }
-  return [...groups.values()].map(({ openValue, ...g }) => ({ ...g, openPrice: g.qty ? openValue / g.qty : NaN }));
+  return [...groups.values()].map(({ openValue, fxOpenW, fxCloseW, fxKnown, ...g }) => {
+    const openPrice = g.qty ? openValue / g.qty : NaN;
+    const fxOpen = fxKnown && openValue ? fxOpenW / openValue : NaN; // instrument → account rate at open
+    const fxClose = fxKnown && g.qty && g.closePrice ? fxCloseW / (g.qty * g.closePrice) : NaN;
+    const out = { ...g, openPrice, fxOpen, fxClose, currency: guessCurrency(g.brokerSymbol, fxOpen, accountCurrency) };
+    if (!fxKnown) { out.priceEffect = NaN; out.fxEffect = NaN; }
+    return out;
+  });
 }
 
 // Totals from "Cash Operations" (account currency).

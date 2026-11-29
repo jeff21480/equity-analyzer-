@@ -26,7 +26,7 @@ export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {
     .flatMap(([id, acc]) => {
       const k = fxRate(acc.accountCurrency, displayCcy);
       const bn = brokerById(id)?.name || id;
-      return acc.trades.map((x) => ({ ...x, pl: x.pl * k, fees: x.fees * k, brokerName: bn, brokerId: id }));
+      return acc.trades.map((x) => ({ ...x, pl: x.pl * k, fees: x.fees * k, priceEffect: x.priceEffect * k, fxEffect: x.fxEffect * k, brokerName: bn, brokerId: id }));
     })
     .sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
 

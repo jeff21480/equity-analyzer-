@@ -4,6 +4,8 @@ import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
 import HealthCard from "./HealthCard.jsx";
 import Dividends, { dividendRows } from "./Dividends.jsx";
+import PortfolioFx from "./PortfolioFx.jsx";
+import SharePortfolio from "./SharePortfolio.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
@@ -13,7 +15,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
 
-export default function Dashboard({ onOpenBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ toast, onOpenBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -57,7 +59,10 @@ export default function Dashboard({ onOpenBroker, onOpen, portfolio, quotes, sec
             <h2>{t.myStocks}</h2>
             {brokers > 0 && <div className="muted small">{t.brokersCount(brokers)} · {baseCcy}</div>}
           </div>
-          <button className="btn secondary" onClick={() => goTab("portfolio")}>{brokers ? t.tabs.portfolio : t.goImport}</button>
+          <div className="row-actions">
+            {rows.length > 0 && <SharePortfolio sectors={sectors} stocks={stocks} lang={lang} toast={toast} />}
+            <button className="btn secondary" onClick={() => goTab("portfolio")}>{brokers ? t.tabs.portfolio : t.goImport}</button>
+          </div>
         </div>
 
         {brokers > 0 && (
@@ -130,6 +135,9 @@ export default function Dashboard({ onOpenBroker, onOpen, portfolio, quotes, sec
         </section>
         <section className="card an-divs">
           <Dividends stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
+        </section>
+        <section className="card an-fx">
+          <PortfolioFx rows={rows} total={total} ccy={baseCcy} lang={lang} demo={Object.values(quotes).some((q) => q?.demo)} />
         </section>
         <section className="card an-health">
           <HealthCard rows={rows} sectors={sectors} stocks={stocks} brokers={brokers} divYield={divYield} lang={lang} t={t} />

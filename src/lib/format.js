@@ -27,8 +27,16 @@ export function fmtNum(n, lang, digits = 2) {
   return n.toLocaleString(locale(lang), { minimumFractionDigits: 0, maximumFractionDigits: digits });
 }
 
+// Privacy mode ("eye" in the header): hides personal amounts. Personal totals are
+// formatted with 0 decimals, market prices with 2 – only the former are masked.
+let privacy = false;
+export function setPrivacy(on) { privacy = !!on; }
+export const isPrivate = () => privacy;
+const MASK = "••••";
+
 export function fmtMoney(n, currency, lang, digits = 2) {
   if (!Number.isFinite(n)) return "—";
+  if (privacy && digits === 0) return currency ? `${MASK} ${currency}` : MASK;
   const v = n.toLocaleString(locale(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return currency ? `${v} ${currency}` : v;
 }
@@ -42,6 +50,7 @@ export function fmtPct(n, lang, digits = 2, signed = true) {
 
 export function fmtSignedMoney(n, currency, lang, digits = 2) {
   if (!Number.isFinite(n)) return "—";
+  if (privacy && digits === 0) return currency ? `${MASK} ${currency}` : MASK;
   const r = Number(n.toFixed(digits)); // no "−0" after rounding
   const sign = r > 0 ? "+" : r < 0 ? "−" : "";
   return sign + fmtMoney(Math.abs(n), currency, lang, digits);

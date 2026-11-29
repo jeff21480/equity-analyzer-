@@ -1,6 +1,7 @@
 // localStorage helpers. All user data stays in the browser.
 export const KEYS = {
   lang: "ea_lang_v1",
+  privacy: "ea_privacy_v1",
   watch: "ea_watchlist_v1", // saved DCF results (kept compatible with v1 app)
   watchTickers: "ea_watch_tickers_v1",
   portfolio: "ea_portfolio_v1",

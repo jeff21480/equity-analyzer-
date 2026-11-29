@@ -1,5 +1,5 @@
 // Portfolio maths: combines imported positions with market quotes.
-import { fxRate, quoteSymbol } from "../data/provider.js";
+import { fxRate, hasQuotedFx, quoteSymbol } from "../data/provider.js";
 import { sectorOf } from "./sectors.js";
 import { stockRisk } from "./risk.js";
 
@@ -12,7 +12,8 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
     const q = quotes[quoteSymbol(p)];
     const price = q && Number.isFinite(q.price) ? q.price : p.statementPrice;
     const prev = q && Number.isFinite(q.previousClose) ? q.previousClose : NaN;
-    const fx = Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
+    // prefer the current quoted FX rate; fall back to the rate implied by the statement
+    const fx = hasQuotedFx(p.currency) && (accCcy === "CZK" || hasQuotedFx(accCcy)) ? fxRate(p.currency, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
     const valueAcc = p.qty * price * fx;
     const investedAcc = Number.isFinite(p.investedAcc)
       ? p.investedAcc

@@ -152,6 +152,11 @@ export function parseRevolutLines(lines) {
 
   const ccys = [...new Set(positions.map((p) => p.currency))];
   const accountCurrency = ccys.length === 1 ? ccys[0] : "USD";
+  // no currency conversion when the stock trades in the account currency
+  for (const t of closed) {
+    t.priceEffect = t.currency === accountCurrency ? t.gross : NaN;
+    t.fxEffect = t.currency === accountCurrency ? 0 : NaN;
+  }
   return { accountCurrency, positions, reportDate, cash: cashByCcy, trades: closed, cashSummary };
 }
 
