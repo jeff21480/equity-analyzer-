@@ -11,12 +11,15 @@
 
 import { toProviderSymbol } from "./_lib/symbols.js";
 
+const CACHE = new Map(); // symbol -> { at, q }
+
 async function twelveData(symbols, key) {
   const map = Object.fromEntries(symbols.map((s) => [toProviderSymbol(s), s]));
   const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(Object.keys(map).join(","))}&apikey=${encodeURIComponent(key)}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`provider HTTP ${r.status}`);
   const data = await r.json();
+  if (data && data.status === "error" && data.code) throw new Error(`provider ${data.code}: ${data.message || "error"}`);
   // single symbol → object; multiple → { SYMBOL: object }
   const entries = Object.keys(map).length === 1 ? [[Object.keys(map)[0], data]] : Object.entries(data);
   const quotes = {};
@@ -56,14 +59,34 @@ export default async function handler(req, res) {
     res.status(400).json({ error: "no_symbols" });
     return;
   }
-  try {
-    let quotes;
-    if (provider === "twelvedata") quotes = await twelveData(symbols, key);
-    else throw new Error(`unknown provider ${provider}`);
-    // cache on Vercel's edge for 60 s → fewer paid API calls
-    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120");
-    res.status(200).json({ provider, quotes });
-  } catch (e) {
-    res.status(502).json({ error: "provider_failed", detail: String(e.message || e) });
+  // Warm-instance cache: each symbol is fetched at most once a minute, and only
+  // DATA_MAX_PER_CALL new symbols per request (free plans allow ~8 a minute).
+  const now = Date.now();
+  const TTL = 60_000;
+  const maxPerCall = Math.max(1, Number(process.env.DATA_MAX_PER_CALL) || 50);
+  // never-fetched symbols first (in the order asked), then the oldest ones – so with a
+  // small plan every price is refreshed in rotation and older ones keep being shown
+  const stale = symbols.filter((s) => !(CACHE.has(s) && now - CACHE.get(s).at < TTL))
+    .sort((a, b) => (CACHE.get(a)?.at ?? -1) - (CACHE.get(b)?.at ?? -1));
+  const toFetch = stale.slice(0, maxPerCall);
+  let error = null;
+  if (toFetch.length) {
+    try {
+      let got;
+      if (provider === "twelvedata") got = await twelveData(toFetch, key);
+      else throw new Error(`unknown provider ${provider}`);
+      for (const [sym, q] of Object.entries(got)) CACHE.set(sym, { at: now, q });
+    } catch (e) {
+      error = String(e.message || e);
+    }
   }
+  const quotes = {};
+  for (const s of symbols) if (CACHE.has(s) && now - CACHE.get(s).at < 86_400_000) quotes[s] = CACHE.get(s).q;
+  const missing = symbols.filter((s) => !quotes[s]);
+  if (!Object.keys(quotes).length && error) {
+    res.status(502).json({ error: "provider_failed", detail: error });
+    return;
+  }
+  res.setHeader("Cache-Control", missing.length ? "no-store" : "s-maxage=60, stale-while-revalidate=120");
+  res.status(200).json({ provider, quotes, missing, error });
 }

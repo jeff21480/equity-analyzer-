@@ -177,11 +177,10 @@ export default function App() {
 
   // all symbols we need prices for + last known prices (for demo fallback)
   const { symbols, hints } = useMemo(() => {
-    const s = new Set(watchTickers);
+    // order = priority when the data plan limits how many prices load at once:
+    // holdings → currencies → market tiles → watched stocks → Magnificent 7
+    const s = new Set();
     const h = {};
-    for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
-    for (const m of MAG7) s.add(m.ticker);
-    for (const pair of FX_PAIRS) { s.add(pair); h[pair] = demoFx()[pair.split("/")[0]]; }
     for (const acc of Object.values(portfolio.brokers || {})) {
       for (const p of acc.positions || []) {
         const sym = quoteSymbol(p);
@@ -189,6 +188,10 @@ export default function App() {
         if (Number.isFinite(p.statementPrice)) h[sym] = p.statementPrice;
       }
     }
+    for (const pair of FX_PAIRS) { s.add(pair); h[pair] = demoFx()[pair.split("/")[0]]; }
+    for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
+    for (const tk of watchTickers) s.add(tk);
+    for (const m of MAG7) s.add(m.ticker);
     return { symbols: [...s], hints: h };
   }, [portfolio, watchTickers]);
 
@@ -313,8 +316,8 @@ export default function App() {
           <div className="ta-group ta-data">
             <span className="ta-label">{t.dataLabel}</span>
             <div className="ta-row">
-              <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : ""}>
-                <span className="dot" /> {source === "live" ? t.dataLive : t.dataDemo}
+              <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : "Část cen je živá, zbytek ukázkový (limit datového tarifu).") : ""}>
+                <span className="dot" /> {source === "live" ? t.dataLive : source === "partial" ? (lang === "en" ? "Partly live" : "Částečně živá") : t.dataDemo}
               </span>
               <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻</button>
             </div>

@@ -17,17 +17,20 @@ export async function getQuotes(symbols, hints = {}) {
     try {
       const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(list.join(","))}`);
       const ct = res.headers.get("content-type") || "";
-      if (res.ok && ct.includes("application/json")) {
+      if (res.status === 501 || !ct.includes("application/json")) liveAvailable = false; // no key configured
+      else if (res.ok) {
         const data = await res.json();
-        if (data && data.quotes) {
+        if (data && data.quotes && Object.keys(data.quotes).length) {
           liveAvailable = true;
-          // fill gaps (unknown symbols) with nothing – UI shows "—"
-          return { source: "live", quotes: data.quotes, provider: data.provider };
+          // symbols the provider did not return (limit reached, unknown ticker) → demo values, marked as such
+          const missing = list.filter((s) => !data.quotes[s]);
+          const demo = missing.length ? demoQuotes(missing, hints) : {};
+          return { source: missing.length ? "partial" : "live", quotes: { ...demo, ...data.quotes }, provider: data.provider, missing, error: data.error };
         }
       }
-      liveAvailable = false;
+      // provider error this time (e.g. limit) – show demo now, try again on the next refresh
     } catch {
-      liveAvailable = false;
+      /* network error – retry next time */
     }
   }
   return { source: "demo", quotes: demoQuotes(list, hints) };

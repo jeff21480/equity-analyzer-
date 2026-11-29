@@ -1271,3 +1271,4 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .share-canvas { width: 100%; max-width: 360px; aspect-ratio: 1080 / 1350; display: block; margin: 0 auto 12px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .btn.wa { background: #25d366; color: #062b14; text-decoration: none; }
+.data-badge.partial .dot { background: #8cd96b; box-shadow: 0 0 0 3px rgba(140,217,107,.18); }
