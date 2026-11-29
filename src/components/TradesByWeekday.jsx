@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import { fxRate } from "../data/provider.js";
+import { tradeCurrency } from "../lib/brokerUi.js";
 import { tradeDir } from "./TradesByStock.jsx";
 
 const L = {
@@ -31,7 +32,9 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
   // invested amount of a trade in the display currency (buy price × qty)
   // prefer the cost basis from the statement (account currency, already converted); else price × qty × FX
   const costOf = (t) => {
-    const c = t.costAcc > 0 ? t.costAcc : t.openPrice * t.qty * fxRate(t.currency || ccy, ccy);
+    const tc = tradeCurrency(t);
+    // without a known cost basis or currency we cannot compute a percentage – skip rather than guess
+    const c = t.costAcc > 0 ? t.costAcc : tc ? t.openPrice * t.qty * fxRate(tc, ccy) : NaN;
     if (!(Number.isFinite(c) && c > 0)) return 0;
     // a long position cannot lose more than it cost – if it seems to, the cost is wrong: skip it
     if (tradeDir(t) === "long" && t.pl < -c * 1.05) return 0;

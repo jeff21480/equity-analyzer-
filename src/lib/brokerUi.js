@@ -6,3 +6,11 @@ export function periodOf(name) {
   const m = String(name || "").match(/(\d{4})-(\d{2})-(\d{2})_(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${+m[3]}. ${+m[2]}. ${m[1]} – ${+m[6]}. ${+m[5]}. ${m[4]}` : "";
 }
+
+// Instrument currency of a trade: stored value, else guessed from the exchange suffix (NVDA.US, RHM.DE…)
+const SUFFIX_CCY = { US: "USD", DE: "EUR", NL: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", BE: "EUR", FI: "EUR", PT: "EUR", IE: "EUR", AT: "EUR", PL: "PLN", CZ: "CZK", UK: "GBP", CH: "CHF", DK: "DKK", SE: "SEK", NO: "NOK" };
+export function tradeCurrency(t) {
+  if (t.currency) return t.currency;
+  const suf = (String(t.brokerSymbol || t.ticker || "").split(".")[1] || "").toUpperCase();
+  return SUFFIX_CCY[suf] || null;
+}

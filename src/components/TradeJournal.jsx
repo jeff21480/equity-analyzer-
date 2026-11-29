@@ -3,7 +3,7 @@ import { fmtDate, fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/
 import { useLogos } from "../lib/useLogos.js";
 import TickerLogo from "./TickerLogo.jsx";
 import { tradeDir } from "./TradesByStock.jsx";
-import { brokerColor } from "../lib/brokerUi.js";
+import { brokerColor, tradeCurrency } from "../lib/brokerUi.js";
 
 const L = {
   cz: {
@@ -29,7 +29,7 @@ export default function TradeJournal({ trades, positions = [], ccy, lang, showBr
   const closed = trades.map((t) => {
     const ret = Number.isFinite(t.openPrice) && t.openPrice > 0 ? ((t.closePrice / t.openPrice - 1) * 100) * (tradeDir(t) === "short" ? -1 : 1) : NaN;
     const o = t.openTime ? +new Date(t.openTime) : NaN, c = t.closeTime ? +new Date(t.closeTime) : NaN;
-    return { ...t, status: !Number.isFinite(t.pl) ? "unknown" : t.pl >= 0 ? "win" : "loss", dir: tradeDir(t), ret, vol: (t.openPrice || t.closePrice) * t.qty, o, c, dur: Number.isFinite(o) && Number.isFinite(c) ? c - o : NaN };
+    return { ...t, currency: tradeCurrency(t) || t.currency, status: !Number.isFinite(t.pl) ? "unknown" : t.pl >= 0 ? "win" : "loss", dir: tradeDir(t), ret, vol: (t.openPrice || t.closePrice) * t.qty, o, c, dur: Number.isFinite(o) && Number.isFinite(c) ? c - o : NaN };
   });
   const open = positions.filter((p) => p.qty > 0).map((p) => {
     const dates = (p.lots || []).map((l) => +new Date(l.date)).filter(Number.isFinite);
