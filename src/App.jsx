@@ -4,6 +4,8 @@ import { KEYS, load, save } from "./lib/storage.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes } from "./data/provider.js";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy } from "./lib/format.js";
+import { BASKET_SYMBOLS } from "./data/baskets.js";
+import SectorPerformance from "./components/SectorPerformance.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import Portfolio from "./components/Portfolio.jsx";
 import Watchlist from "./components/Watchlist.jsx";
@@ -192,6 +194,7 @@ export default function App() {
     for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
     for (const tk of watchTickers) s.add(tk);
     for (const m of MAG7) s.add(m.ticker);
+    for (const b of BASKET_SYMBOLS) s.add(b); // sector / theme ETFs – lowest priority
     return { symbols: [...s], hints: h };
   }, [portfolio, watchTickers]);
 
@@ -344,6 +347,7 @@ export default function App() {
       </nav>
 
       <main>
+        {tab === "home" && <SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
         {tab === "home" && (
           <Home onOpen={openDetail} portfolio={portfolio}
             notes={notes}
