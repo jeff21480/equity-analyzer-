@@ -1311,3 +1311,5 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 /* period switch for "result by stock" sits right under the title, clearly visible */
 .tbs-head { flex-direction: column; align-items: flex-start; gap: 8px; }
 .tbs-period { padding: 6px; border-radius: 12px; background: rgba(42,168,255,.07); border: 1px solid rgba(42,168,255,.25); }
+.tbw-pct { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tbw-pct.pos { fill: #7af0a8; } .tbw-pct.neg { fill: #ffb0b8; }

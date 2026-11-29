@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { fmtSignedMoney, tone } from "../lib/format.js";
+import { fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { fxRate } from "../data/provider.js";
 import { tradeDir } from "./TradesByStock.jsx";
 
 const L = {
@@ -7,6 +8,7 @@ const L = {
     title: "Výsledek podle období", day: "Den", month: "Měsíc", year: "Rok", pl: "Zisk / ztráta", n: "Obchodů", chart: "Long vs. short", long: "Long", short: "Short",
     modes: { wd: "Dny v týdnu", m: "Měsíce", y: "Roky" },
     notes: { wd: "Den podle data otevření obchodu (kde chybí, podle uzavření).", m: "Podle data uzavření obchodu, posledních 12 měsíců s obchody.", y: "Podle data uzavření obchodu." },
+    pctNote: "% = zisk nebo ztráta vůči penězům vloženým do těchto obchodů.",
     days: ["Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota", "Neděle"], sh: ["po", "út", "st", "čt", "pá", "so", "ne"],
     mon: ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"],
   },
@@ -14,6 +16,7 @@ const L = {
     title: "Result by period", day: "Day", month: "Month", year: "Year", pl: "P/L", n: "Trades", chart: "Long vs. short", long: "Long", short: "Short",
     modes: { wd: "Weekdays", m: "Months", y: "Years" },
     notes: { wd: "Day of the trade's open date (close date where missing).", m: "By close date, last 12 months with trades.", y: "By close date." },
+    pctNote: "% = profit or loss relative to the money invested in these trades.",
     days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], sh: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
     mon: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   },
@@ -25,8 +28,11 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
   const known = trades.filter((t) => Number.isFinite(t.pl));
   // buckets: [{ key, label, short, all, long, short, n }]
   let buckets;
-  const add = (b, t) => { b.all += t.pl; b.n++; b[tradeDir(t)] += t.pl; };
-  const empty = (key, label, sh) => ({ key, label, sh, all: 0, long: 0, short: 0, n: 0 });
+  // invested amount of a trade in the display currency (buy price × qty)
+  const costOf = (t) => { const c = t.openPrice * t.qty * fxRate(t.currency || ccy, ccy); return Number.isFinite(c) && c > 0 ? c : 0; };
+  const add = (b, t) => { b.all += t.pl; b.n++; b[tradeDir(t)] += t.pl; const c = costOf(t); if (c) { b.cost += c; b.plc += t.pl; } };
+  const empty = (key, label, sh) => ({ key, label, sh, all: 0, long: 0, short: 0, n: 0, cost: 0, plc: 0 });
+  const pctOf = (b) => (b.cost > 0 ? (b.plc / b.cost) * 100 : NaN);
   if (mode === "wd") {
     buckets = T.days.map((d, i) => empty(i, d, T.sh[i]));
     for (const t of known) { const w = t.openTime || t.closeTime; if (w) add(buckets[(new Date(w).getDay() + 6) % 7], t); }
@@ -74,15 +80,15 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
         <div className="panel">
           <div className="tbw-tscroll">
             <table className="tbw-table">
-              <thead><tr><th>{mode === "wd" ? T.day : mode === "m" ? T.month : T.year}</th><th className="num">{T.n}</th><th className="num">{T.pl}</th></tr></thead>
+              <thead><tr><th>{mode === "wd" ? T.day : mode === "m" ? T.month : T.year}</th><th className="num">{T.n}</th><th className="num">{T.pl}</th><th className="num">%</th></tr></thead>
               <tbody>
                 {tableRows.map((x) => (
-                  <tr key={x.key}><td>{x.label}</td><td className="num muted">{x.n || "—"}</td><td className={`num strong ${tone(x.all)}`}>{x.n ? sm(x.all) : "—"}</td></tr>
+                  <tr key={x.key}><td>{x.label}</td><td className="num muted">{x.n || "—"}</td><td className={`num strong ${tone(x.all)}`}>{x.n ? sm(x.all) : "—"}</td><td className={`num ${tone(pctOf(x))}`}>{x.n ? fmtPct(pctOf(x), lang, 1) : "—"}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="muted tiny" style={{ marginBottom: 0 }}>{T.notes[mode]}</p>
+          <p className="muted tiny" style={{ marginBottom: 0 }}>{T.notes[mode]} {T.pctNote}</p>
         </div>
         <div className="panel">
           <div className="tbw-chead">
@@ -97,6 +103,12 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
                 <g key={x.key}>
                   {anyShort ? <>{bar(cx - bw - 2, x.long, "lb")}{bar(cx + 2, x.short, "sb")}</> : bar(cx - bw / 2, x.all, "lb")}
                   <text x={cx} y={H - 8} textAnchor="middle" className="tbw-lbl" style={{ fontSize: fs }}>{x.sh}</text>
+                  {x.n > 0 && Number.isFinite(pctOf(x)) && (() => {
+                    const v = anyShort ? Math.max(Math.abs(x.long), Math.abs(x.short)) * Math.sign(x.all || 1) : x.all;
+                    const h = (Math.abs(v) / max) * half;
+                    const y = x.all >= 0 ? mid - h - 6 : mid + h + 15;
+                    return <text x={cx} y={y} textAnchor="middle" className={`tbw-pct ${x.all >= 0 ? "pos" : "neg"}`} style={{ fontSize: buckets.length > 8 ? 10 : 13 }}>{fmtPct(pctOf(x), lang, 1)}</text>;
+                  })()}
                   {anyShort && <><text x={cx - bw / 2 - 2} y={H - 30} textAnchor="middle" className="tbw-ls">L</text><text x={cx + bw / 2 + 2} y={H - 30} textAnchor="middle" className="tbw-ls">S</text></>}
                 </g>
               );
