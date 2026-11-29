@@ -4,6 +4,7 @@ import { parseXtb } from "./xtb.js";
 import { parseRevolutPdf } from "./revolut.js";
 import { parseTrading212 } from "./trading212.js";
 import { parseEtoro } from "./etoro.js";
+import { parseRevolutCsv } from "./revolutCsv.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -16,13 +17,24 @@ export const BROKERS = [
     howto: { cz: "eToro → Nastavení (⚙️) → Účet → Výpis z účtu → období → Vytvořit → ikona XLS.", en: "eToro → Settings (⚙️) → Account → Account statement → dates → Create → XLS icon." } },
   { id: "degiro", name: "Degiro", status: "soon", formats: ".csv" },
   { id: "fio", name: "Fio e-Broker", status: "soon", formats: ".csv" },
-  { id: "revolut", name: "Revolut", status: "ready", formats: ".pdf", parseFile: parseRevolutPdf,
+  { id: "revolut", name: "Revolut", status: "ready", formats: ".pdf / .csv / .xlsx", parseFile: parseRevolutPdf, parse: parseRevolutCsv,
     howto: { cz: "Aplikace Revolut → Investice → Dokumenty → Výpis z účtu (Account statement, PDF).", en: "Revolut app → Invest → Documents → Account statement (PDF)." } },
   { id: "portu", name: "Portu", status: "soon", formats: ".csv" },
   { id: "manual", name: "Ruční zadání", nameEn: "Manual entry", status: "ready", formats: "" },
 ];
 
 export const brokerById = (id) => BROKERS.find((b) => b.id === id);
+
+// Picks the right reader by file type: PDF → b.parseFile, spreadsheet/CSV → b.parse.
+export async function parseStatement(b, file) {
+  const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+  if (isPdf) {
+    if (!b.parseFile) throw new Error(`PDF výpis od ${b.name} zatím neumíme – nahrajte Excel / CSV, nebo nám pošlete ukázkové PDF a doplníme ho`);
+    return b.parseFile(file);
+  }
+  if (!b.parse) throw new Error(`${b.name}: nahrajte prosím PDF výpis`);
+  return b.parse(await readSpreadsheet(file), file.name);
+}
 
 // Reads a File into { sheetName: rows[][] } using SheetJS (loaded on demand).
 export async function readSpreadsheet(file) {

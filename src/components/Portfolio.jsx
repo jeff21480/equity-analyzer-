@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { BROKERS, brokerById, readSpreadsheet } from "../brokers/index.js";
+import { BROKERS, brokerById, parseStatement } from "../brokers/index.js";
 import { buildRows, cashTotal, convertRows, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
 import HealthCard from "./HealthCard.jsx";
@@ -39,7 +39,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     const b = brokerById(pendingBroker);
     if (!file || !(b?.parse || b?.parseFile)) return;
     try {
-      const res = b.parseFile ? await b.parseFile(file) : b.parse(await readSpreadsheet(file), file.name);
+      const res = await parseStatement(b, file);
       // hide account numbers (long digit runs) in the stored file name
       const safeName = file.name.replace(/\d{6,}/g, "•••");
       if (!res.positions.length && !(res.trades || []).length) throw new Error("0");
