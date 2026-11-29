@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { daysUntil, fmtDate, fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
+import { daysUntil, fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { fxRate, quoteSymbol } from "../data/provider.js";
 
@@ -160,7 +160,7 @@ export default function Watchlist({
                       </td>
                       <td>{fmtDate(r.f.exDate, lang)}</td>
                       <td>{fmtDate(r.f.payDate, lang)}</td>
-                      <td className="num">{r.held ? fmtNum(r.held.qty, lang, 4) : "—"}</td>
+                      <td className="num">{r.held ? fmtQty(r.held.qty, lang, 4) : "—"}</td>
                       <td className="num">
                         {Number.isFinite(r.myIncome) && r.myIncome > 0 ? (
                           <>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fmtMoney, fmtNum } from "../lib/format.js";
+import { fmtMoney, fmtNum, fmtQty } from "../lib/format.js";
 
 const L = {
   cz: {
@@ -125,7 +125,7 @@ export default function TradeCalendar({ trades, openings = [], ccy, lang }) {
                 <li key={"c" + i}><span className="cl-tag c">{T.closed}</span><b>{t.ticker}</b>{t.brokerName && <span className="muted small">{t.brokerName}</span>}<span className={`cl-pl ${t.pl >= 0 ? "up" : "down"}`}>{Number.isFinite(t.pl) ? `${sm(t.pl)} ${ccy}` : "?"}</span></li>
               ))}
               {selD.opened.map((o, i) => (
-                <li key={"o" + i}><span className="cl-tag o">{T.opened}</span><b>{o.ticker}</b>{o.brokerName && <span className="muted small">{o.brokerName}</span>}<span className="muted small cl-pl">{o.qty ? `${fmtNum(o.qty, lang, 2)} ks` : ""}</span></li>
+                <li key={"o" + i}><span className="cl-tag o">{T.opened}</span><b>{o.ticker}</b>{o.brokerName && <span className="muted small">{o.brokerName}</span>}<span className="muted small cl-pl">{o.qty ? `${fmtQty(o.qty, lang, 2)} ks` : ""}</span></li>
               ))}
             </ul>
           </>

@@ -41,6 +41,12 @@ export function fmtMoney(n, currency, lang, digits = 2) {
   return currency ? `${v} ${currency}` : v;
 }
 
+// share counts reveal position size – hidden in privacy mode as well
+export function fmtQty(n, lang, digits = 4) {
+  if (privacy && Number.isFinite(n)) return MASK;
+  return fmtNum(n, lang, digits);
+}
+
 export function fmtPct(n, lang, digits = 2, signed = true) {
   if (!Number.isFinite(n)) return "—";
   const v = Math.abs(n).toLocaleString(locale(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits });

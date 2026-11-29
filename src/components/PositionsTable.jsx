@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone, fmtQty } from "../lib/format.js";
 import { SECTORS, sectorLabel } from "../lib/sectors.js";
 import { RISK_LABELS } from "../lib/risk.js";
 import { useLogos } from "../lib/useLogos.js";
@@ -65,7 +65,7 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
                   </div>
                 </div>
               </td>
-              <td className="num">{fmtNum(r.qty, lang, 4)}</td>
+              <td className="num">{fmtQty(r.qty, lang, 4)}</td>
               <td className="num">
                 {Number.isFinite(r.avgPrice) || !onAvgChange ? (
                   fmtMoney(r.avgPrice, r.currency, lang)

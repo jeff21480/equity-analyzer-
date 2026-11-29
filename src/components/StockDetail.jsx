@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { exchangeOf, getStats, newsLinks } from "../data/provider.js";
 import { stockHealth, vsSector } from "../lib/stockHealth.js";
 import { sectorOf, sectorLabel } from "../lib/sectors.js";
-import { fmtDate, fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
+import { fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
 import FinancialFlow from "./FinancialFlow.jsx";
 import TickerLogo from "./TickerLogo.jsx";
@@ -175,7 +175,7 @@ function MyBuys({ holding, price, lang, D }) {
         <div className="mb-brokers">{holding.brokers.map((b) => <span key={b} className="broker-chip">{b}</span>)}</div>
       </div>
       <div className="mybuys-stats">
-        <div><span>{D.held}</span><b>{fmtNum(holding.qty, lang, 4)}</b></div>
+        <div><span>{D.held}</span><b>{fmtQty(holding.qty, lang, 4)}</b></div>
         <div><span>{D.avgBuy}</span><b>{fmtMoney(holding.avgPrice, ccy, lang)}</b></div>
         <div><span>{D.costBasis}</span><b>{fmtMoney(cost, ccy, lang, 0)}</b></div>
         <div><span>{D.nowValue}</span><b>{fmtMoney(value, ccy, lang, 0)}</b></div>
@@ -192,7 +192,7 @@ function MyBuys({ holding, price, lang, D }) {
                   <tr key={i}>
                     <td>{l.date ? fmtDate(l.date.slice(0, 10), lang) : "—"}</td>
                     <td>{l.broker}</td>
-                    <td className="num">{fmtNum(l.qty, lang, 4)}</td>
+                    <td className="num">{fmtQty(l.qty, lang, 4)}</td>
                     <td className="num">{fmtMoney(l.price, ccy, lang)}</td>
                     <td className="num">{fmtMoney(lc, ccy, lang, 0)}</td>
                     <td className="num">{fmtMoney(lv, ccy, lang, 0)}</td>

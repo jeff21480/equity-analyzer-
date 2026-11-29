@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getOhlc } from "../data/provider.js";
-import { fmtDate, fmtNum, fmtPct } from "../lib/format.js";
+import { fmtDate, fmtNum, fmtPct, fmtQty } from "../lib/format.js";
 
 const PERIODS = [["1M", 22], ["3M", 66], ["1R", 252], ["5R", 1260]];
 // candles per period: daily for short ranges, weekly / monthly for long ones
@@ -214,7 +214,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
                 {show.s200 && Number.isFinite(cnd[hover].s200) && <span style={{ color: SMA_COLORS[200] }}>MA200 {fmtNum(cnd[hover].s200, lang, 2)}</span>}
               </div>
             )}
-            {hb.map((b, i) => <div key={i} className="pc-buy">▲ {C.bought} {fmtNum(b.qty, lang, 4)} × {fmtNum(b.price, lang, 2)}{b.broker ? ` (${b.broker})` : ""}</div>)}
+            {hb.map((b, i) => <div key={i} className="pc-buy">▲ {C.bought} {fmtQty(b.qty, lang, 4)} × {fmtNum(b.price, lang, 2)}{b.broker ? ` (${b.broker})` : ""}</div>)}
             {cnd[hover].v > 0 && <div className="pc-ohlc">{C.volume}: {fmtNum(cnd[hover].v, lang, 0)}</div>}
             <div className="muted">{fd(cnd[hover].date)} · {fmtPct((cnd[hover].c / cnd[0].o - 1) * 100, lang, 1)}</div>
           </div>
