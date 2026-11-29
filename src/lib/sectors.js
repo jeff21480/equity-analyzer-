@@ -15,6 +15,7 @@ export const SECTORS = {
   realEstate: { cz: "Nemovitosti", en: "Real estate" },
   crypto: { cz: "Krypto a těžba", en: "Crypto & mining" },
   etf: { cz: "ETF / fondy", en: "ETFs / funds" },
+  cash: { cz: "Hotovost", en: "Cash" },
   unknown: { cz: "Nezařazeno", en: "Unclassified" },
 };
 
@@ -70,13 +71,18 @@ export function baseTicker(ticker) {
   return String(ticker || "").toUpperCase().replace(/\.(US|DE|NL|UK|FR|PL|CZ|IT|ES|CH|L|PA|AS|XETRA)$/i, "");
 }
 
-export function sectorOf(ticker, overrides = {}, category = "") {
+// fund names: "Vanguard FTSE All-World (Acc)", "iShares Core S&P 500 UCITS ETF"…
+const FUND_RE = /\b(etf|etc|etn|ucits|index fund|vanguard|ishares|spdr|xtrackers|amundi|invesco|lyxor|wisdomtree|vaneck|global x|ftse|msci|s&p 500|stoxx|nasdaq[- ]100)\b/i;
+
+export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   const t = String(ticker || "").toUpperCase();
   if (overrides[t]) return overrides[t];
   const b = baseTicker(t);
   if (overrides[b]) return overrides[b];
   if (MAP[b]) return MAP[b];
-  if (String(category).toUpperCase() === "ETF") return "etf";
+  if (["ETF", "ETC", "FUND"].includes(String(category).toUpperCase())) return "etf";
+  if (FUND_RE.test(String(name))) return "etf";
+  if (["VWRL", "VWRA", "VWRP", "VUAA", "VUAG", "VHVE", "VEVE", "VFEM", "VAGF", "SWDA", "CSNDX", "EQQQ", "XDWD", "SPPW", "IUSQ", "EXSA", "MEUD"].includes(b)) return "etf";
   return "unknown";
 }
 

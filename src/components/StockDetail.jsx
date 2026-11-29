@@ -20,7 +20,7 @@ export default function StockDetail({ stock, quote, holding, inWatch, onToggleWa
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
   const sym = stock.symbol || stock.ticker;
-  const sector = sectorOf(sym, {}, stock.category);
+  const sector = sectorOf(sym, {}, stock.category, stock.name);
   const price = quote?.price;
   const ccy = quote?.currency || stock.currency || "USD";
 

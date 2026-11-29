@@ -1,4 +1,4 @@
-import { buildOverview, sectorBreakdown } from "../lib/portfolio.js";
+import { buildOverview, cashTotal, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import StatTiles from "./StatTiles.jsx";
 import SectorDonut from "./SectorDonut.jsx";
@@ -19,6 +19,8 @@ export default function Dashboard({ toast, onOpenBroker, onOpen, portfolio, quot
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
+  const cash = cashTotal(Object.values(portfolio.brokers || {}), baseCcy);
+  const sectorsCash = withCash(sectors, cash);
 
   // merge same ticker held at several brokers
   const byTicker = new Map();
@@ -60,7 +62,7 @@ export default function Dashboard({ toast, onOpenBroker, onOpen, portfolio, quot
             {brokers > 0 && <div className="muted small">{t.brokersCount(brokers)} · {baseCcy}</div>}
           </div>
           <div className="row-actions">
-            {rows.length > 0 && <SharePortfolio sectors={sectors} stocks={stocks} lang={lang} toast={toast} />}
+            {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
             <button className="btn secondary" onClick={() => goTab("portfolio")}>{brokers ? t.tabs.portfolio : t.goImport}</button>
           </div>
         </div>
@@ -131,7 +133,7 @@ export default function Dashboard({ toast, onOpenBroker, onOpen, portfolio, quot
     {rows.length > 0 && (
       <div className="analysis">
         <section className="card an-sectors">
-          <SectorDonut data={sectors} currency={baseCcy} lang={lang} title={t.sectors} />
+          <SectorDonut data={sectorsCash} currency={baseCcy} lang={lang} title={t.sectors} />
         </section>
         <section className="card an-divs">
           <Dividends stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />

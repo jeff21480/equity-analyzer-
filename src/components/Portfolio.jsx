@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { BROKERS, brokerById, readSpreadsheet } from "../brokers/index.js";
-import { buildRows, convertRows, sectorBreakdown } from "../lib/portfolio.js";
+import { buildRows, cashTotal, convertRows, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
 import HealthCard from "./HealthCard.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
@@ -155,7 +155,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
           </div>
           <div className="panel">
-            <SectorDonut data={sectors} currency={displayCcy} lang={lang} title={t.sectors} />
+            <SectorDonut data={withCash(sectors, cashTotal([acc], displayCcy))} currency={displayCcy} lang={lang} title={t.sectors} />
           </div>
         </div>
 

@@ -4,6 +4,7 @@ import { fmtMoney, fmtPct } from "../lib/format.js";
 // Validated categorical palette (dark surface).
 export const DONUT_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"];
 const OTHER = "#6b6880";
+const CASH = "#a3b1c2"; // neutral grey-blue for cash
 
 function arc(cx, cy, r0, r1, a0, a1) {
   const large = a1 - a0 > Math.PI ? 1 : 0;
@@ -18,7 +19,9 @@ export default function Donut({ items, currency, lang, totalLabel, otherLabel, m
   const clean = items.filter((d) => Number.isFinite(d.value) && d.value > 0);
   if (!clean.length) return null;
   const sum = clean.reduce((s, d) => s + d.value, 0);
-  let slices = [...clean].sort((a, b) => b.value - a.value).map((d, i) => ({ ...d, pct: (d.value / sum) * 100, color: DONUT_COLORS[i % DONUT_COLORS.length] }));
+  let slices = [...clean].sort((a, b) => b.value - a.value).map((d, i) => ({ ...d, pct: (d.value / sum) * 100 }));
+  let ci = 0;
+  slices = slices.map((d) => ({ ...d, color: d.key === "cash" ? CASH : DONUT_COLORS[ci++ % DONUT_COLORS.length] }));
   if (slices.length > maxSlices) {
     const rest = slices.slice(maxSlices - 1);
     slices = slices.slice(0, maxSlices - 1);

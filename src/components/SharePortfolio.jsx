@@ -22,7 +22,8 @@ function slicesOf(items, other) {
   const tot = items.reduce((s, x) => s + x.value, 0) || 1;
   let s = [...items].filter((x) => x.value > 0).sort((a, b) => b.value - a.value).map((x) => ({ ...x, pct: (x.value / tot) * 100 }));
   if (s.length > 8) { const rest = s.slice(7); s = s.slice(0, 7); s.push({ label: `${other} (${rest.length})`, pct: rest.reduce((a, b) => a + b.pct, 0), other: true }); }
-  return s.map((x, i) => ({ ...x, color: x.other ? "#6b6880" : DONUT_COLORS[i % DONUT_COLORS.length] }));
+  let ci = 0;
+  return s.map((x) => ({ ...x, color: x.other ? "#6b6880" : x.cash ? "#a3b1c2" : DONUT_COLORS[ci++ % DONUT_COLORS.length] }));
 }
 
 function draw(canvas, slices, title, subtitle, footer, lang) {
@@ -65,8 +66,8 @@ export default function SharePortfolio({ sectors, stocks, lang, toast }) {
   const [mode, setMode] = useState("sectors");
   const cv = useRef(null);
   const items = mode === "sectors"
-    ? sectors.map((s) => ({ label: sectorLabel(s.key, lang), value: s.value }))
-    : stocks.map((s) => ({ label: s.ticker, value: s.valueAcc }));
+    ? sectors.map((s) => ({ label: sectorLabel(s.key, lang), value: s.value, cash: s.key === "cash" }))
+    : [...stocks.map((s) => ({ label: s.ticker, value: s.valueAcc })), ...sectors.filter((s) => s.key === "cash").map((s) => ({ label: sectorLabel("cash", lang), value: s.value, cash: true }))];
   const slices = slicesOf(items, T.other);
   const date = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ");
   const sub = `${mode === "sectors" ? T.headS : T.headA} · ${date}`;

@@ -32,7 +32,7 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
       plPct: investedAcc ? (plAcc / investedAcc) * 100 : NaN,
       dayChangePct,
       dayChangeAcc,
-      sector: sectorOf(p.brokerSymbol || p.ticker, sectorOverrides, p.category),
+      sector: sectorOf(p.brokerSymbol || p.ticker, sectorOverrides, p.category, p.name),
     };
   });
   for (const r of rows) r.risk = stockRisk(r, riskOverrides);
@@ -113,4 +113,18 @@ export function buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskO
   const total = sumRows(all);
   for (const r of all) r.weight = total.value ? (r.valueAcc / total.value) * 100 : NaN;
   return { rows: all, total };
+}
+
+// Cash held at brokers (statement balances), converted to `ccy`.
+export function cashTotal(accounts, ccy) {
+  let sum = 0;
+  for (const acc of accounts) for (const [c, v] of Object.entries(acc?.cash || {})) {
+    const k = fxRate(c, ccy);
+    if (Number.isFinite(v) && v > 0 && Number.isFinite(k)) sum += v * k;
+  }
+  return sum;
+}
+// sector slices + a "cash" slice
+export function withCash(sectors, cash) {
+  return cash > 0 ? [...sectors, { key: "cash", value: cash }] : sectors;
 }

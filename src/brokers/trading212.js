@@ -42,11 +42,15 @@ export function parseTrading212(sheets) {
   const trades = [];
   const cash = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   let reportDate = null;
+  let balance = 0; // running cash balance in the account currency
 
   for (const { r, a, t } of data) {
     if (t && (!reportDate || t > reportDate)) reportDate = t;
     const total = num(r, C.total);
     const fees = z(num(r, C.fx)) + z(num(r, C.stamp)) + z(num(r, C.ftt)) + z(num(r, C.fee));
+    const amt = Math.abs(z(total));
+    if (a.includes("buy") || a.includes("withdraw")) balance -= amt;
+    else if (a.includes("sell") || a.includes("deposit") || a.includes("dividend") || a.includes("interest") || a.includes("lending")) balance += amt;
     if (a.includes("buy") || a.includes("sell")) {
       const tk = String(r[C.ticker] || "").trim();
       if (!tk) continue;
@@ -96,5 +100,6 @@ export function parseTrading212(sheets) {
     avgPrice: p.costPx / p.qty, currency: p.currency, statementPrice: p.last,
     investedAcc: p.costAcc, lots: p.lots,
   }));
-  return { accountCurrency, positions, reportDate, trades: trades.reverse(), cashSummary: cash };
+  const hasDeposits = cash.deposits > 0; // a partial export (no deposits) cannot give a reliable balance
+  return { accountCurrency, positions, reportDate, trades: trades.reverse(), cashSummary: cash, cash: hasDeposits && balance > 0.5 ? { [accountCurrency]: Math.round(balance * 100) / 100 } : null };
 }
