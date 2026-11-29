@@ -1300,3 +1300,5 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .tbs-detail { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid rgba(42,168,255,.4); background: rgba(42,168,255,.05); }
 .tbs-dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
 .tbs-dscroll { max-height: 420px; overflow: auto; }
+.tbw-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.tbw-tscroll { max-height: 330px; overflow: auto; }
