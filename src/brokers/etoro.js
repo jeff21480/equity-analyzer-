@@ -3,7 +3,24 @@
 // are matched loosely because eToro renames them between versions.
 import { parseNum } from "../lib/format.js";
 
-const norm = (v) => String(v ?? "").trim().toLowerCase();
+const norm = (v) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// column aliases – English and Czech exports (diacritics removed before matching)
+const A = {
+  closeDate: ["close date", "datum uzavreni", "datum zavreni", "uzavreno"],
+  openDate: ["open date", "datum otevreni", "otevreno"],
+  profit: ["profit", "zisk"],
+  action: ["action", "akce"],
+  dir: ["long / short", "long/short", "direction", "smer"],
+  amount: ["amount", "invested", "castka", "investovano"],
+  units: ["units", "jednotky", "pocet jednotek"],
+  open: ["open rate", "oteviraci kurz", "kurz otevreni", "otevreny kurz"],
+  close: ["close rate", "uzaviraci kurz", "kurz uzavreni", "zavreny kurz"],
+  spread: ["spread fees", "spread", "poplatky za spread"],
+  overnight: ["overnight fees", "rollover fees", "poplatky za drzeni", "poplatky pres noc"],
+  type: ["type", "typ"],
+  ticker: ["ticker", "symbol"],
+  name: ["instrument", "name", "nazev"],
+};
 
 function toIso(v) {
   if (v instanceof Date) return v.toISOString();
@@ -16,11 +33,13 @@ function toIso(v) {
   return isNaN(d) ? null : d.toISOString();
 }
 
+// mustHave: list of alias lists – every group must match some header cell
 function findTable(sheets, mustHave) {
   for (const [name, rows] of Object.entries(sheets)) {
-    for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
       const cells = (rows[i] || []).map(norm);
-      if (mustHave.every((k) => cells.some((c) => c.startsWith(k)))) return { name, rows, hi: i, head: cells };
+      const groups = mustHave.map((g) => (Array.isArray(g) ? g : [g]));
+      if (groups.every((g) => cells.some((c) => g.some((k) => c.startsWith(k))))) return { name, rows, hi: i, head: cells };
     }
   }
   return null;
@@ -33,15 +52,19 @@ const NAME_TICKER = { apple: "AAPL", tesla: "TSLA", microsoft: "MSFT", nvidia: "
 const tickerFromName = (n) => { const l = n.toLowerCase(); for (const [k, v] of Object.entries(NAME_TICKER)) if (l.startsWith(k)) return v; return null; };
 
 export function parseEtoro(sheets) {
-  const T = findTable(sheets, ["close date", "profit"]) || findTable(sheets, ["close date", "open rate"]);
-  if (!T) throw new Error("nejde o výpis z eToro (chybí uzavřené pozice – Close Date / Profit)");
+  const T = findTable(sheets, [A.closeDate, A.profit]) || findTable(sheets, [A.closeDate, A.open]);
+  if (!T) {
+    // tell the user what we saw, so the format can be added
+    const seen = Object.entries(sheets).map(([n, rows]) => `${n}: ${(rows.find((r) => (r || []).filter((c) => String(c ?? "").trim()).length >= 3) || []).slice(0, 6).join(", ")}`).join(" | ");
+    throw new Error(`v souboru nejsou uzavřené pozice eToro. Listy a sloupce: ${seen.slice(0, 300)}`);
+  }
   const { rows, hi, head } = T;
-  const col = (...names) => { for (const n of names) { const i = head.findIndex((h) => h === n || h.startsWith(n)); if (i >= 0) return i; } return -1; };
+  const col = (...names) => { for (const n of names.flat()) { const i = head.findIndex((h) => h === n || h.startsWith(n)); if (i >= 0) return i; } return -1; };
   const C = {
-    action: col("action"), dir: col("long / short", "long/short", "direction"), amount: col("amount", "invested"), units: col("units"),
-    open: col("open rate"), close: col("close rate"), openDate: col("open date"), closeDate: col("close date"),
-    profit: col("profit"), spread: col("spread fees", "spread"), overnight: col("overnight fees", "rollover fees"), type: col("type"),
-    ticker: col("ticker", "symbol"), name: col("instrument", "name"), fxOpen: col("fx rate at open"), fxClose: col("fx rate at close"),
+    action: col(A.action), dir: col(A.dir), amount: col(A.amount), units: col(A.units),
+    open: col(A.open), close: col(A.close), openDate: col(A.openDate), closeDate: col(A.closeDate),
+    profit: col(A.profit), spread: col(A.spread), overnight: col(A.overnight), type: col(A.type),
+    ticker: col(A.ticker), name: col(A.name),
   };
   const num = (r, i) => (i >= 0 ? parseNum(r[i]) : NaN);
   const z = (v) => (Number.isFinite(v) ? v : 0);
@@ -55,8 +78,8 @@ export function parseEtoro(sheets) {
     if (!closeTime) continue;
     if (!reportDate || closeTime > reportDate) reportDate = closeTime;
     const action = String(r[C.action] ?? "").trim(); // "Buy Apple" / "Sell Tesla"
-    const isShort = /short/i.test(String(r[C.dir] ?? "")) || /^sell\b/i.test(action);
-    const name = String((C.name >= 0 && r[C.name]) || action.replace(/^(buy|sell)\s+/i, "")).trim() || "?";
+    const isShort = /short|kratk/i.test(norm(r[C.dir])) || /^(sell|prodej|prodat)\b/i.test(norm(action));
+    const name = String((C.name >= 0 && r[C.name]) || action.replace(/^(buy|sell|koupit|prodat|nakup|prodej)\s+/i, "")).trim() || "?";
     const tickerRaw = String((C.ticker >= 0 && r[C.ticker]) || "").trim();
     const ticker = (tickerRaw || (/^[A-Z0-9.]{1,8}(\/[A-Z]{3})?$/.test(name) ? name : tickerFromName(name) || name.split(/[\s,]+/)[0])).replace(/\/USD$/i, "").toUpperCase();
     const units = Math.abs(num(r, C.units));
@@ -76,20 +99,20 @@ export function parseEtoro(sheets) {
 
   // dividends & cash operations (other sheets, optional)
   const cash = { fees: trades.reduce((s, t) => s + t.fees, 0), taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
-  const D = findTable(sheets, ["net dividend received"]);
+  const D = findTable(sheets, [["net dividend received", "cista prijata dividenda", "cista dividenda"]]);
   if (D) {
-    const iNet = D.head.findIndex((h) => h.startsWith("net dividend received")), iTax = D.head.findIndex((h) => h.startsWith("withholding tax amount"));
+    const iNet = D.head.findIndex((h) => /^(net dividend received|cista)/.test(h)), iTax = D.head.findIndex((h) => /^(withholding tax amount|srazkov)/.test(h));
     for (const r of D.rows.slice(D.hi + 1)) { cash.dividends += z(parseNum(r?.[iNet])); if (iTax >= 0) cash.taxes += Math.abs(z(parseNum(r?.[iTax]))); }
   }
-  const A = findTable(sheets, ["type", "amount", "date"]);
-  if (A && A.name !== T.name) {
-    const iType = A.head.indexOf("type"), iAmt = A.head.findIndex((h) => h.startsWith("amount"));
-    for (const r of A.rows.slice(A.hi + 1)) {
+  const AC = findTable(sheets, [A.type, A.amount, ["date", "datum"]]);
+  if (AC && AC.name !== T.name) {
+    const iType = AC.head.findIndex((h) => A.type.some((k) => h.startsWith(k))), iAmt = AC.head.findIndex((h) => A.amount.some((k) => h.startsWith(k)));
+    for (const r of AC.rows.slice(AC.hi + 1)) {
       const ty = norm(r?.[iType]), amt = parseNum(r?.[iAmt]);
       if (!Number.isFinite(amt)) continue;
-      if (ty.startsWith("deposit")) cash.deposits += Math.abs(amt);
-      else if (ty.includes("withdraw") && !ty.includes("request")) cash.withdrawals += Math.abs(amt);
-      else if (ty.includes("interest")) cash.interest += amt;
+      if (ty.startsWith("deposit") || ty.startsWith("vklad")) cash.deposits += Math.abs(amt);
+      else if ((ty.includes("withdraw") && !ty.includes("request")) || ty.startsWith("vyber")) cash.withdrawals += Math.abs(amt);
+      else if (ty.includes("interest") || ty.includes("urok")) cash.interest += amt;
     }
   }
   trades.sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
