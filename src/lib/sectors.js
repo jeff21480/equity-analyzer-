@@ -66,6 +66,8 @@ const MAP = {
   ARKK: "etf", SPY: "etf", VOO: "etf", QQQ: "etf", VWCE: "etf", CSPX: "etf", IWDA: "etf", VUSA: "etf",
   EUNL: "etf", SXR8: "etf", VTI: "etf", SCHD: "etf",
   // ---- extended list (common holdings at European retail brokers) ----
+  PBR: "energy", "PBR.A": "energy", PETR4: "energy", EC: "energy", E: "energy", REP: "energy", OMV: "energy", MOL: "energy",
+  SNDK: "tech", WOLF: "tech", COHR: "tech", LITE: "tech", CRDO: "tech", ALAB: "tech", PSTG: "tech", NTAP: "tech",
   NBIS: "tech", APP: "tech", TEAM: "tech", WDAY: "tech", HUBS: "tech", TTD: "tech", U: "tech", PATH: "tech", AI: "tech",
   SOUN: "tech", IONQ: "tech", RGTI: "tech", QBTS: "tech", ASTS: "communication", RKLB: "industrials", CRWV: "tech",
   STX: "tech", WDC: "tech", HPQ: "tech", HPE: "tech", ON: "tech", NXPI: "tech", MRVL: "tech", MCHP: "tech", ADI: "tech",
@@ -111,10 +113,10 @@ const MAP = {
 // sector keywords in the company / fund name (used when the ticker is not in the list above)
 const NAME_RULES = [
   [/\b(bitcoin|crypto|blockchain|digital mining|ethereum)\b/i, "crypto"],
-  [/\b(semiconductor|software|technolog|computing|cloud|cyber|micro systems|electronics|networks?|data|quantum|ai\b|robotics)/i, "tech"],
+  [/\b(semiconductor|software|technolog|computing|cloud|cyber|micro systems|electronics|networks?|data|quantum|ai\b|robotics|disk|memory|storage|chips?)/i, "tech"],
   [/\b(bank|bancorp|financial|capital|insurance|assurance|holdings? corp|payments?|credit|invest|asset management|exchange)\b/i, "financials"],
   [/\b(pharma|therapeutics|biotech|bio|medical|health|healthcare|genomics|diagnostics|oncology|clinic|surgical|labs?)\b/i, "health"],
-  [/\b(oil|gas|petroleum|energy|uranium|nuclear|solar|drilling|refin)/i, "energy"],
+  [/\b(oil|gas|petro\w*|energy|uranium|nuclear|solar|drilling|refin\w*)/i, "energy"],
   [/\b(gold|silver|mining|minerals?|metals?|steel|lithium|copper|chemicals?|materials|resources)\b/i, "materials"],
   [/\b(utilit|electric|power|water)\b/i, "utilities"],
   [/\b(reit|realty|real estate|properties|property)\b/i, "realEstate"],
