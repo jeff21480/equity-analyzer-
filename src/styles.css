@@ -1291,3 +1291,12 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .sp-bar.pos { background: #1fc95f; border-radius: 0 6px 6px 0; } .sp-bar.neg { background: #ff5c6c; border-radius: 6px 0 0 6px; }
 .sp-v { text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (min-width: 861px) { .sp-list { grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); } }
+/* trades by stock – clickable rows + detail */
+.tbs-row, .tbs-bars li { cursor: pointer; }
+.tbs-row:hover td { background: rgba(255,255,255,.03); }
+.tbs-row.sel td { background: rgba(42,168,255,.1); }
+.tbs-bars li:hover { background: rgba(255,255,255,.04); border-radius: 8px; }
+.tbs-bars li.sel { background: rgba(42,168,255,.12); border-radius: 8px; }
+.tbs-detail { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid rgba(42,168,255,.4); background: rgba(42,168,255,.05); }
+.tbs-dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.tbs-dscroll { max-height: 420px; overflow: auto; }

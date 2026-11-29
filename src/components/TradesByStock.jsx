@@ -1,23 +1,24 @@
 import { useState } from "react";
 import { tradeStats } from "../lib/trades.js";
-import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { fmtDate, fmtMoney, fmtNum, fmtPct, fmtQty, fmtSignedMoney, tone } from "../lib/format.js";
 import { useLogos } from "../lib/useLogos.js";
 import TickerLogo from "./TickerLogo.jsx";
 
 const L = {
-  cz: { title: "Výsledek podle akcií", sub: "Od nejziskovějších po nejztrátovější", symbol: "Akcie", all: "Celkem", long: "Long", short: "Short", trades: "obch.", pl: "zisk", win: "Úspěšnost", fees: "Poplatky", chart: "Graf", table: "Tabulka", more: (n) => `Zobrazit všech ${n}`, less: "Zobrazit méně", unknown: "bez nákupní ceny" },
-  en: { title: "Result by stock", sub: "From most profitable to biggest loss", symbol: "Stock", all: "Total", long: "Long", short: "Short", trades: "trades", pl: "P/L", win: "Win rate", fees: "Fees", chart: "Chart", table: "Table", more: (n) => `Show all ${n}`, less: "Show less", unknown: "no buy price" },
+  cz: { open: "Kliknutím na akcii zobrazíte všechny její obchody", trades2: "Obchody", close: "Zavřít", date: "Otevřeno → zavřeno", qty: "Kusy", entry: "Vstup", exit: "Výstup", ret: "Zhodnocení", dur: "Doba", d: "d", title: "Výsledek podle akcií", sub: "Od nejziskovějších po nejztrátovější", symbol: "Akcie", all: "Celkem", long: "Long", short: "Short", trades: "obch.", pl: "zisk", win: "Úspěšnost", fees: "Poplatky", chart: "Graf", table: "Tabulka", more: (n) => `Zobrazit všech ${n}`, less: "Zobrazit méně", unknown: "bez nákupní ceny" },
+  en: { open: "Click a stock to see all its trades", trades2: "Trades", close: "Close", date: "Opened → closed", qty: "Qty", entry: "Entry", exit: "Exit", ret: "Return", dur: "Duration", d: "d", title: "Result by stock", sub: "From most profitable to biggest loss", symbol: "Stock", all: "Total", long: "Long", short: "Short", trades: "trades", pl: "P/L", win: "Win rate", fees: "Fees", chart: "Chart", table: "Table", more: (n) => `Show all ${n}`, less: "Show less", unknown: "no buy price" },
 };
 export const tradeDir = (t) => t.dir || (/sell|short/i.test(t.side || "") && t.brokerId !== "revolut" ? "short" : "long");
 
 export default function TradesByStock({ trades, ccy, lang }) {
   const T = L[lang] || L.cz;
   const [all, setAll] = useState(false);
+  const [sel, setSel] = useState(null);
   const m = new Map();
   for (const t of trades) { if (!m.has(t.ticker)) m.set(t.ticker, []); m.get(t.ticker).push(t); }
   const rows = [...m.entries()].map(([ticker, list]) => {
     const lo = list.filter((t) => tradeDir(t) === "long"), sh = list.filter((t) => tradeDir(t) === "short");
-    return { ticker, name: list[0].name, sym: list[0].brokerSymbol || ticker, all: tradeStats(list), long: tradeStats(lo), short: tradeStats(sh) };
+    return { ticker, name: list[0].name, sym: list[0].brokerSymbol || ticker, list, all: tradeStats(list), long: tradeStats(lo), short: tradeStats(sh) };
   }).sort((a, b) => (b.all.known > 0) - (a.all.known > 0) || b.all.net - a.all.net); // unknown P/L last
   const logos = useLogos(rows.map((r) => r.ticker));
   if (rows.length < 2) return null;
@@ -29,7 +30,7 @@ export default function TradesByStock({ trades, ccy, lang }) {
   return (
     <div className="tbs">
       <div className="tbs-head">
-        <div><h4 className="mini-title" style={{ margin: 0 }}>{T.title}</h4><div className="muted small">{T.sub}</div></div>
+        <div><h4 className="mini-title" style={{ margin: 0 }}>{T.title}</h4><div className="muted small">{T.sub} · {T.open}</div></div>
       </div>
       <div className="tbs-grid">
         <div className="table-wrap">
@@ -45,7 +46,7 @@ export default function TradesByStock({ trades, ccy, lang }) {
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.ticker}>
+                <tr key={r.ticker} className={`tbs-row ${sel === r.ticker ? "sel" : ""}`} onClick={() => setSel(sel === r.ticker ? null : r.ticker)}>
                   <td><div className="tbs-name"><TickerLogo ticker={r.ticker} name={r.name} url={logos[r.ticker]} size={26} /><div><div className="tk">{r.ticker}</div><div className="sub">{r.name}</div></div></div></td>
                   <td className="num">{r.all.count}</td>
                   <td className={`num strong ${tone(r.all.net)}`}>{r.all.known ? sm(r.all.net) : <span className="muted" title={T.unknown}>?</span>}</td>
@@ -63,7 +64,7 @@ export default function TradesByStock({ trades, ccy, lang }) {
           {shown.map((r) => {
             const v = r.all.net, w = (Math.abs(v) / maxAbs) * 50;
             return (
-              <li key={r.ticker} title={`${r.ticker}: ${sm(v)}`}>
+              <li key={r.ticker} title={`${r.ticker}: ${sm(v)}`} className={sel === r.ticker ? "sel" : ""} onClick={() => setSel(sel === r.ticker ? null : r.ticker)}>
                 <span className="tbs-bl"><TickerLogo ticker={r.ticker} name={r.name} url={logos[r.ticker]} size={20} /><b>{r.ticker}</b></span>
                 <span className="tbs-track">
                   <span className="tbs-axis" />
@@ -76,6 +77,45 @@ export default function TradesByStock({ trades, ccy, lang }) {
         </ul>
       </div>
       {rows.length > 15 && <button className="link-btn" onClick={() => setAll(!all)}>{all ? T.less : T.more(rows.length)}</button>}
+      {sel && (() => {
+        const r = rows.find((x) => x.ticker === sel);
+        if (!r) return null;
+        const list = [...r.list].sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
+        const day = (x) => (x ? fmtDate(String(x).slice(0, 10), lang) : "—");
+        return (
+          <div className="tbs-detail">
+            <div className="tbs-dhead">
+              <div className="tbs-name"><TickerLogo ticker={r.ticker} name={r.name} url={logos[r.ticker]} size={30} /><div><b>{r.ticker}</b> <span className="muted small">{r.name}</span><div className="muted small">{T.trades2}: {list.length} · {T.win}: {fmtPct(r.all.winRate, lang, 0, false)} · <b className={tone(r.all.net)}>{sm(r.all.net)}</b></div></div></div>
+              <button className="wl-x" onClick={() => setSel(null)} aria-label={T.close}>×</button>
+            </div>
+            <div className="table-wrap tbs-dscroll">
+              <table className="positions">
+                <thead><tr><th>{T.date}</th><th>{T.long}/{T.short}</th><th className="num">{T.qty}</th><th className="num">{T.entry}</th><th className="num">{T.exit}</th><th className="num">{T.ret}</th><th className="num">{lang === "en" ? "P/L" : "Zisk"}</th><th className="num">{T.fees}</th><th className="num">{T.dur}</th></tr></thead>
+                <tbody>
+                  {list.map((x, i) => {
+                    const dir = tradeDir(x);
+                    const ret = x.openPrice > 0 ? (x.closePrice / x.openPrice - 1) * 100 * (dir === "short" ? -1 : 1) : NaN;
+                    const dd = x.openTime && x.closeTime ? Math.round((new Date(x.closeTime) - new Date(x.openTime)) / 86400000) : NaN;
+                    return (
+                      <tr key={i}>
+                        <td className="tj-when"><div>{day(x.openTime)}</div><div className="muted small">{day(x.closeTime)}</div></td>
+                        <td><span className={`tj-dir ${dir}`}>{dir.toUpperCase()}</span></td>
+                        <td className="num">{fmtQty(x.qty, lang, 4)}</td>
+                        <td className="num">{Number.isFinite(x.openPrice) ? fmtNum(x.openPrice, lang, 2) : "—"}</td>
+                        <td className="num">{fmtNum(x.closePrice, lang, 2)}</td>
+                        <td className={`num ${tone(ret)}`}>{fmtPct(ret, lang, 2)}</td>
+                        <td className={`num strong ${tone(x.pl)}`}>{Number.isFinite(x.pl) ? sm(x.pl) : "?"}</td>
+                        <td className="num muted">{fmtMoney(x.fees, ccy, lang, 0)}</td>
+                        <td className="num muted">{Number.isFinite(dd) ? `${dd} ${T.d}` : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
