@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
-import { BROKERS, brokerById, parseStatement } from "../brokers/index.js";
+import { BROKERS, brokerById } from "../brokers/index.js";
 import { buildRows, cashTotal, convertRows, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
 import HealthCard from "./HealthCard.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
-import { brokerColor } from "../lib/brokerUi.js";
+import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import TradesSection from "./TradesSection.jsx";
-import { mergeTrades } from "../lib/trades.js";
+import { importStatement } from "../lib/importStatement.js";
+import StatementsBar from "./StatementsBar.jsx";
 import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.js";
 import PositionsTable from "./PositionsTable.jsx";
 import SectorDonut from "./SectorDonut.jsx";
@@ -39,32 +40,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     const b = brokerById(pendingBroker);
     if (!file || !(b?.parse || b?.parseFile)) return;
     try {
-      const res = await parseStatement(b, file);
-      // hide account numbers (long digit runs) in the stored file name
-      const safeName = file.name.replace(/\d{6,}/g, "•••");
-      if (!res.positions.length && !(res.trades || []).length) throw new Error("0");
-      setPortfolio((p) => {
-        const prev = p.brokers?.[b.id] || {};
-        // positions: keep the newest statement; trades & cash totals: accumulate over statements
-        const newer = !prev.reportDate || !res.reportDate || res.reportDate >= prev.reportDate;
-        const statements = { ...(prev.statements || {}), [safeName]: { reportDate: res.reportDate, cashSummary: res.cashSummary || null } };
-        return {
-          ...p,
-          brokers: {
-            ...p.brokers,
-            [b.id]: {
-              ...prev,
-              ...(newer || !prev.positions
-                ? { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: safeName }
-                : {}),
-              accountCurrency: prev.accountCurrency || res.accountCurrency,
-              trades: mergeTrades(prev.trades, res.trades || []),
-              statements,
-              importedAt: new Date().toISOString(),
-            },
-          },
-        };
-      });
+      const res = await importStatement(b, file, setPortfolio);
       toast(t.importOk(res.positions.length));
       setShowAdd(false);
       setOpenBroker(b.id);
@@ -109,9 +85,9 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
         </div>
 
         <BrokerBanner id={b.id} name={brokerName(b, lang)} acc={acc} kicker={lang === "en" ? "Statement from broker" : "Výpis od brokera"} lang={lang} t={t}>
-          {(b.parse || b.parseFile) && <button className="btn secondary" onClick={() => pickFile(b.id)}>{t.reupload}</button>}
           <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
         </BrokerBanner>
+        <StatementsBar b={b} acc={acc} lang={lang} onAdd={() => pickFile(b.id)} />
         {rows.some((r) => !Number.isFinite(r.avgPrice)) && <div className="hint-box">{t.missingAvg}</div>}
 
         <div className="seg view-switch">

@@ -1,17 +1,28 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import TradesSection from "./TradesSection.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
 import { sumCash } from "./Portfolio.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
 import TradeCalc from "./TradeCalc.jsx";
+import StatementsBar from "./StatementsBar.jsx";
+import { importStatement } from "../lib/importStatement.js";
 import TradeCalendar from "./TradeCalendar.jsx";
 import { buildOverview } from "../lib/portfolio.js";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
 
 // "Obchody" tab: closed trades of all brokers, with a broker filter.
-export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab }) {
+export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab }) {
+  const fileRef = useRef(null);
+  const [upFor, setUpFor] = useState(null);
+  async function onFile(e) {
+    const file = e.target.files?.[0];
+    const b = brokerById(upFor);
+    if (!file || !b || !setPortfolio) return;
+    try { const res = await importStatement(b, file, setPortfolio); toast?.(t.importOk(res.positions.length)); }
+    catch (err) { console.error(err); toast?.(`${t.importFail}${err?.message && err.message !== "0" ? ": " + err.message : ""}`); }
+  }
   const [view, setView] = useState("closed");
   const T = t.trades;
   const accounts = portfolio.brokers || {};
@@ -94,6 +105,12 @@ export default function TradesPage({ portfolio, quotes = {}, sectorOverrides = {
         <BrokerBanner id={pick[0][0]} name={brokerById(pick[0][0])?.name || pick[0][0]} acc={pick[0][1]}
           kicker={lang === "en" ? "Closed trades from broker" : "Uzavřené obchody od brokera"} lang={lang} t={t}
           extra={<span>🔁 {lang === "en" ? "Trades" : "Obchodů"}: <b>{pick[0][1].trades.length}</b></span>} />
+      )}
+      {broker !== "all" && pick[0] && (
+        <>
+          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" hidden onChange={onFile} />
+          <StatementsBar b={brokerById(pick[0][0])} acc={pick[0][1]} lang={lang} onAdd={() => { setUpFor(pick[0][0]); fileRef.current.value = ""; fileRef.current.click(); }} />
+        </>
       )}
 
       {stale.length > 0 && (

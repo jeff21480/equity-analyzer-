@@ -375,7 +375,7 @@ export default function App() {
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
-        {tab === "trades" && <TradesPage portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
+        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && !openBroker && (
           <Dashboard toast={toast} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
