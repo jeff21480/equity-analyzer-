@@ -1436,3 +1436,7 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .adv-demo { margin-top: 6px; font-size: 12.5px; color: #f2b544; }
 .calc-big { font-size: 15px; padding: 11px 18px; }
 .save-big { display: block; width: 100%; margin: 12px 0 4px; padding: 12px; font-size: 15px; background: linear-gradient(135deg, #0aac23, #00a888); }
+/* saved valuations: delete button visible right next to the ticker */
+.sv-tk { display: flex; align-items: center; gap: 10px; }
+.sv-del { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,92,108,.45); background: rgba(255,92,108,.1); color: #ff7a87; font-weight: 900; cursor: pointer; }
+.sv-del:hover { background: rgba(255,92,108,.25); }

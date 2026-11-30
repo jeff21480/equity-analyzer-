@@ -301,7 +301,8 @@ export default function App() {
     setRiskOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: Number(risk) }));
 
   function saveDcf(item) {
-    setSaved((s) => [item, ...s]);
+    // a new valuation of the same ticker replaces the older one (keeps the list up to date)
+    setSaved((s) => [item, ...s.filter((x) => !item.ticker || String(x.ticker || "").toUpperCase() !== String(item.ticker).toUpperCase())]);
     const tk = (item.ticker || "").toUpperCase();
     if (tk) setWatchTickers((w) => (w.includes(tk) ? w : [...w, tk]));
   }

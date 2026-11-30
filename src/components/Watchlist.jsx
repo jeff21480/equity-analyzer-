@@ -237,14 +237,13 @@ export default function Watchlist({
               <tbody>
                 {saved.map((it, i) => (
                   <tr key={i}>
-                    <td><div className="tk">{it.ticker || it.name}</div><div className="sub">{it.date}{it.modelName ? ` · ${it.modelName}` : ""}</div></td>
+                    <td><div className="sv-tk"><button className="sv-del" onClick={() => { if (window.confirm(lang === "en" ? `Remove the valuation of ${it.ticker || it.name}?` : `Odebrat ocenění ${it.ticker || it.name}?`)) setSaved(saved.filter((_, j) => j !== i)); }} aria-label={t.remove} title={t.remove}>✕</button><div><div className="tk">{it.ticker || it.name}</div><div className="sub">{it.date}{it.modelName ? ` · ${it.modelName}` : ""}</div></div></div></td>
                     <td className="num strong">{fmtMoney(it.base, it.currency, lang)}</td>
                     <td className="num">{fmtMoney(it.bear, "", lang)} → {fmtMoney(it.bull, "", lang)}</td>
                     <td className="num">{it.price != null ? fmtMoney(it.price, it.currency, lang) : "—"}</td>
                     <td className={`num ${tone(it.upside)}`}>{it.upside != null ? fmtPct(it.upside, lang) : "—"}</td>
                     <td className="nowrap">
                       <button className="mini" onClick={() => onLoadSaved(it)}>{t.load}</button>
-                      <button className="mini danger" onClick={() => setSaved(saved.filter((_, j) => j !== i))}>{t.remove}</button>
                     </td>
                   </tr>
                 ))}
