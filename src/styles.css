@@ -1449,3 +1449,4 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 @media (max-width: 640px) { .wl-fv .wl-long { display: none; } }
 @media (max-width: 640px) { .wl-fv .wl-short { display: inline; } }
 .wl-price-c .wl-fv { margin: 3px 0 0; }
+.wl-price-c .wl-fv { max-width: none; overflow: visible; }
