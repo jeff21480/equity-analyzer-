@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BROKERS, brokerById } from "../brokers/index.js";
 import { buildRows, cashTotal, convertRows, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
@@ -26,6 +26,12 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
   const fileRef = useRef(null);
   const [pendingBroker, setPendingBroker] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  useEffect(() => {
+    const open = () => { setShowAdd(true); setOpenBroker(null); setTimeout(() => document.querySelector(".broker-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); };
+    window.addEventListener("ea-add-broker", open);
+    return () => window.removeEventListener("ea-add-broker", open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [detailView, setDetailView] = useState("positions");
   const accounts = portfolio.brokers || {};
 

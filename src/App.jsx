@@ -431,7 +431,11 @@ export default function App() {
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && !openBroker && (
-          <Dashboard toast={toast} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          <Dashboard toast={toast} onRemoveBroker={(id, name) => {
+            if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
+            setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b }; });
+            toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
+          }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (
           <div id="my-brokers" className="my-brokers-wrap">

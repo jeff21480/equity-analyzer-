@@ -1490,3 +1490,12 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
   .wl-row2 .wl-id { padding-left: 8px; }
   .wl-head, .wl-row2 { grid-template-columns: 30px minmax(0, 1fr) auto 50px 56px 20px; gap: 5px; }
 }
+/* my stocks header: compact buttons; broker cards with ✕ */
+.dash-main > .section-head { align-items: center; }
+.dash-acts .btn, .dash-acts .share-btn { padding: 7px 11px; font-size: 13px; }
+.add-bk { background: linear-gradient(135deg, #6b2bff, #2aa8ff); color: #fff; border: 0; }
+.bk-src-wrap { position: relative; }
+.bk-src-wrap .bk-src { width: 100%; padding-right: 44px; }
+.bk-del { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,92,108,.45); background: rgba(10,8,24,.7); color: #ff7a87; font-weight: 900; font-size: 13px; cursor: pointer; }
+.bk-del:hover { background: rgba(255,92,108,.25); }
+@media (max-width: 560px) { .dash-acts { gap: 6px; } .dash-acts .share-btn span, .dash-acts .share-btn { font-size: 12.5px; } }
