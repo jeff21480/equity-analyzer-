@@ -15,6 +15,8 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
 
+const BK_SHORT = { trading212: "T212", revolut: "Rev", manual: "Ruč", interactivebrokers: "IBKR", ibkr: "IBKR" };
+
 export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
@@ -76,7 +78,7 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
                     <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
                     <div style={{ minWidth: 0 }}>
                       <div className="tk wl-company">{r.ticker}</div>
-                      <div className="sub">{r.name} {r.brokerNames.map((b, i) => <span key={b} className="bk-tag" style={{ "--bk": brokerColor(r.brokerIds[i]) }}>{b}</span>)}</div>
+                      <div className="sub sub-bk"><span className="sub-name">{r.name}</span>{brokers > 1 && r.brokerNames.map((b, i) => <span key={b} className="bk-tag" title={b} style={{ "--bk": brokerColor(r.brokerIds[i]) }}>{BK_SHORT[r.brokerIds[i]] || b}</span>)}</div>
                     </div>
                   </div>
                   <div className="num">
