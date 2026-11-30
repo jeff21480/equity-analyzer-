@@ -102,8 +102,10 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     setBusyAdv(false);
     // prefill: ticker, price, currency + switch to the recommended model
     setCommon((c) => ({ ...c, ticker: tk, price: Number.isFinite(q?.price) ? String(Math.round(q.price * 100) / 100) : c.price, currency: q?.currency || c.currency }));
+    const all = Object.fromEntries(MODELS.map((m) => [m, autoInputs(m, st, fund, q?.price)]));
+    setAutoAll(all);
     if (rec.model) {
-      const auto = autoInputs(rec.model, st, fund, q?.price);
+      const auto = all[rec.model];
       setModel(rec.model);
       setVals(auto ? { ...DEFAULTS[rec.model], ...auto } : { ...DEFAULTS[rec.model] });
       setCommon((c) => ({ ...c, units: "raw" }));
@@ -123,9 +125,13 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     setRes(preset.base != null ? { ...preset, warns: [] } : null);
   }, [preset]);
 
+  // inputs prepared from the company's data for every model (so switching models keeps them filled)
+  const [autoAll, setAutoAll] = useState(null);
   function pickModel(m) {
     setModel(m);
-    setVals({ ...DEFAULTS[m] });
+    const a = autoAll?.[m];
+    setVals(a ? { ...DEFAULTS[m], ...a } : { ...DEFAULTS[m] });
+    if (a) setCommon((c) => ({ ...c, units: "raw" }));
     setRes(null);
   }
 
