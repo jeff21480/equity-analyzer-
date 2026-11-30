@@ -1723,3 +1723,27 @@ b, strong { font-weight: 600; }
 .ta-account > .btn { width: auto !important; }
 .ta-group.ta-account { flex-direction: row; justify-content: flex-end; }
 .ta-group.ta-account .ta-label { text-align: right; }
+
+/* Crypto drawer */
+.cr-table { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.cr-head, .cr-row { display: grid; grid-template-columns: 26px minmax(0, 1.4fr) 120px 84px 84px 150px 120px; gap: 12px; align-items: center; padding: 10px 14px; }
+.cr-head { background: rgba(255,255,255,.04); border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--muted); }
+.cr-row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 26px minmax(0, 1.4fr) 120px 84px 84px 150px 120px; gap: 12px; align-items: center; padding: 10px 14px; width: 100%; cursor: pointer; border-bottom: 1px solid var(--line); }
+.cr-row:last-child { border-bottom: 0; }
+.cr-row:hover, .cr-row.on { background: rgba(255,255,255,.04); }
+.cr-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cr-who img { border-radius: 50%; flex: 0 0 auto; }
+.cr-who b { display: block; font-weight: 600; }
+.cr-who .sub { display: block; }
+.cr-ph { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.08); }
+.cr-c { text-align: center; }
+.cr-row .num, .cr-head .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cr-detail { width: min(720px, calc(100vw - 24px)); max-height: 90vh; overflow: auto; }
+.cr-price { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.cr-chart .mini-area { width: 100%; height: 220px; }
+@media (max-width: 760px) {
+  .cr-head, .cr-row { grid-template-columns: 20px minmax(0, 1fr) 92px 68px; gap: 8px; padding: 10px; }
+  .cr-7d, .cr-spark, .cr-mc { display: none; }
+  .cr-who img, .cr-ph { width: 24px; height: 24px; }
+}
+.cr-detail { background: #15112a; }

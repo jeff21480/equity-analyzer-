@@ -1,0 +1,117 @@
+import { useEffect, useState } from "react";
+import { fmtNum, fmtPct, tone } from "../lib/format.js";
+import MiniArea from "./MiniArea.jsx";
+
+const usd = (v, lang, d) => (Number.isFinite(v) ? `${fmtNum(v, lang, d ?? (v >= 1000 ? 0 : v >= 1 ? 2 : 4))} $` : "—");
+function big(v, lang) {
+  if (!Number.isFinite(v)) return "—";
+  const cz = lang !== "en";
+  if (v >= 1e12) return `${fmtNum(v / 1e12, lang, 2)} ${cz ? "bil." : "T"} $`;
+  if (v >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${cz ? "mld." : "B"} $`;
+  if (v >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${cz ? "mil." : "M"} $`;
+  return usd(v, lang, 0);
+}
+const pill = (v, lang) => (
+  <span className={`day-pill small ${tone(v)}`}>{Number.isFinite(v) ? `${v > 0 ? "↑" : v < 0 ? "↓" : ""} ${fmtPct(Math.abs(v), lang, 1, false)}` : "—"}</span>
+);
+
+// "Krypto" drawer: top 10 coins by market cap, live from CoinGecko; tap a coin for its chart and stats.
+export default function Crypto({ lang }) {
+  const cz = lang !== "en";
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState(false);
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetch("/api/crypto").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { if (alive) { setData(d); setErr(false); } }).catch(() => alive && setErr(true));
+    load();
+    const id = setInterval(load, 60_000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  const coins = data?.coins || [];
+  const sel = coins.find((c) => c.id === open);
+
+  return (
+    <section className="card crypto">
+      <div className="section-head">
+        <div>
+          <h2>{cz ? "Kryptoměny" : "Crypto"}</h2>
+          <div className="muted small">{cz ? "10 největších kryptoměn podle tržní kapitalizace · obnovuje se každou minutu" : "Top 10 coins by market cap · refreshed every minute"}</div>
+        </div>
+      </div>
+      {err && !coins.length && <div className="hint-box">{cz ? "Ceny kryptoměn se teď nepodařilo načíst. Zkusím to znovu za minutu." : "Could not load crypto prices. Retrying in a minute."}</div>}
+      {!coins.length && !err && <p className="muted">{cz ? "Načítám…" : "Loading…"}</p>}
+      {coins.length > 0 && (
+        <div className="cr-table">
+          <div className="cr-head">
+            <span>#</span><span>{cz ? "Kryptoměna" : "Coin"}</span><span className="num">{cz ? "Cena" : "Price"}</span>
+            <span className="cr-c">24 h</span><span className="cr-c cr-7d">7 {cz ? "dní" : "d"}</span><span className="cr-spark">{cz ? "Graf 7 dní" : "7-day chart"}</span><span className="num cr-mc">{cz ? "Tržní kap." : "Market cap"}</span>
+          </div>
+          {coins.map((c) => (
+            <button key={c.id} className={`cr-row ${open === c.id ? "on" : ""}`} onClick={() => setOpen(open === c.id ? null : c.id)}>
+              <span className="muted">{c.rank}</span>
+              <span className="cr-who">
+                {c.image ? <img src={c.image} alt="" width="28" height="28" loading="lazy" /> : <span className="cr-ph">{c.symbol[0]}</span>}
+                <span><b>{c.name}</b><span className="sub">{c.symbol}</span></span>
+              </span>
+              <span className="num">{usd(c.price, lang)}</span>
+              <span className="cr-c">{pill(c.change24h, lang)}</span>
+              <span className="cr-c cr-7d">{pill(c.change7d, lang)}</span>
+              <span className="cr-spark"><MiniArea values={c.spark} width={130} height={36} /></span>
+              <span className="num cr-mc">{big(c.marketCap, lang)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {sel && <CoinDetail coin={sel} lang={lang} onClose={() => setOpen(null)} />}
+      <p className="muted tiny" style={{ marginTop: 10 }}>{cz ? "Data: CoinGecko. Kryptoměny jsou velmi kolísavé – nejde o investiční doporučení." : "Data: CoinGecko. Crypto is highly volatile – not investment advice."}</p>
+    </section>
+  );
+}
+
+const RANGES = [[1, "24 h"], [7, "7 D"], [30, "1 M"], [90, "3 M"], [365, "1 R"]];
+
+function CoinDetail({ coin, lang, onClose }) {
+  const cz = lang !== "en";
+  const [days, setDays] = useState(30);
+  const [hist, setHist] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setHist(null);
+    fetch(`/api/crypto?id=${encodeURIComponent(coin.id)}&days=${days}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => alive && setHist(d.prices || [])).catch(() => alive && setHist([]));
+    return () => { alive = false; };
+  }, [coin.id, days]);
+  const vals = (hist || []).map((p) => p[1]);
+  const ch = vals.length > 1 ? (vals[vals.length - 1] / vals[0] - 1) * 100 : NaN;
+  const lo = vals.length ? Math.min(...vals) : NaN, hi = vals.length ? Math.max(...vals) : NaN;
+  const stat = (l, v) => <div><span>{l}</span><b>{v}</b></div>;
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal card cr-detail" role="dialog" aria-modal="true" aria-label={coin.name} onClick={(e) => e.stopPropagation()}>
+        <div className="section-head">
+          <div className="cr-who">
+            {coin.image && <img src={coin.image} alt="" width="40" height="40" />}
+            <span><h2 style={{ fontSize: 20, margin: 0 }}>{coin.name}</h2><span className="sub">{coin.symbol} · #{coin.rank}</span></span>
+          </div>
+          <button className="wl-x" onClick={onClose} aria-label="×">×</button>
+        </div>
+        <div className="cr-price">{usd(coin.price, lang)} {pill(coin.change24h, lang)}</div>
+        <div className="seg" style={{ margin: "10px 0" }}>
+          {RANGES.map(([d, l]) => <button key={d} className={days === d ? "active" : ""} onClick={() => setDays(d)}>{l}</button>)}
+        </div>
+        <div className="cr-chart">
+          {hist == null ? <p className="muted">…</p> : vals.length < 2 ? <p className="muted small">{cz ? "Graf teď není k dispozici, zkuste to za chvíli." : "Chart not available right now."}</p> : <MiniArea values={vals} width={640} height={220} />}
+        </div>
+        {Number.isFinite(ch) && <div className="small" style={{ margin: "6px 0 10px" }}>{cz ? "Za zvolené období" : "Over the period"}: <b className={tone(ch)}>{fmtPct(ch, lang, 1)}</b> · {cz ? "rozpětí" : "range"} {usd(lo, lang)} – {usd(hi, lang)}</div>}
+        <div className="pc-stats">
+          {stat(cz ? "Tržní kapitalizace" : "Market cap", big(coin.marketCap, lang))}
+          {stat(cz ? "Objem za 24 h" : "24h volume", big(coin.volume, lang))}
+          {stat(cz ? "Rozpětí 24 h" : "24h range", `${usd(coin.low24h, lang)} – ${usd(coin.high24h, lang)}`)}
+          {stat(cz ? "Změna 1 h / 7 dní" : "1h / 7d change", `${fmtPct(coin.change1h, lang, 1)} / ${fmtPct(coin.change7d, lang, 1)}`)}
+          {stat(cz ? "Historické maximum" : "All-time high", `${usd(coin.ath, lang)} (${fmtPct(coin.athChange, lang, 0)})`)}
+          {stat(cz ? "V oběhu" : "Circulating", `${fmtNum(coin.supply, lang, 0)} ${coin.symbol}`)}
+        </div>
+      </div>
+    </div>
+  );
+}

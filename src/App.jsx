@@ -19,6 +19,7 @@ import SmartMoney from "./components/SmartMoney.jsx";
 import Heatmap from "./components/Heatmap.jsx";
 import StockDetail from "./components/StockDetail.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import Crypto from "./components/Crypto.jsx";
 import { brokerById } from "./brokers/index.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
@@ -370,7 +371,7 @@ export default function App() {
 
   const brokerCount = Object.keys(portfolio.brokers || {}).length;
   const hasBrokers = brokerCount > 0;
-  const tabs = ["home", "heat", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
   return (
     <div className="app">
@@ -540,6 +541,7 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           /></>}
         {tab === "heat" && <Heatmap lang={lang} t={t} onOpen={openDetail} />}
+        {tab === "crypto" && <Crypto lang={lang} />}
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
         {tab === "calc" && <CompoundCalc lang={lang} t={t} displayCcy={baseCcy} />}
         {tab === "about" && <About lang={lang} t={t} />}
