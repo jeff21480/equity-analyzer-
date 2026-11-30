@@ -106,7 +106,7 @@ export async function getLogos(symbols) {
       if (res.ok && ct.includes("application/json")) {
         const d = await res.json();
         logoLive = true;
-        for (const sym of missing) logoCache[sym] = d.logos?.[sym] || null;
+        for (const sym of missing) if (d.logos?.[sym]) logoCache[sym] = d.logos[sym]; // not found → ask again next time
       } else logoLive = false;
     } catch {
       logoLive = false;

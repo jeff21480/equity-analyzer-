@@ -58,7 +58,17 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
   useEffect(() => {
     if (!logoKey || !quotesReady) return;
     const prices = Object.fromEntries(Object.entries(quotes).map(([k, q]) => [k, q.price]));
-    getOhlc(logoKey.split(","), prices).then(setHistory);
+    // the free data plan sends a few charts per minute → ask again for the missing ones
+    const all = logoKey.split(",");
+    let alive = true, tries = 0, timer;
+    const load = (list) => getOhlc(list, prices).then((h) => {
+      if (!alive) return;
+      setHistory((prev) => ({ ...prev, ...h }));
+      const still = list.filter((s) => !(h[s] && h[s].length));
+      if (still.length && tries++ < 8) timer = setTimeout(() => load(still), 65_000);
+    });
+    load(all);
+    return () => { alive = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logoKey, quotesReady]);
 

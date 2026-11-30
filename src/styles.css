@@ -1526,3 +1526,21 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .news-tk.mine { background: linear-gradient(135deg, #f5a524, #ff7a45); border-color: transparent; color: #1a0f00; }
 .news-name { background: rgba(107,43,255,.28); color: inherit; padding: 0 3px; border-radius: 4px; }
 .news-name.mine { background: rgba(245,165,36,.32); }
+
+/* watchlist v2: lighter type, fixed numeric columns aligned with their headers */
+.wl-company { font-weight: 650; }
+.wl-row2 .sub { font-weight: 500; }
+.wl-price-c .wl-price { font-weight: 600; }
+.wl-fv-v { font-weight: 600; }
+.wl-fv-p { font-weight: 600; }
+.wl-h { font-weight: 600; }
+.wl-row2 .day-pill { font-weight: 650; }
+@media (min-width: 901px) {
+  .wl-company { font-size: 14px; }
+  .wl-price-c .wl-price { font-size: 14.5px; }
+  .wl-h { font-size: 11.5px; letter-spacing: .02em; text-transform: uppercase; }
+  .wl-head, .wl-row2 { grid-template-columns: 36px minmax(0, 1fr) 130px 110px 92px 200px 40px; gap: 14px; }
+  .wl-h-price, .wl-h-fv, .wl-h-day { text-align: right; justify-self: end; }
+  .wl-h-month { justify-self: start; }
+  .wl-month-c { justify-content: space-between; }
+}

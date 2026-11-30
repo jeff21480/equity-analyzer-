@@ -48,7 +48,8 @@ async function twelveData(symbols, key) {
 // prices are refreshed every 20 min at most and the market map never spends credits.
 export const isPaidPlan = () => /^(grow|pro|ultra|enterprise|paid|venture)$/i.test(process.env.DATA_PLAN || "");
 const tdMinute = [];
-function tdBudget(n, perMin) {
+// shared per-instance limiter for Twelve Data calls (free plan: 8 credits/min)
+export function tdBudget(n, perMin = 8) {
   const now = Date.now();
   while (tdMinute.length && now - tdMinute[0] > 60_000) tdMinute.shift();
   const ok = Math.max(0, Math.min(n, perMin - tdMinute.length));
