@@ -102,6 +102,14 @@ export default function AuthModal({ mode: initialMode = "signin", onClose, lang,
             </label>
           )}
           {(mode === "signup" || mode === "newpass") && <div className="muted tiny">{A.passRule}</div>}
+          {mode === "signup" && (
+            <div className="muted tiny">
+              {lang === "en" ? "By signing up you agree to the " : "Registrací souhlasíte s "}
+              <button type="button" className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "terms" }))}>{lang === "en" ? "terms of use" : "podmínkami použití"}</button>
+              {lang === "en" ? " and acknowledge the " : " a berete na vědomí "}
+              <button type="button" className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "privacy" }))}>{lang === "en" ? "privacy policy" : "zásady ochrany osobních údajů"}</button>.
+            </div>
+          )}
 
           {msg && <div className={msg.kind === "ok" ? "ok-box" : "err-box"}>{msg.text}</div>}
 

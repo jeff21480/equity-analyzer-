@@ -1660,3 +1660,12 @@ b, strong { font-weight: 600; }
 .link-btn.danger { color: #ff8a98; }
 .app-footer { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .app-footer .link-btn { font-size: 12.5px; }
+/* legal documents */
+.legal-modal { width: min(760px, calc(100vw - 24px)); max-height: 88vh; display: flex; flex-direction: column; }
+.legal-body { overflow: auto; padding-right: 6px; line-height: 1.55; font-size: 14px; }
+.legal-body h3 { font-size: 15px; margin: 16px 0 6px; }
+.legal-body ul { padding-left: 20px; margin: 6px 0; }
+.legal-body li { margin-bottom: 6px; }
+.legal-foot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.link-btn.inline { padding: 0; font-size: inherit; display: inline; }
+.legal-modal { background: #15112a; }

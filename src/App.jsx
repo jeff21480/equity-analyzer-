@@ -26,6 +26,7 @@ import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
 import SupportModal from "./components/SupportModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
+import LegalModal from "./components/Legal.jsx";
 import { authConfigured, getSupabase } from "./lib/supabase.js";
 import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
 
@@ -85,6 +86,12 @@ export default function App() {
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [legal, setLegal] = useState(null); // "privacy" | "terms"
+  useEffect(() => {
+    const h = (e) => setLegal(e.detail || "privacy");
+    window.addEventListener("ea-legal", h);
+    return () => window.removeEventListener("ea-legal", h);
+  }, []);
   const [adminOpen, setAdminOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
@@ -532,11 +539,14 @@ export default function App() {
       <footer className="app-footer">
         <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>
         {authConfigured() && <button className="link-btn" onClick={() => setSupportOpen(true)}>💬 {lang === "en" ? "Contact support" : "Napsat podpoře"}</button>}
+        <button className="link-btn" onClick={() => setLegal("terms")}>{lang === "en" ? "Terms of use" : "Podmínky použití"}</button>
+        <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : "Ochrana osobních údajů"}</button>
       </footer>
 
       {supportOpen && <SupportModal user={user} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t} />}
+      {legal && <LegalModal doc={legal} lang={lang} onSwitch={setLegal} onClose={() => setLegal(null)} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>
   );
