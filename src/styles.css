@@ -1479,3 +1479,14 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
   .mbar-ex .mx-short { display: inline; font-weight: 800; }
   .mbar-info { gap: 4px 12px; }
 }
+/* watchlist: a little space between the company icon and the name */
+.wl-row2 .wl-id { padding-left: 10px; }
+@media (max-width: 560px) {
+  .wl-row2 .wl-id { padding-left: 12px; }
+  .wl-head > span:first-child { min-width: 0; }
+}
+@media (max-width: 560px) {
+  .wl-row2 .tlogo { width: 30px !important; height: 30px !important; font-size: 13px !important; border-radius: 9px; }
+  .wl-row2 .wl-id { padding-left: 8px; }
+  .wl-head, .wl-row2 { grid-template-columns: 30px minmax(0, 1fr) auto 50px 56px 20px; gap: 5px; }
+}
