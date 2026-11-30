@@ -155,7 +155,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
         <div className="wl-table">
           <div className="wl-head">
             <span />
-            {[["name", H.colTitle], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["day", H.colDay], ["month", H.colMonth]].map(([k, label]) => (
+            {[["name", H.colTitle], ["price", H.colPrice], ["fv", lang === "en" ? "Fair" : "Férová"], ["day", H.colDay], ["month", H.colMonth]].map(([k, label]) => (
               <button key={k} className={`wl-h wl-h-${k} ${sort.key === k ? "sorted" : ""}`} onClick={() => setSort((x) => ({ key: k, dir: x.key === k ? -x.dir : -1 }))}>
                 {label}{sort.key === k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
               </button>

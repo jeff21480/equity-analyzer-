@@ -92,7 +92,7 @@ export default function Dashboard({ saved = [], toast, onAddBroker, onOpenBroker
                 <span>{lang === "en" ? "Stock" : "Titul"}</span>
                 <span className="pf-c-buy">{lang === "en" ? "Buy price" : "Nákupní cena"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Price" : "Cena"}</span>
-                <span className="pf-c-fv">{lang === "en" ? "Fair price" : "Férová cena"}</span>
+                <span className="pf-c-fv">{lang === "en" ? "Fair" : "Férová"}</span>
                 <span className="pf-c-mid">{lang === "en" ? "Today" : "Dnes"}</span>
                 <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : "Zisk / ztráta"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Value" : "Hodnota"}</span>
