@@ -1409,3 +1409,8 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 @media (max-width: 640px) { .wl-earn.soon .wl-earn-in { display: inline; } }
 .wl-earn.soon { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
 @media (max-width: 640px) { .wl-earn.soon .wl-earn-in { display: none; } .wl-earn.soon { font-size: 11px; padding: 1px 7px; } }
+/* smaller, lower "Add" button and a slim input row */
+.wl-mini { margin: -4px 0 6px; }
+.wl-mini-btn.add { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.wl-pop input { height: 34px; padding: 6px 10px; font-size: 14px; }
+.wl-pop .btn { height: 34px; padding: 0 12px; font-size: 13px; }

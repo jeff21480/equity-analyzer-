@@ -130,16 +130,8 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
 
       {/* compact toolbar: small buttons; the input appears only after a tap */}
       <div className="wl-mini">
-        <button className={`wl-mini-btn ${openSearch || query ? "on" : ""}`} onClick={() => { setOpenSearch((v) => !v); if (openSearch) setQuery(""); }} aria-label={H.searchPh} title={H.searchPh}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /></svg>
-        </button>
         <button className={`wl-mini-btn add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
       </div>
-      {(openSearch || query) && (
-        <div className="wl-search wl-pop">
-          <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={H.searchPh} aria-label={H.searchPh} />
-        </div>
-      )}
       {openAdd && (
         <form className="wl-add wl-pop" onSubmit={add}>
           <input autoFocus value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={t.tickerPh} aria-label={t.addTicker} />
@@ -178,7 +170,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                     </div>
                     {it.earnSoon && (
                       <div className="wl-earn soon">
-                        📣 <b>{t.earningsShort} {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b>
+                        📣 <b><span className="wl-earn-lbl">{t.earningsShort} </span>{it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b>
                         <span className="wl-earn-in"> · {fmtDate(it.f.nextEarnings, lang)}</span>
                       </div>
                     )}
