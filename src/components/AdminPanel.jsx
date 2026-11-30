@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 import { fmtDate } from "../lib/format.js";
+import { Avatar } from "./AvatarPicker.jsx";
 
 // 🛡️ Administrator only (checked in the database by public.is_admin()):
 // how many people use the app + messages sent to support.
@@ -76,12 +77,15 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
         {!list.length ? <p className="muted">{cz ? "Žádné zprávy." : "No messages."}</p> : (
           <ul className="admin-msgs">
             {list.map((m) => (
-              <li key={m.id} className={m.done ? "done" : ""}>
+              <li key={m.id} className={`admin-msg ${m.done ? "done" : ""}`}>
+                <Avatar avatar={(() => { try { return m.avatar ? JSON.parse(m.avatar) : null; } catch { return null; } })()} fallback={(m.reply_to || "?")[0].toUpperCase()} size={36} />
+                <div className="admin-msg-body">
                 <div className="muted tiny">{fmtDate(m.created_at, lang)} · {new Date(m.created_at).toLocaleTimeString(cz ? "cs-CZ" : "en-US", { hour: "2-digit", minute: "2-digit" })}{m.reply_to ? <> · <a href={`mailto:${m.reply_to}`}>{m.reply_to}</a></> : (cz ? " · bez e-mailu" : " · no e-mail")}</div>
                 <div className="admin-msg-text">{m.message}</div>
                 <div className="admin-msg-acts">
                   <button className="link-btn" onClick={() => setDone(m.id, !m.done)}>{m.done ? (cz ? "Vrátit mezi nevyřízené" : "Reopen") : (cz ? "✓ Vyřízeno" : "✓ Done")}</button>
                   <button className="link-btn danger" onClick={() => remove(m.id)}>{cz ? "Smazat" : "Delete"}</button>
+                </div>
                 </div>
               </li>
             ))}

@@ -56,6 +56,7 @@ export default function App() {
   const [notes, setNotes] = usePersisted(KEYS.notes, {});
   const [alerts, setAlerts] = usePersisted(KEYS.alerts, {});
   const [baseCcy, setBaseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
+  const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
   const [source, setSource] = useState("demo");
@@ -126,8 +127,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang }),
-    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang]
+    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar }),
+    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -142,6 +143,7 @@ export default function App() {
     if (d.notes) setNotes(d.notes);
     if (d.alerts) setAlerts(d.alerts);
     if (d.baseCcy) setBaseCcy(d.baseCcy);
+    if (d.avatar !== undefined) setAvatar(d.avatar);
   }
 
   useEffect(() => {
@@ -192,7 +194,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy]);
+  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -425,7 +427,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
-              <AccountMenu user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
             </div>
           )}
         </div>
@@ -566,7 +568,7 @@ export default function App() {
         <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : "Ochrana osobních údajů"}</button>
       </footer>
 
-      {supportOpen && <SupportModal user={user} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
+      {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t} />}
       {legal && <LegalModal doc={legal} lang={lang} onSwitch={setLegal} onClose={() => setLegal(null)} />}

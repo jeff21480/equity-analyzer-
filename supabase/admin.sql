@@ -63,3 +63,6 @@ end;
 $$;
 revoke execute on function public.admin_stats() from public, anon;
 grant execute on function public.admin_stats() to authenticated;
+
+-- 4) Sender's icon on support messages (emoji or a small photo), shown in the admin panel.
+alter table public.support_messages add column if not exists avatar text check (avatar is null or char_length(avatar) <= 30000);

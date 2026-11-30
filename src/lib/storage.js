@@ -11,6 +11,7 @@ export const KEYS = {
   notes: "ea_notes_v1",
   alerts: "ea_alerts_v1",
   baseCurrency: "ea_base_currency_v1",
+  avatar: "ea_avatar_v1",
 };
 
 export function load(key, fallback) {

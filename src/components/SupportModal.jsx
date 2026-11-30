@@ -3,7 +3,7 @@ import { getSupabase } from "../lib/supabase.js";
 
 // "Napsat podpoře" – the message goes to the app's database; only the administrator reads it.
 // Nobody sees the administrator's e-mail.
-export default function SupportModal({ user, lang, onClose, toast }) {
+export default function SupportModal({ user, avatar, lang, onClose, toast }) {
   const cz = lang !== "en";
   const [msg, setMsg] = useState("");
   const [reply, setReply] = useState(user?.email || "");
@@ -17,11 +17,15 @@ export default function SupportModal({ user, lang, onClose, toast }) {
     try {
       const sb = await getSupabase();
       if (!sb) throw new Error("not_configured");
-      const { error } = await sb.from("support_messages").insert({
+      const row = {
         message: msg.trim().slice(0, 4000),
         reply_to: reply.trim().slice(0, 200) || null,
         user_id: user?.id || null,
-      });
+      };
+      const av = avatar ? JSON.stringify(avatar) : null;
+      let { error } = await sb.from("support_messages").insert(av && av.length <= 30000 ? { ...row, avatar: av } : row);
+      // database without the avatar column yet → send the message without the icon
+      if (error && av && /avatar/i.test(String(error.message))) ({ error } = await sb.from("support_messages").insert(row));
       if (error) throw error;
       toast(cz ? "Zpráva odeslána – děkujeme!" : "Message sent – thank you!");
       onClose();

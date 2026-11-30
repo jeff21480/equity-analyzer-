@@ -1704,3 +1704,22 @@ b, strong { font-weight: 600; }
   .pf-row > .pf-c-mid { grid-column: 3; grid-row: 1; }
   .pf-row > .pf-x { grid-column: 5; grid-row: 1; }
 }
+/* account icon */
+.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; flex: 0 0 auto; vertical-align: middle; line-height: 1; }
+.avatar.emoji { background: rgba(255,255,255,.08); }
+.avatar.letter { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-weight: 700; }
+.account-btn { display: inline-flex; align-items: center; gap: 6px; }
+.avatar-modal { width: min(420px, calc(100vw - 24px)); }
+.avatar-now { display: flex; justify-content: center; margin: 4px 0 14px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.emoji-grid button { all: unset; cursor: pointer; text-align: center; font-size: 24px; padding: 6px 0; border-radius: 10px; border: 1px solid transparent; }
+.emoji-grid button:hover, .emoji-grid button.on { background: rgba(255,255,255,.08); border-color: rgba(195,140,255,.5); }
+.admin-msgs li.admin-msg { display: flex; gap: 12px; align-items: flex-start; }
+.admin-msg-body { flex: 1; min-width: 0; }
+/* account group: 🛡️ 💬 and the account button in one row */
+.ta-account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ta-account .ta-label { flex-basis: 100%; }
+.ta-account > .btn, .ta-account .account { flex: 0 0 auto; }
+.ta-account > .btn { width: auto !important; }
+.ta-group.ta-account { flex-direction: row; justify-content: flex-end; }
+.ta-group.ta-account .ta-label { text-align: right; }

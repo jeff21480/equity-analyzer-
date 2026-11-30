@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
+import AvatarPicker, { Avatar } from "./AvatarPicker.jsx";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
+  const [picker, setPicker] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -45,13 +47,14 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
   return (
     <div className="account" ref={ref}>
       <button className={`btn secondary small account-btn sync-${syncState}`} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>
-        <span className="acc-dot" /> {user.email.split("@")[0]}
+        <Avatar avatar={avatar} fallback={user.email[0].toUpperCase()} size={22} /> <span className="acc-dot" /> {user.email.split("@")[0]}
       </button>
       {open && (
         <div className="account-pop card">
           <div className="muted tiny">{A.signedInAs}</div>
           <div className="strong" style={{ wordBreak: "break-all" }}>{user.email}</div>
           {syncLabel && <div className={`small sync-txt sync-${syncState}`} style={{ marginTop: 6 }}>{syncLabel}</div>}
+          <button className="link-btn" style={{ marginTop: 8, padding: 0 }} onClick={() => { setOpen(false); setPicker(true); }}>🖼️ {lang === "en" ? "Change icon" : "Změnit ikonu"}</button>
           <div className="account-actions">
             <button className="btn secondary small" onClick={() => signOut(false)}>{A.signout}</button>
             <button className="btn secondary small" onClick={() => signOut(true)}>{A.signoutClear}</button>
@@ -59,6 +62,7 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           </div>
         </div>
       )}
+      {picker && <AvatarPicker avatar={avatar} setAvatar={setAvatar} fallback={user.email[0].toUpperCase()} lang={lang} onClose={() => setPicker(false)} />}
     </div>
   );
 }
