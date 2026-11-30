@@ -86,7 +86,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
   const [advice, setAdvice] = useState(null); // { ticker, model, reasons, ... }
   const [busyAdv, setBusyAdv] = useState(false);
   const [autoInfo, setAutoInfo] = useState(null); // { demo } | { missing }
-  async function advise(e, tkOverride) {
+  async function advise(e, tkOverride, nameHint) {
     e?.preventDefault();
     const tk = String(tkOverride ?? tkInput).trim().toUpperCase();
     if (!tk) return;
@@ -97,8 +97,8 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     try { st = await getStats(tk, q?.price); } catch { /* ignore */ }
     let fund = fundamentals[tk] || fundamentals[`${tk}.US`];
     if (!fund) { try { fund = (await getFundamentals([tk], { [tk]: q?.price })).data[tk]; } catch { /* ignore */ } }
-    const rec = recommendModel(tk, { name: q?.name || "", stats: st, fund, lang });
-    setAdvice({ ticker: tk, name: q?.name, ...rec });
+    const rec = recommendModel(tk, { name: nameHint || q?.name || "", stats: st, fund, lang });
+    setAdvice({ ticker: tk, name: nameHint || q?.name, ...rec });
     setBusyAdv(false);
     // prefill: ticker, price, currency + switch to the recommended model
     setCommon((c) => ({ ...c, ticker: tk, price: Number.isFinite(q?.price) ? String(Math.round(q.price * 100) / 100) : c.price, currency: q?.currency || c.currency }));
@@ -127,7 +127,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     // fill in every input automatically – the user only presses "Spočítat férovou cenu"
     if (!preset.model && preset.base == null && preset.ticker) {
       setTkInput(preset.ticker);
-      advise(null, preset.ticker);
+      advise(null, preset.ticker, preset.name);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset]);
