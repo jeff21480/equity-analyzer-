@@ -2,8 +2,8 @@
 export const VT = {
   cz: {
     tab: "Férová hodnota",
-    title: "Výpočet férové hodnoty",
-    desc: "Vyberte model podle typu firmy. Každý model počítá rozpětí Bear / Base / Bull.",
+    title: "Výpočet férové hodnoty akcie",
+    desc: "Spočítejte, kolik by měla stát jedna akcie. Vyberte model podle typu firmy – každý model počítá férovou cenu akcie v rozpětí Bear / Base / Bull.",
     pickModel: "1. Vyberte model",
     helper: "Nevím, který model zvolit",
     helperQ: "Jaká je to firma?",
@@ -77,8 +77,8 @@ export const VT = {
   },
   en: {
     tab: "Fair value",
-    title: "Fair value calculator",
-    desc: "Pick a model for the company type. Each model gives a Bear / Base / Bull range.",
+    title: "Fair value per share calculator",
+    desc: "Work out what one share should be worth. Pick a model for the company type – each gives a fair price per share as a Bear / Base / Bull range.",
     pickModel: "1. Choose a model",
     helper: "Not sure which model?",
     helperQ: "What kind of company is it?",
