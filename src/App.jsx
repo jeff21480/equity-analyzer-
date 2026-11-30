@@ -18,6 +18,7 @@ import CompoundCalc from "./components/CompoundCalc.jsx";
 import SmartMoney from "./components/SmartMoney.jsx";
 import Heatmap from "./components/Heatmap.jsx";
 import StockDetail from "./components/StockDetail.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { brokerById } from "./brokers/index.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
@@ -62,6 +63,18 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState("");
   const [dcfPreset, setDcfPreset] = useState(null);
   const [detail, setDetail] = useState(null); // { stock, quote }
+  // phone "back" closes the open stock detail instead of leaving the app
+  const detailOpen = !!detail;
+  useEffect(() => {
+    if (!detailOpen) return;
+    window.history.pushState({ eaDetail: true }, "");
+    const onPop = () => setDetail(null);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (window.history.state?.eaDetail) window.history.back(); // closed by ✕ – drop our history entry
+    };
+  }, [detailOpen]);
   const openDetail = (stock, quote) => setDetail({ stock, quote });
   // user's holding of a ticker across all brokers (lots, qty, average price)
   const holdingFor = (ticker) => {
@@ -432,6 +445,7 @@ export default function App() {
       </nav>
 
       <main>
+       <ErrorBoundary lang={lang} resetKey={tab}>
         {tab === "home" && (
           <Home onOpen={openDetail} portfolio={portfolio}
             notes={notes}
@@ -527,9 +541,11 @@ export default function App() {
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
         {tab === "calc" && <CompoundCalc lang={lang} t={t} displayCcy={baseCcy} />}
         {tab === "about" && <About lang={lang} t={t} />}
+       </ErrorBoundary>
       </main>
 
       {detail && (
+       <ErrorBoundary lang={lang} overlay resetKey={detail.stock.ticker} onBack={() => setDetail(null)}>
         <StockDetail
           stock={detail.stock}
           holding={holdingFor(detail.stock.ticker)}
@@ -541,6 +557,7 @@ export default function App() {
           lang={lang}
           t={t}
         />
+       </ErrorBoundary>
       )}
       <footer className="app-footer">
         <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>

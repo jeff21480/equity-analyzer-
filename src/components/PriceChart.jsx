@@ -46,9 +46,11 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
   const box = useRef(null);
   const H = tall ? 500 : 300;
 
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     const days = PERIODS.find((p) => p[0] === period)[1];
     setSeries(null);
+    setHover(null);
     // 200 extra days so the 200-day average exists from the first visible candle
     getOhlc([symbol], { [symbol]: price }, days + 200).then((h) => {
       const raw = (h[symbol] || []).map(([o, hi, lo, c, date, v]) => ({ o, h: hi, l: lo, c, date, v: v || 0 }));
@@ -58,7 +60,13 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
       setDaily(raw.slice(-days));
       setSeries(group(raw.slice(-days), GROUP[period]));
     });
-  }, [symbol, period, price]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbol, period, price, retry]);
+  useEffect(() => {
+    if (!series || series.length || retry >= 5) return;
+    const id = setTimeout(() => setRetry((r) => r + 1), 65_000);
+    return () => clearTimeout(id);
+  }, [series, retry]);
 
   useEffect(() => {
     const el = box.current;
@@ -134,7 +142,13 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
         {lots.length > 0 && show.buys && Number.isFinite(avgPrice) && <span className="pt-avg"><i />{C.avgBuy}: {fmtNum(avgPrice, lang, 2)} {currency}</span>}
       </div>
       <div ref={box} style={{ position: "relative", height: H }}>
-        {!series ? <div className="muted small" style={{ padding: 20 }}>…</div> : (
+        {!series ? <div className="muted small" style={{ padding: 20 }}>…</div> : !n ? (
+          <div className="muted small pc-empty">
+            {lang === "en"
+              ? "The chart is not available right now – the free data plan sends only a few charts per minute. It will load automatically shortly."
+              : "Graf teď není k dispozici – bezplatný datový tarif posílá jen pár grafů za minutu. Za chvíli se načte sám."}
+          </div>
+        ) : (
           <svg width={w} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={C.chart}>
             <defs>
               <linearGradient id={`pg-${up ? "u" : "d"}`} x1="0" y1="0" x2="0" y2="1">
