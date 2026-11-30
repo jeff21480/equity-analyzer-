@@ -51,17 +51,23 @@ export async function fhStats(sym) {
   if (!m || !Object.keys(m).length) return null;
   const de = pick(m, ["totalDebt/totalEquityQuarterly", "totalDebt/totalEquityAnnual"]);
   const mc = pick(m, ["marketCapitalization"]);
+  const pe = pick(m, ["peTTM", "peBasicExclExtraTTM", "peExclExtraTTM", "peAnnual"]);
+  const ps = pick(m, ["psTTM", "psAnnual"]);
+  const eps = pick(m, ["epsTTM", "epsBasicExclExtraItemsTTM", "epsExclExtraItemsTTM", "epsAnnual"]);
+  const pfcf = pick(m, ["pfcfShareTTM", "pfcfShareAnnual"]); // price / free cash flow per share
+  // FCF/share = price / (P/FCF), price = EPS × P/E;  FCF margin = (P/S) / (P/FCF)
+  const fcfPerShare = pick(m, ["freeCashFlowPerShareTTM", "fcfPerShareTTM"]) ?? (pfcf > 0 && eps != null && pe > 0 ? (eps * pe) / pfcf : null);
+  const fcfMargin = pfcf > 0 && ps > 0 ? (ps / pfcf) * 100 : null;
   return {
     symbol: sym, source: "finnhub",
     marketCap: mc != null ? mc * 1e6 : null,
-    pe: pick(m, ["peTTM", "peBasicExclExtraTTM", "peExclExtraTTM", "peAnnual"]),
+    pe,
     fpe: pick(m, ["forwardPE"]), peg: pick(m, ["pegTTM", "pegRatio"]),
-    ps: pick(m, ["psTTM", "psAnnual"]), pb: pick(m, ["pbQuarterly", "pbAnnual"]),
+    ps, pb: pick(m, ["pbQuarterly", "pbAnnual"]),
     evEbitda: pick(m, ["evEbitdaTTM", "ev/ebitdaTTM", "currentEv/ebitdaTTM"]), evSales: pick(m, ["evRevenueTTM", "currentEv/revenueTTM"]),
     roe: pick(m, ["roeTTM", "roeRfy"]), netMargin: pick(m, ["netProfitMarginTTM", "netProfitMarginAnnual"]),
-    grossMargin: pick(m, ["grossMarginTTM", "grossMarginAnnual"]), fcfMargin: null,
-    eps: pick(m, ["epsTTM", "epsBasicExclExtraItemsTTM", "epsExclExtraItemsTTM", "epsAnnual"]),
-    fcfPerShare: pick(m, ["freeCashFlowPerShareTTM", "fcfPerShareTTM"]),
+    grossMargin: pick(m, ["grossMarginTTM", "grossMarginAnnual"]), fcfMargin,
+    eps, fcfPerShare, pfcf,
     revGrowth: pick(m, ["revenueGrowthQuarterlyYoy", "revenueGrowthTTMYoy"]),
     epsGrowth: pick(m, ["epsGrowthQuarterlyYoy", "epsGrowthTTMYoy"]),
     debtToEquity: de != null ? de * 100 : null,
