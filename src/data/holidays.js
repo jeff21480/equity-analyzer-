@@ -88,7 +88,42 @@ function pse(y) {
   return { closed, early: {} };
 }
 
-const RULES = { nyse, xetra, pse };
+// Euronext (Amsterdam, Paris, Brussels, Lisbon) – published trading calendar
+function euronext(y) {
+  const E = easter(y);
+  return {
+    closed: {
+      [iso(y, 1, 1)]: { cz: "Nový rok", en: "New Year's Day" },
+      [shift(E, -2)]: { cz: "Velký pátek", en: "Good Friday" },
+      [shift(E, 1)]: { cz: "Velikonoční pondělí", en: "Easter Monday" },
+      [iso(y, 5, 1)]: { cz: "Svátek práce", en: "Labour Day" },
+      [iso(y, 12, 25)]: { cz: "Vánoce", en: "Christmas" },
+      [iso(y, 12, 26)]: { cz: "Druhý svátek vánoční", en: "Boxing Day" },
+    },
+    early: { [iso(y, 12, 24)]: "14:05", [iso(y, 12, 31)]: "14:05" },
+  };
+}
+// London Stock Exchange (main English bank holidays, approximated for Mondays)
+function lse(y) {
+  const E = easter(y);
+  const firstMon = (m) => { const d = new Date(Date.UTC(y, m - 1, 1)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+  const lastMon = (m) => { const d = new Date(Date.UTC(y, m, 0)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+  return {
+    closed: {
+      [iso(y, 1, 1)]: { cz: "Nový rok", en: "New Year's Day" },
+      [shift(E, -2)]: { cz: "Velký pátek", en: "Good Friday" },
+      [shift(E, 1)]: { cz: "Velikonoční pondělí", en: "Easter Monday" },
+      [firstMon(5)]: { cz: "Májový svátek", en: "Early May bank holiday" },
+      [lastMon(5)]: { cz: "Jarní svátek", en: "Spring bank holiday" },
+      [lastMon(8)]: { cz: "Letní svátek", en: "Summer bank holiday" },
+      [iso(y, 12, 25)]: { cz: "Vánoce", en: "Christmas" },
+      [iso(y, 12, 26)]: { cz: "Druhý svátek vánoční", en: "Boxing Day" },
+    },
+    early: { [iso(y, 12, 24)]: "12:30", [iso(y, 12, 31)]: "12:30" },
+  };
+}
+
+const RULES = { nyse, xetra, pse, euronext, lse };
 const cache = {};
 export function calendar(exId, year) {
   const k = exId + year;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MARKETS, EXCHANGES, exchangeStatus } from "../data/markets.js";
+import { MARKETS, EXCHANGES, exchangeStatus, exchangeForSymbol } from "../data/markets.js";
 import { daysUntil, fmtDate, fmtNum, fmtPct, tone } from "../lib/format.js";
 import { getHistory } from "../data/provider.js";
 import MiniArea from "./MiniArea.jsx";
@@ -35,7 +35,10 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
   const H = t.home;
   const when = (d) => (d === 0 ? H.earnToday : d === 1 ? H.earnTomorrow : H.earnIn.replace("{n}", d));
 
-  const exch = EXCHANGES.filter((ex) => SHOWN_EXCHANGES.includes(ex.id)).map((ex) => ({ ex, s: exchangeStatus(ex, now) }));
+  // New York + Praha always, plus the exchanges of my watchlist / holdings (Frankfurt, Amsterdam, London…)
+  const need = new Set(SHOWN_EXCHANGES);
+  for (const sym of watchTickers) { const id = exchangeForSymbol(sym); if (id) need.add(id); }
+  const exch = EXCHANGES.filter((ex) => need.has(ex.id)).map((ex) => ({ ex, s: exchangeStatus(ex, now) }));
   const items = MARKETS.map((m) => ({ m, q: quotes[m.symbol] }));
   const tile = ({ m, q }, k) => (
     <span key={k} className={`tk-item t-${tone(q?.changePct)}`}>
@@ -53,7 +56,7 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
         <span className="mbar-time" title={`${weekday} ${date}`}>{local}<small> · {date}</small></span>
         {exch.map(({ ex, s: st }) => (
           <span key={ex.id} className={`mbar-ex ${st.open ? "open" : ""}`} title={st.holiday ? `${t.home.closed} – ${st.holiday[lang] || st.holiday.cz}` : ""}>
-            <i />{ex.label} {st.time} <em>{st.holiday ? t.home.closed : st.open ? t.home.openShort : t.home.closedShort}</em>
+            <i /><span className="mx-long">{(lang === "en" && ex.labelEn) || ex.label} {st.time}</span><span className="mx-short">{ex.short}</span> <em>{st.holiday ? t.home.closed : st.open ? t.home.openShort : t.home.closedShort}</em>
           </span>
         ))}
       </div>

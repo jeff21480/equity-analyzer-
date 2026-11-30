@@ -1466,3 +1466,16 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
   .wl-h-fv { font-size: 0; } .wl-h-fv::before { content: "Férová"; font-size: 11px; }
   .wl-price-c .wl-price { font-size: 13px; }
 }
+/* phone: time + exchanges in ONE swipeable line */
+@media (max-width: 640px) {
+  .mbar-info { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mbar-info::-webkit-scrollbar { display: none; }
+  .mbar-ex { flex: 0 0 auto; }
+  .mbar-ex em { font-size: 11px; }
+}
+.mx-short { display: none; }
+@media (max-width: 640px) {
+  .mbar-ex .mx-long, .mbar-ex em { display: none; }
+  .mbar-ex .mx-short { display: inline; font-weight: 800; }
+  .mbar-info { gap: 4px 12px; }
+}

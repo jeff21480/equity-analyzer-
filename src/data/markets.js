@@ -28,10 +28,19 @@ export const MAG7 = [
 
 // Exchange sessions (local exchange time). Public holidays are NOT considered.
 export const EXCHANGES = [
-  { id: "nyse", label: "New York", tz: "America/New_York", open: [9, 30], close: [16, 0] },
-  { id: "xetra", label: "Frankfurt", tz: "Europe/Berlin", open: [9, 0], close: [17, 30] },
-  { id: "pse", label: "Praha", tz: "Europe/Prague", open: [9, 0], close: [16, 20] },
+  { id: "nyse", short: "NY", label: "New York", tz: "America/New_York", open: [9, 30], close: [16, 0] },
+  { id: "xetra", short: "FRA", label: "Frankfurt", tz: "Europe/Berlin", open: [9, 0], close: [17, 30] },
+  { id: "pse", short: "PRG", label: "Praha", tz: "Europe/Prague", open: [9, 0], close: [16, 20] },
+  { id: "euronext", short: "AMS", label: "Amsterdam", tz: "Europe/Amsterdam", open: [9, 0], close: [17, 30] },
+  { id: "lse", short: "LON", label: "Londýn", labelEn: "London", tz: "Europe/London", open: [8, 0], close: [16, 30] },
 ];
+
+// exchange needed for a held / watched symbol (by its suffix)
+const SUFFIX_EX = { DE: "xetra", NL: "euronext", FR: "euronext", BE: "euronext", PT: "euronext", IE: "euronext", UK: "lse", L: "lse", CZ: "pse", US: "nyse" };
+export function exchangeForSymbol(sym) {
+  const suf = (String(sym).split(".")[1] || "US").toUpperCase();
+  return SUFFIX_EX[suf] || null;
+}
 
 function partsIn(tz, date) {
   const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false });
