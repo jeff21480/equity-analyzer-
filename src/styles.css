@@ -1515,7 +1515,7 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .howto-acc summary { cursor: pointer; color: #c9a6ff; font-weight: 700; }
 .howto-acc ol { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; opacity: .9; }
 
-/* broker tag next to the name: only with 2+ brokers, always visible (name truncates instead) */
-.sub-bk { display: flex; align-items: center; min-width: 0; }
-.sub-bk .sub-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.sub-bk .bk-tag { flex-shrink: 0; margin-left: 4px; }
+/* portfolio list: daily move pill + coloured P/L (.sub would otherwise override .up/.down) */
+.ticker-list .sub.up { color: var(--up); }
+.ticker-list .sub.down { color: var(--down); }
+.ticker-list .tl-day { margin-top: 3px; }
