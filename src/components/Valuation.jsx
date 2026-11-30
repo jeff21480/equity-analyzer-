@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { recommendModel } from "../lib/recommendModel.js";
+import { getStats, getQuotes } from "../data/provider.js";
 import { VT } from "../valuationText.js";
 import { MODELS, TYPE_TO_MODEL, dcfFcf, dcfRevenue, ddm, peMultiple, graham, bookValue } from "../lib/valuation.js";
 import { fmtMoney, fmtPct, parseNum, tone } from "../lib/format.js";
@@ -31,7 +33,7 @@ const EXAMPLES = {
   pb: { ticker: "EXAMPLE", price: "200", bvps: "110", roe: "15", g: "4", r: "10", spread: "2" },
 };
 
-export default function Valuation({ lang, toast, onSave, preset }) {
+export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fundamentals = {} }) {
   const V = VT[lang] || VT.cz;
   const [model, setModel] = useState("dcf");
   const [common, setCommon] = useState({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" });
@@ -39,6 +41,25 @@ export default function Valuation({ lang, toast, onSave, preset }) {
   const [res, setRes] = useState(null);
   const [helperType, setHelperType] = useState("");
   const [showHelper, setShowHelper] = useState(false);
+  const [tkInput, setTkInput] = useState("");
+  const [advice, setAdvice] = useState(null); // { ticker, model, reasons, ... }
+  const [busyAdv, setBusyAdv] = useState(false);
+  async function advise(e) {
+    e?.preventDefault();
+    const tk = tkInput.trim().toUpperCase();
+    if (!tk) return;
+    setBusyAdv(true);
+    let q = quotes[tk] || quotes[`${tk}.US`];
+    if (!q) { try { q = (await getQuotes([tk])).quotes[tk]; } catch { /* ignore */ } }
+    let st = null;
+    try { st = await getStats(tk, q?.price); } catch { /* ignore */ }
+    const rec = recommendModel(tk, { name: q?.name || "", stats: st, fund: fundamentals[tk] || fundamentals[`${tk}.US`], lang });
+    setAdvice({ ticker: tk, name: q?.name, ...rec });
+    setBusyAdv(false);
+    // prefill: ticker, price, currency + switch to the recommended model
+    setCommon((c) => ({ ...c, ticker: tk, price: Number.isFinite(q?.price) ? String(Math.round(q.price * 100) / 100) : c.price, currency: q?.currency || c.currency }));
+    if (rec.model) { setModel(rec.model); setVals({ ...DEFAULTS[rec.model] }); setRes(null); }
+  }
 
   useEffect(() => {
     if (!preset) return;
@@ -122,7 +143,7 @@ export default function Valuation({ lang, toast, onSave, preset }) {
   }
 
   const usesUnits = FIELDS[model].some(([, kind]) => kind === "money");
-  const recommended = helperType ? TYPE_TO_MODEL[helperType] : null;
+  const recommended = advice?.model || (helperType ? TYPE_TO_MODEL[helperType] : null);
 
   return (
     <section className="card">
@@ -132,6 +153,23 @@ export default function Valuation({ lang, toast, onSave, preset }) {
           <div className="muted small">{V.desc}</div>
         </div>
       </div>
+
+      <form className="adv-box" onSubmit={advise}>
+        <div className="adv-title">🔎 {lang === "en" ? "Not sure which model? Enter the ticker" : "Nevíte, jaký model zvolit? Zadejte ticker akcie"}</div>
+        <div className="adv-row">
+          <input value={tkInput} onChange={(e) => setTkInput(e.target.value.toUpperCase())} placeholder={lang === "en" ? "e.g. KO, MSFT, JPM" : "např. KO, MSFT, JPM"} aria-label="Ticker" />
+          <button className="btn" type="submit" disabled={!tkInput.trim() || busyAdv}>{busyAdv ? "…" : lang === "en" ? "Recommend model" : "Doporučit model"}</button>
+        </div>
+        {advice && (
+          <div className={`adv-res ${advice.model ? "" : "none"}`}>
+            {advice.model
+              ? <div className="adv-head">{lang === "en" ? "For" : "Pro"} <b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""} {lang === "en" ? "we recommend:" : "doporučujeme:"} <b className="adv-model">{V.models[advice.model].name}</b></div>
+              : <div className="adv-head"><b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""}</div>}
+            <ul>{advice.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            {advice.model && <div className="muted tiny">{lang === "en" ? "The model is selected below and the ticker and price are filled in – just complete the numbers." : "Model je níže vybraný a ticker s cenou vyplněné – stačí doplnit čísla."}</div>}
+          </div>
+        )}
+      </form>
 
       <h3 className="card-title">{V.pickModel}</h3>
       <div className="model-grid">

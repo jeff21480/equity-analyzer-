@@ -432,7 +432,7 @@ export default function App() {
         {tab === "news" && (
           <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} /><Watchlist section="saved"
+        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
             onOpen={openDetail}
             watchTickers={watchTickers}
             setWatchTickers={setWatchTickers}

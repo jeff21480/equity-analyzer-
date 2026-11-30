@@ -1422,3 +1422,13 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 @media (max-width: 640px) { .wl-buy .wl-earn-in { display: none; } .wl-buy { font-size: 11px; padding: 1px 7px; } }
 .wl-short { display: none; }
 @media (max-width: 640px) { .wl-buy .wl-long { display: none; } .wl-buy .wl-short { display: inline; } }
+/* fair value: model advice by ticker */
+.adv-box { margin: 4px 0 16px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(42,168,255,.4); background: linear-gradient(135deg, rgba(42,168,255,.1), rgba(107,43,255,.08)); }
+.adv-title { font-weight: 800; margin-bottom: 8px; }
+.adv-row { display: flex; gap: 8px; }
+.adv-row input { flex: 1; min-width: 0; background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 15px; }
+.adv-res { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(31,201,95,.08); border: 1px solid rgba(31,201,95,.35); }
+.adv-res.none { background: rgba(242,181,68,.08); border-color: rgba(242,181,68,.4); }
+.adv-head { font-size: 14.5px; }
+.adv-model { color: #7af0a8; }
+.adv-res ul { margin: 6px 0 4px; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
