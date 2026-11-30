@@ -93,7 +93,7 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
                     <span className="sub">{x.fund} · {x.style[lang] || x.style.cz}</span>
                   </span>
                 </span>
-                <span className="num strong">{x.d?.total ? usd(x.d.total, lang) : x.d?.error ? "—" : <span className="skeleton" />}</span>
+                <span className="num strong">{x.d?.total ? usd(x.d.total, lang) : x.d?.error || notReady || status === "ready" ? "—" : <span className="skeleton" />}</span>
                 <span className="num">{x.d?.positions ?? ""}</span>
                 <span className="si-chips">{(x.d?.holdings || []).slice(0, 3).map((h) => <span key={h.cusip} className="chip">{label(h)}</span>)}</span>
                 <span className="si-act">
