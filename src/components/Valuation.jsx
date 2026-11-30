@@ -86,9 +86,9 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
   const [advice, setAdvice] = useState(null); // { ticker, model, reasons, ... }
   const [busyAdv, setBusyAdv] = useState(false);
   const [autoInfo, setAutoInfo] = useState(null); // { demo } | { missing }
-  async function advise(e) {
+  async function advise(e, tkOverride) {
     e?.preventDefault();
-    const tk = tkInput.trim().toUpperCase();
+    const tk = String(tkOverride ?? tkInput).trim().toUpperCase();
     if (!tk) return;
     setBusyAdv(true);
     let q = quotes[tk] || quotes[`${tk}.US`];
@@ -123,6 +123,13 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
       if (preset.inputs?.units) setCommon((c) => ({ ...c, units: preset.inputs.units }));
     }
     setRes(preset.base != null ? { ...preset, warns: [] } : null);
+    // opened from the watchlist / stock detail (no saved model yet): recommend a model and
+    // fill in every input automatically – the user only presses "Spočítat férovou cenu"
+    if (!preset.model && preset.base == null && preset.ticker) {
+      setTkInput(preset.ticker);
+      advise(null, preset.ticker);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset]);
 
   // inputs prepared from the company's data for every model (so switching models keeps them filled)
