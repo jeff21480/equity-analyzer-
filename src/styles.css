@@ -1440,3 +1440,9 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .sv-tk { display: flex; align-items: center; gap: 10px; }
 .sv-del { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,92,108,.45); background: rgba(255,92,108,.1); color: #ff7a87; font-weight: 900; cursor: pointer; }
 .sv-del:hover { background: rgba(255,92,108,.25); }
+/* my fair price under the ticker in the watchlist */
+.wl-fv { display: inline-block; max-width: 100%; box-sizing: border-box; margin: 3px 4px 0 0; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--line); background: rgba(255,255,255,.04); }
+.wl-fv b { color: var(--text); }
+.wl-fv.under { border-color: rgba(31,201,95,.45); } .wl-fv.under .wl-fv-up { color: #7af0a8; font-weight: 800; }
+.wl-fv.over { border-color: rgba(255,92,108,.45); } .wl-fv.over .wl-fv-up { color: #ff9ea8; font-weight: 800; }
+@media (max-width: 640px) { .wl-fv { font-size: 11px; padding: 1px 7px; } }
