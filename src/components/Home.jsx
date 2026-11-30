@@ -87,7 +87,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
     return {
       ...it, q, f, fv, price, day: q?.changePct, month,
       up: fv && price ? (fv.base / price - 1) * 100 : NaN,
-      earnSoon: de >= 0 && de <= 7,
+      earnSoon: de >= 0 && de <= 5, // show the earnings badge only in the last 5 days
       earnDays: de,
       name: it.name || q?.name,
     };
@@ -176,11 +176,10 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                       {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
                       {inZone && <span className="zone-badge" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 {H.inZone}</span>}
                     </div>
-                    {it.f?.nextEarnings && it.earnDays >= 0 && (
-                      <div className={`wl-earn ${it.earnSoon ? "soon" : ""}`}>
-                        📅 <span className="wl-earn-lbl">{t.earningsShort}: </span><b>{fmtDate(it.f.nextEarnings, lang)}</b>
-                        <span className="wl-earn-in"> · {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</span>
-                        {it.f.dividendYield > 0 && <span className="wl-div"> · 💰 {H.divShort} <b>{fmtPct(it.f.dividendYield, lang, 1, false)}</b></span>}
+                    {it.earnSoon && (
+                      <div className="wl-earn soon">
+                        📣 <b>{t.earningsShort} {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b>
+                        <span className="wl-earn-in"> · {fmtDate(it.f.nextEarnings, lang)}</span>
                       </div>
                     )}
                   </div>

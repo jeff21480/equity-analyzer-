@@ -1405,3 +1405,5 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .wl-mini-btn.on { box-shadow: 0 0 0 2px rgba(42,168,255,.5); }
 .wl-pop { display: flex; gap: 8px; margin-bottom: 10px; }
 .wl-pop input { flex: 1; min-width: 0; }
+.wl-earn.soon { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(242,181,68,.16); border: 1px solid rgba(242,181,68,.5); }
+@media (max-width: 640px) { .wl-earn.soon .wl-earn-in { display: inline; } }
