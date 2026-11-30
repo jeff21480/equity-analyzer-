@@ -1398,3 +1398,10 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
   .top-actions2 .ta-data .data-badge { padding: 6px 9px; font-size: 12px; }
   .top-actions2 .ta-account .btn { padding: 7px 12px; font-size: 13px; }
 }
+/* watchlist: small buttons instead of two input fields */
+.wl-mini { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
+.wl-mini-btn { height: 32px; min-width: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.wl-mini-btn.add { background: linear-gradient(135deg, #6b2bff, #2aa8ff); border-color: transparent; color: #fff; }
+.wl-mini-btn.on { box-shadow: 0 0 0 2px rgba(42,168,255,.5); }
+.wl-pop { display: flex; gap: 8px; margin-bottom: 10px; }
+.wl-pop input { flex: 1; min-width: 0; }

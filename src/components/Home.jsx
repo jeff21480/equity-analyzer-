@@ -62,11 +62,14 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logoKey, quotesReady]);
 
+  const [openAdd, setOpenAdd] = useState(false);
+  const [openSearch, setOpenSearch] = useState(false);
   function add(e) {
     e.preventDefault();
     const tk = input.trim().toUpperCase();
     if (tk && !watchTickers.includes(tk)) setWatchTickers([...watchTickers, tk]);
     setInput("");
+    setOpenAdd(false);
   }
 
   const gainers = tiles.filter((x) => quotes[x.symbol]?.changePct > 0).length;
@@ -125,15 +128,24 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
     )}
     <section className="card">
 
-      <div className="wl-toolbar">
-        <div className="wl-search">
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={H.searchPh} aria-label={H.searchPh} />
-        </div>
-        <form className="wl-add" onSubmit={add}>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.tickerPh} aria-label={t.addTicker} />
-          <button className="btn" type="submit">+ {H.addTitle}</button>
-        </form>
+      {/* compact toolbar: small buttons; the input appears only after a tap */}
+      <div className="wl-mini">
+        <button className={`wl-mini-btn ${openSearch || query ? "on" : ""}`} onClick={() => { setOpenSearch((v) => !v); if (openSearch) setQuery(""); }} aria-label={H.searchPh} title={H.searchPh}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /></svg>
+        </button>
+        <button className={`wl-mini-btn add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
       </div>
+      {(openSearch || query) && (
+        <div className="wl-search wl-pop">
+          <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={H.searchPh} aria-label={H.searchPh} />
+        </div>
+      )}
+      {openAdd && (
+        <form className="wl-add wl-pop" onSubmit={add}>
+          <input autoFocus value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={t.tickerPh} aria-label={t.addTicker} />
+          <button className="btn" type="submit" disabled={!input.trim()}>{lang === "en" ? "Add" : "Přidat"}</button>
+        </form>
+      )}
 
       {!tiles.length ? (
         <p className="muted">{H.emptyWatch}</p>
