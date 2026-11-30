@@ -94,32 +94,7 @@ export default function Heatmap({ lang, t, onOpen }) {
 
   return (
     <section className="card">
-      <div className="section-head">
-        <div>
-          <h2>{Hm.title}</h2>
-          <div className="muted small">{Hm.desc}</div>
-        </div>
-        <div className="heat-summary">
-          <span className={`day-pill ${avg > 0 ? "up" : avg < 0 ? "down" : ""}`}>{Hm.weighted}: {fmtPct(avg, lang, 2)}</span>
-          <span className="muted small">{Hm.breadth(up, all.length - up)}</span>
-        </div>
-      </div>
-
-      <div className="heat-bar">
-        {zoom ? (
-          <button className="link-btn" onClick={() => setZoom(null)}>← {Hm.allSectors}</button>
-        ) : (
-          <span className="muted small">{Hm.clickHint}</span>
-        )}
-        <div className="heat-scale" aria-label={Hm.scale}>
-          {[["−3", colorFor(-3)], ["−2", colorFor(-2)], ["−1", colorFor(-1)], ["0", colorFor(0)], ["+1", colorFor(1)], ["+2", colorFor(2)], ["+3", colorFor(3)]].map(([l, c]) => (
-            <span key={l}><i style={{ background: c }} />{l}</span>
-          ))}
-        </div>
-      </div>
-
-      {source === "demo" && <div className="hint-box" style={{ marginBottom: 10 }}>{Hm.demo}</div>}
-
+      {zoom && <button className="link-btn" style={{ marginBottom: 8 }} onClick={() => setZoom(null)}>← {Hm.allSectors}</button>}
       <div className="heat-wrap" ref={box} style={{ height: size.h }} onMouseLeave={() => setHover(null)}>
         <svg width={size.w} height={size.h} role="img" aria-label={Hm.title}>
           {tiles.map((n) =>
@@ -150,7 +125,6 @@ export default function Heatmap({ lang, t, onOpen }) {
           </div>
         )}
       </div>
-      <p className="muted tiny" style={{ marginTop: 8 }}>{Hm.note(SP500.length)}</p>
     </section>
   );
 }
