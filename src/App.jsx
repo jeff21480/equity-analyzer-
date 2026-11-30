@@ -24,6 +24,8 @@ import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7 } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
+import SupportModal from "./components/SupportModal.jsx";
+import AdminPanel from "./components/AdminPanel.jsx";
 import { authConfigured, getSupabase } from "./lib/supabase.js";
 import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
 
@@ -82,6 +84,22 @@ export default function App() {
 
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
+  // administrator? (decided in the database – public.is_admin(); nobody else gets the 🛡️ icon)
+  useEffect(() => {
+    if (!user) { setIsAdmin(false); return; }
+    let alive = true;
+    getSupabase().then((sb) => sb?.rpc("is_admin")).then((r) => {
+      if (!alive || !r || r.error || r.data !== true) return;
+      setIsAdmin(true);
+      getSupabase().then((sb) => sb.from("support_messages").select("id", { count: "exact", head: true }).eq("done", false))
+        .then((c) => alive && setAdminOpenMsgs(c?.count || 0)).catch(() => {});
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [user]);
   const [authModal, setAuthModal] = useState(null); // null | "signin" | "newpass"
   const [syncState, setSyncState] = useState("off"); // off | syncing | saved | error
   const syncedFor = useRef(null); // user id whose data has been merged
@@ -381,6 +399,12 @@ export default function App() {
           {authConfigured() && (
             <div className="ta-group ta-account">
               <span className="ta-label">{t.accountLabel}</span>
+              {isAdmin && (
+                <button className="btn secondary small admin-btn" onClick={() => setAdminOpen(true)} title={lang === "en" ? "Admin" : "Správa aplikace"} aria-label={lang === "en" ? "Admin" : "Správa aplikace"}>
+                  🛡️{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
+                </button>
+              )}
+              <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
               <AccountMenu user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
             </div>
           )}
@@ -507,8 +531,11 @@ export default function App() {
       )}
       <footer className="app-footer">
         <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>
+        {authConfigured() && <button className="link-btn" onClick={() => setSupportOpen(true)}>💬 {lang === "en" ? "Contact support" : "Napsat podpoře"}</button>}
       </footer>
 
+      {supportOpen && <SupportModal user={user} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
+      {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>

@@ -1,0 +1,60 @@
+import { useState } from "react";
+import { getSupabase } from "../lib/supabase.js";
+
+// "Napsat podpoře" – the message goes to the app's database; only the administrator reads it.
+// Nobody sees the administrator's e-mail.
+export default function SupportModal({ user, lang, onClose, toast }) {
+  const cz = lang !== "en";
+  const [msg, setMsg] = useState("");
+  const [reply, setReply] = useState(user?.email || "");
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function send(e) {
+    e.preventDefault();
+    if (!msg.trim()) return;
+    setSending(true); setErr("");
+    try {
+      const sb = await getSupabase();
+      if (!sb) throw new Error("not_configured");
+      const { error } = await sb.from("support_messages").insert({
+        message: msg.trim().slice(0, 4000),
+        reply_to: reply.trim().slice(0, 200) || null,
+        user_id: user?.id || null,
+      });
+      if (error) throw error;
+      toast(cz ? "Zpráva odeslána – děkujeme!" : "Message sent – thank you!");
+      onClose();
+    } catch (e2) {
+      const notSetUp = /support_messages|relation|schema cache|not_configured/i.test(String(e2?.message || e2));
+      setErr(notSetUp
+        ? (cz ? "Podpora ještě není nastavená. Zkuste to prosím později." : "Support is not set up yet. Please try later.")
+        : (cz ? "Zprávu se nepodařilo odeslat. Zkuste to prosím znovu." : "Could not send the message. Please try again."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="section-head">
+          <h2 style={{ fontSize: 18 }}>💬 {cz ? "Napsat podpoře" : "Contact support"}</h2>
+          <button className="wl-x" onClick={onClose} aria-label="×">×</button>
+        </div>
+        <form className="auth-form" onSubmit={send}>
+          <label>{cz ? "Vaše zpráva" : "Your message"}
+            <textarea rows={6} maxLength={4000} autoFocus value={msg} onChange={(e) => setMsg(e.target.value)}
+              placeholder={cz ? "Napište, s čím potřebujete pomoct, co nefunguje nebo co byste v aplikaci chtěli…" : "What do you need help with, what doesn't work, what would you like to see…"} />
+          </label>
+          <label>{cz ? "E-mail pro odpověď (nepovinné)" : "E-mail for a reply (optional)"}
+            <input type="email" value={reply} onChange={(e) => setReply(e.target.value)} placeholder="vas@email.cz" />
+          </label>
+          <div className="muted tiny">{cz ? "Zprávu uvidí jen správce aplikace." : "Only the app administrator sees your message."}</div>
+          {err && <div className="hint-box">{err}</div>}
+          <button className="btn" type="submit" disabled={sending || !msg.trim()}>{sending ? "…" : cz ? "Odeslat" : "Send"}</button>
+        </form>
+      </div>
+    </div>
+  );
+}

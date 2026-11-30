@@ -1643,3 +1643,20 @@ b, strong { font-weight: 600; }
 .si-who .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .si-who .fresh-flag { margin-left: 6px; }
 .fresh-flag { white-space: nowrap; }
+
+/* support + admin */
+.admin-btn { position: relative; }
+.admin-btn .fresh-dot { margin-left: 4px; }
+.admin-modal { width: min(720px, calc(100vw - 24px)); max-height: 86vh; overflow: auto; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.admin-tile { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.admin-num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.admin-msgs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.admin-msgs li { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(5,3,12,.35); }
+.admin-msgs li.done { opacity: .55; }
+.admin-msg-text { white-space: pre-wrap; margin: 4px 0 6px; line-height: 1.45; }
+.admin-msg-acts { display: flex; gap: 14px; }
+.admin-msg-acts .link-btn { padding: 0; }
+.link-btn.danger { color: #ff8a98; }
+.app-footer { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.app-footer .link-btn { font-size: 12.5px; }
