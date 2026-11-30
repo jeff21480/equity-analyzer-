@@ -25,6 +25,22 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
   const [status, setStatus] = useState("idle"); // idle | loading | ready | not_configured
   const [open, setOpen] = useState(null);
   const [query, setQuery] = useState("");
+  // fast filings (13D/13G, Form 4) – loaded right away so the list can flag fresh buys
+  const [fresh, setFresh] = useState({ loading: true });
+  const [freshFor, setFreshFor] = useState(null); // cik filter in the "fresh" view
+  useEffect(() => {
+    let alive = true;
+    getFresh(INVESTORS.map((i) => i.cik)).then((r) => alive && setFresh({ loading: false, ...r })).catch(() => alive && setFresh({ loading: false, error: "failed" }));
+    return () => { alive = false; };
+  }, []);
+  // investors with a buy / new stake in the last 30 days
+  const since30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const recentBuys = {};
+  for (const [cik, items] of Object.entries(fresh.fresh || {})) {
+    const n = items.filter((x) => x.date >= since30 && (x.kind === "stake" || x.type === "buy")).length;
+    if (n) recentBuys[cik.replace(/^0+/, "")] = n;
+  }
+  const freshCount = Object.values(recentBuys).reduce((a, b) => a + b, 0);
 
   useEffect(() => {
     setStatus("loading");
@@ -67,7 +83,7 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
         </div>
         <div className="seg">
           {["investors", "fresh", "buying", "insiders"].map((k) => (
-            <button key={k} className={view === k ? "active" : ""} onClick={() => { setView(k); setOpen(null); }}>{S.views[k]}</button>
+            <button key={k} className={view === k ? "active" : ""} onClick={() => { setView(k); setOpen(null); setFreshFor(null); }}>{S.views[k]}{k === "fresh" && freshCount > 0 && <span className="fresh-dot">{freshCount}</span>}</button>
           ))}
         </div>
       </div>
@@ -90,6 +106,12 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
                   <span className="si-av" aria-hidden="true">{initials(x.person)}</span>
                   <span>
                     <b>{x.person}</b>
+                    {recentBuys[x.cik.replace(/^0+/, "")] > 0 && (
+                      <span className="fresh-flag" role="link" tabIndex={0} title={lang === "en" ? "Large buy reported in the last 30 days – click for details" : "V posledních 30 dnech ohlásil velký nákup – klikněte pro detail"}
+                        onClick={(e) => { e.stopPropagation(); setFreshFor(x.cik); setView("fresh"); setOpen(null); }}>
+                        🔔 {lang === "en" ? "New buy" : "Nový nákup"}
+                      </span>
+                    )}
                     <span className="sub">{x.fund} · {x.style[lang] || x.style.cz}</span>
                   </span>
                 </span>
@@ -118,7 +140,7 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
 
       {view === "buying" && <WhatTheyBuy data={data} lang={lang} S={S} onAdd={addToWatch} loading={status === "loading"} />}
 
-      {view === "fresh" && <Fresh lang={lang} onAdd={(tks) => addToWatch(tks.map((ticker) => ({ ticker })))} />}
+      {view === "fresh" && <Fresh lang={lang} state={fresh} only={freshFor} onAll={() => setFreshFor(null)} onAdd={(tks) => addToWatch(tks.map((ticker) => ({ ticker })))} />}
       {view === "insiders" && <Insiders portfolio={portfolio} watchTickers={watchTickers} lang={lang} S={S} />}
     </section>
   );
@@ -299,19 +321,14 @@ function Insiders({ portfolio, watchTickers, lang, S }) {
 }
 
 // "Čerstvé nákupy": what the tracked investors filed in the last ~4 months between 13F reports
-function Fresh({ lang, onAdd }) {
+function Fresh({ lang, state, only, onAll, onAdd }) {
   const cz = lang !== "en";
-  const [state, setState] = useState({ loading: true });
-  useEffect(() => {
-    let alive = true;
-    getFresh(INVESTORS.map((i) => i.cik)).then((r) => alive && setState({ loading: false, ...r })).catch(() => alive && setState({ loading: false, error: "failed" }));
-    return () => { alive = false; };
-  }, []);
   if (state.loading) return <p className="muted">{cz ? "Načítám čerstvá podání superinvestorů od SEC…" : "Loading recent investor filings from the SEC…"}</p>;
   if (state.error === "not_configured") return null;
   if (state.error) return <p className="muted">{cz ? "Data od SEC se teď nepodařilo načíst. Zkuste to za chvíli." : "Could not load SEC data. Try again shortly."}</p>;
   const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i]));
   const rows = Object.entries(state.fresh || {})
+    .filter(([cik]) => !only || cik.replace(/^0+/, "") === only.replace(/^0+/, ""))
     .flatMap(([cik, list]) => list.map((x) => ({ ...x, inv: who[cik.replace(/^0+/, "")] })))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const what = (x) => x.kind === "trade"
@@ -324,6 +341,11 @@ function Fresh({ lang, onAdd }) {
           ? "Velké nákupy a prodeje superinvestorů za poslední 4 měsíce – dřív než ve čtvrtletní zprávě 13F. Podíl nad 5 % firmy musí ohlásit do pár dní (formulář 13D/13G), obchody vlastníka nad 10 % do 2 pracovních dnů (Form 4). Menší nákupy se objeví až ve čtvrtletní zprávě."
           : "Large buys and sells by the investors in the last 4 months – before the quarterly 13F. A stake above 5 % must be reported within days (13D/13G), trades of a >10 % owner within 2 business days (Form 4). Smaller buys appear only in the quarterly 13F."}
       </p>
+      {only && (
+        <p className="small" style={{ margin: "0 0 10px" }}>
+          {cz ? "Jen " : "Only "}<b>{who[only.replace(/^0+/, "")]?.person}</b> · <button className="link-btn" style={{ padding: 0 }} onClick={onAll}>{cz ? "zobrazit všechny investory" : "show all investors"}</button>
+        </p>
+      )}
       {!rows.length ? <p className="muted">{cz ? "Za poslední 4 měsíce žádné takové podání." : "No such filings in the last 4 months."}</p> : (
         <ul className="fresh-list">
           {rows.map((x, i) => {
