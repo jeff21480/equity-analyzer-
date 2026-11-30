@@ -1407,3 +1407,5 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .wl-pop input { flex: 1; min-width: 0; }
 .wl-earn.soon { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(242,181,68,.16); border: 1px solid rgba(242,181,68,.5); }
 @media (max-width: 640px) { .wl-earn.soon .wl-earn-in { display: inline; } }
+.wl-earn.soon { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
+@media (max-width: 640px) { .wl-earn.soon .wl-earn-in { display: none; } .wl-earn.soon { font-size: 11px; padding: 1px 7px; } }
