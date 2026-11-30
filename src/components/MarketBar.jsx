@@ -56,17 +56,6 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
             <i />{ex.label} {st.time} <em>{st.holiday ? t.home.closed : st.open ? t.home.openShort : t.home.closedShort}</em>
           </span>
         ))}
-        {watchTickers.length > 0 && (
-          <span className="mbar-earn">
-            <span className="mbar-earn-t">📣 {H.earnTitle}:</span>
-            {earn.length ? earn.map((e) => (
-              <button key={e.tk} className={`mb2-earn-chip ${e.d <= 1 ? "soon" : ""}`} title={fmtDate(e.date, lang)}
-                onClick={() => onOpen?.({ ticker: e.tk.replace(/\.US$/, ""), symbol: e.tk, name: e.tk.replace(/\.US$/, "") }, quotes[e.tk])}>
-                <b>{e.tk.replace(/\.US$/, "")}</b><span>{when(e.d)}</span>
-              </button>
-            )) : <span className="muted small">{H.earnNone}</span>}
-          </span>
-        )}
       </div>
       {/* moving ticker tape with market prices */}
       <div className="tape" aria-label={t.home.markets}>

@@ -124,13 +124,6 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
       </div>
     )}
     <section className="card">
-      <div className="section-head">
-        <div>
-          <h2>{H.myWatchlist}</h2>
-          {tiles.length > 0 && <div className="muted small">{H.count(rowsView.length, tiles.length)} · {H.summary(gainers, losers)}</div>}
-          <div className="muted small">{H.autoNote}</div>
-        </div>
-      </div>
 
       <div className="wl-toolbar">
         <div className="wl-search">
