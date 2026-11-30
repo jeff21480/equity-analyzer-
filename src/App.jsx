@@ -242,6 +242,29 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotes, alerts]);
 
+  // new version check: when the app comes back to the foreground (or every 5 min) compare the
+  // main script on the server with the one running; if it changed, reload to the new version
+  useEffect(() => {
+    const mine = [...document.scripts].map((x) => x.src).find((src) => /\/assets\/index-[^/]+\.js$/.test(src));
+    if (!mine) return; // dev server
+    let busy = false;
+    const check = async () => {
+      if (busy || document.visibilityState === "hidden") return;
+      busy = true;
+      try {
+        const html = await (await fetch(`/?v=${Date.now()}`, { cache: "no-store" })).text();
+        const m = html.match(/\/assets\/index-[^"']+\.js/);
+        if (m && !mine.endsWith(m[0])) window.location.reload();
+      } catch { /* offline – try later */ }
+      busy = false;
+    };
+    const id = setInterval(check, 5 * 60_000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    check();
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); };
+  }, []);
+
   // buy levels: pop-up once when the price gets within 1 % of the level (or below it)
   const buyFiredRef = useRef({});
   useEffect(() => {
