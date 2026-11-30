@@ -1499,3 +1499,18 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .bk-del { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,92,108,.45); background: rgba(10,8,24,.7); color: #ff7a87; font-weight: 900; font-size: 13px; cursor: pointer; }
 .bk-del:hover { background: rgba(255,92,108,.25); }
 @media (max-width: 560px) { .dash-acts { gap: 6px; } .dash-acts .share-btn span, .dash-acts .share-btn { font-size: 12.5px; } }
+
+/* Moje portfolio: sub-tabs Moje akcie | Brokeři */
+.pf-switch { display: flex; gap: 6px; padding: 4px; margin: 0 0 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(195,140,255,.18); width: fit-content; max-width: 100%; }
+.pf-switch button { border: 0; background: transparent; color: inherit; opacity: .7; font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pf-switch button.active { opacity: 1; background: linear-gradient(135deg, rgba(150,90,255,.45), rgba(90,140,255,.35)); }
+.pf-n { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,.12); }
+.broker-card-wrap { position: relative; }
+.broker-card-wrap .broker-card { width: 100%; }
+.broker-card-wrap .bk-del { z-index: 2; }
+.broker-card-wrap .bc-head { padding-right: 30px; }
+.onb { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: rgba(150,90,255,.08); border: 1px solid rgba(195,140,255,.25); }
+.onb-steps { margin: 6px 0 0; padding-left: 20px; line-height: 1.55; font-size: 14px; }
+.howto-acc { width: 100%; text-align: left; font-size: 12.5px; margin-top: 4px; }
+.howto-acc summary { cursor: pointer; color: #c9a6ff; font-weight: 700; }
+.howto-acc ol { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; opacity: .9; }

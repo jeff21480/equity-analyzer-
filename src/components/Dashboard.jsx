@@ -15,7 +15,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate } from "../lib/format.js";
 
-export default function Dashboard({ toast, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -60,35 +60,9 @@ export default function Dashboard({ toast, onOpenBroker, onRemoveBroker, onOpen,
           <h2>{t.myStocks}</h2>
           <div className="row-actions dash-acts">
             {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
-            <button className="btn small add-bk" onClick={() => { goTab("portfolio"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 120); }}>＋ {lang === "en" ? "Add broker" : "Přidat brokera"}</button>
+            <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : "Přidat brokera"}</button>
           </div>
         </div>
-
-        {brokers > 0 && (
-          <div className="bk-sources">
-            <div className="bk-src-list">
-              {Object.entries(portfolio.brokers).map(([id, acc]) => {
-                const v = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides).total.value * fxRate(acc.accountCurrency, baseCcy);
-                const name = brokerById(id)?.name || id;
-                return (
-                  <div key={id} className="bk-src-wrap">
-                  <button className="bk-src big" style={{ "--bk": brokerColor(id) }} onClick={() => onOpenBroker?.(id)}>
-                    <span className="bk-mono sm">{name.charAt(0)}</span>
-                    <span className="bk-src-main">
-                      <b>{lang === "en" ? `${name} statement` : `Výpis z ${name}`}</b>
-                      <span className="muted small">{(acc.positions || []).length} {lang === "en" ? "positions" : "pozic"}</span>
-                      {periodOf(acc.fileName) && <span className="muted small nowrap">📅 {periodOf(acc.fileName)}</span>}
-                    </span>
-                    <b>{fmtMoney(v, baseCcy, lang, 0)}</b>
-                  </button>
-                  <button className="bk-del" aria-label={lang === "en" ? `Remove ${name}` : `Odebrat ${name}`} title={lang === "en" ? "Remove broker" : "Odebrat brokera"}
-                    onClick={() => onRemoveBroker?.(id, name)}>✕</button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {!rows.length ? (
           <p className="muted">{t.noPortfolio}</p>

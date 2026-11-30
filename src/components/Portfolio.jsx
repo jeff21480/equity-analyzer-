@@ -15,7 +15,7 @@ import StatTiles from "./StatTiles.jsx";
 
 const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
 
-export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, onOpen, lang, t, toast, openBroker, setOpenBroker }) {
+export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, onOpen, lang, t, toast, openBroker, setOpenBroker, onRemoveBroker }) {
   // account rows converted into the selected display currency
   const view = (acc) => {
     const built = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides);
@@ -167,7 +167,9 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           const b = brokerById(id);
           const { total, rows } = view(acc);
           return (
-            <button key={id} className="broker-card" onClick={() => setOpenBroker(id)}>
+            <div key={id} className="broker-card-wrap">
+            {onRemoveBroker && <button className="bk-del" title={lang === "en" ? "Remove broker" : "Odebrat brokera"} onClick={() => onRemoveBroker(id, brokerName(b, lang))}>✕</button>}
+            <button className="broker-card" onClick={() => setOpenBroker(id)}>
               <div className="bc-head">
                 <span className="bc-name">{brokerName(b, lang)}</span>
                 <span className="muted small">{rows.length} {t.positions.toLowerCase()}</span>
@@ -182,12 +184,23 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                 <span className={tone(total.pl)}>{fmtSignedMoney(total.pl, displayCcy, lang, 0)} ({fmtPct(total.plPct, lang)})</span>
               </div>
             </button>
+            </div>
           );
         })}
       </div>
 
       {(showAdd || !connected.length) && (
         <div className="panel" style={{ marginTop: 16 }}>
+          {!connected.length && (
+            <div className="onb">
+              <h3 className="card-title">{lang === "en" ? "How to load your portfolio" : "Jak nahrát své portfolio"}</h3>
+              <ol className="onb-steps">
+                <li>{lang === "en" ? "In your broker, download a statement of your account (Excel, CSV or PDF) – step-by-step guide below." : "U svého brokera si stáhněte výpis z účtu (Excel, CSV nebo PDF) – návod krok za krokem je níže."}</li>
+                <li>{lang === "en" ? "Tap “Upload statement” next to your broker and choose the file." : "Klepněte na „Nahrát výpis“ u svého brokera a vyberte soubor."}</li>
+                <li>{lang === "en" ? "Done – your stocks, ETFs and crypto appear under “My stocks”." : "Hotovo – akcie, ETF i krypto se zobrazí v záložce „Moje akcie“."}</li>
+              </ol>
+            </div>
+          )}
           <h3 className="card-title">{t.supported}</h3>
           <p className="muted small">{t.privacy}</p>
           <div className="broker-grid">
@@ -199,11 +212,19 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                 {b.status === "ready" && (b.parse || b.parseFile) && (
                   <>
                     <button className="btn small" onClick={() => pickFile(b.id)}>{t.uploadFile}</button>
-                    {b.howto && <div className="muted tiny">{t.howto}: {b.howto[lang] || b.howto.cz}</div>}
+                    {b.steps ? (
+                      <details className="howto-acc">
+                        <summary>{lang === "en" ? "How to download the statement" : "Jak stáhnout výpis"}</summary>
+                        <ol>{(b.steps[lang] || b.steps.cz).map((st, i) => <li key={i}>{st}</li>)}</ol>
+                      </details>
+                    ) : b.howto && <div className="muted tiny">{t.howto}: {b.howto[lang] || b.howto.cz}</div>}
                   </>
                 )}
                 {b.id === "manual" && (
-                  <button className="btn small" onClick={() => ensureManual(setPortfolio, setOpenBroker)}>{t.add}</button>
+                  <>
+                    <button className="btn small" onClick={() => ensureManual(setPortfolio, setOpenBroker)}>{t.add}</button>
+                    <div className="muted tiny">{lang === "en" ? "Type in positions by hand (stocks, ETFs, crypto) – for brokers we can't read yet." : "Zadejte pozice ručně (akcie, ETF, krypto) – pro brokery, které zatím neumíme načíst."}</div>
+                  </>
                 )}
                 {b.status === "soon" && <div className="muted tiny">{t.soonNote}</div>}
               </div>

@@ -42,6 +42,7 @@ export default function App() {
   const t = T[lang] || T.cz;
   const [tab, setTab] = useState("home");
   const [openBroker, setOpenBroker] = useState(null);
+  const [pfView, setPfView] = useState("stocks"); // "Moje portfolio" sub-tab: stocks | brokers
   const [portfolio, setPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
@@ -319,17 +320,16 @@ export default function App() {
   function goTab(k) {
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
     if (k === "watchlist") k = "home"; // the main list is the watchlist now
-    if (k === "portfolio") {
-      setTab("dashboard");
-      setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
-      return;
-    }
+    if (k === "portfolio") { setTab("dashboard"); setPfView("brokers"); setOpenBroker(null); toContent("dashboard"); return; }
+    if (k === "dashboard") setPfView("stocks");
     setTab(k);
     setOpenBroker(null);
     toContent(k);
   }
   const openBrokerDetail = (id) => { setOpenBroker(id); toContent("dashboard"); };
 
+  const brokerCount = Object.keys(portfolio.brokers || {}).length;
+  const hasBrokers = brokerCount > 0;
   const tabs = ["home", "heat", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
   return (
@@ -430,14 +430,20 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
-        {tab === "dashboard" && !openBroker && (
-          <Dashboard toast={toast} onRemoveBroker={(id, name) => {
+        {tab === "dashboard" && hasBrokers && (
+          <div className="pf-switch">
+            <button className={pfView === "stocks" && !openBroker ? "active" : ""} onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>{lang === "en" ? "My stocks" : "Moje akcie"}</button>
+            <button className={pfView === "brokers" || openBroker ? "active" : ""} onClick={() => { setPfView("brokers"); setOpenBroker(null); }}>{lang === "en" ? "Brokers" : "Brokeři"} <span className="pf-n">{brokerCount}</span></button>
+          </div>
+        )}
+        {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
+          <Dashboard toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
           }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "dashboard" && (
+        {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (
           <div id="my-brokers" className="my-brokers-wrap">
           <Portfolio
             portfolio={portfolio}
@@ -453,7 +459,12 @@ export default function App() {
             t={t}
             toast={toast}
             openBroker={openBroker}
-            setOpenBroker={(id) => { if (id) openBrokerDetail(id); else { setOpenBroker(null); setTimeout(() => document.getElementById("my-brokers")?.scrollIntoView({ block: "start" }), 30); } }}
+            setOpenBroker={(id) => { if (id) { setPfView("brokers"); openBrokerDetail(id); } else { setOpenBroker(null); setPfView("brokers"); } }}
+            onRemoveBroker={(id, name) => {
+              if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
+              setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b }; });
+              toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
+            }}
           />
           </div>
         )}
