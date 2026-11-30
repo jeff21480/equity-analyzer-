@@ -1595,3 +1595,16 @@ b, strong { font-weight: 600; }
   .pf-row .day-pill.small { font-size: 10.5px; padding: 2px 6px; }
   .pf-id .wl-company { font-size: 13px; }
 }
+/* Moje akcie: fair price column */
+.pf-head, .pf-row { grid-template-columns: 32px minmax(0, 1fr) 115px 115px 100px 115px 130px 125px; }
+.pf-c-fv { text-align: center; font-variant-numeric: tabular-nums; }
+.pf-row .wl-fv-p.up { color: var(--up); } .pf-row .wl-fv-p.down { color: var(--down); }
+@media (max-width: 900px) {
+  .pf-head, .pf-row { grid-template-columns: 30px minmax(0, 1fr) 96px 64px 82px 110px; }
+}
+.pf-fv-m { display: none; overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }
+@media (max-width: 560px) {
+  .pf-head, .pf-row { grid-template-columns: minmax(0, 1fr) 84px 66px 84px; gap: 5px; padding: 9px 8px; }
+  .pf-c-fv { display: none; }
+  .pf-fv-m { display: block; }
+}

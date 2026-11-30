@@ -15,7 +15,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty } from "../lib/format.js";
 
-export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ saved = [], toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -41,7 +41,16 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
     }
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  // my saved fair-price valuations (Férová cena tab), newest per ticker
+  const fair = {};
+  for (const v of saved) {
+    const k = (v.ticker || v.name || "").toUpperCase().replace(/\.(US)$/, "");
+    if (k && !fair[k]) fair[k] = v;
+  }
   for (const r of stocks) {
+    const tk = String(r.ticker).toUpperCase();
+    r.fv = fair[tk] || fair[tk.replace(/\.[A-Z]+$/, "")] || null;
+    r.fvUp = r.fv && Number.isFinite(r.fv.base) && r.price > 0 ? (r.fv.base / r.price - 1) * 100 : NaN;
     // average purchase price per share in the stock's currency
     r.buyPrice = r._avgQty > 0 ? r._avgSum / r._avgQty
       : r.qty > 0 && Number.isFinite(r.investedAcc) ? r.investedAcc / r.qty / fxRate(r.currency, baseCcy) : NaN;
@@ -83,6 +92,7 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
                 <span>{lang === "en" ? "Stock" : "Titul"}</span>
                 <span className="pf-c-buy">{lang === "en" ? "Buy price" : "Nákupní cena"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Price" : "Cena"}</span>
+                <span className="pf-c-fv">{lang === "en" ? "Fair price" : "Férová cena"}</span>
                 <span className="pf-c-mid">{lang === "en" ? "Today" : "Dnes"}</span>
                 <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : "Zisk / ztráta"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Value" : "Hodnota"}</span>
@@ -100,6 +110,15 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
                     <div className="pf-c-num pf-num">
                       <div>{fmtMoney(r.price, r.currency, lang)}</div>
                       <div className="sub pf-buy-m">{lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
+                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
+                    </div>
+                    <div className="pf-c-fv" title={r.fv ? `${r.fv.modelName || ""} · ${r.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Férová cena")}>
+                      {r.fv && Number.isFinite(r.fv.base) ? (
+                        <>
+                          <div className="wl-fv-v">{fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}</div>
+                          {Number.isFinite(r.fvUp) && <div className={`wl-fv-p ${r.fvUp >= 0 ? "up" : "down"}`}>{r.fvUp >= 0 ? "▲" : "▼"}{fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}</div>}
+                        </>
+                      ) : <span className="muted">—</span>}
                     </div>
                     <div className="pf-c-mid">
                       <span className={`day-pill small ${tone(r.dayChangePct)}`}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "↑" : r.dayChangePct < 0 ? "↓" : ""} ${fmtPct(Math.abs(r.dayChangePct), lang, 2, false)}` : "—"}</span>
