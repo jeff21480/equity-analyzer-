@@ -1519,3 +1519,10 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .ticker-list .sub.up { color: var(--up); }
 .ticker-list .sub.down { color: var(--down); }
 .ticker-list .tl-day { margin-top: 3px; }
+
+/* news: which stock is it about */
+.news-meta { flex-wrap: wrap; }
+.news-tk { font-size: 12px; letter-spacing: .3px; color: #fff; background: rgba(107,43,255,.45); border: 1px solid rgba(195,140,255,.45); }
+.news-tk.mine { background: linear-gradient(135deg, #f5a524, #ff7a45); border-color: transparent; color: #1a0f00; }
+.news-name { background: rgba(107,43,255,.28); color: inherit; padding: 0 3px; border-radius: 4px; }
+.news-name.mine { background: rgba(245,165,36,.32); }

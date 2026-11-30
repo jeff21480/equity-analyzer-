@@ -3,6 +3,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { getMarketNews, getNews, newsLinks, quoteSymbol } from "../data/provider.js";
 import { fmtMoney } from "../lib/format.js";
 import NewsItem from "./NewsItem.jsx";
+import { buildMatcher } from "../lib/newsTickers.js";
 
 const NEWS_SITES = [
   { name: "Yahoo Finance", url: "https://finance.yahoo.com/topic/stock-market-news/" },
@@ -36,6 +37,10 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
     return list;
   }, [portfolio, quotes, displayCcy, sectorOverrides, watchTickers, withWatch]);
 
+  // recognises company names / tickers in headlines; the user's own stocks get a stronger badge
+  const matcher = useMemo(() => buildMatcher(items.map((i) => ({ ticker: i.ticker, name: i.name }))), [items]);
+  const held = useMemo(() => new Set(items.filter((i) => i.held).map((i) => String(i.ticker).toUpperCase().split(".")[0])), [items]);
+
   const key = items.map((i) => i.symbol).join(",");
   useEffect(() => {
     if (!key) return;
@@ -57,7 +62,7 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
       <div className="muted small" style={{ marginBottom: 12 }}>{t.home.briefDesc}</div>
       {brief && brief.length > 0 ? (
         <ul className="news-feed">
-          {brief.map((n, i) => <NewsItem key={i} n={n} lang={lang} t={t} />)}
+          {brief.map((n, i) => <NewsItem key={i} n={n} lang={lang} t={t} matcher={matcher} held={held} />)}
         </ul>
       ) : (
         <>
@@ -96,7 +101,7 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
             <div className="panel" style={{ marginBottom: 14 }}>
               <h3 className="card-title">{N.latest}</h3>
               <ul className="news-feed">
-                {feed.map((n, i) => <NewsItem key={i} n={n} ticker={n.ticker} lang={lang} t={t} />)}
+                {feed.map((n, i) => <NewsItem key={i} n={n} ticker={n.ticker} lang={lang} t={t} matcher={matcher} held={held} />)}
               </ul>
             </div>
           )}
@@ -125,7 +130,7 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
                   </div>
                   {list.length > 0 && (
                     <ul className="news-feed">
-                      {list.map((n, i) => <NewsItem key={i} n={n} lang={lang} t={t} />)}
+                      {list.map((n, i) => <NewsItem key={i} n={n} ticker={it.ticker} lang={lang} t={t} matcher={matcher} held={held} />)}
                     </ul>
                   )}
                 </li>

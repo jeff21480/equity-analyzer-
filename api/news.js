@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       const items = r.ok ? await r.json() : [];
       res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
       res.status(200).json({
-        market: (Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, time: n.datetime * 1000 })),
+        market: (Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, related: n.related || "", time: n.datetime * 1000 })),
       });
     } catch (e) {
       res.status(502).json({ error: "provider_failed" });
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
         out[sym] = (Array.isArray(items) ? items : [])
           .sort((a, b) => b.datetime - a.datetime)
           .slice(0, 5)
-          .map((n) => ({ headline: n.headline, summary: n.summary || "", image: n.image || "", url: n.url, source: n.source, time: n.datetime * 1000 }));
+          .map((n) => ({ headline: n.headline, summary: n.summary || "", image: n.image || "", url: n.url, source: n.source, related: n.related || "", time: n.datetime * 1000 }));
       } catch {
         /* skip symbol */
       }
