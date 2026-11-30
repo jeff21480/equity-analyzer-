@@ -1544,3 +1544,16 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
   .wl-h-month { justify-self: start; }
   .wl-month-c { justify-content: space-between; }
 }
+/* watchlist v3: headers centred over their values (desktop) */
+@media (min-width: 901px) {
+  .wl-head, .wl-row2 { grid-template-columns: 40px minmax(0, 1fr) 130px 120px 100px 220px 36px; }
+  .wl-h-name { padding-left: 10px; }
+  .wl-h-price { text-align: right; justify-self: end; }
+  .wl-h-fv, .wl-h-day, .wl-h-month { text-align: center; justify-self: center; }
+  .wl-fv-c, .wl-day-c { text-align: center; justify-self: center; }
+  .wl-month-c { justify-self: stretch; justify-content: center; gap: 10px; }
+}
+@media (min-width: 901px) {
+  .wl-month-c { display: grid; grid-template-columns: 140px 70px; justify-content: center; align-items: center; gap: 10px; }
+  .wl-month-c .day-pill { justify-self: end; }
+}
