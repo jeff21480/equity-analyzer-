@@ -5,7 +5,7 @@
 // NOTE: written from Finnhub's public docs, untested until a key is configured.
 
 export default async function handler(req, res) {
-  const key = process.env.NEWS_API_KEY;
+  const key = process.env.FINNHUB_API_KEY || process.env.NEWS_API_KEY;
   if (!key) {
     res.status(501).json({ error: "not_configured" });
     return;

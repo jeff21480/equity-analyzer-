@@ -2,19 +2,33 @@
 // Twelve Data /statistics (may require a paid plan). Same env vars as /api/quotes.
 // Written from the provider's public docs; untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
+import { finnhubKey, isUsSymbol, fhStats } from "./_lib/finnhub.js";
+import { isPaidPlan } from "./quotes.js";
 
 const num = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const pct = (v) => (num(v) == null ? null : Math.abs(num(v)) <= 5 ? num(v) * 100 : num(v)); // ratios → %
 
 export default async function handler(req, res) {
   const key = process.env.DATA_API_KEY;
-  if (!key) {
-    res.status(501).json({ error: "not_configured" });
-    return;
-  }
   const symbol = String(req.query.symbol || "").trim();
   if (!symbol) {
     res.status(400).json({ error: "no_symbol" });
+    return;
+  }
+  // free source first: Finnhub key metrics for US stocks
+  if (finnhubKey() && isUsSymbol(symbol)) {
+    try {
+      const st = await fhStats(symbol);
+      if (st) {
+        res.setHeader("Cache-Control", "s-maxage=43200, stale-while-revalidate=86400");
+        res.status(200).json(st);
+        return;
+      }
+    } catch { /* fall through */ }
+  }
+  // Twelve Data /statistics is not on the free plan (and costs many credits) → only on a paid plan
+  if (!key || !isPaidPlan()) {
+    res.status(501).json({ error: "not_configured" });
     return;
   }
   try {

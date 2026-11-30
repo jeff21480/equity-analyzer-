@@ -2,12 +2,13 @@
 // "where revenue goes" breakdown. Twelve Data /income_statement (may need a paid plan).
 // Written from the provider's public docs; untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
+import { isPaidPlan } from "./quotes.js";
 
 const n = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export default async function handler(req, res) {
   const key = process.env.DATA_API_KEY;
-  if (!key) { res.status(501).json({ error: "not_configured" }); return; }
+  if (!key || !isPaidPlan()) { res.status(501).json({ error: "not_configured" }); return; }
   const symbol = String(req.query.symbol || "").trim();
   const period = req.query.period === "quarterly" ? "quarterly" : "annual";
   if (!symbol) { res.status(400).json({ error: "no_symbol" }); return; }

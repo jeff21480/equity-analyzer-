@@ -10,6 +10,7 @@
 // been tested against a live key – verify on first connection.
 
 import { toProviderSymbol } from "./_lib/symbols.js";
+import { finnhubKey, isUsSymbol, fhQuote } from "./_lib/finnhub.js";
 
 const CACHE = new Map(); // symbol -> { at, q }
 
@@ -43,10 +44,23 @@ async function twelveData(symbols, key) {
   return quotes;
 }
 
+// DATA_PLAN = free (default) | grow | pro … – on the free Twelve Data plan (800 credits/day)
+// prices are refreshed every 20 min at most and the market map never spends credits.
+export const isPaidPlan = () => /^(grow|pro|ultra|enterprise|paid|venture)$/i.test(process.env.DATA_PLAN || "");
+const tdMinute = [];
+function tdBudget(n, perMin) {
+  const now = Date.now();
+  while (tdMinute.length && now - tdMinute[0] > 60_000) tdMinute.shift();
+  const ok = Math.max(0, Math.min(n, perMin - tdMinute.length));
+  for (let i = 0; i < ok; i++) tdMinute.push(now);
+  return ok;
+}
+
 export default async function handler(req, res) {
   const key = process.env.DATA_API_KEY;
+  const fhOn = !!finnhubKey();
   const provider = (process.env.DATA_PROVIDER || "twelvedata").toLowerCase();
-  if (!key) {
+  if (!key && !fhOn) {
     res.status(501).json({ error: "not_configured" });
     return;
   }
@@ -59,27 +73,40 @@ export default async function handler(req, res) {
     res.status(400).json({ error: "no_symbols" });
     return;
   }
-  // Warm-instance cache: each symbol is fetched at most once a minute, and only
-  // DATA_MAX_PER_CALL new symbols per request (free plans allow ~8 a minute).
+  const bulk = !!req.query.bulk; // market map: many symbols, nice-to-have
+  const paid = isPaidPlan();
   const now = Date.now();
-  const TTL = 60_000;
-  const maxPerCall = Math.max(1, Number(process.env.DATA_MAX_PER_CALL) || 8); // default = free plan limit
-  // never-fetched symbols first (in the order asked), then the oldest ones – so with a
-  // small plan every price is refreshed in rotation and older ones keep being shown
-  const stale = symbols.filter((s) => !(CACHE.has(s) && now - CACHE.get(s).at < TTL))
-    .sort((a, b) => (CACHE.get(a)?.at ?? -1) - (CACHE.get(b)?.at ?? -1));
-  const toFetch = stale.slice(0, maxPerCall);
+  const stale = (s, ttl) => !(CACHE.has(s) && now - CACHE.get(s).at < ttl);
+  const oldestFirst = (a, b) => (CACHE.get(a)?.at ?? -1) - (CACHE.get(b)?.at ?? -1);
+  // US stocks → Finnhub (60 calls/min free), everything else (EU, FX, crypto) → Twelve Data
+  const usSyms = fhOn ? symbols.filter(isUsSymbol) : [];
+  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s)) : [];
   let error = null;
-  if (toFetch.length) {
-    try {
-      let got;
-      if (provider === "twelvedata") got = await twelveData(toFetch, key);
-      else throw new Error(`unknown provider ${provider}`);
-      for (const [sym, q] of Object.entries(got)) CACHE.set(sym, { at: now, q });
-    } catch (e) {
-      error = String(e.message || e);
-    }
-  }
+
+  const fhFetch = usSyms.filter((s) => stale(s, 60_000)).sort(oldestFirst).slice(0, bulk ? 15 : 30);
+  const tdTTL = paid ? 60_000 : 20 * 60_000;
+  const maxPerCall = Math.max(1, Number(process.env.DATA_MAX_PER_CALL) || 8);
+  const tdStale = bulk && !paid ? [] : tdSyms.filter((s) => stale(s, tdTTL)).sort(oldestFirst);
+  const tdFetch = tdStale.slice(0, tdBudget(Math.min(maxPerCall, tdStale.length), paid ? maxPerCall : 8));
+
+  await Promise.all([
+    (async () => {
+      const got = await Promise.all(fhFetch.map((s) => fhQuote(s).catch(() => null)));
+      got.forEach((q, i) => { if (q) CACHE.set(fhFetch[i], { at: now, q }); });
+    })(),
+    (async () => {
+      if (!tdFetch.length) return;
+      try {
+        let got;
+        if (provider === "twelvedata") got = await twelveData(tdFetch, key);
+        else throw new Error(`unknown provider ${provider}`);
+        for (const [sym, q] of Object.entries(got)) CACHE.set(sym, { at: now, q });
+      } catch (e) {
+        error = String(e.message || e);
+      }
+    })(),
+  ]);
+
   const quotes = {};
   for (const s of symbols) if (CACHE.has(s) && now - CACHE.get(s).at < 86_400_000) quotes[s] = CACHE.get(s).q;
   const missing = symbols.filter((s) => !quotes[s]);
@@ -88,5 +115,5 @@ export default async function handler(req, res) {
     return;
   }
   res.setHeader("Cache-Control", missing.length ? "no-store" : "s-maxage=60, stale-while-revalidate=120");
-  res.status(200).json({ provider, quotes, missing, error });
+  res.status(200).json({ provider: fhOn ? `${provider}+finnhub` : provider, quotes, missing, error });
 }

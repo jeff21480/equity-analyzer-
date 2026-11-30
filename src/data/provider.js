@@ -9,13 +9,13 @@ import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats, demoOhlc,
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
 // hints: { symbol: lastKnownPrice } – used only by the demo fallback
-export async function getQuotes(symbols, hints = {}) {
+export async function getQuotes(symbols, hints = {}, opts = {}) {
   const list = [...new Set(symbols.filter(Boolean))];
   if (!list.length) return { source: "demo", quotes: {} };
 
   if (liveAvailable !== false) {
     try {
-      const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(list.join(","))}`);
+      const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(list.join(","))}${opts.bulk ? "&bulk=1" : ""}`);
       const ct = res.headers.get("content-type") || "";
       if (res.status === 501 || !ct.includes("application/json")) liveAvailable = false; // no key configured
       else if (res.ok) {
@@ -47,7 +47,12 @@ export async function getFundamentals(symbols, prices = {}) {
       const ct = res.headers.get("content-type") || "";
       if (res.ok && ct.includes("application/json")) {
         const data = await res.json();
-        if (data && data.data) { fundLive = true; return { source: "live", data: data.data }; }
+        if (data && data.data) {
+          fundLive = true;
+          // symbols the provider has no data for (e.g. European listings on the free plan) → estimate, marked demo
+          const missing = list.filter((s) => !data.data[s]);
+          return { source: missing.length ? "partial" : "live", data: { ...demoFundamentals(missing, prices), ...data.data } };
+        }
       }
       fundLive = false;
     } catch {
@@ -198,7 +203,8 @@ export async function getStats(symbol, price) {
       const r = await fetch(`/api/stats?symbol=${encodeURIComponent(symbol)}`);
       const ct = r.headers.get("content-type") || "";
       if (r.ok && ct.includes("application/json")) { statsLive = true; return await r.json(); }
-      if (r.status === 501 || !ct.includes("application/json")) statsLive = false;
+      // 501 can be per symbol (free source covers US stocks only) → keep trying for other symbols
+      if (!ct.includes("application/json")) statsLive = false;
     } catch {
       statsLive = false;
     }

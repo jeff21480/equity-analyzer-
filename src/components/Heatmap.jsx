@@ -38,7 +38,7 @@ export default function Heatmap({ lang, t, onOpen }) {
   const box = useRef(null);
 
   useEffect(() => {
-    const load = () => getQuotes(SP500.map((s) => s[0])).then((r) => { setQuotes(r.quotes); setSource(r.source); });
+    const load = () => getQuotes(SP500.map((s) => s[0]), {}, { bulk: true }).then((r) => { setQuotes(r.quotes); setSource(r.source); });
     load();
     const id = setInterval(load, 60_000);
     return () => clearInterval(id);

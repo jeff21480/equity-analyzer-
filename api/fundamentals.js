@@ -4,6 +4,22 @@
 // NOTE: the Twelve Data endpoints used here (/statistics, /earnings) may require
 // a higher plan; written from public docs, untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
+import { finnhubKey, isUsSymbol, fhStats, fhNextEarnings } from "./_lib/finnhub.js";
+import { isPaidPlan } from "./quotes.js";
+
+const FCACHE = new Map(); // symbol -> { at, v } (12 h)
+async function fhOne(sym) {
+  const c = FCACHE.get(sym);
+  if (c && Date.now() - c.at < 43_200_000) return c.v;
+  const [st, next] = await Promise.all([fhStats(sym).catch(() => null), fhNextEarnings(sym).catch(() => undefined)]);
+  if (!st && next === undefined) return null;
+  const y = st?.dividendYield || 0, annual = st?.dividendAnnual;
+  const freq = y > 0 ? (sym.toUpperCase() === "AGNC" ? 12 : 4) : 0;
+  const v = { symbol: sym, nextEarnings: next ?? null, dividendYield: y, dividendAnnual: Number.isFinite(annual) ? annual : NaN,
+    frequency: freq, dividendPerPayment: freq && Number.isFinite(annual) ? annual / freq : NaN, exDate: null, payDate: null, source: "finnhub" };
+  FCACHE.set(sym, { at: Date.now(), v });
+  return v;
+}
 
 async function td(path, key) {
   const r = await fetch(`https://api.twelvedata.com${path}${path.includes("?") ? "&" : "?"}apikey=${encodeURIComponent(key)}`);
@@ -35,11 +51,21 @@ async function oneSymbol(sym, key) {
 
 export default async function handler(req, res) {
   const key = process.env.DATA_API_KEY;
-  if (!key) {
+  const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40);
+  if (finnhubKey()) {
+    // Finnhub (free) for US stocks; others are left out → the app shows its estimate for them
+    const us = symbols.filter(isUsSymbol).slice(0, 20);
+    const got = await Promise.all(us.map((s) => fhOne(s).catch(() => null)));
+    const data = Object.fromEntries(got.filter(Boolean).map((r) => [r.symbol, r]));
+    res.setHeader("Cache-Control", Object.keys(data).length === symbols.length ? "s-maxage=43200, stale-while-revalidate=86400" : "no-store");
+    res.status(200).json({ data });
+    return;
+  }
+  // Twelve Data /statistics + /earnings cost many credits and are not on the free plan
+  if (!key || !isPaidPlan()) {
     res.status(501).json({ error: "not_configured" });
     return;
   }
-  const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40);
   try {
     const results = await Promise.all(symbols.map((s) => oneSymbol(s, key).catch(() => ({ symbol: s }))));
     // fundamentals change slowly → cache 12 h on Vercel's edge
