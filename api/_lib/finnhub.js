@@ -46,7 +46,10 @@ const pick = (m, keys) => { for (const k of keys) { const v = Number(m?.[k]); if
 
 // /stock/metric → the same shape as /api/stats (percentages in %, D/E in %)
 export async function fhStats(sym) {
-  const d = await fh(`/stock/metric?symbol=${encodeURIComponent(usBase(sym))}&metric=all`);
+  const [d, prof] = await Promise.all([
+    fh(`/stock/metric?symbol=${encodeURIComponent(usBase(sym))}&metric=all`),
+    fh(`/stock/profile2?symbol=${encodeURIComponent(usBase(sym))}`).catch(() => null),
+  ]);
   const m = d?.metric;
   if (!m || !Object.keys(m).length) return null;
   const de = pick(m, ["totalDebt/totalEquityQuarterly", "totalDebt/totalEquityAnnual"]);
@@ -59,7 +62,7 @@ export async function fhStats(sym) {
   const fcfPerShare = pick(m, ["freeCashFlowPerShareTTM", "fcfPerShareTTM"]) ?? (pfcf > 0 && eps != null && pe > 0 ? (eps * pe) / pfcf : null);
   const fcfMargin = pfcf > 0 && ps > 0 ? (ps / pfcf) * 100 : null;
   return {
-    symbol: sym, source: "finnhub",
+    symbol: sym, source: "finnhub", name: prof?.name || null,
     marketCap: mc != null ? mc * 1e6 : null,
     pe,
     fpe: pick(m, ["forwardPE"]), peg: pick(m, ["pegTTM", "pegRatio"]),

@@ -97,8 +97,9 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     try { st = await getStats(tk, q?.price); } catch { /* ignore */ }
     let fund = fundamentals[tk] || fundamentals[`${tk}.US`];
     if (!fund) { try { fund = (await getFundamentals([tk], { [tk]: q?.price })).data[tk]; } catch { /* ignore */ } }
-    const rec = recommendModel(tk, { name: nameHint || q?.name || "", stats: st, fund, lang });
-    setAdvice({ ticker: tk, name: nameHint || q?.name, ...rec });
+    const name = nameHint || q?.name || (st && !st.demo ? st.name : "") || "";
+    const rec = recommendModel(tk, { name, stats: st, fund, lang });
+    setAdvice({ ticker: tk, name, ...rec });
     setBusyAdv(false);
     // prefill: ticker, price, currency + switch to the recommended model
     setCommon((c) => ({ ...c, ticker: tk, price: Number.isFinite(q?.price) ? String(Math.round(q.price * 100) / 100) : c.price, currency: q?.currency || c.currency }));
