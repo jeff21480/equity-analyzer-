@@ -472,6 +472,12 @@ export default function App() {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
+          }} onRemovePosition={(ticker) => {
+            setPortfolio((p) => ({
+              ...p,
+              brokers: Object.fromEntries(Object.entries(p.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).filter((x) => x.ticker !== ticker) }])),
+            }));
+            toast(lang === "en" ? `${ticker} removed` : `${ticker} odebrána z portfolia`);
           }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (

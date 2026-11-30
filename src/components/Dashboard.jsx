@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { buildOverview, cashTotal, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import StatTiles from "./StatTiles.jsx";
@@ -15,7 +16,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty } from "../lib/format.js";
 
-export default function Dashboard({ saved = [], toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -41,6 +42,7 @@ export default function Dashboard({ saved = [], toast, onAddBroker, onOpenBroker
     }
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  const [confirmRm, setConfirmRm] = useState(null); // ticker waiting for the 2nd click
   // my saved fair-price valuations (Férová cena tab), newest per ticker
   const fair = {};
   for (const v of saved) {
@@ -96,6 +98,7 @@ export default function Dashboard({ saved = [], toast, onAddBroker, onOpenBroker
                 <span className="pf-c-mid">{lang === "en" ? "Today" : "Dnes"}</span>
                 <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : "Zisk / ztráta"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Value" : "Hodnota"}</span>
+                <span />
               </div>
               <ul className="pf-list">
                 {stocks.map((r) => (
@@ -132,6 +135,15 @@ export default function Dashboard({ saved = [], toast, onAddBroker, onOpenBroker
                       <div className="strong">{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</div>
                       <div className={`sub pf-pl-m ${tone(r.plAcc)}`}>{Number.isFinite(r.plAcc) ? fmtSignedMoney(r.plAcc, baseCcy, lang, 0) : ""}</div>
                     </div>
+                    <button className="pf-x" title={lang === "en" ? "Remove from portfolio" : "Odebrat z portfolia"} aria-label={lang === "en" ? `Remove ${r.ticker}` : `Odebrat ${r.ticker}`}
+                      onClick={(e) => { e.stopPropagation(); setConfirmRm(r.ticker); }}>✕</button>
+                    {confirmRm === r.ticker && (
+                      <div className="pf-confirm" onClick={(e) => e.stopPropagation()}>
+                        <span><span className="pf-cf-long">{lang === "en" ? `Remove ${r.ticker} from your portfolio?` : `Odebrat ${r.ticker} z portfolia?`}</span><span className="pf-cf-short">{lang === "en" ? `Remove ${r.ticker}?` : `Odebrat ${r.ticker}?`}</span></span>
+                        <button className="btn small pf-confirm-yes" onClick={() => { setConfirmRm(null); onRemovePosition?.(r.ticker); }}>{lang === "en" ? "Really remove" : "Skutečně odebrat"}</button>
+                        <button className="btn secondary small" onClick={() => setConfirmRm(null)}>{lang === "en" ? "Cancel" : "Zrušit"}</button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
