@@ -13,7 +13,7 @@ import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { buildRows } from "../lib/portfolio.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
-import { fmtDate } from "../lib/format.js";
+import { fmtDate, fmtQty } from "../lib/format.js";
 
 export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
@@ -28,8 +28,10 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
     const k = r.ticker;
     const cur = byTicker.get(k);
     const bn = brokerById(r.brokerId)?.name || r.brokerId;
-    if (!cur) byTicker.set(k, { ...r, brokerNames: [bn], brokerIds: [r.brokerId] });
+    const avgW = Number.isFinite(r.avgPrice) && r.qty > 0 ? r.avgPrice * r.qty : NaN;
+    if (!cur) byTicker.set(k, { ...r, brokerNames: [bn], brokerIds: [r.brokerId], _avgSum: avgW, _avgQty: Number.isFinite(avgW) ? r.qty : 0 });
     else {
+      if (Number.isFinite(avgW)) { cur._avgSum = (Number.isFinite(cur._avgSum) ? cur._avgSum : 0) + avgW; cur._avgQty += r.qty; }
       if (!cur.brokerNames.includes(bn)) { cur.brokerNames.push(bn); cur.brokerIds.push(r.brokerId); }
       cur.qty = (cur.qty || 0) + (r.qty || 0);
       cur.valueAcc += r.valueAcc;
@@ -39,6 +41,12 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
     }
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  for (const r of stocks) {
+    // average purchase price per share in the stock's currency
+    r.buyPrice = r._avgQty > 0 ? r._avgSum / r._avgQty
+      : r.qty > 0 && Number.isFinite(r.investedAcc) ? r.investedAcc / r.qty / fxRate(r.currency, baseCcy) : NaN;
+    r.plPct = r.investedAcc ? (r.plAcc / r.investedAcc) * 100 : NaN;
+  }
   const logos = useLogos(stocks.map(quoteSymbol));
   const allTrades = Object.entries(portfolio.brokers || {})
     .flatMap(([id, acc]) => {
@@ -69,27 +77,46 @@ export default function Dashboard({ toast, onAddBroker, onOpenBroker, onRemoveBr
         ) : (
           <>
             <StatTiles total={total} ccy={baseCcy} lang={lang} t={t} compact />
-            <ul className="ticker-list">
-              {stocks.map((r) => (
-                <li key={r.ticker}>
-                  <div className="name-cell clickable" onClick={() => onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category }, quotes[quoteSymbol(r)])}>
+            <div className="pf-table">
+              <div className="pf-head">
+                <span />
+                <span>{lang === "en" ? "Stock" : "Titul"}</span>
+                <span className="pf-c-buy">{lang === "en" ? "Buy price" : "Nákupní cena"}</span>
+                <span className="pf-c-num">{lang === "en" ? "Price" : "Cena"}</span>
+                <span className="pf-c-mid">{lang === "en" ? "Today" : "Dnes"}</span>
+                <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : "Zisk / ztráta"}</span>
+                <span className="pf-c-num">{lang === "en" ? "Value" : "Hodnota"}</span>
+              </div>
+              <ul className="pf-list">
+                {stocks.map((r) => (
+                  <li key={r.ticker} className="pf-row clickable" onClick={() => onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category }, quotes[quoteSymbol(r)])}>
                     <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
-                    <div style={{ minWidth: 0 }}>
+                    <div className="pf-id">
                       <div className="tk wl-company">{r.ticker}</div>
                       <div className="sub">{r.name}</div>
+                      <div className="sub pf-qty">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : "ks"}</div>
                     </div>
-                  </div>
-                  <div className="num">
-                    <div>{fmtMoney(r.price, r.currency, lang)}</div>
-                    <span className={`day-pill small tl-day ${tone(r.dayChangePct)}`} title={lang === "en" ? "Today" : "Dnes"}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "↑" : r.dayChangePct < 0 ? "↓" : ""} ${fmtPct(Math.abs(r.dayChangePct), lang, 2, false)}` : "—"}</span>
-                  </div>
-                  <div className="num">
-                    <div className="strong">{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</div>
-                    <div className={`sub ${tone(r.plAcc)}`}>{fmtSignedMoney(r.plAcc, baseCcy, lang, 0)}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                    <div className="pf-c-buy pf-num">{Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, r.currency, lang) : "—"}</div>
+                    <div className="pf-c-num pf-num">
+                      <div>{fmtMoney(r.price, r.currency, lang)}</div>
+                      <div className="sub pf-buy-m">{lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
+                    </div>
+                    <div className="pf-c-mid">
+                      <span className={`day-pill small ${tone(r.dayChangePct)}`}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "↑" : r.dayChangePct < 0 ? "↓" : ""} ${fmtPct(Math.abs(r.dayChangePct), lang, 2, false)}` : "—"}</span>
+                      <div className={`sub ${tone(r.dayChangeAcc)}`}>{Number.isFinite(r.dayChangeAcc) ? fmtSignedMoney(r.dayChangeAcc, baseCcy, lang, 0) : ""}</div>
+                    </div>
+                    <div className="pf-c-pl pf-num">
+                      <div className={tone(r.plAcc)}>{Number.isFinite(r.plAcc) ? fmtSignedMoney(r.plAcc, baseCcy, lang, 0) : "—"}</div>
+                      <div className={`sub ${tone(r.plPct)}`}>{Number.isFinite(r.plPct) ? fmtPct(r.plPct, lang) : ""}</div>
+                    </div>
+                    <div className="pf-c-num pf-num">
+                      <div className="strong">{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</div>
+                      <div className={`sub pf-pl-m ${tone(r.plAcc)}`}>{Number.isFinite(r.plAcc) ? fmtSignedMoney(r.plAcc, baseCcy, lang, 0) : ""}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </>
         )}
         {rows.length > 0 && (

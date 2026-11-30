@@ -1561,3 +1561,37 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 /* typography: one scale for the whole app – headings 700, emphasis 600, text 400/500 */
 h1, h2, h3 { font-weight: 700; }
 b, strong { font-weight: 600; }
+
+/* Moje akcie: table like the watchlist */
+.pf-table { border-radius: 14px; border: 1px solid var(--line); overflow: hidden; margin-top: 12px; }
+.pf-head, .pf-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 120px 120px 120px 140px 130px; gap: 12px; align-items: center; padding: 10px 14px; }
+.pf-head { background: rgba(255,255,255,.04); border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); padding-top: 8px; padding-bottom: 8px; }
+.pf-list { list-style: none; margin: 0; padding: 0; }
+.pf-row { border-bottom: 1px solid var(--line); cursor: pointer; }
+.pf-row:last-child { border-bottom: 0; }
+.pf-row:hover { background: rgba(255,255,255,.04); }
+.pf-id { min-width: 0; }
+.pf-id .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-head .pf-c-buy, .pf-head .pf-c-num, .pf-head .pf-c-pl { text-align: right; }
+.pf-c-mid { text-align: center; }
+.pf-c-mid .sub { margin-top: 3px; }
+.pf-row .sub.up { color: var(--up); } .pf-row .sub.down { color: var(--down); }
+.pf-buy-m, .pf-pl-m { display: none; }
+@media (max-width: 900px) {
+  .pf-head, .pf-row { grid-template-columns: 30px minmax(0, 1fr) 96px 82px 110px; gap: 8px; padding: 9px 10px; }
+  .pf-c-buy, .pf-c-pl { display: none; }
+  .pf-buy-m, .pf-pl-m { display: block; }
+  .pf-qty { display: none; }
+}
+@media (max-width: 560px) {
+  .pf-head, .pf-row { grid-template-columns: 26px minmax(0, 1fr) 84px 70px 92px; gap: 6px; padding: 9px 8px; font-size: 13px; }
+  .pf-head { font-size: 10.5px; }
+  .pf-row .sub { font-size: 11px; }
+}
+@media (max-width: 560px) {
+  .pf-head, .pf-row { grid-template-columns: minmax(0, 1fr) 84px 66px 84px; gap: 5px; padding: 9px 8px; font-size: 12px; }
+  .pf-row > :first-child, .pf-head > :first-child { display: none; }
+  .pf-row .day-pill.small { font-size: 10.5px; padding: 2px 6px; }
+  .pf-id .wl-company { font-size: 13px; }
+}
