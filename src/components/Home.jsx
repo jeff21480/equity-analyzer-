@@ -157,8 +157,11 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
               const lvl = buyLevels[it.ticker];
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
               const dist = Number.isFinite(lvl) && Number.isFinite(it.price) ? (lvl / it.price - 1) * 100 : NaN;
+              // price is above the buy level but within 1 % of it
+              const nearZone = !inZone && Number.isFinite(dist) && dist > -1;
+              const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
-                <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : ""}`}>
+                <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
                   <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
                   <div className="wl-id clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     <div className="wl-company">{it.name || it.ticker}</div>
@@ -166,8 +169,13 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                       {it.ticker} · {exchangeOf(it.symbol, it.q)}
                       {it.held && <span className="held-badge">{H.inPortfolio}</span>}
                       {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
-                      {inZone && <span className="zone-badge" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 {H.inZone}</span>}
                     </div>
+                    {inZone && (
+                      <div className="wl-buy in" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 <b>{H.inZone}</b><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
+                    )}
+                    {nearZone && (
+                      <div className="wl-buy near" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> <span>+{fmtPct(above, lang, 1, false)}</span><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
+                    )}
                     {it.earnSoon && (
                       <div className="wl-earn soon">
                         📣 <b><span className="wl-earn-lbl">{t.earningsShort} </span>{it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b>

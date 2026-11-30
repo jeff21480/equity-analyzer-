@@ -242,6 +242,26 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotes, alerts]);
 
+  // buy levels: pop-up once when the price gets within 1 % of the level (or below it)
+  const buyFiredRef = useRef({});
+  useEffect(() => {
+    for (const [tk, lvl] of Object.entries(buyLevels || {})) {
+      const q = quotes[tk] || quotes[`${tk}.US`];
+      if (!q || !Number.isFinite(q.price) || !Number.isFinite(lvl)) continue;
+      const near = q.price <= lvl * 1.01;
+      if (near && !buyFiredRef.current[tk]) {
+        buyFiredRef.current[tk] = true;
+        const msg = q.price <= lvl
+          ? (lang === "en" ? `🎯 ${tk} reached your buy price ${lvl} (now ${q.price.toFixed(2)})` : `🎯 ${tk} je na vaší nákupní ceně ${lvl} (teď ${q.price.toFixed(2)})`)
+          : (lang === "en" ? `🔔 ${tk} is within 1 % of your buy price ${lvl} (now ${q.price.toFixed(2)})` : `🔔 ${tk} je do 1 % od vaší nákupní ceny ${lvl} (teď ${q.price.toFixed(2)})`);
+        toast(msg);
+        try { if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("Equity Analyzer", { body: msg, icon: "/icon-192-v2.png" }); } catch { /* ignore */ }
+      }
+      if (!near && q.price > lvl * 1.02) delete buyFiredRef.current[tk]; // re-arm after moving away
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quotes, buyLevels]);
+
   // earnings / dividends – slow-changing, fetched when the symbol list changes
   const symbolsKey = symbols.join(",");
   const quotesReady = Object.keys(quotes).length > 0;
