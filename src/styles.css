@@ -1420,3 +1420,5 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .wl-buy.near { color: #8cc8ff; background: rgba(42,168,255,.14); border: 1px solid rgba(42,168,255,.55); animation: earnPulse 2s ease-in-out infinite; }
 .wl-row2.near-zone { box-shadow: inset 3px 0 0 #2aa8ff; }
 @media (max-width: 640px) { .wl-buy .wl-earn-in { display: none; } .wl-buy { font-size: 11px; padding: 1px 7px; } }
+.wl-short { display: none; }
+@media (max-width: 640px) { .wl-buy .wl-long { display: none; } .wl-buy .wl-short { display: inline; } }

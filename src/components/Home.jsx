@@ -171,10 +171,10 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                       {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
                     </div>
                     {inZone && (
-                      <div className="wl-buy in" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 <b>{H.inZone}</b><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
+                      <div className="wl-buy in" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 <b><span className="wl-long">{H.inZone}</span><span className="wl-short">{lang === "en" ? "buy" : "nákup"}</span></b><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
                     )}
                     {nearZone && (
-                      <div className="wl-buy near" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> <span>+{fmtPct(above, lang, 1, false)}</span><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
+                      <div className="wl-buy near" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🔔 <b className="wl-long">{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"} </b><span>+{fmtPct(above, lang, 1, false)}</span><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
                     )}
                     {it.earnSoon && (
                       <div className="wl-earn soon">
