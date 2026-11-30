@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { recommendModel } from "../lib/recommendModel.js";
-import { getStats, getQuotes } from "../data/provider.js";
+import { getStats, getQuotes, getFundamentals } from "../data/provider.js";
 import { VT } from "../valuationText.js";
 import { MODELS, TYPE_TO_MODEL, dcfFcf, dcfRevenue, ddm, peMultiple, graham, bookValue } from "../lib/valuation.js";
 import { fmtMoney, fmtPct, parseNum, tone } from "../lib/format.js";
@@ -33,6 +33,47 @@ const EXAMPLES = {
   pb: { ticker: "EXAMPLE", price: "200", bvps: "110", roe: "15", g: "4", r: "10", spread: "2" },
 };
 
+// Builds model inputs from key statistics (per-share basis, units = raw). Returns null when data is missing.
+const r1 = (v, d = 2) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d) : "");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function autoInputs(model, st, f, price) {
+  if (!st) return null;
+  const g = clamp(Number.isFinite(st.revGrowth) ? st.revGrowth : 6, -5, 25);
+  const eps = Number.isFinite(st.eps) && st.eps > 0 ? st.eps : Number.isFinite(st.pe) && st.pe > 0 && price ? price / st.pe : NaN;
+  switch (model) {
+    case "dcf": {
+      const fcf = Number.isFinite(st.fcfPerShare) ? st.fcfPerShare : eps;
+      if (!(fcf > 0)) return null;
+      return { fcf: r1(fcf, 3), g: r1(clamp(g, 0, 12), 1), years: "10", r: "9", gT: "2.5", spread: "2", shares: "1", cash: "0", debt: "0" };
+    }
+    case "revenue": {
+      const rps = Number.isFinite(st.ps) && st.ps > 0 && price ? price / st.ps : NaN;
+      if (!(rps > 0)) return null;
+      return { revenue: r1(rps, 3), g: r1(clamp(g, 10, 40), 1), m0: r1(Number.isFinite(st.netMargin) ? st.netMargin : -5, 1), m1: "20", years: "10", r: "10", gT: "2.5", spread: "4", shares: "1", cash: "0", debt: "0" };
+    }
+    case "ddm": {
+      const d0 = Number.isFinite(f?.dividendAnnual) && f.dividendAnnual > 0 ? f.dividendAnnual : f?.dividendYield > 0 && price ? (price * f.dividendYield) / 100 : NaN;
+      if (!(d0 > 0)) return null;
+      return { d0: r1(d0, 3), g1: r1(clamp(g, 0, 8), 1), years: "5", gT: "3", r: "8", spread: "1" };
+    }
+    case "pe": {
+      if (!(eps > 0)) return null;
+      const pe = Number.isFinite(st.pe) && st.pe > 0 ? clamp(st.pe, 8, 40) : 18;
+      return { eps: r1(eps, 2), g: r1(clamp(Number.isFinite(st.epsGrowth) ? st.epsGrowth : g, 0, 20), 1), peBear: r1(pe * 0.75, 1), peBase: r1(pe, 1), peBull: r1(pe * 1.25, 1) };
+    }
+    case "graham": {
+      if (!(eps > 0)) return null;
+      return { eps: r1(eps, 2), gPct: r1(clamp(g, 0, 15), 1), yPct: "4.5", spread: "2" };
+    }
+    case "pb": {
+      const bvps = Number.isFinite(st.pb) && st.pb > 0 && price ? price / st.pb : NaN;
+      if (!(bvps > 0)) return null;
+      return { bvps: r1(bvps, 2), roe: r1(clamp(Number.isFinite(st.roe) ? st.roe : 10, 0, 30), 1), g: "3", r: "10", spread: "2" };
+    }
+    default: return null;
+  }
+}
+
 export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fundamentals = {} }) {
   const V = VT[lang] || VT.cz;
   const [model, setModel] = useState("dcf");
@@ -44,6 +85,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
   const [tkInput, setTkInput] = useState("");
   const [advice, setAdvice] = useState(null); // { ticker, model, reasons, ... }
   const [busyAdv, setBusyAdv] = useState(false);
+  const [autoInfo, setAutoInfo] = useState(null); // { demo } | { missing }
   async function advise(e) {
     e?.preventDefault();
     const tk = tkInput.trim().toUpperCase();
@@ -53,12 +95,21 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     if (!q) { try { q = (await getQuotes([tk])).quotes[tk]; } catch { /* ignore */ } }
     let st = null;
     try { st = await getStats(tk, q?.price); } catch { /* ignore */ }
-    const rec = recommendModel(tk, { name: q?.name || "", stats: st, fund: fundamentals[tk] || fundamentals[`${tk}.US`], lang });
+    let fund = fundamentals[tk] || fundamentals[`${tk}.US`];
+    if (!fund) { try { fund = (await getFundamentals([tk], { [tk]: q?.price })).data[tk]; } catch { /* ignore */ } }
+    const rec = recommendModel(tk, { name: q?.name || "", stats: st, fund, lang });
     setAdvice({ ticker: tk, name: q?.name, ...rec });
     setBusyAdv(false);
     // prefill: ticker, price, currency + switch to the recommended model
     setCommon((c) => ({ ...c, ticker: tk, price: Number.isFinite(q?.price) ? String(Math.round(q.price * 100) / 100) : c.price, currency: q?.currency || c.currency }));
-    if (rec.model) { setModel(rec.model); setVals({ ...DEFAULTS[rec.model] }); setRes(null); }
+    if (rec.model) {
+      const auto = autoInputs(rec.model, st, fund, q?.price);
+      setModel(rec.model);
+      setVals(auto ? { ...DEFAULTS[rec.model], ...auto } : { ...DEFAULTS[rec.model] });
+      setCommon((c) => ({ ...c, units: "raw" }));
+      setAutoInfo(auto ? { demo: !!st?.demo } : { missing: true });
+      setRes(null);
+    }
   }
 
   useEffect(() => {
@@ -166,7 +217,15 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
               ? <div className="adv-head">{lang === "en" ? "For" : "Pro"} <b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""} {lang === "en" ? "we recommend:" : "doporučujeme:"} <b className="adv-model">{V.models[advice.model].name}</b></div>
               : <div className="adv-head"><b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""}</div>}
             <ul>{advice.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
-            {advice.model && <div className="muted tiny">{lang === "en" ? "The model is selected below and the ticker and price are filled in – just complete the numbers." : "Model je níže vybraný a ticker s cenou vyplněné – stačí doplnit čísla."}</div>}
+            {advice.model && autoInfo && !autoInfo.missing && (
+              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : "Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat."}</div>
+            )}
+            {advice.model && autoInfo?.missing && (
+              <div className="muted tiny">{lang === "en" ? "We could not find all data for this company – please complete the empty fields." : "Pro tuto firmu jsme nenašli všechna data – doplňte prosím prázdná pole."}</div>
+            )}
+            {advice.model && autoInfo?.demo && (
+              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : "Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – výsledek je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy."}</div>
+            )}
           </div>
         )}
       </form>
@@ -243,10 +302,9 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
       </div>
 
       <div className="row-actions">
-        <button className="btn" onClick={calc}>{V.calc}</button>
+        <button className="btn calc-big" onClick={calc}>🧮 {V.calc}</button>
         <button className="btn secondary" onClick={() => { const ex = EXAMPLES[model]; setCommon({ ...common, ticker: ex.ticker, price: ex.price, units: ex.units || "raw" }); setVals(ex); setRes(null); }}>{V.demo}</button>
         <button className="btn secondary" onClick={() => { setVals({ ...DEFAULTS[model] }); setCommon({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" }); setRes(null); }}>{V.reset}</button>
-        <button className="btn secondary" onClick={save}>{V.save}</button>
       </div>
 
       <div className="tiles four">
@@ -268,6 +326,8 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
           <div className="tile-sub">{res?.warns?.length ? res.warns.join(" • ") : "—"}</div>
         </div>
       </div>
+
+      {res && <button className="btn save-big" onClick={save}>⭐ {V.save}</button>}
 
       <p className="warn-box disclaimer">{V.disclaimer}</p>
     </section>

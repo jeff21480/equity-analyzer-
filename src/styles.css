@@ -1432,3 +1432,7 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .adv-head { font-size: 14.5px; }
 .adv-model { color: #7af0a8; }
 .adv-res ul { margin: 6px 0 4px; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
+.adv-ok { margin-top: 6px; font-size: 13px; font-weight: 700; color: #7af0a8; }
+.adv-demo { margin-top: 6px; font-size: 12.5px; color: #f2b544; }
+.calc-big { font-size: 15px; padding: 11px 18px; }
+.save-big { display: block; width: 100%; margin: 12px 0 4px; padding: 12px; font-size: 15px; background: linear-gradient(135deg, #0aac23, #00a888); }
