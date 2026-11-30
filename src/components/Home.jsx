@@ -95,7 +95,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
   const ql = query.trim().toLowerCase();
   let rowsView = ql ? enriched.filter((x) => x.ticker.toLowerCase().includes(ql) || String(x.name || "").toLowerCase().includes(ql)) : enriched;
   if (sort.key) {
-    const val = (x) => ({ name: x.name || x.ticker, price: x.price, day: x.day, month: x.month, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
+    const val = (x) => ({ name: x.name || x.ticker, price: x.price, fv: Number.isFinite(x.up) ? x.up : -Infinity, day: x.day, month: x.month, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
     rowsView = [...rowsView].sort((a, b) => {
       const va = val(a), vb = val(b);
       if (typeof va === "string") return va.localeCompare(vb) * sort.dir;
@@ -145,7 +145,7 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
         <div className="wl-table">
           <div className="wl-head">
             <span />
-            {[["name", H.colTitle], ["price", H.colPrice], ["day", H.colDay], ["month", H.colMonth]].map(([k, label]) => (
+            {[["name", H.colTitle], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["day", H.colDay], ["month", H.colMonth]].map(([k, label]) => (
               <button key={k} className={`wl-h wl-h-${k} ${sort.key === k ? "sorted" : ""}`} onClick={() => setSort((x) => ({ key: k, dir: x.key === k ? -x.dir : -1 }))}>
                 {label}{sort.key === k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
               </button>
@@ -185,14 +185,16 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
                   </div>
                   <div className="wl-price-c">
                     <div className="wl-price">{it.q ? fmtMoney(it.price, it.q.currency || it.currency || "", lang) : "—"}</div>
-                    {it.fv && Number.isFinite(it.fv.base) && (
-                      <div className={`wl-fv ${it.up >= 0 ? "under" : "over"}`} title={`${t.fairValue} · ${it.fv.modelName || ""} · ${it.fv.date || ""}`}>
-                        ⚖️ <span className="wl-long">{t.fairValue}: </span><b className="wl-long">{fmtMoney(it.fv.base, it.fv.currency || "", lang, it.fv.base < 100 ? 2 : 0)}</b><b className="wl-short">{fmtMoney(it.fv.base, "", lang, 0)}</b>
-                        {Number.isFinite(it.up) && <span className="wl-fv-up"> {it.up >= 0 ? "▲" : "▼"}{fmtPct(Math.abs(it.up), lang, 0, false).replace(" ", "")}</span>}
-                      </div>
-                    )}
 
 
+                  </div>
+                  <div className="wl-fv-c" title={it.fv ? `${it.fv.modelName || ""} · ${it.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Férová cena")}>
+                    {it.fv && Number.isFinite(it.fv.base) ? (
+                      <>
+                        <div className="wl-fv-v">{fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</div>
+                        {Number.isFinite(it.up) && <div className={`wl-fv-p ${it.up >= 0 ? "up" : "down"}`}>{it.up >= 0 ? "▲" : "▼"}{fmtPct(Math.abs(it.up), lang, 0, false).replace(" ", "")}</div>}
+                      </>
+                    ) : <span className="muted">—</span>}
                   </div>
                   <div className="wl-day-c">
                     <span className={`day-pill ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "↑" : it.day < 0 ? "↓" : ""} ${fmtPct(Math.abs(it.day), lang, 1, false)}` : "—"}</span>
