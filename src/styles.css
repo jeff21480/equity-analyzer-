@@ -1447,3 +1447,5 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .wl-fv.over { border-color: rgba(255,92,108,.45); } .wl-fv.over .wl-fv-up { color: #ff9ea8; font-weight: 800; }
 @media (max-width: 640px) { .wl-fv { font-size: 11px; padding: 1px 7px; } }
 @media (max-width: 640px) { .wl-fv .wl-long { display: none; } }
+@media (max-width: 640px) { .wl-fv .wl-short { display: inline; } }
+.wl-price-c .wl-fv { margin: 3px 0 0; }
