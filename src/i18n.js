@@ -102,7 +102,7 @@ export const T = {
     smart: {
       title: "Chytré peníze",
       desc: "Co drží a nakupují známí investoři a jak obchodují insideři – z veřejných hlášení americké SEC.",
-      views: { investors: "Superinvestoři", buying: "Co nakupují", insiders: "Insideři" },
+      views: { investors: "Superinvestoři", fresh: "Čerstvé nákupy", buying: "Co nakupují", insiders: "Insideři" },
       notConfigured: "Napojení na data SEC ještě není nastavené. Po doplnění kontaktního e-mailu do nastavení Vercelu (SEC_CONTACT_EMAIL) se tu zobrazí skutečná data.",
       search: "Hledat investora…", colInvestor: "Investor", colAum: "Portfolio (13F)", colPos: "Pozic", colTop: "Největší pozice", colActivity: "Kvartál",
       lagNote: "Data pocházejí z formulářů 13F, které fondy podávají čtvrtletně se zpožděním až 45 dní. Obsahují jen americké akcie a nejsou investičním doporučením.",
@@ -408,7 +408,7 @@ export const T = {
     smart: {
       title: "Smart money",
       desc: "What well-known investors hold and buy, and how insiders trade – from public SEC filings.",
-      views: { investors: "Superinvestors", buying: "What they buy", insiders: "Insiders" },
+      views: { investors: "Superinvestors", fresh: "Fresh trades", buying: "What they buy", insiders: "Insiders" },
       notConfigured: "SEC data is not connected yet. Once a contact e-mail is set in Vercel (SEC_CONTACT_EMAIL), real data appears here.",
       search: "Search investor…", colInvestor: "Investor", colAum: "Portfolio (13F)", colPos: "Positions", colTop: "Top holdings", colActivity: "Quarter",
       lagNote: "Data comes from quarterly 13F filings, published up to 45 days after quarter end. US stocks only; not investment advice.",

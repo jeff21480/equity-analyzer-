@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { INVESTORS } from "../data/investors.js";
-import { getInsiders, getSuperinvestor, quoteSymbol } from "../data/provider.js";
+import { getFresh, getInsiders, getSuperinvestor, quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtNum, fmtPct } from "../lib/format.js";
 
 const COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"];
@@ -66,7 +66,7 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
           <div className="muted small">{S.desc}</div>
         </div>
         <div className="seg">
-          {["investors", "buying", "insiders"].map((k) => (
+          {["investors", "fresh", "buying", "insiders"].map((k) => (
             <button key={k} className={view === k ? "active" : ""} onClick={() => { setView(k); setOpen(null); }}>{S.views[k]}</button>
           ))}
         </div>
@@ -118,6 +118,7 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
 
       {view === "buying" && <WhatTheyBuy data={data} lang={lang} S={S} onAdd={addToWatch} loading={status === "loading"} />}
 
+      {view === "fresh" && <Fresh lang={lang} onAdd={(tks) => addToWatch(tks.map((ticker) => ({ ticker })))} />}
       {view === "insiders" && <Insiders portfolio={portfolio} watchTickers={watchTickers} lang={lang} S={S} />}
     </section>
   );
@@ -293,6 +294,56 @@ function Insiders({ portfolio, watchTickers, lang, S }) {
         </div>
       )}
       <p className="muted tiny" style={{ marginTop: 8 }}>{S.insiderNote}</p>
+    </>
+  );
+}
+
+// "Čerstvé nákupy": what the tracked investors filed in the last ~4 months between 13F reports
+function Fresh({ lang, onAdd }) {
+  const cz = lang !== "en";
+  const [state, setState] = useState({ loading: true });
+  useEffect(() => {
+    let alive = true;
+    getFresh(INVESTORS.map((i) => i.cik)).then((r) => alive && setState({ loading: false, ...r })).catch(() => alive && setState({ loading: false, error: "failed" }));
+    return () => { alive = false; };
+  }, []);
+  if (state.loading) return <p className="muted">{cz ? "Načítám čerstvá podání superinvestorů od SEC…" : "Loading recent investor filings from the SEC…"}</p>;
+  if (state.error === "not_configured") return null;
+  if (state.error) return <p className="muted">{cz ? "Data od SEC se teď nepodařilo načíst. Zkuste to za chvíli." : "Could not load SEC data. Try again shortly."}</p>;
+  const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i]));
+  const rows = Object.entries(state.fresh || {})
+    .flatMap(([cik, list]) => list.map((x) => ({ ...x, inv: who[cik.replace(/^0+/, "")] })))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const what = (x) => x.kind === "trade"
+    ? { cls: x.type === "buy" ? "new" : "sold", txt: x.type === "buy" ? (cz ? "Koupil" : "Bought") : (cz ? "Prodal" : "Sold") }
+    : { cls: x.amended ? "add" : "new", txt: x.amended ? (cz ? "Změna podílu > 5 %" : "Stake change > 5 %") : (cz ? "Nový podíl > 5 %" : "New stake > 5 %") };
+  return (
+    <>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        {cz
+          ? "Velké nákupy a prodeje superinvestorů za poslední 4 měsíce – dřív než ve čtvrtletní zprávě 13F. Podíl nad 5 % firmy musí ohlásit do pár dní (formulář 13D/13G), obchody vlastníka nad 10 % do 2 pracovních dnů (Form 4). Menší nákupy se objeví až ve čtvrtletní zprávě."
+          : "Large buys and sells by the investors in the last 4 months – before the quarterly 13F. A stake above 5 % must be reported within days (13D/13G), trades of a >10 % owner within 2 business days (Form 4). Smaller buys appear only in the quarterly 13F."}
+      </p>
+      {!rows.length ? <p className="muted">{cz ? "Za poslední 4 měsíce žádné takové podání." : "No such filings in the last 4 months."}</p> : (
+        <ul className="fresh-list">
+          {rows.map((x, i) => {
+            const w = what(x);
+            return (
+              <li key={i} className="fresh-row">
+                <span className="fr-date">{fmtDate(x.date, lang)}</span>
+                <span className="fr-inv"><b>{x.inv?.person || "—"}</b><span className="sub">{x.inv?.fund}</span></span>
+                <span className="fr-act"><span className={`ch-badge ${w.cls}`}>{w.txt}</span></span>
+                <span className="fr-co">{x.ticker && <span className="tk">{x.ticker}</span>}<span className="sub">{x.company}</span></span>
+                <span className="fr-val num strong">{x.value ? usd(x.value, lang) : ""}</span>
+                <span className="fr-links">
+                  {x.ticker && <button className="link-btn" onClick={() => onAdd([x.ticker])}>＋ Watchlist</button>}
+                  <a className="link-btn" href={x.url} target="_blank" rel="noopener noreferrer">SEC ↗</a>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }

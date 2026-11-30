@@ -182,6 +182,19 @@ export async function getSuperinvestor(cik) {
   const d = await r.json();
   return r.ok ? d : { error: d.error || "failed" };
 }
+// Fast filings of tracked investors (13D/13G stakes, Form 4 trades) – live only.
+export async function getFresh(ciks) {
+  const out = {};
+  for (let i = 0; i < ciks.length; i += 5) {
+    const r = await fetch(`/api/fresh?ciks=${encodeURIComponent(ciks.slice(i, i + 5).join(","))}`);
+    const ct = r.headers.get("content-type") || "";
+    if (!ct.includes("application/json")) return { error: "not_configured" };
+    const d = await r.json();
+    if (!r.ok) return { error: d.error || "failed" };
+    Object.assign(out, d.fresh || {});
+  }
+  return { fresh: out };
+}
 export async function getInsiders(tickers) {
   const out = {};
   for (let i = 0; i < tickers.length; i += 5) {
