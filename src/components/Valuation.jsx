@@ -212,7 +212,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
       </div>
 
       <form className="adv-box" onSubmit={advise}>
-        <div className="adv-title">🔎 {lang === "en" ? "Not sure which model? Enter the ticker" : "Nevíte, jaký model zvolit? Zadejte ticker akcie"}</div>
+        <div className="adv-title">🔎 {lang === "en" ? "Enter a ticker – we will recommend a suitable model and fill in the data" : "Zadejte ticker – doporučíme vhodný model a doplníme data"}</div>
         <div className="adv-row">
           <input value={tkInput} onChange={(e) => setTkInput(e.target.value.toUpperCase())} placeholder={lang === "en" ? "e.g. KO, MSFT, JPM" : "např. KO, MSFT, JPM"} aria-label="Ticker" />
           <button className="btn" type="submit" disabled={!tkInput.trim() || busyAdv}>{busyAdv ? "…" : lang === "en" ? "Recommend model" : "Doporučit model"}</button>
@@ -224,13 +224,13 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
               : <div className="adv-head"><b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""}</div>}
             <ul>{advice.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
             {advice.model && autoInfo && !autoInfo.missing && (
-              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : "Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat."}</div>
+              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : "Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat férovou cenu."}</div>
             )}
             {advice.model && autoInfo?.missing && (
               <div className="muted tiny">{lang === "en" ? "We could not find all data for this company – please complete the empty fields." : "Pro tuto firmu jsme nenašli všechna data – doplňte prosím prázdná pole."}</div>
             )}
             {advice.model && autoInfo?.demo && (
-              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : "Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – výsledek je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy."}</div>
+              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : "Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – férová cena je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy."}</div>
             )}
           </div>
         )}

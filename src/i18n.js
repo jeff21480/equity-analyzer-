@@ -1,7 +1,7 @@
 // UI texts (CZ / EN). Use: const t = T[lang]
 export const T = {
   cz: {
-    appSub: "Portfolio • Watchlist • Férová hodnota",
+    appSub: "Portfolio • Watchlist • Férová cena",
     home: {
       markets: "Trhy",
       open: "Burza je otevřená", closed: "Burza je zavřená", openShort: "otevřeno", closedShort: "zavřeno", earnTitle: "Blížící se výsledky", earnToday: "dnes", earnTomorrow: "zítra", earnIn: "za {n} d", earnNone: "Během 14 dní žádné blížící se výsledky",
@@ -92,7 +92,7 @@ export const T = {
     },
     rowMenu: {
       more: "Další možnosti", thesis: "Investiční teze a poznámka", buyLevel: "Nákupní úroveň", alert: "Upozornění na cenu",
-      valuate: "Spočítat férovou hodnotu", news: "Zprávy o akcii", openIn: (b) => `Otevřít v ${b}`, remove: "Odebrat ze seznamu",
+      valuate: "Spočítat férovou cenu", news: "Zprávy o akcii", openIn: (b) => `Otevřít v ${b}`, remove: "Odebrat ze seznamu",
       thesisLabel: "Investiční teze – proč akcii držím / sleduji", thesisPh: "Např. růst cloudových tržeb, silná marže, levná vůči konkurenci…",
       noteLabel: "Poznámka", notePh: "Cokoli si chcete poznamenat…", updated: "Upraveno", save: "Uložit",
       above: "Upozornit, když cena stoupne nad", below: "Upozornit, když cena klesne pod",
@@ -132,7 +132,7 @@ export const T = {
       note: (n) => `${n} největších firem indexu S&P 500. Velikost dlaždic podle přibližné tržní kapitalizace.`,
     },
     detail: {
-      today: "Dnes", close: "Zavřít", inWatch: "Ve watchlistu", addWatch: "Přidat do watchlistu", valuate: "Férová hodnota", news: "Zprávy",
+      today: "Dnes", close: "Zavřít", inWatch: "Ve watchlistu", addWatch: "Přidat do watchlistu", valuate: "Férová cena", news: "Zprávy",
       demo: "Ukazatele jsou zatím UKÁZKOVÉ (vymyšlené) – skutečná čísla z výkazů se zobrazí po připojení datového poskytovatele.",
       chart: "Graf ceny", periodChange: "Za období", expand: "Zvětšit", sma50: "Klouzavý průměr 50 dní", prevClose: "Předchozí závěr", open: "Otevírací", dayRange: "Denní rozpětí", periodRange: "Rozpětí za období", volume: "Objem", avgVolume: "Průměrný objem", sma200: "Klouzavý průměr 200 dní", myBuys: "Moje nákupy", avgBuy: "Průměrná nákupní cena", bought: "Nákup",
       myPosition: "Moje pozice", held: "Držím (ks)", costBasis: "Investováno", nowValue: "Hodnota teď", result: "Výsledek", buyDate: "Datum nákupu", broker: "Broker", qty: "Kusy", buyPrice: "Nákupní cena", lotCost: "Nakoupeno za", lotNow: "Hodnota teď", noLots: "Jednotlivé nákupy výpis neobsahuje – nahrajte prosím výpis znovu (starší nahrání je neukládalo).", candles: "Svíčkový graf", line: "Čárový graf", periods: { "1M": "1M", "3M": "3M", "1R": "1R", "5R": "5R" },
@@ -195,7 +195,7 @@ export const T = {
       byStock: "Podle akcií",
       more: "Zobrazit víc ▾", less: "Méně ▴", openArticle: "Otevřít celý článek",
     },
-    tabs: { home: "Watchlist", heat: "Mapa trhu", dashboard: "Moje portfolio", trades: "Obchody", portfolio: "Moji brokeři", watchlist: "Watchlist", smart: "Chytré peníze", news: "Novinky", dcf: "Férová hodnota", calc: "Kalkulačka", about: "O aplikaci" },
+    tabs: { home: "Watchlist", heat: "Mapa trhu", dashboard: "Moje portfolio", trades: "Obchody", portfolio: "Moji brokeři", watchlist: "Watchlist", smart: "Chytré peníze", news: "Novinky", dcf: "Férová cena", calc: "Kalkulačka", about: "O aplikaci" },
     dataLive: "Živá data",
     dataDemo: "Ukázková data",
     dataDemoTip: "Ceny jsou zatím ukázkové. Po připojení datového poskytovatele se zobrazí skutečné ceny.",
@@ -257,9 +257,9 @@ export const T = {
     // watchlist
     addTicker: "Přidat ticker",
     tickerPh: "např. AAPL",
-    fairValue: "Férová hodnota",
+    fairValue: "Férová cena",
     upside: "Potenciál",
-    savedDcf: "Uložené výpočty férové hodnoty",
+    savedDcf: "Moje ocenění akcií",
     noSaved: "Zatím žádné uložené výpočty.",
     load: "Načíst",
     exportCsv: "Export CSV",
@@ -276,7 +276,7 @@ export const T = {
       types: { growth: "Růstová / Tech", mature: "Zralá / Blue-chip", cyclical: "Cyklická" },
       unitsOpt: { raw: "Celá čísla", m: "Miliony", b: "Miliardy" },
       calc: "Spočítat", demo: "Demo hodnoty", reset: "Reset", save: "Uložit do Watchlistu",
-      outBase: "Férová hodnota (Base)", outRange: "Rozpětí (Bear → Bull)", outUpside: "Potenciál vs cena", outWarn: "Upozornění",
+      outBase: "Férová cena (základní scénář)", outRange: "Rozpětí (pesimistický → optimistický)", outUpside: "Potenciál vs cena", outWarn: "Upozornění",
       errFcf: "FCF musí být platné číslo", errShares: "Počet akcií musí být > 0", errYears: "Roky musí být 1–50",
       errRates: "Terminální růst musí být menší než diskont", calcFirst: "Nejdřív spočítejte výsledek.",
       saved: "Uloženo do Watchlistu",
@@ -286,7 +286,7 @@ export const T = {
 
     about: {
       title: "O aplikaci Equity Analyzer",
-      body: "Equity Analyzer je přehled vašich investic na jednom místě. Nahrajete výpisy od svých brokerů a aplikace vám ukáže celé portfolio, sledované akcie, férovou hodnotu firem a dění na trhu.",
+      body: "Equity Analyzer je přehled vašich investic na jednom místě. Nahrajete výpisy od svých brokerů a aplikace vám ukáže celé portfolio, sledované akcie, férovou cenu akcií a dění na trhu.",
       whatTitle: "K čemu slouží",
       features: [
         ["📊", "Moje portfolio", "Všechny akcie ze všech brokerů dohromady – hodnota, zisk/ztráta, denní pohyb, sektory, riziko a zdraví portfolia."],
@@ -296,7 +296,7 @@ export const T = {
         ["🗺️", "Mapa trhu", "Teplotní mapa S&P 500 – co dnes roste a co padá."],
         ["🧠", "Chytré peníze", "Co nakupují slavní investoři (13F) a insideři firem (Form 4)."],
         ["📰", "Novinky", "Zprávy o akciích, které držíte, a dění ze světa."],
-        ["🧮", "Férová hodnota", "6 oceňovacích modelů (DCF, Graham a další) s příklady firem."],
+        ["🧮", "Férová cena", "6 oceňovacích modelů (DCF, Graham a další) s příklady firem."],
         ["📈", "Kalkulačka", "Složené úročení – kolik můžou vaše investice vydělat."],
       ],
       brokersTitle: "Podporovaní brokeři",
@@ -562,7 +562,7 @@ export const T = {
     tickerPh: "e.g. AAPL",
     fairValue: "Fair value",
     upside: "Upside",
-    savedDcf: "Saved fair value results",
+    savedDcf: "My stock valuations",
     noSaved: "No saved results yet.",
     load: "Load",
     exportCsv: "Export CSV",
