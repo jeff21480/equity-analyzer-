@@ -14,7 +14,7 @@ import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { buildRows } from "../lib/portfolio.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
-import { fmtDate, fmtQty } from "../lib/format.js";
+import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 
 export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
@@ -106,11 +106,11 @@ export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBr
                     <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
                     <div className="pf-id">
                       <div className="tk wl-company">{r.ticker}</div>
-                      <div className="sub">{r.name}</div>
+                      <div className="sub pf-name" title={r.name}>{cleanName(r.name, r.ticker)}</div>
                       <div className="sub pf-qty">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : "ks"}</div>
                     </div>
                     <div className="pf-c-buy pf-num">{Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, r.currency, lang) : "—"}</div>
-                    <div className="pf-c-num pf-num">
+                    <div className="pf-c-num pf-num pf-cell-price">
                       <div>{fmtMoney(r.price, r.currency, lang)}</div>
                       <div className="sub pf-buy-m">{lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
                       {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
@@ -131,10 +131,11 @@ export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBr
                       <div className={tone(r.plAcc)}>{Number.isFinite(r.plAcc) ? fmtSignedMoney(r.plAcc, baseCcy, lang, 0) : "—"}</div>
                       <div className={`sub ${tone(r.plPct)}`}>{Number.isFinite(r.plPct) ? fmtPct(r.plPct, lang) : ""}</div>
                     </div>
-                    <div className="pf-c-num pf-num">
+                    <div className="pf-c-num pf-num pf-cell-value">
                       <div className="strong">{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</div>
                       <div className={`sub pf-pl-m ${tone(r.plAcc)}`}>{Number.isFinite(r.plAcc) ? fmtSignedMoney(r.plAcc, baseCcy, lang, 0) : ""}</div>
                     </div>
+                    <div className="pf-fullname">{cleanName(r.name, r.ticker)}</div>
                     <button className="pf-x" title={lang === "en" ? "Remove from portfolio" : "Odebrat z portfolia"} aria-label={lang === "en" ? `Remove ${r.ticker}` : `Odebrat ${r.ticker}`}
                       onClick={(e) => { e.stopPropagation(); setConfirmRm(r.ticker); }}>✕</button>
                     {confirmRm === r.ticker && (

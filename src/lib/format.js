@@ -83,3 +83,19 @@ export function daysUntil(iso) {
   now.setHours(0, 0, 0, 0);
   return Math.round((d - now) / 86400000);
 }
+
+// Readable company / fund name: drops a leading ticker code ("EQQQ NASDAQ-100…" → "NASDAQ-100…"),
+// the "UCITS" legal suffix and duplicate spaces. Falls back to the original when nothing is left.
+export function cleanName(name, ticker) {
+  let s = String(name || "").trim();
+  if (!s) return s;
+  const base = String(ticker || "").toUpperCase().split(".")[0];
+  const first = s.split(/\s+/)[0];
+  // only for funds ("EQQQ NASDAQ-100 … ETF") – a company like "ASML Holding" or "BMW AG" keeps its name
+  const fund = /\b(ETF|UCITS|Fund|Index|NASDAQ|S&P|MSCI|FTSE|Hedged|Acc|Dist)\b/i.test(s.slice(first.length));
+  if (fund && s.includes(" ") && (first.toUpperCase() === base || /^[A-Z0-9]{3,5}$/.test(first)) && !/^(ETF|USD|EUR|MSCI|S&P|FTSE|NASDAQ)$/i.test(first)) {
+    s = s.slice(first.length).trim();
+  }
+  s = s.replace(/\bUCITS\b/gi, "").replace(/\s{2,}/g, " ").replace(/\s+([),])/g, "$1").trim();
+  return s || String(name).trim();
+}
