@@ -357,7 +357,6 @@ export default function App() {
       </nav>
 
       <main>
-        {tab === "home" && <SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
         {tab === "home" && (
           <Home onOpen={openDetail} portfolio={portfolio}
             notes={notes}
@@ -370,6 +369,7 @@ export default function App() {
             onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); goTab("dcf"); }}
             buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
+        {tab === "home" && <SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
         {tab === "home" && <Watchlist section="events"
             onOpen={openDetail}
             watchTickers={watchTickers}

@@ -1355,3 +1355,46 @@ textarea { width: 100%; border-radius: 11px; border: 1px solid rgba(255,255,255,
 .sd-list li .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-v { font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .sd-m { display: none; } }
+/* ===== slim market bar: info row + moving ticker tape ===== */
+.mbar { margin-top: 10px; display: grid; gap: 6px; }
+.mbar-info { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(135deg, rgba(107,43,255,.18), rgba(42,168,255,.06)); font-size: 13px; }
+.mbar-time { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.mbar-time small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.mbar-ex { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; }
+.mbar-ex i { width: 7px; height: 7px; border-radius: 50%; background: var(--down); }
+.mbar-ex.open i { background: var(--up); box-shadow: 0 0 0 3px rgba(83,197,86,.2); }
+.mbar-ex em { font-style: normal; font-weight: 500; color: var(--muted); font-size: 12px; }
+.mbar-earn { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mbar-earn-t { font-size: 12px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.mbar-earn .mb2-earn-chip { padding: 2px 8px; font-size: 12px; }
+.tape { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); height: 40px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.tape-track { display: inline-flex; align-items: center; height: 100%; white-space: nowrap; animation: tape-move linear infinite; will-change: transform; }
+.tape:hover .tape-track { animation-play-state: paused; }
+@keyframes tape-move { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tape { overflow-x: auto; } .tape-track { animation: none; } }
+.tk-item { display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border-right: 1px solid rgba(255,255,255,.08); font-size: 13.5px; }
+.tk-name { font-weight: 800; }
+.tk-price { font-variant-numeric: tabular-nums; }
+.tk-chg { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.tk-spark svg { width: 54px; height: 20px; display: block; }
+@media (max-width: 640px) {
+  .mbar-info { font-size: 12px; gap: 4px 10px; padding: 6px 10px; }
+  .mbar-time { font-size: 16px; }
+  .mbar-time small { display: none; }
+  .tape { height: 36px; }
+  .tk-item { padding: 0 12px; font-size: 12.5px; }
+}
+/* phone: header controls in one compact block without labels */
+@media (max-width: 640px) {
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .topbar .sub { display: none; }
+  .topbar h1 { font-size: 19px; }
+  .top-actions2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .top-actions2 .ta-label { display: none; }
+  .top-actions2 .ta-group { margin: 0; }
+  .top-actions2 .seg.big button { padding: 6px 9px; font-size: 12.5px; }
+  .top-actions2 .eye-btn { height: 32px; padding: 0 9px; }
+  .top-actions2 .eye-btn span { display: none; }
+  .top-actions2 .ta-data .data-badge { padding: 6px 9px; font-size: 12px; }
+  .top-actions2 .ta-account .btn { padding: 7px 12px; font-size: 13px; }
+}

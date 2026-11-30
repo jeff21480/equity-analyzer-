@@ -35,59 +35,45 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
   const H = t.home;
   const when = (d) => (d === 0 ? H.earnToday : d === 1 ? H.earnTomorrow : H.earnIn.replace("{n}", d));
 
+  const exch = EXCHANGES.filter((ex) => SHOWN_EXCHANGES.includes(ex.id)).map((ex) => ({ ex, s: exchangeStatus(ex, now) }));
+  const items = MARKETS.map((m) => ({ m, q: quotes[m.symbol] }));
+  const tile = ({ m, q }, k) => (
+    <span key={k} className={`tk-item t-${tone(q?.changePct)}`}>
+      <b className="tk-name">{(lang === "en" && m.labelEn) || m.label}</b>
+      <span className="tk-price">{q ? fmtNum(q.price, lang, q.price < 100 ? 2 : 0) : "—"}{m.ccy && q ? " $" : ""}</span>
+      <span className={`tk-chg ${tone(q?.changePct)}`}>{q ? `${q.changePct > 0 ? "▲" : q.changePct < 0 ? "▼" : ""} ${fmtPct(Math.abs(q.changePct), lang, 2, false)}` : ""}</span>
+      <span className="tk-spark"><MiniArea values={hist[m.symbol]} width={54} height={20} /></span>
+    </span>
+  );
+
   return (
-    <div className="marketbar2">
-      <div className="mb2-clock">
-        <div className="mb2-time">{local}</div>
-        <div className="mb2-date">
-          <span className="mb2-weekday">{weekday}</span>
-          <span>{date}</span>
-        </div>
-        <div className="mb2-ex">
-          {EXCHANGES.filter((ex) => SHOWN_EXCHANGES.includes(ex.id)).map((ex) => {
-            const s = exchangeStatus(ex, now);
-            const label = s.holiday ? t.home.closed : s.open ? t.home.openShort : t.home.closedShort;
-            return (
-              <div key={ex.id} className={`mb2-exrow ${s.open ? "open" : ""}`} title={s.holiday ? `${t.home.closed} – ${s.holiday[lang] || s.holiday.cz}` : ""}>
-                <span className="mb2-dot" />
-                <span className="mb2-exname">{ex.label}</span>
-                <span className="mb2-extime">{s.time}</span>
-                <span className="mb2-exstate">{label}</span>
-              </div>
-            );
-          })}
-        </div>
+    <div className="mbar">
+      {/* one slim info row: time · exchanges · upcoming earnings */}
+      <div className="mbar-info">
+        <span className="mbar-time" title={`${weekday} ${date}`}>{local}<small> · {date}</small></span>
+        {exch.map(({ ex, s: st }) => (
+          <span key={ex.id} className={`mbar-ex ${st.open ? "open" : ""}`} title={st.holiday ? `${t.home.closed} – ${st.holiday[lang] || st.holiday.cz}` : ""}>
+            <i />{ex.label} {st.time} <em>{st.holiday ? t.home.closed : st.open ? t.home.openShort : t.home.closedShort}</em>
+          </span>
+        ))}
         {watchTickers.length > 0 && (
-          <div className="mb2-earn">
-            <div className="mb2-earn-title">📣 {H.earnTitle}</div>
-            {earn.length ? (
-              <div className="mb2-earn-list">
-                {earn.map((e) => (
-                  <button key={e.tk} className={`mb2-earn-chip ${e.d <= 1 ? "soon" : ""}`} title={fmtDate(e.date, lang)}
-                    onClick={() => onOpen?.({ ticker: e.tk.replace(/\.US$/, ""), symbol: e.tk, name: e.tk.replace(/\.US$/, "") }, quotes[e.tk])}>
-                    <b>{e.tk.replace(/\.US$/, "")}</b><span>{when(e.d)}</span>
-                  </button>
-                ))}
-              </div>
-            ) : <div className="mb2-earn-none">{H.earnNone}</div>}
-          </div>
+          <span className="mbar-earn">
+            <span className="mbar-earn-t">📣 {H.earnTitle}:</span>
+            {earn.length ? earn.map((e) => (
+              <button key={e.tk} className={`mb2-earn-chip ${e.d <= 1 ? "soon" : ""}`} title={fmtDate(e.date, lang)}
+                onClick={() => onOpen?.({ ticker: e.tk.replace(/\.US$/, ""), symbol: e.tk, name: e.tk.replace(/\.US$/, "") }, quotes[e.tk])}>
+                <b>{e.tk.replace(/\.US$/, "")}</b><span>{when(e.d)}</span>
+              </button>
+            )) : <span className="muted small">{H.earnNone}</span>}
+          </span>
         )}
       </div>
-
-      <div className="mb2-grid" aria-label={t.home.markets}>
-        {MARKETS.map((m) => {
-          const q = quotes[m.symbol];
-          return (
-            <div key={m.id} className={`mb2-tile t-${tone(q?.changePct)}`}>
-              <div className="mb2-text">
-                <div className="mb2-label">{(lang === "en" && m.labelEn) || m.label}</div>
-                <div className="mb2-price">{q ? fmtNum(q.price, lang, q.price < 100 ? 2 : 0) : "—"}{m.ccy && q ? " $" : ""}</div>
-                <div className={`mb2-chg ${tone(q?.changePct)}`}>{q ? `${q.changePct > 0 ? "+" : ""}${fmtPct(q.changePct, lang, 2).replace(/^\+/, "")}` : ""}</div>
-              </div>
-              <div className="mb2-spark"><MiniArea values={hist[m.symbol]} width={84} height={34} /></div>
-            </div>
-          );
-        })}
+      {/* moving ticker tape with market prices */}
+      <div className="tape" aria-label={t.home.markets}>
+        <div className="tape-track" style={{ animationDuration: `${Math.max(30, items.length * 5)}s` }}>
+          {items.map((it, i) => tile(it, "a" + i))}
+          {items.map((it, i) => tile(it, "b" + i))}
+        </div>
       </div>
     </div>
   );
