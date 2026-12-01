@@ -16,6 +16,16 @@ export const MARKETS = [
 ];
 
 // "Magnificent 7" – always shown on Home.
+// fixed rows at the top of the watchlist "Oblíbené" (in this order)
+export const WATCH_MARKETS = [
+  { symbol: "BTC/USD", ticker: "BTC", name: "Bitcoin", icon: "₿", color: "#f7931a" },
+  { symbol: "ETH/USD", ticker: "ETH", name: "Ethereum", icon: "Ξ", color: "#627eea" },
+  { symbol: "SPX", ticker: "SPX", name: "S&P 500", icon: "500", color: "#2563eb" },
+  { symbol: "IXIC", ticker: "IXIC", name: "Nasdaq", icon: "NQ", color: "#0ea5e9" },
+  { symbol: "VIX", ticker: "VIX", name: "Index strachu", nameEn: "Fear index", icon: "VIX", color: "#7c3aed" },
+  { symbol: "BRENT", ticker: "BRENT", name: "Ropa Brent", nameEn: "Brent crude oil", icon: "🛢️", color: "#334155" },
+];
+
 export const MAG7 = [
   { ticker: "AAPL", name: "Apple" },
   { ticker: "MSFT", name: "Microsoft" },

@@ -6,7 +6,7 @@ import RowMenu from "./RowMenu.jsx";
 import { brokerById } from "../brokers/index.js";
 import { fmtNum, parseNum } from "../lib/format.js";
 import TickerLogo from "./TickerLogo.jsx";
-import { MAG7, EXCHANGES, exchangeForSymbol, exchangeStatus } from "../data/markets.js";
+import { WATCH_MARKETS, MAG7, EXCHANGES, exchangeForSymbol, exchangeStatus } from "../data/markets.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
@@ -49,12 +49,30 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   const heldSet = new Set(holdings.map((h) => h.ticker));
   const watchOnly = watchTickers.filter((tk) => !heldSet.has(tk));
   const shown = new Set([...heldSet, ...watchOnly]);
-  // order: my holdings → my watchlist → Magnificent 7 (always present)
+  // order: my holdings → my watchlist (companies the user adds himself)
   const tiles = [
     ...holdings.map((h) => ({ ...h, held: true })),
     ...watchOnly.map((tk) => ({ ticker: tk, symbol: tk, name: MAG7.find((m) => m.ticker === tk)?.name, held: false })),
-    ...MAG7.filter((m) => !shown.has(m.ticker)).map((m) => ({ ticker: m.ticker, symbol: m.ticker, name: m.name, mag7: true })),
   ];
+  void shown;
+  // fixed rows on top of "Oblíbené": Bitcoin, Ethereum, S&P 500, Nasdaq, VIX, oil
+  const marketTiles = WATCH_MARKETS.map((m) => ({ ticker: m.ticker, symbol: m.symbol, name: (lang === "en" && m.nameEn) || m.name, market: m }));
+
+  // "Hot": today's top gainers of the S&P 500 / Nasdaq-100 (server, Yahoo) + rising stocks from my list
+  const [movers, setMovers] = useState(null);
+  useEffect(() => {
+    if (list !== "hot") return;
+    let alive = true;
+    const load = () => fetch("/api/quotes?movers=1").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!alive) return;
+      const mv = d?.movers || [];
+      setMovers(mv);
+      if (mv.length) getLogos(mv.map((m) => m.symbol)).then((l) => alive && setLogos((o) => ({ ...o, ...l })));
+    }).catch(() => alive && setMovers([]));
+    load();
+    const id = setInterval(load, 5 * 60_000);
+    return () => { alive = false; clearInterval(id); };
+  }, [list]);
 
   // user's own order (drag & drop in "Upravit pořadí"); tickers not in it keep the default order after them
   const [editOrder, setEditOrder] = useState(null); // array of tickers while editing, else null
@@ -99,7 +117,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   const [logos, setLogos] = useState({});
   const logoKey = tiles.map((x) => x.symbol).join(",");
   useEffect(() => {
-    if (logoKey) getLogos(logoKey.split(",")).then(setLogos);
+    if (logoKey) getLogos(logoKey.split(",")).then((l) => setLogos((o) => ({ ...o, ...l })));
   }, [logoKey]);
 
   const [history, setHistory] = useState({});
@@ -150,8 +168,16 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   };
 
   // enrich, filter, sort
-  const enriched = tiles.map((it) => {
-    const q = quotes[it.symbol];
+  const hotTiles = (() => {
+    const seen = new Set();
+    const out = [];
+    for (const m of movers || []) { if (!seen.has(m.symbol)) { seen.add(m.symbol); out.push({ ticker: m.symbol, symbol: m.symbol, name: m.name, q0: m, mover: true, held: heldSet.has(m.symbol) }); } }
+    for (const x of tiles) if (!seen.has(x.ticker)) { seen.add(x.ticker); out.push(x); }
+    return out;
+  })();
+  const source = list === "hot" ? hotTiles : list === "fav" && !editing2 ? [...marketTiles, ...tiles] : tiles;
+  const enriched = source.map((it) => {
+    const q = quotes[it.symbol] || it.q0;
     const f = fundamentals[it.symbol] || {};
     const fv = fair[String(it.ticker).toUpperCase()] || fair[String(it.ticker).toUpperCase().replace(/\.[A-Z]+$/, "")];
     const price = q?.price;
@@ -169,7 +195,9 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   const ql = query.trim().toLowerCase();
   let rowsView = ql ? enriched.filter((x) => x.ticker.toLowerCase().includes(ql) || String(x.name || "").toLowerCase().includes(ql)) : enriched;
   if (list === "mine") rowsView = rowsView.filter((x) => x.held);
-  if (list === "hot") rowsView = [...rowsView].filter((x) => Number.isFinite(x.day)).sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 15);
+  if (list === "hot") rowsView = [...rowsView].filter((x) => Number.isFinite(x.day) && x.day > 0).sort((a, b) => b.day - a.day).slice(0, 20);
+  const fixedTop = rowsView.filter((x) => x.market);
+  if (sort.key && list !== "hot") rowsView = rowsView.filter((x) => !x.market);
   if (sort.key && list !== "hot") {
     const val = (x) => ({ name: x.name || x.ticker, price: x.price, fv: Number.isFinite(x.up) ? x.up : -Infinity, day: x.day, month: x.month, size: Number.isFinite(sizeBy[x.ticker]) ? sizeBy[x.ticker] : -Infinity, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
     rowsView = [...rowsView].sort((a, b) => {
@@ -178,6 +206,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
       if (sort.key === "size" && Number.isFinite(va) !== Number.isFinite(vb)) return Number.isFinite(va) ? -1 : 1; // stocks I don't hold always last
       return ((Number.isFinite(va) ? va : -Infinity) - (Number.isFinite(vb) ? vb : -Infinity)) * sort.dir;
     });
+    rowsView = [...fixedTop, ...rowsView]; // markets always stay on top
   }
 
   const closures = upcomingClosures(EXCHANGES, 3);
@@ -262,8 +291,10 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
                 <li key={it.ticker} data-tk={it.ticker} className={`wl3-row ${editing2 && dragTk === it.ticker ? "dragging" : ""} ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
-                  <div className="wl3-ico" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
-                    <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={48} />
+                  <div className="wl3-ico" onClick={() => !it.market && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
+                    {it.market
+                      ? <span className="wl3-mkt" style={{ background: it.market.color, fontSize: it.market.icon.length > 2 ? 13 : 22 }}>{it.market.icon}</span>
+                      : <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={48} />}
                     {(() => {
                       const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
                       const ex = EXCHANGES.find((e) => e.id === exId);
@@ -271,7 +302,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                       return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
                     })()}
                   </div>
-                  <div className="wl3-main clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
+                  <div className="wl3-main clickable" role="button" tabIndex={0} onClick={() => !it.market && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => !it.market && e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     <div className="wl3-name">
                       <b>{it.name || it.ticker}</b>
                       <span className="wl3-pill">{it.ticker.replace(/\.[A-Z]+$/, "")}</span>
@@ -299,7 +330,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                       <button className="wl3-arrow" aria-label="↓" onClick={() => move(it.ticker, 1)}>▼</button>
                     </div>
                   ) : (
-                  <div className="wl-act">
+                  it.market ? <div className="wl-act" /> : <div className="wl-act">
                     {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}
                     {alerts[it.ticker] && <span className="row-ico" title={H.alertSet}>🔔</span>}
                     <RowMenu
@@ -310,7 +341,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                       onSaveAlert={(a) => setAlert(it.ticker, a ? { ...a, symbol: it.symbol } : null)}
                       onBuyLevel={() => setEditing(it.ticker)}
                       onValuate={() => onValuate({ ticker: it.ticker, name: it.name, currency: it.q?.currency || it.currency || "USD", price: it.price })}
-                      onRemove={!it.held && !it.mag7 ? () => setWatchTickers(watchTickers.filter((x) => x !== it.ticker)) : null}
+                      onRemove={!it.held && !it.mag7 && !it.mover ? () => setWatchTickers(watchTickers.filter((x) => x !== it.ticker)) : null}
                       brokerName={(id) => brokerById(id)?.name || id}
                       t={t}
                     />

@@ -27,7 +27,7 @@ import { brokerById } from "./brokers/index.js";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
-import { MARKETS, MAG7 } from "./data/markets.js";
+import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
 import SupportModal from "./components/SupportModal.jsx";
@@ -265,6 +265,7 @@ export default function App() {
     }
     for (const pair of FX_PAIRS) { s.add(pair); h[pair] = demoFx()[pair.split("/")[0]]; }
     for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
+    for (const m of WATCH_MARKETS) s.add(m.symbol); // Oblíbené: BTC, ETH, S&P 500, Nasdaq, VIX, oil
     for (const tk of watchTickers) s.add(tk);
     for (const m of MAG7) s.add(m.ticker);
     s.add("SPY"); // benchmark for the portfolio history chart

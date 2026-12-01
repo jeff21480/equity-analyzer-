@@ -11,13 +11,18 @@
 
 import { toProviderSymbol } from "./_lib/symbols.js";
 import { finnhubKey, isUsSymbol, fhQuote } from "./_lib/finnhub.js";
+import { topGainers } from "./_lib/movers.js";
 import { cryptoBase } from "./_lib/symbols.js";
 
 // Free fallback without a key: Yahoo Finance chart endpoint. Used for what the free Twelve Data
 // plan does not deliver (European exchanges like XETRA, FX pairs) – otherwise those got demo prices.
 const YAHOO_SUFFIX = { DE: ".DE", UK: ".L", NL: ".AS", FR: ".PA", PL: ".WA", CZ: ".PR", IT: ".MI", ES: ".MC", CH: ".SW" };
+// indices and commodities shown in the watchlist (Yahoo symbols)
+export const SPECIAL = { SPX: "^GSPC", IXIC: "^IXIC", NDX: "^NDX", DJI: "^DJI", RUT: "^RUT", VIX: "^VIX", BRENT: "BZ=F", WTI: "CL=F" };
+const ONLY_YAHOO = new Set(["VIX", "BRENT", "WTI"]); // no other provider has them on the free plans
 export function yahooSymbol(sym) {
   const s = String(sym).toUpperCase();
+  if (SPECIAL[s]) return SPECIAL[s];
   const coin = cryptoBase(s);
   if (coin) return `${coin}-USD`;
   if (/^[A-Z]{3}\/[A-Z]{3}$/.test(s)) return s.replace("/", "") + "=X"; // USD/CZK → USDCZK=X
@@ -92,6 +97,17 @@ export function tdBudget(n, perMin = 8) {
 }
 
 export default async function handler(req, res) {
+  // ?movers=1 → today's top gainers of the S&P 500 / Nasdaq-100 (watchlist "Hot")
+  if (req.query.movers) {
+    try {
+      const list = await topGainers(Number(req.query.n) || 20);
+      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+      res.status(200).json({ movers: list });
+    } catch (e) {
+      res.status(502).json({ error: "provider_failed", detail: String(e.message || e).slice(0, 120) });
+    }
+    return;
+  }
   const key = process.env.DATA_API_KEY;
   const fhOn = !!finnhubKey();
   const provider = (process.env.DATA_PROVIDER || "twelvedata").toLowerCase();
@@ -114,8 +130,8 @@ export default async function handler(req, res) {
   const stale = (s, ttl) => !(CACHE.has(s) && now - CACHE.get(s).at < ttl);
   const oldestFirst = (a, b) => (CACHE.get(a)?.at ?? -1) - (CACHE.get(b)?.at ?? -1);
   // US stocks → Finnhub (60 calls/min free), everything else (EU, FX, crypto) → Twelve Data
-  const usSyms = fhOn ? symbols.filter(isUsSymbol) : [];
-  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s)) : [];
+  const usSyms = fhOn ? symbols.filter((s) => isUsSymbol(s) && !ONLY_YAHOO.has(s.toUpperCase())) : [];
+  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s) && !ONLY_YAHOO.has(s.toUpperCase())) : [];
   let error = null;
 
   const fhFetch = usSyms.filter((s) => stale(s, 60_000)).sort(oldestFirst).slice(0, bulk ? 15 : 30);

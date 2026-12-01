@@ -2011,3 +2011,4 @@ b, strong { font-weight: 600; }
 .bk-banner { background: rgba(255,255,255,.03) !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
 .bk-banner .bk-kicker { color: var(--muted) !important; }
 .bk-banner .bk-mono { width: 40px; height: 40px; border-radius: 11px; font-size: 18px; box-shadow: none !important; background: var(--bk) !important; }
+.wl3-mkt { width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; letter-spacing: -.02em; }
