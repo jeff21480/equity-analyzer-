@@ -18,7 +18,9 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   const editOrderRef = useRef(null);
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState({ key: null, dir: -1 });
+  const [sort, setSortRaw] = useState(() => { try { return JSON.parse(localStorage.getItem("ea_watch_sort_v1")) || { key: null, dir: -1 }; } catch { return { key: null, dir: -1 }; } });
+  // the chosen sort stays after closing the app (e.g. "by position size" keeps re-ordering itself)
+  const setSort = (v) => setSortRaw((x) => { const n = typeof v === "function" ? v(x) : v; try { localStorage.setItem("ea_watch_sort_v1", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const [editing, setEditing] = useState(null);
   const [list, setList] = useState("fav"); // fav | hot | mine
   const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
@@ -132,6 +134,21 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   const gainers = tiles.filter((x) => quotes[x.symbol]?.changePct > 0).length;
   const losers = tiles.filter((x) => quotes[x.symbol]?.changePct < 0).length;
 
+  // portfolio total + profit/loss per held ticker (all brokers together, in the base currency)
+  const overview = heldSet.size ? buildOverview(portfolio, quotes, baseCcy, sectorOverrides) : null;
+  const total = overview?.total;
+  const plBy = {};
+  const sizeBy = {}; // position value in the base currency (all brokers together)
+  for (const r of overview?.rows || []) {
+    if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
+    if (Number.isFinite(r.valueAcc)) sizeBy[r.ticker] = (sizeBy[r.ticker] || 0) + r.valueAcc;
+  }
+  const compact = (v) => {
+    const a = Math.abs(v), sign = v > 0 ? "+" : v < 0 ? "−" : "";
+    const [n, u] = a >= 1e6 ? [a / 1e6, "M"] : a >= 1e3 ? [a / 1e3, "K"] : [a, ""];
+    return sign + n.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { maximumFractionDigits: n >= 100 || !u ? 0 : 1 }) + u;
+  };
+
   // enrich, filter, sort
   const enriched = tiles.map((it) => {
     const q = quotes[it.symbol];
@@ -154,24 +171,14 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   if (list === "mine") rowsView = rowsView.filter((x) => x.held);
   if (list === "hot") rowsView = [...rowsView].filter((x) => Number.isFinite(x.day)).sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 15);
   if (sort.key && list !== "hot") {
-    const val = (x) => ({ name: x.name || x.ticker, price: x.price, fv: Number.isFinite(x.up) ? x.up : -Infinity, day: x.day, month: x.month, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
+    const val = (x) => ({ name: x.name || x.ticker, price: x.price, fv: Number.isFinite(x.up) ? x.up : -Infinity, day: x.day, month: x.month, size: Number.isFinite(sizeBy[x.ticker]) ? sizeBy[x.ticker] : -Infinity, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
     rowsView = [...rowsView].sort((a, b) => {
       const va = val(a), vb = val(b);
       if (typeof va === "string") return va.localeCompare(vb) * sort.dir;
+      if (sort.key === "size" && Number.isFinite(va) !== Number.isFinite(vb)) return Number.isFinite(va) ? -1 : 1; // stocks I don't hold always last
       return ((Number.isFinite(va) ? va : -Infinity) - (Number.isFinite(vb) ? vb : -Infinity)) * sort.dir;
     });
   }
-
-  // portfolio total + profit/loss per held ticker (all brokers together, in the base currency)
-  const overview = heldSet.size ? buildOverview(portfolio, quotes, baseCcy, sectorOverrides) : null;
-  const total = overview?.total;
-  const plBy = {};
-  for (const r of overview?.rows || []) if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
-  const compact = (v) => {
-    const a = Math.abs(v), sign = v > 0 ? "+" : v < 0 ? "−" : "";
-    const [n, u] = a >= 1e6 ? [a / 1e6, "M"] : a >= 1e3 ? [a / 1e3, "K"] : [a, ""];
-    return sign + n.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { maximumFractionDigits: n >= 100 || !u ? 0 : 1 }) + u;
-  };
 
   const closures = upcomingClosures(EXCHANGES, 3);
   const when = (c) => {
@@ -214,10 +221,10 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
       </div>
       <div className="wl3-tools">
         <div className="wl3-sort">
-          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Fair" : "Férová" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
+          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Fair" : "Férová", size: lang === "en" ? "Position size" : "Velikost pozice" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
           {sortOpen && (
             <div className="wl3-sort-pop card">
-              {[[null, lang === "en" ? "Default" : "Výchozí"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["month", H.colMonth]].map(([k, l]) => (
+              {[[null, lang === "en" ? "Default" : "Výchozí"], ["size", lang === "en" ? "Position size" : "Velikost pozice"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["month", H.colMonth]].map(([k, l]) => (
                 <button key={l} className={sort.key === k ? "on" : ""} onClick={() => { setSort((x) => ({ key: k, dir: x.key === k && k ? -x.dir : -1 })); setSortOpen(false); }}>{l}{sort.key === k && k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</button>
               ))}
             </div>
