@@ -21,6 +21,9 @@ create policy "push: own update" on public.push_subs for update to authenticated
 create policy "push: own delete" on public.push_subs for delete to authenticated using (auth.uid() = user_id);
 grant select, insert, update, delete on public.push_subs to authenticated;
 revoke all on public.push_subs from anon;
+-- the server (notification sender) reads devices and users' watchlists with the service key
+grant select, insert, update, delete on public.push_subs to service_role;
+grant select on public.user_data to service_role;
 
 -- 2) Run the check every 15 minutes (prices, buy levels, earnings, superinvestor buys)
 create extension if not exists pg_cron;
