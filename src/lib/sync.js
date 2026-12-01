@@ -23,7 +23,19 @@ export function mergeData(a = {}, b = {}) {
       statements: { ...(cur.statements || {}), ...(acc.statements || {}) },
     };
   }
-  out.portfolio = { ...(a.portfolio || {}), ...(b.portfolio || {}), brokers };
+  // deletions made on any device win over older data from another device
+  const latest = (x = {}, y = {}) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || v > o[k]) o[k] = v; return o; };
+  const removedBrokers = latest(a.portfolio?.removedBrokers, b.portfolio?.removedBrokers);
+  const removedPositions = latest(a.portfolio?.removedPositions, b.portfolio?.removedPositions);
+  for (const [id, acc] of Object.entries(brokers)) {
+    const since = acc.importedAt || "";
+    if (removedBrokers[id] && removedBrokers[id] > since) { delete brokers[id]; continue; }
+    if (Array.isArray(acc.positions)) {
+      const kept = acc.positions.filter((x) => !(removedPositions[x.ticker] && removedPositions[x.ticker] > since));
+      if (kept.length !== acc.positions.length) brokers[id] = { ...acc, positions: kept };
+    }
+  }
+  out.portfolio = { ...(a.portfolio || {}), ...(b.portfolio || {}), brokers, removedBrokers, removedPositions };
   out.watchTickers = [...new Set([...(a.watchTickers || []), ...(b.watchTickers || [])])];
   const seen = new Set();
   out.saved = [...(b.saved || []), ...(a.saved || [])].filter((s) => {

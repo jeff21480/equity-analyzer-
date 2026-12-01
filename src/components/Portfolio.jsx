@@ -256,7 +256,7 @@ function setAvg(setPortfolio, brokerId, symbol, value) {
 }
 
 function ensureManual(setPortfolio, setOpenBroker) {
-  setPortfolio((p) => (p.brokers?.manual ? p : { ...p, brokers: { ...p.brokers, manual: { accountCurrency: "CZK", positions: [] } } }));
+  setPortfolio((p) => (p.brokers?.manual ? p : { ...p, brokers: { ...p.brokers, manual: { accountCurrency: "CZK", positions: [], importedAt: new Date().toISOString() } } }));
   setOpenBroker("manual");
 }
 
@@ -277,7 +277,7 @@ function ManualForm({ setPortfolio, t }) {
     setPortfolio((p) => {
       const m = p.brokers.manual || { accountCurrency: "CZK", positions: [] };
       const positions = [...m.positions.filter((x) => x.ticker !== ticker), { ticker, brokerSymbol: ticker, name: ticker, qty, avgPrice: avg, currency: f.currency, statementPrice: avg }];
-      return { ...p, brokers: { ...p.brokers, manual: { ...m, positions } } };
+      return { ...p, brokers: { ...p.brokers, manual: { ...m, positions, importedAt: new Date().toISOString() } } };
     });
     setF({ ...f, ticker: "", qty: "", avg: "" });
   }

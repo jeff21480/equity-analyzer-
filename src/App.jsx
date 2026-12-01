@@ -22,6 +22,7 @@ import StockDetail from "./components/StockDetail.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import Crypto from "./components/Crypto.jsx";
 import { brokerById } from "./brokers/index.js";
+import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7 } from "./data/markets.js";
@@ -48,7 +49,8 @@ export default function App() {
   const t = T[lang] || T.cz;
   const [tab, setTab] = useState("home");
   const [openBroker, setOpenBroker] = useState(null);
-  const [pfView, setPfView] = useState("stocks"); // "Moje portfolio" sub-tab: stocks | brokers
+  const [pfView, setPfView] = useState("stocks");
+  const [pfBroker, setPfBroker] = useState(null); // "Moje akcie" filtered to one broker (null = all) // "Moje portfolio" sub-tab: stocks | brokers
   const [portfolio, setPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
@@ -370,6 +372,8 @@ export default function App() {
   const openBrokerDetail = (id) => { setOpenBroker(id); toContent("dashboard"); };
 
   const brokerCount = Object.keys(portfolio.brokers || {}).length;
+  const pfBrokerOk = pfBroker && portfolio.brokers?.[pfBroker];
+  const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfBroker]: portfolio.brokers[pfBroker] } } : portfolio;
   const hasBrokers = brokerCount > 0;
   const tabs = ["home", "heat", "crypto", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
@@ -481,7 +485,8 @@ export default function App() {
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && hasBrokers && (() => {
-          const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
+          const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
+          const brokerIds = Object.keys(portfolio.brokers || {});
           const tickers = new Map();
           for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector);
           const kinds = [...tickers.values()];
@@ -497,6 +502,16 @@ export default function App() {
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
                   </svg>
                 </button>
+              </div>
+              <div className="pfs-brokers">
+                <span className="muted small">{brokerIds.length > 1 ? (cz ? "Broker:" : "Broker:") : (cz ? "Z brokera:" : "From:")}</span>
+                {brokerIds.length > 1 && <button className={!pfBrokerOk ? "on" : ""} onClick={() => setPfBroker(null)}>{cz ? "Všichni" : "All"}</button>}
+                {brokerIds.map((id) => (
+                  <button key={id} className={pfBrokerOk && pfBroker === id ? "on" : brokerIds.length === 1 ? "on" : ""} style={{ "--bk": brokerColor(id) }}
+                    onClick={() => brokerIds.length > 1 && setPfBroker(pfBroker === id ? null : id)}>
+                    <i /> {brokerById(id)?.name || id}
+                  </button>
+                ))}
               </div>
               <div className="pfs-grid">
                 <div><span>{cz ? "Pozic" : "Positions"}</span><b>{kinds.length}</b>
@@ -518,15 +533,16 @@ export default function App() {
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
           <Dashboard saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
-            setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b }; });
+            setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
           }} onRemovePosition={(ticker) => {
             setPortfolio((p) => ({
               ...p,
+              removedPositions: { ...(p.removedPositions || {}), [ticker]: new Date().toISOString() },
               brokers: Object.fromEntries(Object.entries(p.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).filter((x) => x.ticker !== ticker) }])),
             }));
             toast(lang === "en" ? `${ticker} removed` : `${ticker} odebrána z portfolia`);
-          }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={pfPortfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (
           <div id="my-brokers" className="my-brokers-wrap">
@@ -547,7 +563,7 @@ export default function App() {
             setOpenBroker={(id) => { if (id) { setPfView("brokers"); openBrokerDetail(id); } else { setOpenBroker(null); setPfView("brokers"); } }}
             onRemoveBroker={(id, name) => {
               if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
-              setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b }; });
+              setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
               toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
             }}
           />
