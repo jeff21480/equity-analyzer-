@@ -7,6 +7,8 @@ import HealthCard from "./HealthCard.jsx";
 import Dividends, { dividendRows } from "./Dividends.jsx";
 import PortfolioFx from "./PortfolioFx.jsx";
 import SharePortfolio from "./SharePortfolio.jsx";
+import TaxCard from "./TaxCard.jsx";
+import PortfolioHistory from "./PortfolioHistory.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
@@ -16,7 +18,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 
-export default function Dashboard({ header, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -173,6 +175,10 @@ export default function Dashboard({ header, saved = [], onRemovePosition, toast,
     </div>
     {rows.length > 0 && (
       <div className="analysis">
+        <section className="card an-history">
+          <PortfolioHistory history={pfHistory} baseCcy={baseCcy} lang={lang} />
+        </section>
+        <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
         <section className="card an-sectors">
           <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} />
         </section>

@@ -61,6 +61,7 @@ export default function App() {
   const [alerts, setAlerts] = usePersisted(KEYS.alerts, {});
   const [baseCcy, setBaseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
+  const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
   const [source, setSource] = useState("demo");
@@ -100,6 +101,24 @@ export default function App() {
     return { lots, qty, avgPrice: qty ? cost / qty : NaN, currency: currency || "USD", brokers };
   };
   const toastTimer = useRef(null);
+  // daily snapshot of the whole portfolio (CZK) for the "Vývoj portfolia" chart – only from live prices
+  useEffect(() => {
+    if (source === "demo" || !Object.keys(portfolio.brokers || {}).length) return;
+    const { total } = buildOverview(portfolio, quotes, "CZK", sectorOverrides, riskOverrides);
+    if (!(total.value > 0)) return;
+    const d = new Date();
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const spy = quotes.SPY && !quotes.SPY.demo ? quotes.SPY.price : undefined;
+    setPfHistory((h) => {
+      const cur = h[key];
+      if (cur && Math.abs(cur.v - total.value) / total.value < 0.001 && (cur.spy || !spy)) return h;
+      const next = { ...h, [key]: { v: Math.round(total.value), inv: Number.isFinite(total.invested) ? Math.round(total.invested) : null, ...(spy ? { spy } : cur?.spy ? { spy: cur.spy } : {}) } };
+      const keys = Object.keys(next).sort();
+      for (const k of keys.slice(0, Math.max(0, keys.length - 1500))) delete next[k];
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quotes, source, portfolio]);
 
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
@@ -131,8 +150,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar }),
-    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar]
+    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory }),
+    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -148,6 +167,7 @@ export default function App() {
     if (d.alerts) setAlerts(d.alerts);
     if (d.baseCcy) setBaseCcy(d.baseCcy);
     if (d.avatar !== undefined) setAvatar(d.avatar);
+    if (d.pfHistory) setPfHistory(d.pfHistory);
   }
 
   useEffect(() => {
@@ -198,7 +218,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar]);
+  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -239,6 +259,7 @@ export default function App() {
     for (const m of MARKETS) { s.add(m.symbol); h[m.symbol] = m.demo; }
     for (const tk of watchTickers) s.add(tk);
     for (const m of MAG7) s.add(m.ticker);
+    s.add("SPY"); // benchmark for the portfolio history chart
     for (const b of BASKET_SYMBOLS) s.add(b); // sector / theme ETFs – lowest priority
     return { symbols: [...s], hints: h };
   }, [portfolio, watchTickers]);
@@ -548,7 +569,7 @@ export default function App() {
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard header={pfHeader} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard header={pfHeader} pfHistory={pfHistory} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);

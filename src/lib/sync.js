@@ -44,7 +44,8 @@ export function mergeData(a = {}, b = {}) {
     seen.add(k);
     return true;
   });
-  out.avatar = b.avatar || a.avatar || null; // a new device must not wipe the icon saved in the account
+  out.avatar = b.avatar || a.avatar || null;
+  out.pfHistory = { ...(a.pfHistory || {}), ...(b.pfHistory || {}) }; // daily portfolio values from all devices // a new device must not wipe the icon saved in the account
   out.sectorOverrides = { ...(a.sectorOverrides || {}), ...(b.sectorOverrides || {}) };
   out.riskOverrides = { ...(a.riskOverrides || {}), ...(b.riskOverrides || {}) };
   out.buyLevels = { ...(a.buyLevels || {}), ...(b.buyLevels || {}) };

@@ -12,6 +12,7 @@ export const KEYS = {
   alerts: "ea_alerts_v1",
   baseCurrency: "ea_base_currency_v1",
   avatar: "ea_avatar_v1",
+  pfHistory: "ea_pf_history_v1",
 };
 
 export function load(key, fallback) {
