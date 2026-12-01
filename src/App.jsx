@@ -107,6 +107,20 @@ export default function App() {
     return { lots, qty, avgPrice: qty ? cost / qty : NaN, currency: currency || "USD", brokers };
   };
   const toastTimer = useRef(null);
+  // link "…/?add=AAPL,MSFT" adds those tickers to Oblíbené (watchlist), then cleans the address bar
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    const raw = u.searchParams.get("add");
+    if (!raw) return;
+    const tks = raw.split(/[,\s]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^[A-Z0-9.\-/]{1,12}$/.test(x)).slice(0, 50);
+    u.searchParams.delete("add");
+    window.history.replaceState(window.history.state, "", u.pathname + (u.search || "") + u.hash);
+    if (!tks.length) return;
+    let added = 0;
+    setWatchTickers((w) => { const n = [...w]; for (const tk of tks) if (!n.includes(tk)) { n.push(tk); added++; } return n; });
+    setTimeout(() => toast(added ? `Přidáno do Oblíbených: ${added}` : "Všechny už v Oblíbených jsou"), 300);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // daily snapshot of the whole portfolio (CZK) for the "Vývoj portfolia" chart – only from live prices
   useEffect(() => {
     if (source === "demo" || !Object.keys(portfolio.brokers || {}).length) return;
