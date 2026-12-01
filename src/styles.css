@@ -2026,3 +2026,22 @@ b, strong { font-weight: 600; }
 .wl3-row.has-plus { grid-template-columns: 52px minmax(0, 1fr) 120px auto 70px; }
 @media (max-width: 760px) { .wl3-row.has-plus { grid-template-columns: 48px minmax(0, 1fr) auto 58px; } }
 .wl3-row.has-plus .wl-act { justify-content: flex-end; }
+
+/* watchlist on wide screens: Min / Max in their own columns in the middle (like a trading platform) */
+@media (min-width: 761px) {
+  .wl3-row, .wl3-row.has-plus, .wl3-list.editing .wl3-row {
+    grid-template-columns: 52px minmax(180px, 1.4fr) minmax(90px, 1fr) minmax(90px, 1fr) 120px minmax(120px, auto) var(--wl-act, 24px);
+  }
+  .wl3-row.has-plus { --wl-act: 70px; }
+  .wl3-list.editing .wl3-row { --wl-act: 40px; }
+  .wl3-row > .wl3-ico { grid-column: 1; }
+  .wl3-row > .wl3-main { grid-column: 2; }
+  .wl3-row > .wl3-price, .wl3-row > .wl3-price > .wl3-mm { display: contents; }
+  .wl3-row > .wl3-price > .wl3-mm > span { grid-row: 1; text-align: center; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .wl3-row > .wl3-price > .wl3-mm > span:first-child { grid-column: 3; }
+  .wl3-row > .wl3-price > .wl3-mm > span:nth-child(2) { grid-column: 4; }
+  .wl3-row > .wl3-spark { grid-column: 5; grid-row: 1; }
+  .wl3-row > .wl3-price > b { grid-column: 6; grid-row: 1; text-align: right; }
+  .wl3-row > .wl-act, .wl3-row > .wl3-grip-cell { grid-column: 7; grid-row: 1; }
+}
+@media (min-width: 761px) { .wl3-row, .wl3-row.has-plus, .wl3-list.editing .wl3-row { --wl-act: 76px; } .wl3-row > .wl-act { justify-content: flex-end; } }
