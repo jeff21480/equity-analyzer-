@@ -1950,3 +1950,49 @@ b, strong { font-weight: 600; }
 @keyframes swipe-in-r { from { transform: translateX(36px); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes swipe-in-l { from { transform: translateX(-36px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .swipe-main.from-right, .swipe-main.from-left { animation: none; } }
+
+/* ---------- Komunita (chat + shared portfolios) ---------- */
+.cm-intro p { color: var(--muted); line-height: 1.5; }
+.cm-setup { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; max-width: 460px; }
+.cm-setup-row { display: flex; gap: 10px; align-items: center; }
+.cm-setup-row input, .cm-send input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(255,255,255,.05); color: var(--text); font-size: 16px; }
+.cm-check { display: flex !important; flex-direction: row !important; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.cm-check input { margin-top: 3px; width: 18px; height: 18px; accent-color: #6b2bff; flex: 0 0 auto; }
+.cm-err { color: var(--down); margin: 0; font-size: 14px; }
+.cm-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cm-top h2 { margin: 0; }
+.cm-me { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.cm-share { margin: 12px 0; color: var(--muted); }
+.cm-seg { width: max-content; margin-bottom: 10px; }
+.cm-n { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 12px; margin-left: 4px; }
+.cm-empty { text-align: center; padding: 24px 8px; }
+.cm-chat { display: flex; flex-direction: column; gap: 2px; max-height: min(62vh, 640px); overflow-y: auto; padding: 6px 2px 8px; }
+.cm-msg { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.cm-msg.cont { margin-top: 2px; }
+.cm-msg.mine { justify-content: flex-end; }
+.cm-av { width: 32px; flex: 0 0 32px; }
+.cm-bubble { max-width: 78%; background: rgba(255,255,255,.07); border-radius: 16px 16px 16px 4px; padding: 7px 12px 5px; }
+.cm-msg.mine .cm-bubble { background: linear-gradient(135deg, rgba(107,43,255,.55), rgba(42,168,255,.35)); border-radius: 16px 16px 4px 16px; }
+.cm-who { font-size: 12.5px; font-weight: 700; color: var(--accent2); margin-bottom: 2px; }
+.cm-text { font-size: 15px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-meta { display: flex; justify-content: flex-end; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.cm-del { all: unset; cursor: pointer; opacity: .6; padding: 0 2px; }
+.cm-tk { all: unset; cursor: pointer; font-weight: 700; color: #7cc4ff; }
+.cm-send { display: flex; gap: 8px; margin-top: 8px; position: sticky; bottom: 0; padding: 8px 0 2px; background: inherit; }
+.cm-send .btn { padding: 0 16px; font-size: 18px; }
+.cm-pfs { display: flex; flex-direction: column; }
+.cm-pf { border-bottom: 1px solid var(--line); }
+.cm-pf-head { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 2px; cursor: pointer; }
+.cm-pf-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cm-pf-name b { font-size: 16px; }
+.cm-pf-name span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-chev { color: var(--muted); }
+.cm-hold { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cm-hold li { display: grid; grid-template-columns: minmax(0, 1fr) 38% 56px; gap: 10px; align-items: center; cursor: pointer; }
+.cm-hold-t { display: flex; flex-direction: column; min-width: 0; }
+.cm-hold-t b { font-size: 14px; }
+.cm-hold-t small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+.cm-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6b2bff, #2aa8ff); }
+.cm-w { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
+.cm-hold li.cm-upd { display: block; cursor: default; font-size: 11.5px; color: var(--muted); text-align: right; }

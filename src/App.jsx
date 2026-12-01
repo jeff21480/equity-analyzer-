@@ -14,6 +14,7 @@ import Valuation from "./components/Valuation.jsx";
 import About from "./components/About.jsx";
 import News from "./components/News.jsx";
 import Home from "./components/Home.jsx";
+import Community from "./components/Community.jsx";
 import TradesPage from "./components/TradesPage.jsx";
 import CompoundCalc from "./components/CompoundCalc.jsx";
 import SmartMoney from "./components/SmartMoney.jsx";
@@ -479,7 +480,7 @@ export default function App() {
             </div>
           );
         }) : null;
-  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "community", "smart", "news", "dcf", "calc", "about"];
 
   // phone: swipe left/right anywhere on the content to move to the next/previous tab
   const swipeRef = useRef(null);
@@ -614,6 +615,7 @@ export default function App() {
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
+        {tab === "community" && <Community user={user} avatar={avatar} portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (

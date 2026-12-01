@@ -1,0 +1,248 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getSupabase, authConfigured } from "../lib/supabase.js";
+import { buildOverview } from "../lib/portfolio.js";
+import { Avatar } from "./AvatarPicker.jsx";
+
+// "Komunita": one common chat for logged-in users + portfolios that people chose to share.
+// A shared portfolio shows only stocks and their weight in % – never amounts or prices.
+
+const parseAv = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+const avJson = (a) => { const s = a ? JSON.stringify(a) : null; return s && s.length <= 30000 ? s : null; };
+
+// my holdings → [{ t, n, w }] with weights in % (largest first, max. 40)
+function myHoldings(portfolio, quotes, baseCcy) {
+  const { rows } = buildOverview(portfolio, quotes, baseCcy, {});
+  const by = new Map();
+  for (const r of rows) {
+    if (!(Number.isFinite(r.valueAcc) && r.valueAcc > 0)) continue;
+    const t = String(r.ticker).replace(/\.(US)$/i, "");
+    const cur = by.get(t) || { t, n: r.name || t, v: 0 };
+    cur.v += r.valueAcc;
+    by.set(t, cur);
+  }
+  const total = [...by.values()].reduce((s, x) => s + x.v, 0);
+  if (!total) return [];
+  return [...by.values()].sort((a, b) => b.v - a.v).slice(0, 40)
+    .map((x) => ({ t: x.t, n: String(x.n).slice(0, 40), w: Math.round((x.v / total) * 1000) / 10 }));
+}
+
+function timeLabel(iso, lang) {
+  const d = new Date(iso), now = new Date();
+  const same = d.toDateString() === now.toDateString();
+  const loc = lang === "en" ? "en-GB" : "cs-CZ";
+  return same ? d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) : d.toLocaleString(loc, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+// "$NVDA" in a message → clickable stock
+function Body({ text, onTicker }) {
+  const parts = String(text).split(/(\$[A-Za-z][A-Za-z0-9.]{0,9})/g);
+  return parts.map((p, i) => (/^\$[A-Za-z]/.test(p)
+    ? <button key={i} className="cm-tk" onClick={() => onTicker(p.slice(1).toUpperCase())}>{p.toUpperCase()}</button>
+    : <span key={i}>{p}</span>));
+}
+
+export default function Community({ user, avatar, portfolio, quotes, baseCcy = "CZK", lang, isAdmin, onOpen, onLogin, toast }) {
+  const cz = lang !== "en";
+  const [sb, setSb] = useState(null);
+  const [me, setMe] = useState(undefined); // undefined = loading, null = no profile yet
+  const [profiles, setProfiles] = useState({});
+  const [msgs, setMsgs] = useState([]);
+  const [view, setView] = useState("chat");
+  const [text, setText] = useState("");
+  const [nick, setNick] = useState("");
+  const [shareNew, setShareNew] = useState(true);
+  const [err, setErr] = useState("");
+  const [openPf, setOpenPf] = useState(null);
+  const [missingDb, setMissingDb] = useState(false);
+  const endRef = useRef(null);
+
+  const holdings = useMemo(() => myHoldings(portfolio, quotes, baseCcy), [portfolio, quotes, baseCcy]);
+  const holdingsKey = JSON.stringify(holdings.map((h) => [h.t, Math.round(h.w)]));
+
+  // load profiles, my profile, messages + live updates
+  useEffect(() => {
+    if (!user || !authConfigured()) return;
+    let alive = true, channel = null, client = null;
+    (async () => {
+      client = await getSupabase();
+      if (!client || !alive) return;
+      setSb(client);
+      const [{ data: ps, error: e1 }, { data: ms }] = await Promise.all([
+        client.from("community_profiles").select("user_id,nickname,avatar,share,holdings,updated_at"),
+        client.from("chat_messages").select("id,user_id,body,created_at").order("created_at", { ascending: false }).limit(150),
+      ]);
+      if (!alive) return;
+      if (e1) { if (/does not exist|schema cache|relation/i.test(e1.message)) setMissingDb(true); setMe(null); return; }
+      const map = Object.fromEntries((ps || []).map((p) => [p.user_id, p]));
+      setProfiles(map);
+      setMe(map[user.id] || null);
+      setMsgs((ms || []).reverse());
+      channel = client.channel("ea-chat")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, ({ new: m }) => setMsgs((x) => (x.some((y) => y.id === m.id) ? x : [...x, m].slice(-300))))
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages" }, ({ old }) => setMsgs((x) => x.filter((y) => y.id !== old.id)))
+        .subscribe();
+    })();
+    return () => { alive = false; if (channel && client) client.removeChannel(channel); };
+  }, [user]);
+
+  // a message from someone we don't know yet → load their profile
+  useEffect(() => {
+    if (!sb) return;
+    const unknown = [...new Set(msgs.map((m) => m.user_id))].filter((id) => !profiles[id]);
+    if (!unknown.length) return;
+    sb.from("community_profiles").select("user_id,nickname,avatar,share,holdings,updated_at").in("user_id", unknown)
+      .then(({ data }) => data?.length && setProfiles((p) => ({ ...p, ...Object.fromEntries(data.map((x) => [x.user_id, x])) })));
+  }, [msgs, sb]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (view === "chat") endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length, view]);
+
+  // keep my shared portfolio up to date (weights only)
+  useEffect(() => {
+    if (!sb || !me?.share) return;
+    const t = setTimeout(async () => {
+      const row = { holdings, avatar: avJson(avatar), updated_at: new Date().toISOString() };
+      const { error } = await sb.from("community_profiles").update(row).eq("user_id", user.id);
+      if (!error) { setMe((m) => ({ ...m, ...row })); setProfiles((p) => ({ ...p, [user.id]: { ...p[user.id], ...row } })); }
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [sb, me?.share, holdingsKey, avatar]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveProfile(e) {
+    e?.preventDefault();
+    setErr("");
+    const n = nick.trim();
+    if (n.length < 2 || n.length > 24) { setErr(cz ? "Přezdívka musí mít 2–24 znaků." : "Nickname must be 2–24 characters."); return; }
+    const row = { user_id: user.id, nickname: n, avatar: avJson(avatar), share: shareNew, holdings: shareNew ? holdings : null, updated_at: new Date().toISOString() };
+    const { error } = await sb.from("community_profiles").upsert(row);
+    if (error) { setErr(/duplicate|unique/i.test(error.message) ? (cz ? "Tuhle přezdívku už někdo má." : "This nickname is taken.") : error.message); return; }
+    setMe(row); setProfiles((p) => ({ ...p, [user.id]: row })); setNick("");
+  }
+
+  async function toggleShare() {
+    const share = !me.share;
+    const row = { share, holdings: share ? holdings : null, updated_at: new Date().toISOString() };
+    const { error } = await sb.from("community_profiles").update(row).eq("user_id", user.id);
+    if (error) { toast?.(error.message); return; }
+    setMe((m) => ({ ...m, ...row })); setProfiles((p) => ({ ...p, [user.id]: { ...p[user.id], ...row } }));
+    toast?.(share ? (cz ? "Portfolio sdílíš (jen akcie a podíl v %)" : "Portfolio shared (stocks and % only)") : (cz ? "Portfolio už nesdílíš" : "Portfolio no longer shared"));
+  }
+
+  async function send(e) {
+    e?.preventDefault();
+    const body = text.trim();
+    if (!body || !sb) return;
+    setText("");
+    const { data, error } = await sb.from("chat_messages").insert({ user_id: user.id, body: body.slice(0, 1000) }).select().single();
+    if (error) { setText(body); toast?.(/Moc zpráv/.test(error.message) ? error.message : (cz ? "Zprávu se nepodařilo odeslat" : "Message not sent")); return; }
+    setMsgs((x) => (x.some((y) => y.id === data.id) ? x : [...x, data]));
+  }
+
+  async function remove(m) {
+    if (!window.confirm(cz ? "Smazat zprávu?" : "Delete message?")) return;
+    const { error } = await sb.from("chat_messages").delete().eq("id", m.id);
+    if (!error) setMsgs((x) => x.filter((y) => y.id !== m.id));
+  }
+
+  const openTicker = (t) => onOpen?.({ ticker: t, symbol: t, name: t });
+
+  // ---------- states before the community ----------
+  if (!authConfigured()) return <section className="card"><h2>{cz ? "Komunita" : "Community"}</h2><p className="muted">{cz ? "Přihlašování není v této instalaci zapnuté." : "Login is not configured."}</p></section>;
+  if (!user) return (
+    <section className="card cm-intro">
+      <h2>💬 {cz ? "Komunita" : "Community"}</h2>
+      <p>{cz ? "Společný chat investorů a portfolia, která se rozhodli sdílet (jen akcie a podíl v %, žádné částky)." : "A common chat and portfolios people chose to share (stocks and % only, no amounts)."}</p>
+      <button className="btn primary" onClick={onLogin}>{cz ? "Přihlásit se" : "Log in"}</button>
+    </section>
+  );
+  if (missingDb) return <section className="card"><h2>💬 {cz ? "Komunita" : "Community"}</h2><p className="muted">{cz ? "Komunita ještě není zapnutá v databázi (správce musí spustit supabase/community.sql)." : "Community is not set up in the database yet (run supabase/community.sql)."}</p></section>;
+  if (me === undefined) return <section className="card"><h2>💬 {cz ? "Komunita" : "Community"}</h2><p className="muted">{cz ? "Načítám…" : "Loading…"}</p></section>;
+  if (me === null) return (
+    <section className="card cm-intro">
+      <h2>💬 {cz ? "Vítej v komunitě" : "Welcome to the community"}</h2>
+      <p>{cz ? "Vyber si přezdívku – pod ní tě ostatní uvidí v chatu. Tvůj e-mail zůstane skrytý." : "Pick a nickname – others will see you under it. Your e-mail stays hidden."}</p>
+      <form className="cm-setup" onSubmit={saveProfile}>
+        <div className="cm-setup-row"><Avatar avatar={avatar} fallback="?" size={40} /><input value={nick} onChange={(e) => setNick(e.target.value)} placeholder={cz ? "Přezdívka" : "Nickname"} maxLength={24} autoFocus /></div>
+        <label className="cm-check"><input type="checkbox" checked={shareNew} onChange={(e) => setShareNew(e.target.checked)} /> {cz ? "Sdílet moje portfolio – ostatní uvidí jen akcie a jejich podíl v %, nikdy částky ani ceny." : "Share my portfolio – others see only stocks and their % weight, never amounts or prices."}</label>
+        {err && <p className="cm-err">{err}</p>}
+        <button className="btn primary" type="submit">{cz ? "Vstoupit" : "Join"}</button>
+      </form>
+    </section>
+  );
+
+  const shared = Object.values(profiles).filter((p) => p.share && Array.isArray(p.holdings) && p.holdings.length)
+    .sort((a, b) => (a.user_id === user.id ? -1 : b.user_id === user.id ? 1 : String(b.updated_at).localeCompare(String(a.updated_at))));
+
+  return (
+    <section className="card cm">
+      <div className="cm-top">
+        <h2>💬 {cz ? "Komunita" : "Community"}</h2>
+        <div className="cm-me"><Avatar avatar={avatar} fallback={me.nickname[0]} size={26} /><b>{me.nickname}</b></div>
+      </div>
+      <label className="cm-check cm-share"><input type="checkbox" checked={!!me.share} onChange={toggleShare} /> {cz ? "Sdílet moje portfolio (jen akcie a podíl v %)" : "Share my portfolio (stocks and % only)"}</label>
+      <div className="seg cm-seg">
+        <button className={view === "chat" ? "active" : ""} onClick={() => setView("chat")}>{cz ? "Chat" : "Chat"}</button>
+        <button className={view === "pf" ? "active" : ""} onClick={() => setView("pf")}>{cz ? "Portfolia" : "Portfolios"} <span className="cm-n">{shared.length}</span></button>
+      </div>
+
+      {view === "chat" ? (
+        <>
+          <div className="cm-chat">
+            {!msgs.length && <p className="muted cm-empty">{cz ? "Zatím tu nic není – napiš první zprávu. Tip: $NVDA udělá z tickeru odkaz." : "Nothing here yet – write the first message. Tip: $NVDA links a stock."}</p>}
+            {msgs.map((m, i) => {
+              const p = profiles[m.user_id] || {};
+              const mine = m.user_id === user.id;
+              const cont = i > 0 && msgs[i - 1].user_id === m.user_id && new Date(m.created_at) - new Date(msgs[i - 1].created_at) < 5 * 60e3;
+              return (
+                <div key={m.id} className={`cm-msg ${mine ? "mine" : ""} ${cont ? "cont" : ""}`}>
+                  {!mine && <div className="cm-av">{!cont && <Avatar avatar={parseAv(p.avatar)} fallback={(p.nickname || "?")[0]} size={32} />}</div>}
+                  <div className="cm-bubble">
+                    {!cont && !mine && <div className="cm-who">{p.nickname || "…"}</div>}
+                    <div className="cm-text"><Body text={m.body} onTicker={openTicker} /></div>
+                    <div className="cm-meta">{timeLabel(m.created_at, lang)}{(mine || isAdmin) && <button className="cm-del" onClick={() => remove(m)} aria-label={cz ? "Smazat" : "Delete"}>✕</button>}</div>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={endRef} />
+          </div>
+          <form className="cm-send" onSubmit={send}>
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={cz ? "Napiš zprávu… ($TICKER = odkaz)" : "Write a message… ($TICKER = link)"} maxLength={1000} />
+            <button className="btn primary" type="submit" disabled={!text.trim()}>➤</button>
+          </form>
+        </>
+      ) : (
+        <div className="cm-pfs">
+          {!shared.length && <p className="muted cm-empty">{cz ? "Zatím nikdo své portfolio nesdílí." : "Nobody shares a portfolio yet."}</p>}
+          {shared.map((p) => {
+            const open = openPf === p.user_id;
+            const max = Math.max(...p.holdings.map((h) => h.w), 1);
+            return (
+              <div key={p.user_id} className={`cm-pf ${open ? "open" : ""}`}>
+                <button className="cm-pf-head" onClick={() => setOpenPf(open ? null : p.user_id)}>
+                  <Avatar avatar={parseAv(p.avatar)} fallback={(p.nickname || "?")[0]} size={40} />
+                  <div className="cm-pf-name">
+                    <b>{p.nickname}{p.user_id === user.id ? (cz ? " (ty)" : " (you)") : ""}</b>
+                    <span>{p.holdings.slice(0, 4).map((h) => h.t).join(" · ")}{p.holdings.length > 4 ? ` +${p.holdings.length - 4}` : ""}</span>
+                  </div>
+                  <span className="cm-chev">{open ? "▴" : "▾"}</span>
+                </button>
+                {open && (
+                  <ul className="cm-hold">
+                    {p.holdings.map((h) => (
+                      <li key={h.t} onClick={() => openTicker(h.t)}>
+                        <span className="cm-hold-t"><b>{h.t}</b><small>{h.n}</small></span>
+                        <span className="cm-bar"><i style={{ width: `${(h.w / max) * 100}%` }} /></span>
+                        <span className="cm-w">{h.w.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} %</span>
+                      </li>
+                    ))}
+                    <li className="cm-upd">{cz ? "Aktualizováno" : "Updated"} {timeLabel(p.updated_at, lang)}</li>
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
