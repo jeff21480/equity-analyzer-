@@ -33,7 +33,8 @@ export default async function handler(req, res) {
   // 2) delete the auth user – the user_data row is removed by ON DELETE CASCADE
   const del = await fetch(`${url}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
     method: "DELETE",
-    headers: { apikey: service, Authorization: `Bearer ${service}` },
+    // new sb_secret_… keys go only in "apikey"; the legacy JWT service_role key also as Bearer
+    headers: { apikey: service, ...(service.startsWith("eyJ") ? { Authorization: `Bearer ${service}` } : {}) },
   });
   if (!del.ok) {
     res.status(502).json({ error: "delete_failed" });
