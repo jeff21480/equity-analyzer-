@@ -96,7 +96,7 @@ export default function Heatmap({ lang, t, onOpen }) {
     <section className="card">
       {zoom && <button className="link-btn" style={{ marginBottom: 8 }} onClick={() => setZoom(null)}>← {Hm.allSectors}</button>}
       <div className="heat-wrap" ref={box} style={{ height: size.h }} onMouseLeave={() => setHover(null)}>
-        <svg width={size.w} height={size.h} role="img" aria-label={Hm.title}>
+        <svg className="hm-svg" width={size.w} height={size.h} role="img" aria-label={Hm.title}>
           {tiles.map((n) =>
             n.type === "sector" ? (
               <g key={"s" + n.key} className="heat-sector" onClick={() => setZoom(zoom ? null : n.key)}>

@@ -481,8 +481,35 @@ export default function App() {
         }) : null;
   const tabs = ["home", "heat", "crypto", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
+  // phone: swipe left/right anywhere on the content to move to the next/previous tab
+  const swipeRef = useRef(null);
+  const [slide, setSlide] = useState("");
+  function scrollsSideways(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth + 4) { const ox = getComputedStyle(n).overflowX; if (ox === "auto" || ox === "scroll") return true; }
+    }
+    return false;
+  }
+  const onSwipeStart = (e) => {
+    const tch = e.touches[0];
+    const el = e.target;
+    if (e.touches.length !== 1 || el.closest?.("input, textarea, select, svg:not(.mini-area):not(.hm-svg), canvas, .wl3-grip, .wl3-list.editing, .no-swipe, [role=dialog]") || scrollsSideways(el)) { swipeRef.current = null; return; }
+    swipeRef.current = { x: tch.clientX, y: tch.clientY, t: Date.now() };
+  };
+  const onSwipeEnd = (e) => {
+    const st = swipeRef.current; swipeRef.current = null;
+    if (!st) return;
+    const tch = e.changedTouches[0];
+    const dx = tch.clientX - st.x, dy = tch.clientY - st.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - st.t > 700) return;
+    const i = tabs.indexOf(tab), j = dx < 0 ? i + 1 : i - 1;
+    if (i < 0 || j < 0 || j >= tabs.length) return;
+    setSlide(dx < 0 ? "from-right" : "from-left");
+    goTab(tabs[j]);
+  };
+
   return (
-    <div className="app">
+    <div className="app" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
       {tab === "home" && (
       <header className="topbar">
         <div className="brand">
@@ -557,7 +584,7 @@ export default function App() {
         ))}
       </nav>
 
-      <main>
+      <main className={`swipe-main ${slide}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSlide("")}>
        <ErrorBoundary lang={lang} resetKey={tab}>
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorOverrides} onOpen={openDetail} portfolio={portfolio}
