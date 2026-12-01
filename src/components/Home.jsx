@@ -318,8 +318,8 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     </div>
                     <div className="wl3-sub">
                       <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
-                      {it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : `Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
-                      {it.fv && Number.isFinite(it.fv.base) && !(it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
+                      {list === "mine" && it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : `Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
+                      {it.fv && Number.isFinite(it.fv.base) && !(list === "mine" && it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
