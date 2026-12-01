@@ -1,51 +1,86 @@
-// Portfolio vs S&P 500: "what if the same money had gone into the S&P 500 at the same times".
-// For every open position: its own return = unrealized P/L ÷ invested; the benchmark return =
-// S&P 500 (SPY) change since each purchase date, weighted by the size of each purchase.
-// Both are summed with the invested amount as weight → two comparable percentages.
+// Portfolio vs S&P 500 – THIS YEAR (since 1 January), not since the account was opened.
+// For every open position, each purchase starts the year:
+//   – bought before 1 January → starts at the closing price of the last trading day of last year,
+//   – bought this year       → starts at its purchase price.
+// Return = (value now − value at start) ÷ value at start, summed over all positions.
+// S&P 500 gets exactly the same money on exactly the same days (SPY), so the two numbers compare fairly.
+// Price return only: currency moves and positions already sold this year are not included.
 import { buildOverview } from "./portfolio.js";
+import { quoteSymbol } from "../data/provider.js";
 
-// SPY close on or just before a date (rows: [o,h,l,c,"YYYY-MM-DD"], oldest → newest)
-function closeOn(rows, day) {
+const yearStart = () => `${new Date().getFullYear()}-01-01`;
+
+// close on or before a day (rows: [o,h,l,c,"YYYY-MM-DD"], oldest → newest); strict = before the day
+function closeOn(rows, day, strict = false) {
   let lo = 0, hi = rows.length - 1, ans = -1;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (rows[m][4] <= day) { ans = m; lo = m + 1; } else hi = m - 1; }
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (strict ? rows[m][4] < day : rows[m][4] <= day) { ans = m; lo = m + 1; } else hi = m - 1; }
   return ans >= 0 ? rows[ans][3] : NaN;
 }
 
-export function perfVsSpx(portfolio, quotes, baseCcy, spyRows, spyNow) {
-  if (!Array.isArray(spyRows) || spyRows.length < 20) return null;
-  const first = spyRows[0][4];
-  const now = Number.isFinite(spyNow) && spyNow > 0 ? spyNow : spyRows[spyRows.length - 1][3];
-  const { rows } = buildOverview(portfolio, quotes, baseCcy, {});
-  let inv = 0, pl = 0, bench = 0, covered = 0;
-  for (const r of rows) {
-    if (!(Number.isFinite(r.investedAcc) && r.investedAcc > 0 && Number.isFinite(r.plAcc))) continue;
-    const lots = (r.lots || []).filter((l) => l && l.date && Number.isFinite(l.qty) && Number.isFinite(l.price) && l.qty > 0 && String(l.side || "BUY").toUpperCase() !== "SELL");
-    let w = 0, acc = 0;
-    for (const l of lots) {
-      const day = String(l.date).slice(0, 10);
-      if (day < first) continue; // older than the S&P history we have
-      const c0 = closeOn(spyRows, day);
-      if (!(c0 > 0)) continue;
-      const cost = l.qty * l.price;
-      acc += cost * (now / c0 - 1); w += cost;
-    }
-    if (!w) continue;
-    inv += r.investedAcc; pl += r.plAcc; bench += r.investedAcc * (acc / w);
-    covered++;
-  }
-  if (!inv || !covered) return null;
-  return { mine: (pl / inv) * 100, spx: (bench / inv) * 100, positions: covered };
+// purchases still held (newest first – sales usually take the oldest pieces), rest = held before the year
+function heldLots(r) {
+  const lots = (r.lots || []).filter((l) => l && Number.isFinite(l.qty) && l.qty > 0 && String(l.side || "BUY").toUpperCase() !== "SELL")
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  let left = r.qty;
+  const out = [];
+  for (const l of lots) { if (left <= 1e-9) break; const q = Math.min(l.qty, left); out.push({ ...l, qty: q }); left -= q; }
+  if (left > 1e-9) out.push({ qty: left, date: null, price: NaN }); // unknown date → treated as held since before 1 January
+  return out;
 }
 
-// ~5 years of SPY daily candles from /api/history (null when not available – never demo data)
-let spyCache = null;
-export async function loadSpy() {
-  if (spyCache) return spyCache;
-  try {
-    const r = await fetch("/api/history?ohlc=1&symbols=SPY&days=1300");
-    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return null;
-    const rows = (await r.json())?.ohlc?.SPY;
-    if (Array.isArray(rows) && rows.length > 20) spyCache = rows;
-    return spyCache;
-  } catch { return null; }
+export function ytdVsSpx(portfolio, quotes, baseCcy, hist) {
+  const spy = hist?.SPY;
+  if (!Array.isArray(spy) || spy.length < 5) return null;
+  const y0 = yearStart();
+  const spy0 = closeOn(spy, y0, true);
+  const spyNow = quotes?.SPY && !quotes.SPY.demo && quotes.SPY.price > 0 ? quotes.SPY.price : spy[spy.length - 1][3];
+  if (!(spy0 > 0)) return null;
+  const { rows } = buildOverview(portfolio, quotes, baseCcy, {});
+  let start = 0, end = 0, bench = 0, used = 0, missing = 0;
+  for (const r of rows) {
+    if (!(Number.isFinite(r.valueAcc) && r.valueAcc > 0 && r.qty > 0)) continue;
+    const sym = quoteSymbol(r), q = quotes?.[sym];
+    const h = hist?.[sym];
+    const p0 = Array.isArray(h) ? closeOn(h, y0, true) : NaN; // last close of last year (quote currency)
+    const qNow = q && !q.demo && q.price > 0 ? q.price : NaN;
+    const perShare = r.valueAcc / r.qty; // base currency, now
+    let ok = true, s = 0, b = 0;
+    for (const l of heldLots(r)) {
+      const day = l.date ? String(l.date).slice(0, 10) : null;
+      const e = perShare * l.qty;
+      let st, sp;
+      if (day && day >= y0 && Number.isFinite(l.price) && l.price > 0 && r.price > 0) {
+        st = e * (l.price / r.price); // bought this year at its price (position currency → same ratio in base)
+        const c = closeOn(spy, day);
+        sp = c > 0 ? st * (spyNow / c) : NaN;
+      } else {
+        if (!(p0 > 0 && qNow > 0)) { ok = false; break; }
+        st = e * (p0 / qNow); // held on 1 January
+        sp = st * (spyNow / spy0);
+      }
+      if (!Number.isFinite(st) || !Number.isFinite(sp)) { ok = false; break; }
+      s += st; b += sp;
+    }
+    if (!ok || !s) { missing++; continue; }
+    start += s; end += r.valueAcc; bench += b; used++;
+  }
+  if (!start) return null;
+  return { mine: (end / start - 1) * 100, spx: (bench / start - 1) * 100, positions: used, missing, since: y0 };
+}
+
+// daily closes since last December for the given symbols + SPY (from /api/history, never demo data);
+// the free data plan delivers a few symbols per call, so callers may ask again later
+export async function loadYearHistory(symbols) {
+  const now = new Date();
+  const days = Math.ceil((now - new Date(now.getFullYear() - 1, 11, 15)) / 86400000) + 5;
+  const list = [...new Set(["SPY", ...symbols.filter(Boolean)])];
+  const out = {};
+  for (let i = 0; i < list.length; i += 50) {
+    try {
+      const r = await fetch(`/api/history?ohlc=1&days=${days}&symbols=${encodeURIComponent(list.slice(i, i + 50).join(","))}`);
+      if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) continue;
+      Object.assign(out, (await r.json())?.ohlc || {});
+    } catch { /* offline */ }
+  }
+  return out;
 }

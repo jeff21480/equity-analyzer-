@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase, authConfigured } from "../lib/supabase.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { Avatar } from "./AvatarPicker.jsx";
-import { perfVsSpx, loadSpy } from "../lib/benchmark.js";
+import { ytdVsSpx, loadYearHistory } from "../lib/benchmark.js";
+import { quoteSymbol } from "../data/provider.js";
 
 // "Komunita": one common chat for logged-in users + portfolios that people chose to share.
 // A shared portfolio shows only stocks and their weight in % – never amounts or prices.
@@ -59,9 +60,22 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   const endRef = useRef(null);
 
   const holdings = useMemo(() => myHoldings(portfolio, quotes, baseCcy), [portfolio, quotes, baseCcy]);
-  const [spy, setSpy] = useState(null);
-  useEffect(() => { loadSpy().then(setSpy); }, []);
-  const perf = useMemo(() => perfVsSpx(portfolio, quotes, baseCcy, spy, quotes?.SPY && !quotes.SPY.demo ? quotes.SPY.price : NaN), [portfolio, quotes, baseCcy, spy]);
+  // this year's performance (since 1 January) vs the S&P 500 – needs last year's closing prices
+  const [hist, setHist] = useState({});
+  const heldSyms = useMemo(() => [...new Set(Object.values(portfolio?.brokers || {}).flatMap((a) => (a.positions || []).map((p) => quoteSymbol(p))))], [portfolio]);
+  useEffect(() => {
+    let alive = true, tries = 0, timer = null;
+    const run = async () => {
+      const got = await loadYearHistory(heldSyms);
+      if (!alive) return;
+      setHist((h) => ({ ...h, ...got }));
+      const missing = ["SPY", ...heldSyms].filter((x) => !got[x]);
+      if (missing.length && ++tries < 6) timer = setTimeout(run, 70_000); // the free data plan fills in a few per minute
+    };
+    if (user) run();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [heldSyms.join(","), user]); // eslint-disable-line react-hooks/exhaustive-deps
+  const perf = useMemo(() => ytdVsSpx(portfolio, quotes, baseCcy, hist), [portfolio, quotes, baseCcy, hist]);
   const round1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
   const holdingsKey = JSON.stringify([holdings.map((h) => [h.t, Math.round(h.w)]), round1(perf?.mine), round1(perf?.spx)]);
 
@@ -234,7 +248,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                   {Number.isFinite(Number(p.perf_pct)) && p.perf_pct !== null && (
                     <div className="cm-perf">
                       <b className={Number(p.perf_pct) >= 0 ? "up" : "down"}>{pct(p.perf_pct)}</b>
-                      {p.spx_pct !== null && Number.isFinite(Number(p.spx_pct)) && <small>S&P {pct(p.spx_pct)}</small>}
+                      <small>{cz ? "letos" : "YTD"}{p.spx_pct !== null && Number.isFinite(Number(p.spx_pct)) ? ` · S&P ${pct(p.spx_pct)}` : ""}</small>
                     </div>
                   )}
                   <span className="cm-chev">{open ? "▴" : "▾"}</span>
@@ -250,7 +264,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                     ))}
                     {p.perf_pct !== null && p.spx_pct !== null && Number.isFinite(Number(p.perf_pct)) && Number.isFinite(Number(p.spx_pct)) && (() => {
                       const d = Number(p.perf_pct) - Number(p.spx_pct);
-                      return <li className={`cm-vs ${d >= 0 ? "up" : "down"}`}>{cz ? `Oproti S&P 500 (nakoupeno ve stejné dny): ${d >= 0 ? "o" : "o"} ${Math.abs(d).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} p. b. ${d >= 0 ? "lépe 🏆" : "hůře"}` : `vs S&P 500 (bought on the same days): ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pp`}</li>;
+                      return <li className={`cm-vs ${d >= 0 ? "up" : "down"}`}>{cz ? `Letos (od 1. 1.): portfolio ${pct(p.perf_pct)}, S&P 500 ${pct(p.spx_pct)} → o ${Math.abs(d).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} p. b. ${d >= 0 ? "lépe 🏆" : "hůře"}` : `This year (since 1 Jan): portfolio ${pct(p.perf_pct)}, S&P 500 ${pct(p.spx_pct)} → ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pp`}</li>;
                     })()}
                     <li className="cm-upd">{cz ? "Aktualizováno" : "Updated"} {timeLabel(p.updated_at, lang)}</li>
                   </ul>
