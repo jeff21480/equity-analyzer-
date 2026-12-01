@@ -2,7 +2,7 @@
 // "soon" = listed but the parser still needs a sample statement.
 import { parseXtb } from "./xtb.js";
 import { parseRevolutPdf } from "./revolut.js";
-import { parseTrading212 } from "./trading212.js";
+import { parseTrading212, mergeT212Sheets } from "./trading212.js";
 import { parseEtoro } from "./etoro.js";
 import { parseRevolutCsv } from "./revolutCsv.js";
 
@@ -31,8 +31,17 @@ export const brokerById = (id) => BROKERS.find((b) => b.id === id);
 
 // Picks the right reader by file type: PDF → b.parseFile, spreadsheet/CSV → b.parse.
 export async function parseStatement(b, file) {
+  // several files at once (Trading 212: one CSV per year) → merged into one statement
+  if (Array.isArray(file)) {
+    if (file.length === 1) return parseStatement(b, file[0]);
+    if (b.id !== "trading212") throw new Error(`${b.name}: nahrajte prosím jeden soubor`);
+    if (file.some((f) => /\.pdf$/i.test(f.name))) throw new Error("Trading 212: nahrajte CSV soubory, ne PDF");
+    const sheets = mergeT212Sheets(await Promise.all(file.map(readSpreadsheet)));
+    return b.parse(sheets, file.map((f) => f.name).join(" + "));
+  }
   const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
   if (isPdf) {
+    if (b.id === "trading212") throw new Error("Trading 212 PDF neumíme – v Trading 212 dejte Historie → ikona Export → Export CSV a nahrajte ten CSV soubor (je-li účet starší než rok, stáhněte CSV za každý rok a vyberte je zde všechny najednou)");
     if (!b.parseFile) throw new Error(`PDF výpis od ${b.name} zatím neumíme – nahrajte Excel / CSV, nebo nám pošlete ukázkové PDF a doplníme ho`);
     return b.parseFile(file);
   }

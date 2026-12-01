@@ -17,7 +17,9 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
   const fileRef = useRef(null);
   const [upFor, setUpFor] = useState(null);
   async function onFile(e) {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files || [])];
+    const file = files.length > 1 ? files : files[0];
+    e.target.value = ""; // the same file can be picked again
     const b = brokerById(upFor);
     if (!file || !b || !setPortfolio) return;
     try { const res = await importStatement(b, file, setPortfolio); toast?.(t.importOk(res.positions.length)); }
@@ -108,7 +110,7 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
       )}
       {broker !== "all" && pick[0] && (
         <>
-          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" hidden onChange={onFile} />
+          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" multiple hidden onChange={onFile} />
           <StatementsBar b={brokerById(pick[0][0])} acc={pick[0][1]} lang={lang} onAdd={() => { setUpFor(pick[0][0]); fileRef.current.value = ""; fileRef.current.click(); }} />
         </>
       )}

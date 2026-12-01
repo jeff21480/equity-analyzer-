@@ -42,7 +42,9 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
   }
 
   async function onFile(e) {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files || [])];
+    const file = files.length > 1 ? files : files[0];
+    e.target.value = ""; // the same file can be picked again
     const b = brokerById(pendingBroker);
     if (!file || !(b?.parse || b?.parseFile)) return;
     try {
@@ -66,7 +68,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
     setOpenBroker(null);
   }
 
-  const fileInput = <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" hidden onChange={onFile} />;
+  const fileInput = <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" multiple hidden onChange={onFile} />;
 
   // ---------- Broker detail ----------
   if (openBroker && accounts[openBroker]) {

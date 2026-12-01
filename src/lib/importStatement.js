@@ -5,7 +5,7 @@ import { mergeTrades } from "./trades.js";
 export async function importStatement(b, file, setPortfolio) {
   const res = await parseStatement(b, file);
   // hide account numbers (long digit runs) in the stored file name
-  const safeName = file.name.replace(/\d{6,}/g, "•••");
+  const safeName = (Array.isArray(file) ? file.map((f) => f.name).join(" + ") : file.name).replace(/\d{6,}/g, "•••");
   if (!res.positions.length && !(res.trades || []).length) throw new Error("0");
   setPortfolio((p) => {
     const prev = p.brokers?.[b.id] || {};

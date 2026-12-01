@@ -27,6 +27,42 @@ function ccyFromRate(rate, acc) {
   return err < 0.12 ? best : acc;
 }
 
+// T212 tickers have no exchange (Rolls-Royce = "RR") → add our suffix for non-US listings,
+// otherwise "RR" would be priced as a different US company.
+function withExchange(tk, isin, priceCcy) {
+  if (!tk || tk.includes(".")) return tk;
+  const cc = isin.slice(0, 2).toUpperCase(), pc = priceCcy.toUpperCase();
+  if (/^GB[XP]$|^GBP$/.test(pc)) return tk + ".UK";
+  if (pc === "EUR") return tk + ({ NL: ".NL", FR: ".FR" }[cc] || ".DE");
+  if (pc === "PLN") return tk + ".PL";
+  if (pc === "CZK") return tk + ".CZ";
+  return tk;
+}
+
+// Several CSV exports (T212 allows max. 12 months per export) → one table: columns are matched
+// by header name (they differ between exports) and duplicate rows from overlapping periods dropped.
+export function mergeT212Sheets(list) {
+  const tables = [];
+  for (const sheets of list) {
+    const rows = Object.values(sheets)[0] || [];
+    const hi = rows.findIndex((r) => (r || []).map(norm).includes("action") && (r || []).map(norm).some((c) => c.startsWith("time")));
+    if (hi >= 0) tables.push({ head: rows[hi].map((h) => String(h ?? "").trim()), rows: rows.slice(hi + 1) });
+  }
+  if (tables.length <= 1) return list[0];
+  const head = [];
+  for (const t of tables) for (const h of t.head) if (h && !head.includes(h)) head.push(h);
+  const seen = new Set(), out = [head];
+  const idCol = head.findIndex((h) => norm(h) === "id");
+  for (const t of tables) for (const r of t.rows) {
+    if (!r || !r.some((c) => String(c ?? "").trim())) continue;
+    const row = head.map((h) => { const i = t.head.indexOf(h); return i >= 0 ? r[i] : ""; });
+    const key = idCol >= 0 && String(row[idCol] || "").trim() ? `id:${row[idCol]}|${row[head.findIndex((h) => norm(h) === "action")]}` : JSON.stringify(row);
+    if (seen.has(key)) continue;
+    seen.add(key); out.push(row);
+  }
+  return { merged: out };
+}
+
 export function parseTrading212(sheets) {
   const rows = Object.values(sheets)[0] || [];
   const hi = rows.findIndex((r) => (r || []).map(norm).includes("action") && (r || []).map(norm).some((c) => c.startsWith("time")));
@@ -66,11 +102,14 @@ export function parseTrading212(sheets) {
     if (a.includes("buy") || a.includes("withdraw")) balance -= amt;
     else if (a.includes("sell") || a.includes("deposit") || a.includes("dividend") || a.includes("interest") || a.includes("lending")) balance += amt;
     if (a.includes("buy") || a.includes("sell")) {
-      const tk = String(r[C.ticker] || "").trim();
+      const tk = withExchange(String(r[C.ticker] || "").trim().replace(/\.$/, ""), String(r[C.isin] || ""), String((C.priceCcy >= 0 && r[C.priceCcy]) || ""));
       if (!tk) continue;
-      const qty = num(r, C.qty), px = num(r, C.price), rate = num(r, C.rate);
+      const qty = num(r, C.qty), rate = num(r, C.rate);
+      let px = num(r, C.price);
       let pccy = String((C.priceCcy >= 0 && r[C.priceCcy]) || "").trim();
       if (!pccy || (pccy === accountCurrency && Number.isFinite(rate) && Math.abs(rate - 1) > 0.003)) pccy = ccyFromRate(rate, accountCurrency);
+      // London prices come in pence (GBX) → pounds, so the app can value them
+      if (/^GB[XP]$/i.test(pccy) && pccy !== "GBP") { pccy = "GBP"; if (Number.isFinite(px)) px = px / 100; }
       const p = pos.get(tk) || { ticker: tk, name: String(r[C.name] || tk).trim(), currency: pccy, qty: 0, costAcc: 0, costPx: 0, rateW: 0, lots: [], last: px, isin: r[C.isin] };
       p.last = px; p.currency = pccy;
       cash.fees += fees;
