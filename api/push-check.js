@@ -1,0 +1,117 @@
+// GET /api/push-check – run every ~15 minutes by a scheduler (Supabase pg_cron).
+// For every user with notifications on, it checks:
+//   • price alerts (above / below) set in the watchlist row menu
+//   • price near the user's buy level (within 1 %)
+//   • big daily move (±5 %) of a stock the user holds
+//   • earnings report tomorrow for held / watched stocks
+//   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
+// Each notification is sent at most once (per day / per event), remembered in push_subs.sent.
+// It only reads data and sends notifications that are due, so calling it more often changes nothing.
+import { vapidKeys, sb, sendPush } from "./_lib/push.js";
+import { INVESTORS } from "../src/data/investors.js";
+
+let lastRun = 0;
+const today = () => new Date().toISOString().slice(0, 10);
+const cz = (s) => String(s).replace(".", ",");
+const fmt = (v) => cz(Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
+
+async function getJson(base, path) {
+  try {
+    const r = await fetch(`${base}${path}`);
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+export default async function handler(req, res) {
+  if (!vapidKeys()) { res.status(501).json({ error: "not_configured" }); return; }
+  if (Date.now() - lastRun < 3 * 60_000) { res.status(200).json({ skipped: "too_soon" }); return; }
+  lastRun = Date.now();
+  const base = `https://${req.headers.host || "equity-analyzer-omega.vercel.app"}`;
+  try {
+    const subs = (await sb("push_subs?select=id,user_id,sub,sent")) || [];
+    if (!subs.length) { res.status(200).json({ subs: 0 }); return; }
+    const userIds = [...new Set(subs.map((s) => s.user_id))];
+    const rows = (await sb(`user_data?select=user_id,data&user_id=in.(${userIds.join(",")})`)) || [];
+    const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r.data || {}]));
+
+    // what each user cares about
+    const plan = {};
+    const allSyms = new Set();
+    for (const uid of userIds) {
+      const d = dataOf[uid] || {};
+      const held = new Map();
+      for (const acc of Object.values(d.portfolio?.brokers || {})) for (const p of acc.positions || []) held.set(p.ticker, p.brokerSymbol || p.ticker);
+      const watch = new Set([...(d.watchTickers || []), ...Object.keys(d.alerts || {}), ...Object.keys(d.buyLevels || {})]);
+      const symOf = (tk) => held.get(tk) || d.alerts?.[tk]?.symbol || tk;
+      for (const tk of [...held.keys(), ...watch]) allSyms.add(symOf(tk));
+      plan[uid] = { d, held, watch, symOf };
+    }
+    const syms = [...allSyms].slice(0, 60);
+    const quotes = syms.length ? (await getJson(base, `/api/quotes?symbols=${encodeURIComponent(syms.join(","))}`))?.quotes || {} : {};
+    const fund = syms.length ? (await getJson(base, `/api/fundamentals?symbols=${encodeURIComponent(syms.slice(0, 40).join(","))}`))?.data || {} : {};
+    const fresh = (await getJson(base, `/api/fresh?ciks=${INVESTORS.slice(0, 5).map((i) => i.cik).join(",")}`))?.fresh || {};
+    const fresh2 = (await getJson(base, `/api/fresh?ciks=${INVESTORS.slice(5, 10).map((i) => i.cik).join(",")}`))?.fresh || {};
+    const fresh3 = (await getJson(base, `/api/fresh?ciks=${INVESTORS.slice(10).map((i) => i.cik).join(",")}`))?.fresh || {};
+    const freshAll = { ...fresh, ...fresh2, ...fresh3 };
+    const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i.person]));
+    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+    // notifications per user
+    const out = {};
+    for (const uid of userIds) {
+      const { d, held, watch, symOf } = plan[uid];
+      const list = (out[uid] = []);
+      const q = (tk) => quotes[symOf(tk)];
+      for (const [tk, a] of Object.entries(d.alerts || {})) {
+        const p = q(tk)?.price;
+        if (!Number.isFinite(p) || !a) continue;
+        if (Number.isFinite(a.above) && p >= a.above) list.push({ key: `above:${tk}:${a.above}:${today()}`, title: `🔔 ${tk} nad ${fmt(a.above)}`, body: `Cena ${tk} je teď ${fmt(p)} – překročila vaši hranici ${fmt(a.above)}.`, url: "/" });
+        if (Number.isFinite(a.below) && p <= a.below) list.push({ key: `below:${tk}:${a.below}:${today()}`, title: `🔔 ${tk} pod ${fmt(a.below)}`, body: `Cena ${tk} je teď ${fmt(p)} – klesla pod vaši hranici ${fmt(a.below)}.`, url: "/" });
+      }
+      for (const [tk, lvl] of Object.entries(d.buyLevels || {})) {
+        const p = q(tk)?.price;
+        if (Number.isFinite(p) && Number.isFinite(lvl) && p <= lvl * 1.01) list.push({ key: `buy:${tk}:${lvl}:${today()}`, title: `🎯 ${tk} u nákupní ceny`, body: `${tk} stojí ${fmt(p)}, vaše nákupní cena je ${fmt(lvl)}.`, url: "/" });
+      }
+      for (const tk of held.keys()) {
+        const ch = q(tk)?.changePct;
+        if (Number.isFinite(ch) && Math.abs(ch) >= 5) list.push({ key: `move:${tk}:${today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/" });
+      }
+      for (const tk of new Set([...held.keys(), ...watch])) {
+        const f = fund[symOf(tk)];
+        if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}.`, url: "/" });
+      }
+      for (const [cik, items] of Object.entries(freshAll)) {
+        for (const x of items || []) {
+          if (x.date < twoDaysAgo || !(x.kind === "stake" || x.type === "buy")) continue;
+          list.push({ key: `fresh:${x.url}`, title: `🔔 ${who[cik.replace(/^0+/, "")] || "Superinvestor"}: ${x.kind === "stake" ? "nový velký podíl" : "nákup"}`, body: `${x.ticker || ""} ${x.company || ""}`.trim(), url: "/" });
+        }
+      }
+    }
+
+    // send, at most once per key, and remember what was sent
+    let sent = 0, removed = 0;
+    for (const s of subs) {
+      const done = { ...(s.sent || {}) };
+      const due = (out[s.user_id] || []).filter((n) => !done[n.key]).slice(0, 5);
+      if (!due.length) continue;
+      let gone = false;
+      for (const n of due) {
+        try {
+          await sendPush(s.sub, { title: n.title, body: n.body, url: n.url, tag: n.key });
+          done[n.key] = today();
+          sent++;
+        } catch (e) {
+          if (e.statusCode === 404 || e.statusCode === 410) { gone = true; break; }
+        }
+      }
+      if (gone) { await sb(`push_subs?id=eq.${s.id}`, { method: "DELETE" }).catch(() => {}); removed++; continue; }
+      const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      for (const [k, v] of Object.entries(done)) if (v < cutoff) delete done[k];
+      await sb(`push_subs?id=eq.${s.id}`, { method: "PATCH", body: JSON.stringify({ sent: done }), headers: { Prefer: "return=minimal" } }).catch(() => {});
+    }
+    res.status(200).json({ subs: subs.length, sent, removed });
+  } catch (e) {
+    res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
+  }
+}

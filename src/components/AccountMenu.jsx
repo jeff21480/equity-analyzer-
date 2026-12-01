@@ -1,12 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 import AvatarPicker, { Avatar } from "./AvatarPicker.jsx";
+import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } from "../lib/push.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
 export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [push, setPush] = useState("off"); // off | on | denied | unsupported | busy
+  useEffect(() => { if (open) pushState().then(setPush).catch(() => setPush("unsupported")); }, [open]);
+  const cz = lang !== "en";
+  async function togglePush() {
+    if (isIos() && !isStandalone()) { toast(cz ? "Na iPhonu nejdřív přidejte aplikaci na plochu (Sdílet → Přidat na plochu) a otevřete ji z ikony." : "On iPhone, first add the app to the Home Screen and open it from the icon."); return; }
+    const prev = push;
+    setPush("busy");
+    try {
+      if (prev === "on") { await disablePush(); setPush("off"); toast(cz ? "Upozornění vypnuta" : "Notifications off"); }
+      else { await enablePush(user); setPush("on"); toast(cz ? "Upozornění zapnuta 🔔" : "Notifications on 🔔"); }
+    } catch (e) {
+      const m = String(e.message);
+      setPush(m === "denied" ? "denied" : prev);
+      toast(m === "denied" ? (cz ? "Upozornění jsou v prohlížeči zakázaná – povolte je v nastavení prohlížeče u této stránky." : "Notifications are blocked in the browser settings.")
+        : m === "not_configured" || m === "no_table" ? (cz ? "Upozornění ještě nejsou na serveru nastavená (správce aplikace)." : "Notifications are not set up on the server yet.")
+        : m === "unsupported" ? (cz ? "Tento prohlížeč upozornění neumí." : "This browser does not support notifications.")
+        : (cz ? "Upozornění se nepodařilo zapnout. Zkuste to znovu." : "Could not turn notifications on."));
+    }
+  }
   const ref = useRef(null);
 
   useEffect(() => {
@@ -55,6 +75,14 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           <div className="strong" style={{ wordBreak: "break-all" }}>{user.email}</div>
           {syncLabel && <div className={`small sync-txt sync-${syncState}`} style={{ marginTop: 6 }}>{syncLabel}</div>}
           <button className="link-btn" style={{ marginTop: 8, padding: 0 }} onClick={() => { setOpen(false); setPicker(true); }}>🖼️ {lang === "en" ? "Change icon" : "Změnit ikonu"}</button>
+          <div className="push-row">
+            <button className="btn secondary small" disabled={push === "busy" || push === "unsupported"} onClick={togglePush}>
+              {push === "on" ? (cz ? "🔕 Vypnout upozornění" : "🔕 Turn off notifications") : (cz ? "🔔 Zapnout upozornění do telefonu" : "🔔 Turn on notifications")}
+            </button>
+            {push === "on" && <button className="link-btn" style={{ padding: 0 }} onClick={async () => { const n = await testPush(); toast(n > 0 ? (cz ? "Zkušební upozornění odesláno" : "Test sent") : (cz ? "Zkušební upozornění se nepodařilo odeslat" : "Test failed")); }}>{cz ? "Poslat zkušební" : "Send a test"}</button>}
+            {push === "denied" && <div className="muted tiny">{cz ? "Upozornění jsou v prohlížeči zakázaná – povolte je v nastavení stránky." : "Blocked in browser settings."}</div>}
+            {push === "unsupported" && <div className="muted tiny">{cz ? (isIos() ? "Na iPhonu fungují jen z aplikace přidané na plochu (iOS 16.4+)." : "Tento prohlížeč upozornění neumí.") : "Not supported in this browser."}</div>}
+          </div>
           <div className="account-actions">
             <button className="btn secondary small" onClick={() => signOut(false)}>{A.signout}</button>
             <button className="btn secondary small" onClick={() => signOut(true)}>{A.signoutClear}</button>
