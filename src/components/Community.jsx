@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase, authConfigured } from "../lib/supabase.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { Avatar } from "./AvatarPicker.jsx";
+import { perfVsSpx, loadSpy } from "../lib/benchmark.js";
 
 // "Komunita": one common chat for logged-in users + portfolios that people chose to share.
 // A shared portfolio shows only stocks and their weight in % – never amounts or prices.
 
+const COLS = "user_id,nickname,avatar,share,holdings,perf_pct,spx_pct,updated_at";
 const parseAv = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const avJson = (a) => { const s = a ? JSON.stringify(a) : null; return s && s.length <= 30000 ? s : null; };
 
@@ -57,7 +59,11 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   const endRef = useRef(null);
 
   const holdings = useMemo(() => myHoldings(portfolio, quotes, baseCcy), [portfolio, quotes, baseCcy]);
-  const holdingsKey = JSON.stringify(holdings.map((h) => [h.t, Math.round(h.w)]));
+  const [spy, setSpy] = useState(null);
+  useEffect(() => { loadSpy().then(setSpy); }, []);
+  const perf = useMemo(() => perfVsSpx(portfolio, quotes, baseCcy, spy, quotes?.SPY && !quotes.SPY.demo ? quotes.SPY.price : NaN), [portfolio, quotes, baseCcy, spy]);
+  const round1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
+  const holdingsKey = JSON.stringify([holdings.map((h) => [h.t, Math.round(h.w)]), round1(perf?.mine), round1(perf?.spx)]);
 
   // load profiles, my profile, messages + live updates
   useEffect(() => {
@@ -68,7 +74,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
       if (!client || !alive) return;
       setSb(client);
       const [{ data: ps, error: e1 }, { data: ms }] = await Promise.all([
-        client.from("community_profiles").select("user_id,nickname,avatar,share,holdings,updated_at"),
+        client.from("community_profiles").select(COLS),
         client.from("chat_messages").select("id,user_id,body,created_at").order("created_at", { ascending: false }).limit(150),
       ]);
       if (!alive) return;
@@ -90,7 +96,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     if (!sb) return;
     const unknown = [...new Set(msgs.map((m) => m.user_id))].filter((id) => !profiles[id]);
     if (!unknown.length) return;
-    sb.from("community_profiles").select("user_id,nickname,avatar,share,holdings,updated_at").in("user_id", unknown)
+    sb.from("community_profiles").select(COLS).in("user_id", unknown)
       .then(({ data }) => data?.length && setProfiles((p) => ({ ...p, ...Object.fromEntries(data.map((x) => [x.user_id, x])) })));
   }, [msgs, sb]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -100,7 +106,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   useEffect(() => {
     if (!sb || !me?.share) return;
     const t = setTimeout(async () => {
-      const row = { holdings, avatar: avJson(avatar), updated_at: new Date().toISOString() };
+      const row = { holdings, perf_pct: round1(perf?.mine), spx_pct: round1(perf?.spx), avatar: avJson(avatar), updated_at: new Date().toISOString() };
       const { error } = await sb.from("community_profiles").update(row).eq("user_id", user.id);
       if (!error) { setMe((m) => ({ ...m, ...row })); setProfiles((p) => ({ ...p, [user.id]: { ...p[user.id], ...row } })); }
     }, 2500);
@@ -112,7 +118,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     setErr("");
     const n = nick.trim();
     if (n.length < 2 || n.length > 24) { setErr(cz ? "Přezdívka musí mít 2–24 znaků." : "Nickname must be 2–24 characters."); return; }
-    const row = { user_id: user.id, nickname: n, avatar: avJson(avatar), share: shareNew, holdings: shareNew ? holdings : null, updated_at: new Date().toISOString() };
+    const row = { user_id: user.id, nickname: n, avatar: avJson(avatar), share: shareNew, holdings: shareNew ? holdings : null, perf_pct: shareNew ? round1(perf?.mine) : null, spx_pct: shareNew ? round1(perf?.spx) : null, updated_at: new Date().toISOString() };
     const { error } = await sb.from("community_profiles").upsert(row);
     if (error) { setErr(/duplicate|unique/i.test(error.message) ? (cz ? "Tuhle přezdívku už někdo má." : "This nickname is taken.") : error.message); return; }
     setMe(row); setProfiles((p) => ({ ...p, [user.id]: row })); setNick("");
@@ -120,7 +126,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
 
   async function toggleShare() {
     const share = !me.share;
-    const row = { share, holdings: share ? holdings : null, updated_at: new Date().toISOString() };
+    const row = { share, holdings: share ? holdings : null, perf_pct: share ? round1(perf?.mine) : null, spx_pct: share ? round1(perf?.spx) : null, updated_at: new Date().toISOString() };
     const { error } = await sb.from("community_profiles").update(row).eq("user_id", user.id);
     if (error) { toast?.(error.message); return; }
     setMe((m) => ({ ...m, ...row })); setProfiles((p) => ({ ...p, [user.id]: { ...p[user.id], ...row } }));
@@ -143,6 +149,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     if (!error) setMsgs((x) => x.filter((y) => y.id !== m.id));
   }
 
+  const pct = (v) => { const n = Number(v); return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} %`; };
   const openTicker = (t) => onOpen?.({ ticker: t, symbol: t, name: t });
 
   // ---------- states before the community ----------
@@ -224,6 +231,12 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                     <b>{p.nickname}{p.user_id === user.id ? (cz ? " (ty)" : " (you)") : ""}</b>
                     <span>{p.holdings.slice(0, 4).map((h) => h.t).join(" · ")}{p.holdings.length > 4 ? ` +${p.holdings.length - 4}` : ""}</span>
                   </div>
+                  {Number.isFinite(Number(p.perf_pct)) && p.perf_pct !== null && (
+                    <div className="cm-perf">
+                      <b className={Number(p.perf_pct) >= 0 ? "up" : "down"}>{pct(p.perf_pct)}</b>
+                      {p.spx_pct !== null && Number.isFinite(Number(p.spx_pct)) && <small>S&P {pct(p.spx_pct)}</small>}
+                    </div>
+                  )}
                   <span className="cm-chev">{open ? "▴" : "▾"}</span>
                 </button>
                 {open && (
@@ -235,6 +248,10 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                         <span className="cm-w">{h.w.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} %</span>
                       </li>
                     ))}
+                    {p.perf_pct !== null && p.spx_pct !== null && Number.isFinite(Number(p.perf_pct)) && Number.isFinite(Number(p.spx_pct)) && (() => {
+                      const d = Number(p.perf_pct) - Number(p.spx_pct);
+                      return <li className={`cm-vs ${d >= 0 ? "up" : "down"}`}>{cz ? `Oproti S&P 500 (nakoupeno ve stejné dny): ${d >= 0 ? "o" : "o"} ${Math.abs(d).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} p. b. ${d >= 0 ? "lépe 🏆" : "hůře"}` : `vs S&P 500 (bought on the same days): ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pp`}</li>;
+                    })()}
                     <li className="cm-upd">{cz ? "Aktualizováno" : "Updated"} {timeLabel(p.updated_at, lang)}</li>
                   </ul>
                 )}

@@ -13,6 +13,9 @@ create table if not exists public.community_profiles (
   constraint holdings_only_when_shared check (share or holdings is null),
   constraint avatar_small check (avatar is null or char_length(avatar) <= 30000)
 );
+-- performance in % only: own unrealized return and the S&P 500 over the same purchase dates
+alter table public.community_profiles add column if not exists perf_pct numeric;
+alter table public.community_profiles add column if not exists spx_pct numeric;
 create unique index if not exists community_profiles_nick on public.community_profiles (lower(nickname));
 alter table public.community_profiles enable row level security;
 drop policy if exists "cp: read" on public.community_profiles;
