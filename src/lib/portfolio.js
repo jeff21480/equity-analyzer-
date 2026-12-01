@@ -16,6 +16,24 @@ export function quoteToPosition(qc, pc) {
   return Number.isFinite(k) && k > 0 ? k * (pence ? 0.01 : 1) : 1;
 }
 
+// Currency the statement price is really in. The broker file tells us the exchange rate it used
+// (statementFx = account currency per 1 unit of the instrument); the currency whose live rate is
+// closest to it wins (USD ≈ 22 Kč vs EUR ≈ 24 Kč are ~10 % apart). Fixes guesses like SK Hynix
+// at XTB being priced in USD although its ticker is German (.DE).
+const CCYS = ["USD", "EUR", "GBP", "CHF", "PLN", "CZK"];
+export function positionCurrency(p, accCcy) {
+  const sf = p.statementFx;
+  if (!(Number.isFinite(sf) && sf > 0) || !accCcy) return p.currency;
+  let best = null, bestErr = Infinity;
+  for (const c of CCYS) {
+    const r = fxRate(c, accCcy);
+    if (!(Number.isFinite(r) && r > 0)) continue;
+    const err = Math.abs(sf / r - 1);
+    if (err < bestErr) { best = c; bestErr = err; }
+  }
+  return best && bestErr < 0.04 ? best : p.currency;
+}
+
 export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}) {
   const rows = positions.map((p) => {
     const q = quotes[quoteSymbol(p)];
@@ -23,13 +41,14 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
     const fake = !!q?.demo && Number.isFinite(p.statementPrice);
     // the quote can be in another currency than the position (XTB: SK Hynix in USD, quote HY9H.DE in EUR;
     // London quotes in pence) → convert the quote into the position currency first
-    const qk = q && !fake ? quoteToPosition(q.currency, p.currency) : 1;
+    const ccy = positionCurrency(p, accCcy);
+    const qk = q && !fake ? quoteToPosition(q.currency, ccy) : 1;
     const price = q && !fake && Number.isFinite(q.price) ? q.price * qk : p.statementPrice;
     const prev = q && !fake && Number.isFinite(q.previousClose) ? q.previousClose * qk : NaN;
     // prefer the current quoted FX rate; fall back to the rate implied by the statement
-    const quotedFx = hasQuotedFx(p.currency) && (accCcy === "CZK" || hasQuotedFx(accCcy));
-    const fx = quotedFx ? fxRate(p.currency, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
-    const fxPrev = quotedFx && Number.isFinite(fxPrevRate(p.currency, accCcy)) ? fxPrevRate(p.currency, accCcy) : fx;
+    const quotedFx = hasQuotedFx(ccy) && (accCcy === "CZK" || hasQuotedFx(accCcy));
+    const fx = quotedFx ? fxRate(ccy, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(ccy, accCcy);
+    const fxPrev = quotedFx && Number.isFinite(fxPrevRate(ccy, accCcy)) ? fxPrevRate(ccy, accCcy) : fx;
     const valueAcc = p.qty * price * fx;
     const investedAcc = Number.isFinite(p.investedAcc)
       ? p.investedAcc
@@ -40,6 +59,7 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
     const dayChangeAcc = Number.isFinite(prev) ? p.qty * (price * fx - prev * fxPrev) : NaN;
     return {
       ...p,
+      currency: ccy,
       price,
       prev,
       fx,
