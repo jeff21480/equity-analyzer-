@@ -53,5 +53,7 @@ export async function testPush() {
   const sb = await getSupabase();
   const { data } = await sb.auth.getSession();
   const r = await fetch("/api/push?action=test", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token}` } });
-  return r.ok ? (await r.json()).sent : -1;
+  let d = {};
+  try { d = await r.json(); } catch { /* not json */ }
+  return { ok: r.ok, status: r.status, ...d };
 }

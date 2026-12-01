@@ -79,7 +79,13 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
             <button className="btn secondary small" disabled={push === "busy" || push === "unsupported"} onClick={togglePush}>
               {push === "on" ? (cz ? "🔕 Vypnout upozornění" : "🔕 Turn off notifications") : (cz ? "🔔 Zapnout upozornění do telefonu" : "🔔 Turn on notifications")}
             </button>
-            {push === "on" && <button className="link-btn" style={{ padding: 0 }} onClick={async () => { const n = await testPush(); toast(n > 0 ? (cz ? "Zkušební upozornění odesláno" : "Test sent") : (cz ? "Zkušební upozornění se nepodařilo odeslat" : "Test failed")); }}>{cz ? "Poslat zkušební" : "Send a test"}</button>}
+            {push === "on" && <button className="link-btn" style={{ padding: 0 }} onClick={async () => {
+              const r = await testPush().catch((e) => ({ ok: false, status: 0, detail: String(e) }));
+              if (r.ok && r.sent > 0) return toast(cz ? "Zkušební upozornění odesláno 🔔" : "Test sent 🔔");
+              // short reason so the problem can be found: HTTP status / device count / push-service answer
+              const why = !r.ok ? `${r.status} ${r.error || ""} ${r.detail || ""}` : r.devices === 0 ? (cz ? "žádné zařízení v databázi – vypněte a znovu zapněte upozornění" : "no device saved – turn notifications off and on") : (r.errors || []).join(" | ");
+              toast(`${cz ? "Nepodařilo se" : "Failed"}: ${why}`.slice(0, 220));
+            }}>{cz ? "Poslat zkušební" : "Send a test"}</button>}
             {push === "denied" && <div className="muted tiny">{cz ? "Upozornění jsou v prohlížeči zakázaná – povolte je v nastavení stránky." : "Blocked in browser settings."}</div>}
             {push === "unsupported" && <div className="muted tiny">{cz ? (isIos() ? "Na iPhonu fungují jen z aplikace přidané na plochu (iOS 16.4+)." : "Tento prohlížeč upozornění neumí.") : "Not supported in this browser."}</div>}
           </div>
