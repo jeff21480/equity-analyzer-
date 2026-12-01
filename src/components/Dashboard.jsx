@@ -87,7 +87,6 @@ export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBr
           <p className="muted">{t.noPortfolio}</p>
         ) : (
           <>
-            <StatTiles total={total} ccy={baseCcy} lang={lang} t={t} compact />
             <div className="pf-table">
               <div className="pf-head">
                 <span />

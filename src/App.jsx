@@ -3,7 +3,8 @@ import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes } from "./data/provider.js";
 import { demoFx } from "./data/demo.js";
-import { setPrivacy } from "./lib/format.js";
+import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
+import { buildOverview } from "./lib/portfolio.js";
 import { BASKET_SYMBOLS } from "./data/baskets.js";
 import SectorPerformance from "./components/SectorPerformance.jsx";
 import Dashboard from "./components/Dashboard.jsx";
@@ -352,9 +353,8 @@ export default function App() {
   // after switching a drawer, scroll so the tab strip sits at the very top and the content starts right under it
   const navRef = useRef(null);
   const toContent = (k) => requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (k === "home" || !navRef.current) { window.scrollTo({ top: 0 }); return; }
-    const y = navRef.current.getBoundingClientRect().top + window.scrollY - 4;
-    window.scrollTo({ top: Math.max(0, y) });
+    window.scrollTo({ top: 0 });
+    if (!navRef.current) return;
     navRef.current.querySelector(".tab.active")?.scrollIntoView({ inline: "center", block: "nearest" });
   }));
 
@@ -375,7 +375,8 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className={`topbar ${tab !== "home" ? "compact" : ""}`}>
+      {tab === "home" && (
+      <header className="topbar">
         <div className="brand">
           <Logo />
           <div>
@@ -433,6 +434,7 @@ export default function App() {
           )}
         </div>
       </header>
+      )}
 
       {/* markets strip + clocks only on the main page; other drawers open straight to their content */}
       {tab === "home" && <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />}
@@ -478,6 +480,35 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
+        {tab === "dashboard" && hasBrokers && (() => {
+          const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
+          const tickers = new Map();
+          for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector);
+          const kinds = [...tickers.values()];
+          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length;
+          const stocks = kinds.length - etf - crypto;
+          const cz = lang !== "en";
+          return (
+            <div className="pf-summary">
+              <div className="pfs-top">
+                <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
+                <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? "Zobrazit částky" : "Show amounts") : (cz ? "Skrýt částky" : "Hide amounts")}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
+                  </svg>
+                </button>
+              </div>
+              <div className="pfs-grid">
+                <div><span>{cz ? "Pozic" : "Positions"}</span><b>{kinds.length}</b>
+                  <em>{[stocks && `${cz ? "akcie" : "stocks"} ${stocks}`, etf && `ETF ${etf}`, crypto && `${cz ? "krypto" : "crypto"} ${crypto}`].filter(Boolean).join(" · ")}</em></div>
+                <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
+                  <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></div>
+                <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
+                  <em className={tone(total.pl)}>{cz ? "celkem" : "total"} {fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em></div>
+              </div>
+            </div>
+          );
+        })()}
         {tab === "dashboard" && hasBrokers && (
           <div className="pf-switch">
             <button className={pfView === "stocks" && !openBroker ? "active" : ""} onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>{lang === "en" ? "My stocks" : "Moje akcie"}</button>

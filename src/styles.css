@@ -1762,3 +1762,20 @@ b, strong { font-weight: 600; }
 .fb-row button:hover { background: rgba(255,255,255,.12); }
 .fb-acts { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; }
 .emoji-grid { margin-top: 8px; }
+
+/* drawers open clean (no top bar); Moje portfolio summary */
+.pf-summary { margin: 0 0 12px; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line2); background: linear-gradient(135deg, rgba(107,43,255,.18), rgba(42,168,255,.08)); }
+.pfs-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.pfs-top h2 { margin: 0; font-size: 20px; }
+.pfs-eye { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line2); color: var(--muted); }
+.pfs-eye.on { color: var(--accent2); border-color: rgba(42,168,255,.5); }
+.pfs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pfs-grid > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pfs-grid span { font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.pfs-grid b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pfs-grid em { font-style: normal; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pfs-grid .up { color: var(--up); } .pfs-grid .down { color: var(--down); }
+@media (max-width: 560px) { .pfs-grid b { font-size: 17px; } .pfs-grid em { font-size: 11.5px; } }
+.pfs-grid { grid-template-columns: minmax(0, .7fr) minmax(0, 1fr) minmax(0, 1.5fr); }
+@media (max-width: 560px) { .pf-summary { padding: 12px 14px; } .pfs-grid { gap: 8px; } .pfs-grid b { font-size: 16px; } .pfs-grid em { font-size: 11px; } }
+.pfs-grid > div:first-child em { white-space: normal; line-height: 1.3; }
