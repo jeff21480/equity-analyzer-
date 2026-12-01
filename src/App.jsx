@@ -376,7 +376,7 @@ export default function App() {
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfBroker]: portfolio.brokers[pfBroker] } } : portfolio;
   const hasBrokers = brokerCount > 0;
   const [rmBroker, setRmBroker] = useState(null); // broker waiting for "Skutečně odebrat"
-  const pfHeader = tab === "dashboard" && hasBrokers ? (() => {
+  const pfHeader = tab === "dashboard" && hasBrokers ? ((actions, extra) => {
           const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
           const brokerIds = Object.keys(portfolio.brokers || {});
           const tickers = new Map();
@@ -389,11 +389,14 @@ export default function App() {
             <div className="pf-summary">
               <div className="pfs-top">
                 <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
+                <div className="pfs-tools">
+                {actions}
                 <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? "Zobrazit částky" : "Show amounts") : (cz ? "Skrýt částky" : "Hide amounts")}>
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
                   </svg>
                 </button>
+                </div>
               </div>
               <div className="pfs-brokers">
                 <span className="muted small">{brokerIds.length > 1 ? (cz ? "Broker:" : "Broker:") : (cz ? "Z brokera:" : "From:")}</span>
@@ -430,9 +433,10 @@ export default function App() {
             <button className={pfView === "stocks" && !openBroker ? "active" : ""} onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>{lang === "en" ? "My stocks" : "Moje akcie"}</button>
             <button className={pfView === "brokers" || openBroker ? "active" : ""} onClick={() => { setPfView("brokers"); setOpenBroker(null); }}>{lang === "en" ? "Brokers" : "Brokeři"} <span className="pf-n">{brokerCount}</span></button>
           </div>
+              {extra}
             </div>
           );
-        })() : null;
+        }) : null;
   const tabs = ["home", "heat", "crypto", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
   return (
@@ -542,7 +546,7 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
-        {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader}</section>}
+        {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
           <Dashboard header={pfHeader} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;

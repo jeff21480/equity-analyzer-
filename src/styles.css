@@ -1799,3 +1799,24 @@ b, strong { font-weight: 600; }
 .pfs-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,92,108,.1); border: 1px solid rgba(255,92,108,.35); }
 .pfs-confirm span { flex: 1 1 200px; font-weight: 600; font-size: 13.5px; }
 .dash-main .pf-summary { margin-bottom: 10px; } .dash-acts-row { margin-bottom: 10px; }
+/* Moje portfolio – one compact card */
+.pfs-tools { display: flex; gap: 6px; align-items: center; }
+.pfs-ico { all: unset; cursor: pointer; box-sizing: border-box; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line2); color: var(--text); font-size: 18px; font-weight: 600; }
+.pfs-ico:hover { background: rgba(255,255,255,.06); }
+.pfs-add { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; color: #fff; }
+.pfs-tools .pfs-eye { width: 36px; height: 36px; box-sizing: border-box; }
+.one-card .pf-summary { padding-bottom: 12px; margin-bottom: 0; }
+.one-card .pf-summary .pf-switch { margin: 0; padding: 3px; }
+.one-card .pf-switch button { padding: 6px 13px; font-size: 13.5px; }
+.pf-summary .pf-switch { display: inline-flex; }
+.pfs-trades { all: unset; cursor: pointer; margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--accent2); white-space: nowrap; }
+.pf-summary > .pf-switch + .pfs-trades { vertical-align: middle; }
+.pf-summary .pfs-grid { margin-bottom: 12px; }
+.one-card .pf-table { border: 0; border-radius: 0; margin: 0 -18px; }
+.one-card .pf-head { border-top: 1px solid var(--line); }
+.one-card .pf-row:last-child { border-bottom: 0; }
+@media (max-width: 560px) {
+  .one-card .pf-table { margin: 0 -14px; }
+  .pfs-top h2 { font-size: 18px; }
+  .pfs-ico, .pfs-tools .pfs-eye { width: 32px; height: 32px; font-size: 16px; }
+}

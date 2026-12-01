@@ -66,7 +66,7 @@ function draw(canvas, slices, title, subtitle, footer, lang) {
   ctx.fillStyle = "#7d7a9c"; ctx.font = "600 28px Inter, system-ui, sans-serif"; ctx.fillText(footer, 80, H - 60);
 }
 
-export default function SharePortfolio({ sectors, stocks, lang, toast }) {
+export default function SharePortfolio({ sectors, stocks, lang, toast, compact }) {
   const T = L[lang] || L.cz;
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState("sectors");
@@ -95,9 +95,9 @@ export default function SharePortfolio({ sectors, stocks, lang, toast }) {
 
   return (
     <>
-      <button className="btn secondary share-btn" onClick={() => setOpen(true)}>
+      <button className={compact ? "pfs-ico" : "btn secondary share-btn"} onClick={() => setOpen(true)} title={T.btn} aria-label={T.btn}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
-        {T.btn}
+        {!compact && T.btn}
       </button>
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(false)}>

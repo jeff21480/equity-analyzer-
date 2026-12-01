@@ -74,15 +74,23 @@ export default function Dashboard({ header, saved = [], onRemovePosition, toast,
   return (
     <>
     <div className="dash">
-      <section className="card dash-main">
-        {header}
-        <div className={header ? "dash-acts-row" : "section-head"}>
-          {!header && <h2>{t.myStocks}</h2>}
-          <div className="row-actions dash-acts">
-            {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
-            <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : "Přidat brokera"}</button>
+      <section className={`card dash-main ${header ? "one-card" : ""}`}>
+        {header ? header(<>
+          {rows.length > 0 && <SharePortfolio compact sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
+          <button className="pfs-ico pfs-add" onClick={() => onAddBroker?.()} title={lang === "en" ? "Add broker" : "Přidat brokera"} aria-label={lang === "en" ? "Add broker" : "Přidat brokera"}>＋</button>
+        </>, rows.length > 0 && (
+          <button className="pfs-trades" onClick={() => goTab("trades")} title={t.trades.title}>
+            {t.trades.title}{allTrades.length ? ` · ${allTrades.length}` : ""} →
+          </button>
+        )) : (
+          <div className="section-head">
+            <h2>{t.myStocks}</h2>
+            <div className="row-actions dash-acts">
+              {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
+              <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : "Přidat brokera"}</button>
+            </div>
           </div>
-        </div>
+        )}
 
         {!rows.length ? (
           <p className="muted">{t.noPortfolio}</p>
@@ -151,7 +159,7 @@ export default function Dashboard({ header, saved = [], onRemovePosition, toast,
             </div>
           </>
         )}
-        {rows.length > 0 && (
+        {rows.length > 0 && !header && (
           <button className="trades-link" onClick={() => goTab("trades")}>
             <span>
               <b>{t.trades.title}</b>
