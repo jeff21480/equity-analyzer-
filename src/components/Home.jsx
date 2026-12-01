@@ -194,22 +194,22 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
                 <li key={it.ticker} className={`wl3-row ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
-                  <div className="wl3-left" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
-                    <div className="wl3-ico">
-                      <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={50} />
-                      {(() => {
-                        const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
-                        const ex = EXCHANGES.find((e) => e.id === exId);
-                        const open = /\//.test(it.symbol) ? true : ex ? exchangeStatus(ex).open : false;
-                        return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
-                      })()}
-                    </div>
-                    <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(" ", "")}` : "—"}</span>
+                  <div className="wl3-ico" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
+                    <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={48} />
+                    {(() => {
+                      const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
+                      const ex = EXCHANGES.find((e) => e.id === exId);
+                      const open = /\//.test(it.symbol) ? true : ex ? exchangeStatus(ex).open : false;
+                      return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
+                    })()}
                   </div>
                   <div className="wl3-main clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
-                    <b className="wl3-title">{it.name || it.ticker}</b>
-                    <div className="wl3-tk">
-                      <span>{it.ticker}</span>
+                    <div className="wl3-name">
+                      <b>{it.name || it.ticker}</b>
+                      <span className="wl3-pill">{it.ticker.replace(/\.[A-Z]+$/, "")}</span>
+                    </div>
+                    <div className="wl3-sub">
+                      <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
                       {it.fv && Number.isFinite(it.fv.base) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
@@ -218,10 +218,10 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                   </div>
                   <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>
                   <div className="wl3-price">
-                    <b>{it.q ? fmtMoney(it.price, it.q.currency || it.currency || "", lang) : "—"}</b>
+                    <b>{it.q ? mm(it.price) : "—"}<small>{it.q?.currency || it.currency || ""}</small></b>
                     {Number.isFinite(it.q?.low) && Number.isFinite(it.q?.high)
-                      ? <span className="wl3-mm">Min: {mm(it.q.low)}<i /> Max: {mm(it.q.high)}</span>
-                      : <span className="wl3-mm">{exchangeOf(it.symbol, it.q)}</span>}
+                      ? <span className="wl3-mm"><span>Min: {mm(it.q.low)}</span><span>Max: {mm(it.q.high)}</span></span>
+                      : <span className="wl3-mm"><span>{exchangeOf(it.symbol, it.q)}</span></span>}
                   </div>
                   <div className="wl-act">
                     {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}
