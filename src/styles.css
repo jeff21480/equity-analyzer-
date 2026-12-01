@@ -2012,3 +2012,10 @@ b, strong { font-weight: 600; }
 .bk-banner .bk-kicker { color: var(--muted) !important; }
 .bk-banner .bk-mono { width: 40px; height: 40px; border-radius: 11px; font-size: 18px; box-shadow: none !important; background: var(--bk) !important; }
 .wl3-mkt { width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; letter-spacing: -.02em; }
+/* small drawers above the watchlist chips */
+.wl3-extra-tabs { display: flex; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
+.wl3-extra-tabs button { all: unset; cursor: pointer; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line2); color: var(--muted); }
+.wl3-extra-tabs button.on { color: var(--text); background: rgba(255,255,255,.07); border-color: rgba(195,140,255,.5); }
+.wl3-extra-tabs i { font-style: normal; margin-left: 2px; }
+.wl3-extra { margin: 0 0 12px; }
+.wl3-extra > .card, .wl3-extra .card { box-shadow: none; background: rgba(255,255,255,.03); border: 1px solid var(--line); margin: 0; }

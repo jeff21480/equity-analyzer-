@@ -12,7 +12,7 @@ import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
-export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
+export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
@@ -23,6 +23,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
   const setSort = (v) => setSortRaw((x) => { const n = typeof v === "function" ? v(x) : v; try { localStorage.setItem("ea_watch_sort_v1", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const [editing, setEditing] = useState(null);
   const [list, setList] = useState("fav"); // fav | hot | mine
+  const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
   const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -244,6 +245,14 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
           </div>
         );
       })()}
+      {(extraSectors || extraEvents) && (
+        <div className="wl3-extra-tabs">
+          {extraSectors && <button className={extra === "sectors" ? "on" : ""} onClick={() => setExtra((v) => (v === "sectors" ? null : "sectors"))}>📊 {lang === "en" ? "Sectors today" : "Sektory dnes"} <i>{extra === "sectors" ? "▴" : "▾"}</i></button>}
+          {extraEvents && <button className={extra === "events" ? "on" : ""} onClick={() => setExtra((v) => (v === "events" ? null : "events"))}>📅 {lang === "en" ? "Upcoming events" : "Události"} <i>{extra === "events" ? "▴" : "▾"}</i></button>}
+        </div>
+      )}
+      {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
+      {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
       <div className="wl3-chips">
         {[["fav", "⭐", lang === "en" ? "Favourites" : "Oblíbené"], ["hot", "🔥", "Hot"], ["mine", "💼", lang === "en" ? "My stocks" : "Moje akcie"]].map(([k, ic, l]) => (
           <button key={k} className={list === k ? "on" : ""} onClick={() => setList(k)}><span aria-hidden="true">{ic}</span> {l}</button>
