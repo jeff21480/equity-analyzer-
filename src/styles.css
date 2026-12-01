@@ -1877,7 +1877,7 @@ b, strong { font-weight: 600; }
 .wl3-row:last-child { border-bottom: 0; }
 .wl3-row.in-zone { background: rgba(83,197,86,.06); box-shadow: inset 3px 0 0 var(--up); }
 .wl3-row.near-zone { box-shadow: inset 3px 0 0 #2aa8ff; }
-.wl3-left { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+.wl3-left { display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; }
 .wl3-ico { position: relative; width: 50px; height: 50px; }
 .wl3-ico img, .wl3-ico > span:first-child { border-radius: 13px !important; }
 .wl3-dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #6b6880; border: 2px solid #15112a; }
