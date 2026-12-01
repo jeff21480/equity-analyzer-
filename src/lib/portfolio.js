@@ -7,13 +7,25 @@ import { stockRisk } from "./risk.js";
  * Builds table rows for one broker account.
  * Values are in the account currency (accCcy).
  */
+// factor: 1 unit of the quote currency → position currency (GBp/GBX = pence)
+export function quoteToPosition(qc, pc) {
+  if (!qc || !pc) return 1;
+  const pence = qc === "GBp" || qc === "GBX" || qc === "GBx";
+  const from = pence ? "GBP" : qc.toUpperCase();
+  const k = from === pc.toUpperCase() ? 1 : fxRate(from, pc.toUpperCase());
+  return Number.isFinite(k) && k > 0 ? k * (pence ? 0.01 : 1) : 1;
+}
+
 export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}) {
   const rows = positions.map((p) => {
     const q = quotes[quoteSymbol(p)];
     // a demo (invented) quote must never move the real portfolio → statement price, no day change
     const fake = !!q?.demo && Number.isFinite(p.statementPrice);
-    const price = q && !fake && Number.isFinite(q.price) ? q.price : p.statementPrice;
-    const prev = q && !fake && Number.isFinite(q.previousClose) ? q.previousClose : NaN;
+    // the quote can be in another currency than the position (XTB: SK Hynix in USD, quote HY9H.DE in EUR;
+    // London quotes in pence) → convert the quote into the position currency first
+    const qk = q && !fake ? quoteToPosition(q.currency, p.currency) : 1;
+    const price = q && !fake && Number.isFinite(q.price) ? q.price * qk : p.statementPrice;
+    const prev = q && !fake && Number.isFinite(q.previousClose) ? q.previousClose * qk : NaN;
     // prefer the current quoted FX rate; fall back to the rate implied by the statement
     const quotedFx = hasQuotedFx(p.currency) && (accCcy === "CZK" || hasQuotedFx(accCcy));
     const fx = quotedFx ? fxRate(p.currency, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);

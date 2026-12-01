@@ -120,6 +120,17 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
     });
   }
 
+  // portfolio total + profit/loss per held ticker (all brokers together, in the base currency)
+  const overview = heldSet.size ? buildOverview(portfolio, quotes, baseCcy, sectorOverrides) : null;
+  const total = overview?.total;
+  const plBy = {};
+  for (const r of overview?.rows || []) if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
+  const compact = (v) => {
+    const a = Math.abs(v), sign = v > 0 ? "+" : v < 0 ? "−" : "";
+    const [n, u] = a >= 1e6 ? [a / 1e6, "M"] : a >= 1e3 ? [a / 1e3, "K"] : [a, ""];
+    return sign + n.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { maximumFractionDigits: n >= 100 || !u ? 0 : 1 }) + u;
+  };
+
   const closures = upcomingClosures(EXCHANGES, 3);
   const when = (c) => {
     const d = new Date(c.date + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
@@ -147,7 +158,6 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
 
       {(() => {
         if (!heldSet.size) return null;
-        const { total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides);
         return (
           <div className="wl3-total">
             <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
@@ -210,7 +220,8 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                     </div>
                     <div className="wl3-sub">
                       <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
-                      {it.fv && Number.isFinite(it.fv.base) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
+                      {it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : `Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
+                      {it.fv && Number.isFinite(it.fv.base) && !(it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}

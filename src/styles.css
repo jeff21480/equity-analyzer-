@@ -1888,6 +1888,9 @@ b, strong { font-weight: 600; }
 .wl3-sub { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .wl3-chg { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wl3-chg.up { color: var(--up); } .wl3-chg.down { color: var(--down); }
+.wl3-pl { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: #fff; padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.wl3-pl.up { background: #1f9d4c; } .wl3-pl.down { background: #c62a2f; }
+.wl3-sub { align-items: center !important; }
 .wl3-fv { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .wl3-fv.up { color: var(--up); } .wl3-fv.down { color: var(--down); }
 .wl3-main .wl-buy, .wl3-main .wl-earn { margin-top: 4px; font-size: 12px; }
