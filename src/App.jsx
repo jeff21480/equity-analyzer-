@@ -5,6 +5,7 @@ import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes } fr
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
 import { buildOverview } from "./lib/portfolio.js";
+import { sectorOf, industryToSector } from "./lib/sectors.js";
 import { BASKET_SYMBOLS } from "./data/baskets.js";
 import SectorPerformance from "./components/SectorPerformance.jsx";
 import Dashboard from "./components/Dashboard.jsx";
@@ -57,6 +58,9 @@ export default function App() {
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
   const [watchOrder, setWatchOrder] = usePersisted(KEYS.watchOrder, []);
   const [sectorOverrides, setSectorOverrides] = usePersisted(KEYS.sectors, {});
+  // sectors found automatically (Finnhub industry) for tickers the app does not know; the user's own choice wins
+  const [autoSectors, setAutoSectors] = usePersisted(KEYS.autoSectors, {});
+  const sectorsAll = useMemo(() => ({ ...autoSectors, ...sectorOverrides }), [autoSectors, sectorOverrides]);
   const [riskOverrides, setRiskOverrides] = usePersisted(KEYS.risk, {});
   const [buyLevels, setBuyLevels] = usePersisted(KEYS.buyLevels, {});
   const [notes, setNotes] = usePersisted(KEYS.notes, {});
@@ -106,7 +110,7 @@ export default function App() {
   // daily snapshot of the whole portfolio (CZK) for the "Vývoj portfolia" chart – only from live prices
   useEffect(() => {
     if (source === "demo" || !Object.keys(portfolio.brokers || {}).length) return;
-    const { total } = buildOverview(portfolio, quotes, "CZK", sectorOverrides, riskOverrides);
+    const { total } = buildOverview(portfolio, quotes, "CZK", sectorsAll, riskOverrides);
     if (!(total.value > 0)) return;
     const d = new Date();
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -383,6 +387,26 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbolsKey, quotesReady]);
 
+  // look up the sector of held tickers that are still "Nezařazeno"
+  useEffect(() => {
+    const unknown = [];
+    for (const acc of Object.values(portfolio.brokers || {})) for (const p of acc.positions || []) {
+      const sym = quoteSymbol(p);
+      if (sectorOf(p.brokerSymbol || p.ticker, sectorsAll, p.category, p.name) === "unknown" && !(sym.toUpperCase() in autoSectors)) unknown.push(sym);
+    }
+    if (!unknown.length) return;
+    fetch(`/api/logo?sectors=1&symbols=${encodeURIComponent([...new Set(unknown)].slice(0, 30).join(","))}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setAutoSectors((o) => {
+          const n = { ...o };
+          for (const sym of unknown) n[sym.toUpperCase()] = industryToSector(d.industries?.[sym]) || null; // null = asked, not found
+          return n;
+        });
+      }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portfolio]);
   const setSectorOverride = (symbol, sector) =>
     setSectorOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: sector }));
   const setRiskOverride = (symbol, risk) =>
@@ -420,7 +444,7 @@ export default function App() {
   const hasBrokers = brokerCount > 0;
   const [rmBroker, setRmBroker] = useState(null); // broker waiting for "Skutečně odebrat"
   const pfHeader = tab === "dashboard" && hasBrokers ? ((actions, extra) => {
-          const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
+          const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorsAll, riskOverrides);
           const brokerIds = Object.keys(portfolio.brokers || {});
           const tickers = new Map();
           for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector);
@@ -588,7 +612,7 @@ export default function App() {
       <main className={`swipe-main ${slide}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSlide("")}>
        <ErrorBoundary lang={lang} resetKey={tab}>
         {tab === "home" && (
-          <Home baseCcy={baseCcy} sectorOverrides={sectorOverrides} onOpen={openDetail} portfolio={portfolio}
+          <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}
@@ -609,17 +633,17 @@ export default function App() {
             quotes={quotes}
             fundamentals={fundamentals}
             portfolio={portfolio}
-            sectorOverrides={sectorOverrides}
+            sectorOverrides={sectorsAll}
             displayCcy={baseCcy}
             lang={lang}
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
         {tab === "community" && <Community user={user} avatar={avatar} portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
-        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
+        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard header={pfHeader} pfHistory={pfHistory} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard onSectorChange={setSectorOverride} header={pfHeader} pfHistory={pfHistory} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
@@ -630,7 +654,7 @@ export default function App() {
               brokers: Object.fromEntries(Object.entries(p.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).filter((x) => x.ticker !== ticker) }])),
             }));
             toast(lang === "en" ? `${ticker} removed` : `${ticker} odebrána z portfolia`);
-          }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={pfPortfolio} quotes={quotes} sectorOverrides={sectorOverrides} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={pfPortfolio} quotes={quotes} sectorOverrides={sectorsAll} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (
           <div id="my-brokers" className="my-brokers-wrap">
@@ -638,7 +662,7 @@ export default function App() {
             portfolio={portfolio}
             setPortfolio={setPortfolio}
             quotes={quotes}
-            sectorOverrides={sectorOverrides}
+            sectorOverrides={sectorsAll}
             setSectorOverride={setSectorOverride}
             riskOverrides={riskOverrides}
             setRiskOverride={setRiskOverride}
@@ -658,7 +682,7 @@ export default function App() {
           </div>
         )}
         {tab === "news" && (
-          <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorOverrides} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
+          <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
             onOpen={openDetail}
@@ -669,7 +693,7 @@ export default function App() {
             quotes={quotes}
             fundamentals={fundamentals}
             portfolio={portfolio}
-            sectorOverrides={sectorOverrides}
+            sectorOverrides={sectorsAll}
             displayCcy={baseCcy}
             lang={lang}
             t={t}

@@ -22,6 +22,7 @@ export const SECTORS = {
 // Keyed by the base ticker (without exchange suffix).
 const MAP = {
   // Technology
+  SFL: "industrials", ZIM: "industrials", FRO: "energy", MAIN: "financials", "13M": "financials",
   AAPL: "tech", MSFT: "tech", NVDA: "tech", AVGO: "tech", "1YD": "tech", AMD: "tech", INTC: "tech",
   TSM: "tech", ASML: "tech", ORCL: "tech", CRM: "tech", ADBE: "tech", NOW: "tech", CSCO: "tech",
   ANET: "tech", QCOM: "tech", TXN: "tech", MU: "tech", HY9H: "tech", PLTR: "tech", SNOW: "tech",
@@ -132,6 +133,26 @@ export function baseTicker(ticker) {
 
 // fund names: "Vanguard FTSE All-World (Acc)", "iShares Core S&P 500 UCITS ETF"…
 const FUND_RE = /\b(etf|etc|etn|ucits|index fund|vanguard|ishares|spdr|xtrackers|amundi|invesco|lyxor|wisdomtree|vaneck|global x|ftse|msci|s&p 500|stoxx|nasdaq[- ]?100|eqqq|ark innovation|proshares|direxion)\b/i;
+
+// Finnhub "finnhubIndustry" (e.g. "Semiconductors", "Banking", "Marine") → our sector key
+const INDUSTRY_RULES = [
+  [/crypto|blockchain|digital asset/i, "crypto"],
+  [/reit|real estate/i, "realEstate"],
+  [/bank|financ|insurance|capital market|asset management|brokerage|investment/i, "financials"],
+  [/semiconductor|software|technology|electronic|hardware|computer|it services|communications equipment/i, "tech"],
+  [/media|telecom|communication|entertainment|interactive|publishing|advertising/i, "communication"],
+  [/pharma|biotech|health|medical|life science|drug/i, "health"],
+  [/utilit/i, "utilities"],
+  [/oil|gas|energy|coal|petroleum|refin/i, "energy"],
+  [/metal|mining|chemical|material|paper|forest|packaging|steel|gold|silver|aluminum/i, "materials"],
+  [/food|beverage|tobacco|household|personal product|grocer|agricultural product/i, "consumerStaples"],
+  [/retail|automobile|auto |hotel|restaurant|leisure|textile|apparel|luxury|homebuild|consumer|e-commerce|distributor|education|casino|gaming/i, "consumerDisc"],
+  [/aerospace|defense|machinery|industrial|airline|logistic|transport|marine|shipping|road|rail|building|construction|electrical equipment|professional service|commercial service|trading compan|conglomerate/i, "industrials"],
+];
+export function industryToSector(industry) {
+  for (const [re, sec] of INDUSTRY_RULES) if (re.test(String(industry || ""))) return sec;
+  return null;
+}
 
 export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   const t = String(ticker || "").toUpperCase();
