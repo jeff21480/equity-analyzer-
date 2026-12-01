@@ -1868,6 +1868,13 @@ b, strong { font-weight: 600; }
 .wl3-tools button { all: unset; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text); padding: 6px 2px; }
 .wl3-tools button:disabled { opacity: .4; cursor: default; }
 .wl3-add { color: var(--accent2) !important; }
+.wl3-tools-r { display: flex; gap: 16px; align-items: center; }
+.wl3-hint { margin: 4px 0 6px; font-size: 13px; color: var(--muted); }
+.wl3-list.editing .wl3-row { grid-template-columns: 52px minmax(0, 1fr) 120px auto 40px; user-select: none; -webkit-user-select: none; }
+.wl3-row.dragging { background: rgba(255,255,255,.06); border-radius: 12px; }
+.wl3-grip-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wl3-grip { font-size: 26px; line-height: 1; padding: 4px 6px; cursor: grab; touch-action: none; color: var(--text); }
+.wl3-arrow { all: unset; cursor: pointer; font-size: 11px; color: var(--muted); padding: 2px 6px; }
 .wl3-sort { position: relative; }
 .wl3-sort-pop { position: absolute; z-index: 40; top: 100%; left: 0; padding: 6px; display: grid; min-width: 180px; background: #15112a; }
 .wl3-sort-pop button { padding: 9px 10px !important; border-radius: 8px; font-size: 14px !important; }
@@ -1902,6 +1909,7 @@ b, strong { font-weight: 600; }
 @media (max-width: 760px) {
   .wl3-row { grid-template-columns: 48px minmax(0, 1fr) auto 16px; gap: 10px; padding: 14px 0; }
   .wl3-spark { display: none; }
+  .wl3-list.editing .wl3-row { grid-template-columns: 48px minmax(0, 1fr) auto 34px; }
   .wl3-name b { font-size: 16px; }
   .wl3-price b { font-size: 15.5px; }
   .wl3-mm { font-size: 12px; flex-direction: column; align-items: flex-end; gap: 2px; }

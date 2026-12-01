@@ -54,6 +54,7 @@ export default function App() {
   const [portfolio, setPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
+  const [watchOrder, setWatchOrder] = usePersisted(KEYS.watchOrder, []);
   const [sectorOverrides, setSectorOverrides] = usePersisted(KEYS.sectors, {});
   const [riskOverrides, setRiskOverrides] = usePersisted(KEYS.risk, {});
   const [buyLevels, setBuyLevels] = usePersisted(KEYS.buyLevels, {});
@@ -150,8 +151,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory }),
-    [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory]
+    () => ({ portfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory }),
+    [portfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -160,6 +161,7 @@ export default function App() {
     if (d.portfolio) setPortfolio(d.portfolio);
     if (d.saved) setSaved(d.saved);
     if (d.watchTickers) setWatchTickers(d.watchTickers);
+    if (Array.isArray(d.watchOrder)) setWatchOrder(d.watchOrder);
     if (d.sectorOverrides) setSectorOverrides(d.sectorOverrides);
     if (d.riskOverrides) setRiskOverrides(d.riskOverrides);
     if (d.buyLevels) setBuyLevels(d.buyLevels);
@@ -218,7 +220,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, saved, watchTickers, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory]);
+  }, [portfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -228,6 +230,7 @@ export default function App() {
       setPortfolio({ brokers: {} });
       setSaved([]);
       setWatchTickers([]);
+      setWatchOrder([]);
       setSectorOverrides({});
       setRiskOverrides({});
       setBuyLevels({});
@@ -566,7 +569,7 @@ export default function App() {
               if (a && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
             }}
             onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); goTab("dcf"); }}
-            buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
+            buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} watchOrder={watchOrder} setWatchOrder={setWatchOrder} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "home" && <SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
         {tab === "home" && <Watchlist section="events"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
 import { exchangeOf, getOhlc, getLogos, quoteSymbol } from "../data/provider.js";
 import MiniArea from "./MiniArea.jsx";
@@ -12,8 +12,10 @@ import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
-export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, onOpen, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
+export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
+  const onOpen = (...a) => { if (!editOrderRef.current) onOpenRaw(...a); };
+  const editOrderRef = useRef(null);
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, dir: -1 });
@@ -51,6 +53,46 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
     ...watchOnly.map((tk) => ({ ticker: tk, symbol: tk, name: MAG7.find((m) => m.ticker === tk)?.name, held: false })),
     ...MAG7.filter((m) => !shown.has(m.ticker)).map((m) => ({ ticker: m.ticker, symbol: m.ticker, name: m.name, mag7: true })),
   ];
+
+  // user's own order (drag & drop in "Upravit pořadí"); tickers not in it keep the default order after them
+  const [editOrder, setEditOrder] = useState(null); // array of tickers while editing, else null
+  const order = editOrder || watchOrder;
+  if (order.length) {
+    const pos = new Map(order.map((tk, i) => [tk, i]));
+    const def = new Map(tiles.map((x, i) => [x.ticker, i]));
+    tiles.sort((a, b) => (pos.get(a.ticker) ?? 1e4 + def.get(a.ticker)) - (pos.get(b.ticker) ?? 1e4 + def.get(b.ticker)));
+  }
+  const editing2 = !!editOrder;
+  editOrderRef.current = editOrder;
+  const listRef = useRef(null);
+  const drag = useRef(null);
+  const [dragTk, setDragTk] = useState(null);
+  function startEdit() {
+    setList("fav"); setSort({ key: null, dir: -1 }); setSortOpen(false); setOpenAdd(false);
+    setEditOrder(tiles.map((x) => x.ticker));
+  }
+  function finishEdit() { setWatchOrder?.(editOrder); setEditOrder(null); }
+  function move(tk, delta) {
+    setEditOrder((o) => { const i = o.indexOf(tk), j = i + delta; if (i < 0 || j < 0 || j >= o.length) return o; const n = [...o]; n.splice(i, 1); n.splice(j, 0, tk); return n; });
+  }
+  function onGrip(e, tk) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = tk;
+    setDragTk(tk);
+  }
+  function onGripMove(e) {
+    const tk = drag.current;
+    if (!tk || !listRef.current) return;
+    const y = e.clientY;
+    const rows = [...listRef.current.querySelectorAll("li[data-tk]")];
+    let target = rows.length - 1;
+    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { target = i; break; } }
+    setEditOrder((o) => { const i = o.indexOf(tk); if (i < 0 || i === target) return o; const n = [...o]; n.splice(i, 1); n.splice(target, 0, tk); return n; });
+    // keep scrolling while dragging near the screen edge
+    if (y < 80) window.scrollBy(0, -12); else if (y > window.innerHeight - 80) window.scrollBy(0, 12);
+  }
+  function onGripUp() { drag.current = null; setDragTk(null); }
 
   const [logos, setLogos] = useState({});
   const logoKey = tiles.map((x) => x.symbol).join(",");
@@ -172,7 +214,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
       </div>
       <div className="wl3-tools">
         <div className="wl3-sort">
-          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot"}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Fair" : "Férová" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
+          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Fair" : "Férová" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
           {sortOpen && (
             <div className="wl3-sort-pop card">
               {[[null, lang === "en" ? "Default" : "Výchozí"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["month", H.colMonth]].map(([k, l]) => (
@@ -181,7 +223,14 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
             </div>
           )}
         </div>
-        <button className={`wl3-add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
+        {editing2 ? (
+          <button className="wl3-add on" onClick={finishEdit}>✓ {lang === "en" ? "Done" : "Hotovo"}</button>
+        ) : (
+          <div className="wl3-tools-r">
+            <button onClick={startEdit}>✎ {lang === "en" ? "Reorder" : "Upravit pořadí"}</button>
+            <button className={`wl3-add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
+          </div>
+        )}
       </div>
       {openAdd && (
         <form className="wl-add wl-pop" onSubmit={add}>
@@ -194,7 +243,8 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
         <p className="muted">{H.emptyWatch}</p>
       ) : (
         <div className="wl3">
-          <ul className="wl3-list">
+          {editing2 && <p className="wl3-hint">{lang === "en" ? "Drag ≡ to move a stock, or use the arrows." : "Chyť ≡ a přetáhni akcii, kam chceš. Nebo použij šipky."}</p>}
+          <ul className={`wl3-list ${editing2 ? "editing" : ""}`} ref={listRef}>
             {rowsView.map((it) => {
               const lvl = buyLevels[it.ticker];
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
@@ -203,7 +253,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
               const nearZone = !inZone && Number.isFinite(dist) && dist > -1;
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
-                <li key={it.ticker} className={`wl3-row ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
+                <li key={it.ticker} data-tk={it.ticker} className={`wl3-row ${editing2 && dragTk === it.ticker ? "dragging" : ""} ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
                   <div className="wl3-ico" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={48} />
                     {(() => {
@@ -234,6 +284,13 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                       ? <span className="wl3-mm"><span>Min: {mm(it.q.low)}</span><span>Max: {mm(it.q.high)}</span></span>
                       : <span className="wl3-mm"><span>{exchangeOf(it.symbol, it.q)}</span></span>}
                   </div>
+                  {editing2 ? (
+                    <div className="wl3-grip-cell">
+                      <button className="wl3-arrow" aria-label="↑" onClick={() => move(it.ticker, -1)}>▲</button>
+                      <span className="wl3-grip" role="button" aria-label={lang === "en" ? "Drag" : "Přetáhnout"} onPointerDown={(e) => onGrip(e, it.ticker)} onPointerMove={onGripMove} onPointerUp={onGripUp} onPointerCancel={onGripUp}>≡</span>
+                      <button className="wl3-arrow" aria-label="↓" onClick={() => move(it.ticker, 1)}>▼</button>
+                    </div>
+                  ) : (
                   <div className="wl-act">
                     {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}
                     {alerts[it.ticker] && <span className="row-ico" title={H.alertSet}>🔔</span>}
@@ -250,6 +307,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                       t={t}
                     />
                   </div>
+                  )}
                 </li>
               );
             })}

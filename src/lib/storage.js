@@ -4,6 +4,7 @@ export const KEYS = {
   privacy: "ea_privacy_v1",
   watch: "ea_watchlist_v1", // saved DCF results (kept compatible with v1 app)
   watchTickers: "ea_watch_tickers_v1",
+  watchOrder: "ea_watch_order_v1", // user's own order of the watchlist (tickers)
   portfolio: "ea_portfolio_v1",
   sectors: "ea_sector_overrides_v1",
   risk: "ea_risk_overrides_v1",
