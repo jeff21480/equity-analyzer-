@@ -1905,3 +1905,5 @@ b, strong { font-weight: 600; }
   .wl3-mm { font-size: 11px; }
   .wl3-mm i { display: block; height: 0; width: 0; }
 }
+.sd-sel { grid-column: 1 / -1; }
+.sd-sel { flex-basis: 100%; margin-top: 4px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line2); background: #15112a; color: var(--text); font: inherit; font-size: 13px; }

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { sectorLabel } from "../lib/sectors.js";
+import { sectorLabel, SECTORS } from "../lib/sectors.js";
 import { fmtMoney, fmtPct } from "../lib/format.js";
 import Donut from "./Donut.jsx";
 
 // rows (optional): positions with { ticker, name, sector, valueAcc } – clicking a sector lists its stocks
-export default function SectorDonut({ data, rows = [], currency, lang, title }) {
+export default function SectorDonut({ data, rows = [], currency, lang, title, onSectorChange }) {
   const [pick, setPick] = useState(null);
   if (!data.length) return null;
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
@@ -25,10 +25,16 @@ export default function SectorDonut({ data, rows = [], currency, lang, title }) 
           <div className="sd-head"><b>{sectorLabel(pick, lang)}</b><button className="wl-x" onClick={() => setPick(null)} aria-label="×">×</button></div>
           <ul>
             {inSector.map((r) => (
-              <li key={r.brokerSymbol || r.ticker}><b>{r.ticker}</b><span className="muted small">{r.name}</span><span className="sd-v">{fmtPct((r.valueAcc / total) * 100, lang, 1, false)}</span><span className="muted small sd-m">{fmtMoney(r.valueAcc, currency, lang, 0)}</span></li>
+              <li key={r.brokerSymbol || r.ticker}><b>{r.ticker}</b><span className="muted small">{r.name}</span><span className="sd-v">{fmtPct((r.valueAcc / total) * 100, lang, 1, false)}</span><span className="muted small sd-m">{fmtMoney(r.valueAcc, currency, lang, 0)}</span>
+                {onSectorChange && (
+                  <select className="sd-sel" value={r.sector} onChange={(e) => onSectorChange(r.brokerSymbol || r.ticker, e.target.value)} aria-label={lang === "en" ? "Sector" : "Sektor"}>
+                    {Object.keys(SECTORS).filter((k) => k !== "cash").map((k) => <option key={k} value={k}>{sectorLabel(k, lang)}</option>)}
+                  </select>
+                )}
+              </li>
             ))}
           </ul>
-          {pick === "unknown" && <p className="muted tiny">{lang === "en" ? "Set the sector in the broker's positions table (Sector column)." : "Sektor nastavíte v tabulce pozic u brokera (sloupec Sektor)."}</p>}
+          {pick === "unknown" && <p className="muted tiny">{lang === "en" ? "Pick the right sector for each stock above – it is saved to your account." : "U každé akcie vyberte správný sektor – uloží se do vašeho účtu."}</p>}
         </div>
       )}
     </div>
