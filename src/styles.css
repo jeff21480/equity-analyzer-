@@ -2007,3 +2007,7 @@ b, strong { font-weight: 600; }
 .wl3-today.up { color: var(--up) !important; background: rgba(83,197,86,.12); }
 .wl3-today.down { color: var(--down) !important; background: rgba(255,107,129,.12); }
 .wl3-today small { font-size: 13px; font-weight: 600; opacity: .9; }
+/* broker banner: no coloured glow – neutral card, only the small logo tile keeps the broker colour */
+.bk-banner { background: rgba(255,255,255,.03) !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+.bk-banner .bk-kicker { color: var(--muted) !important; }
+.bk-banner .bk-mono { width: 40px; height: 40px; border-radius: 11px; font-size: 18px; box-shadow: none !important; background: var(--bk) !important; }
