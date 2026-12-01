@@ -27,7 +27,7 @@ export async function enablePush(user) {
   if (!pushSupported()) throw new Error("unsupported");
   const perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error("denied");
-  const r = await fetch("/api/push-key");
+  const r = await fetch("/api/push?action=key");
   if (!r.ok) throw new Error("not_configured");
   const { publicKey } = await r.json();
   const reg = await registration();
@@ -52,6 +52,6 @@ export async function disablePush() {
 export async function testPush() {
   const sb = await getSupabase();
   const { data } = await sb.auth.getSession();
-  const r = await fetch("/api/push-test", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token}` } });
+  const r = await fetch("/api/push?action=test", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token}` } });
   return r.ok ? (await r.json()).sent : -1;
 }

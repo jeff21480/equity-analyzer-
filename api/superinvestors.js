@@ -3,6 +3,7 @@
 // Data: SEC EDGAR (public). Needs env SEC_CONTACT_EMAIL. Written from SEC docs,
 // untested until deployed – verify on first use.
 import { archiveBase, blocks, recentFilings, secHeaders, secJson, secText, val } from "./_lib/sec.js";
+import freshHandler from "./_lib/fresh.js";
 
 async function holdings(cik, filing) {
   const base = archiveBase(cik, filing.accession);
@@ -52,6 +53,8 @@ async function tickers(cusips) {
 }
 
 export default async function handler(req, res) {
+  // ?ciks=… → fast filings (13D/13G, Form 4) of several investors (one function to stay within the plan limit)
+  if (req.query.ciks) return freshHandler(req, res);
   if (!secHeaders()) {
     res.status(501).json({ error: "not_configured" });
     return;

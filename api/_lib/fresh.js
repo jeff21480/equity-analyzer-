@@ -3,7 +3,7 @@
 //  - Schedule 13D / 13G (+ amendments): a stake above 5 % of a company (13D within days)
 //  - Form 4 filed by the investor as a >10 % owner: buys / sells within 2 business days
 // Data: SEC EDGAR (needs env SEC_CONTACT_EMAIL).
-import { archiveBase, blocks, pad10, secHeaders, secJson, secText, val } from "./_lib/sec.js";
+import { archiveBase, blocks, pad10, secHeaders, secJson, secText, val } from "./sec.js";
 
 const STAKE = /^(SC 13[DG]|SCHEDULE 13[DG])(\/A)?$/;
 const DAYS = 120;

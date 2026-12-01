@@ -186,7 +186,7 @@ export async function getSuperinvestor(cik) {
 export async function getFresh(ciks) {
   const out = {};
   for (let i = 0; i < ciks.length; i += 5) {
-    const r = await fetch(`/api/fresh?ciks=${encodeURIComponent(ciks.slice(i, i + 5).join(","))}`);
+    const r = await fetch(`/api/superinvestors?ciks=${encodeURIComponent(ciks.slice(i, i + 5).join(","))}`);
     const ct = r.headers.get("content-type") || "";
     if (!ct.includes("application/json")) return { error: "not_configured" };
     const d = await r.json();

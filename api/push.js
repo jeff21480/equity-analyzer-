@@ -1,4 +1,6 @@
-// GET /api/push-check – run every ~15 minutes by a scheduler (Supabase pg_cron).
+// /api/push?action=key   → { publicKey } for subscribing
+// /api/push?action=test  (POST, Authorization: Bearer <session>) → test notification to the user's devices
+// /api/push?action=check – run every ~15 minutes by a scheduler (Supabase pg_cron).
 // For every user with notifications on, it checks:
 //   • price alerts (above / below) set in the watchlist row menu
 //   • price near the user's buy level (within 1 %)
@@ -7,7 +9,7 @@
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
-import { vapidKeys, sb, sendPush } from "./_lib/push.js";
+import { vapidKeys, sb, sendPush, userFromToken } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 
 let lastRun = 0;
@@ -22,7 +24,7 @@ async function getJson(base, path) {
   } catch { return null; }
 }
 
-export default async function handler(req, res) {
+export async function check(req, res) {
   if (!vapidKeys()) { res.status(501).json({ error: "not_configured" }); return; }
   if (Date.now() - lastRun < 3 * 60_000) { res.status(200).json({ skipped: "too_soon" }); return; }
   lastRun = Date.now();
@@ -49,9 +51,9 @@ export default async function handler(req, res) {
     const syms = [...allSyms].slice(0, 60);
     const quotes = syms.length ? (await getJson(base, `/api/quotes?symbols=${encodeURIComponent(syms.join(","))}`))?.quotes || {} : {};
     const fund = syms.length ? (await getJson(base, `/api/fundamentals?symbols=${encodeURIComponent(syms.slice(0, 40).join(","))}`))?.data || {} : {};
-    const fresh = (await getJson(base, `/api/fresh?ciks=${INVESTORS.slice(0, 5).map((i) => i.cik).join(",")}`))?.fresh || {};
-    const fresh2 = (await getJson(base, `/api/fresh?ciks=${INVESTORS.slice(5, 10).map((i) => i.cik).join(",")}`))?.fresh || {};
-    const fresh3 = (await getJson(base, `/api/fresh?ciks=${INVESTORS.slice(10).map((i) => i.cik).join(",")}`))?.fresh || {};
+    const fresh = (await getJson(base, `/api/superinvestors?ciks=${INVESTORS.slice(0, 5).map((i) => i.cik).join(",")}`))?.fresh || {};
+    const fresh2 = (await getJson(base, `/api/superinvestors?ciks=${INVESTORS.slice(5, 10).map((i) => i.cik).join(",")}`))?.fresh || {};
+    const fresh3 = (await getJson(base, `/api/superinvestors?ciks=${INVESTORS.slice(10).map((i) => i.cik).join(",")}`))?.fresh || {};
     const freshAll = { ...fresh, ...fresh2, ...fresh3 };
     const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i.person]));
     const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
@@ -114,4 +116,40 @@ export default async function handler(req, res) {
   } catch (e) {
     res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
   }
+}
+
+function key(req, res) {
+  const k = vapidKeys();
+  if (!k) { res.status(501).json({ error: "not_configured" }); return; }
+  res.setHeader("Cache-Control", "s-maxage=3600");
+  res.status(200).json({ publicKey: k.publicKey });
+}
+
+async function test(req, res) {
+  if (req.method !== "POST") { res.status(405).json({ error: "method_not_allowed" }); return; }
+  if (!vapidKeys()) { res.status(501).json({ error: "not_configured" }); return; }
+  const user = await userFromToken(String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!user) { res.status(401).json({ error: "invalid_session" }); return; }
+  try {
+    const subs = await sb(`push_subs?user_id=eq.${encodeURIComponent(user.id)}&select=id,sub`);
+    let ok = 0;
+    for (const s of subs || []) {
+      try {
+        await sendPush(s.sub, { title: "Equity Analyzer 🔔", body: "Upozornění fungují! Takhle vám dáme vědět o cenách, výsledcích a nákupech.", url: "/" });
+        ok++;
+      } catch (e) {
+        if (e.statusCode === 404 || e.statusCode === 410) await sb(`push_subs?id=eq.${s.id}`, { method: "DELETE" }).catch(() => {});
+      }
+    }
+    res.status(200).json({ sent: ok });
+  } catch (e) {
+    res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
+  }
+}
+
+export default async function handler(req, res) {
+  const a = String(req.query.action || "check");
+  if (a === "key") return key(req, res);
+  if (a === "test") return test(req, res);
+  return check(req, res);
 }

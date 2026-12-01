@@ -26,4 +26,4 @@ revoke all on public.push_subs from anon;
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.unschedule('ea-push-check') where exists (select 1 from cron.job where jobname = 'ea-push-check');
-select cron.schedule('ea-push-check', '*/15 * * * *', $$ select net.http_get('https://equity-analyzer-omega.vercel.app/api/push-check') $$);
+select cron.schedule('ea-push-check', '*/15 * * * *', $$ select net.http_get('https://equity-analyzer-omega.vercel.app/api/push?action=check') $$);
