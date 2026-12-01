@@ -299,7 +299,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
               const nearZone = !inZone && Number.isFinite(dist) && dist > -1;
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
-                <li key={it.ticker} data-tk={it.ticker} className={`wl3-row ${editing2 && dragTk === it.ticker ? "dragging" : ""} ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
+                <li key={it.ticker} data-tk={it.ticker} className={`wl3-row ${it.mover && !it.held ? "has-plus" : ""} ${editing2 && dragTk === it.ticker ? "dragging" : ""} ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
                   <div className="wl3-ico" onClick={() => !it.market && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     {it.market
                       ? <span className="wl3-mkt" style={{ background: it.market.color, fontSize: it.market.icon.length > 2 ? 13 : 22 }}>{it.market.icon}</span>
@@ -340,6 +340,10 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     </div>
                   ) : (
                   it.market ? <div className="wl-act" /> : <div className="wl-act">
+                    {it.mover && !it.held && (watchTickers.includes(it.ticker)
+                      ? <span className="wl3-added" title={lang === "en" ? "In favourites" : "V oblíbených"}>✓</span>
+                      : <button className="wl3-plus" title={lang === "en" ? "Add to favourites" : "Přidat do oblíbených"} aria-label={lang === "en" ? `Add ${it.ticker} to favourites` : `Přidat ${it.ticker} do oblíbených`}
+                          onClick={(e) => { e.stopPropagation(); setWatchTickers([...watchTickers, it.ticker]); }}>＋</button>)}
                     {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}
                     {alerts[it.ticker] && <span className="row-ico" title={H.alertSet}>🔔</span>}
                     <RowMenu
