@@ -16,7 +16,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 
-export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ header, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -75,8 +75,9 @@ export default function Dashboard({ saved = [], onRemovePosition, toast, onAddBr
     <>
     <div className="dash">
       <section className="card dash-main">
-        <div className="section-head">
-          <h2>{t.myStocks}</h2>
+        {header}
+        <div className={header ? "dash-acts-row" : "section-head"}>
+          {!header && <h2>{t.myStocks}</h2>}
           <div className="row-actions dash-acts">
             {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
             <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : "Přidat brokera"}</button>

@@ -375,6 +375,64 @@ export default function App() {
   const pfBrokerOk = pfBroker && portfolio.brokers?.[pfBroker];
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfBroker]: portfolio.brokers[pfBroker] } } : portfolio;
   const hasBrokers = brokerCount > 0;
+  const [rmBroker, setRmBroker] = useState(null); // broker waiting for "Skutečně odebrat"
+  const pfHeader = tab === "dashboard" && hasBrokers ? (() => {
+          const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
+          const brokerIds = Object.keys(portfolio.brokers || {});
+          const tickers = new Map();
+          for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector);
+          const kinds = [...tickers.values()];
+          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length;
+          const stocks = kinds.length - etf - crypto;
+          const cz = lang !== "en";
+          return (
+            <div className="pf-summary">
+              <div className="pfs-top">
+                <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
+                <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? "Zobrazit částky" : "Show amounts") : (cz ? "Skrýt částky" : "Hide amounts")}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
+                  </svg>
+                </button>
+              </div>
+              <div className="pfs-brokers">
+                <span className="muted small">{brokerIds.length > 1 ? (cz ? "Broker:" : "Broker:") : (cz ? "Z brokera:" : "From:")}</span>
+                {brokerIds.length > 1 && <button className={!pfBrokerOk ? "on" : ""} onClick={() => setPfBroker(null)}>{cz ? "Všichni" : "All"}</button>}
+                {brokerIds.map((id) => (
+                  <span key={id} className={`pfs-chip ${pfBrokerOk && pfBroker === id ? "on" : brokerIds.length === 1 ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
+                    <button onClick={() => brokerIds.length > 1 && setPfBroker(pfBroker === id ? null : id)}><i /> {brokerById(id)?.name || id}</button>
+                    <button className="pfs-x" title={cz ? "Odebrat brokera" : "Remove broker"} aria-label={cz ? `Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
+                  </span>
+                ))}
+              </div>
+              {rmBroker && portfolio.brokers?.[rmBroker] && (
+                <div className="pfs-confirm">
+                  <span>{cz ? `Odebrat brokera ${brokerById(rmBroker)?.name || rmBroker} a všechna jeho data (pozice, obchody)?` : `Remove ${brokerById(rmBroker)?.name || rmBroker} and all its data?`}</span>
+                  <button className="btn small pf-confirm-yes" onClick={() => {
+                    const id = rmBroker, name = brokerById(id)?.name || id;
+                    setRmBroker(null);
+                    if (pfBroker === id) setPfBroker(null);
+                    setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
+                    toast(cz ? `${name} odebrán` : `${name} removed`);
+                  }}>{cz ? "Skutečně odebrat" : "Really remove"}</button>
+                  <button className="btn secondary small" onClick={() => setRmBroker(null)}>{cz ? "Zrušit" : "Cancel"}</button>
+                </div>
+              )}
+              <div className="pfs-grid">
+                <div><span>{cz ? "Pozic" : "Positions"}</span><b>{kinds.length}</b>
+                  <em>{[stocks && `${cz ? "akcie" : "stocks"} ${stocks}`, etf && `ETF ${etf}`, crypto && `${cz ? "krypto" : "crypto"} ${crypto}`].filter(Boolean).join(" · ")}</em></div>
+                <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
+                  <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></div>
+                <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
+                  <em className={tone(total.pl)}>{cz ? "celkem" : "total"} {fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em></div>
+              </div>
+              <div className="pf-switch">
+            <button className={pfView === "stocks" && !openBroker ? "active" : ""} onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>{lang === "en" ? "My stocks" : "Moje akcie"}</button>
+            <button className={pfView === "brokers" || openBroker ? "active" : ""} onClick={() => { setPfView("brokers"); setOpenBroker(null); }}>{lang === "en" ? "Brokers" : "Brokeři"} <span className="pf-n">{brokerCount}</span></button>
+          </div>
+            </div>
+          );
+        })() : null;
   const tabs = ["home", "heat", "crypto", "dashboard", "trades", "smart", "news", "dcf", "calc", "about"];
 
   return (
@@ -484,54 +542,9 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorOverrides} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
-        {tab === "dashboard" && hasBrokers && (() => {
-          const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
-          const brokerIds = Object.keys(portfolio.brokers || {});
-          const tickers = new Map();
-          for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector);
-          const kinds = [...tickers.values()];
-          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length;
-          const stocks = kinds.length - etf - crypto;
-          const cz = lang !== "en";
-          return (
-            <div className="pf-summary">
-              <div className="pfs-top">
-                <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
-                <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? "Zobrazit částky" : "Show amounts") : (cz ? "Skrýt částky" : "Hide amounts")}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
-                  </svg>
-                </button>
-              </div>
-              <div className="pfs-brokers">
-                <span className="muted small">{brokerIds.length > 1 ? (cz ? "Broker:" : "Broker:") : (cz ? "Z brokera:" : "From:")}</span>
-                {brokerIds.length > 1 && <button className={!pfBrokerOk ? "on" : ""} onClick={() => setPfBroker(null)}>{cz ? "Všichni" : "All"}</button>}
-                {brokerIds.map((id) => (
-                  <button key={id} className={pfBrokerOk && pfBroker === id ? "on" : brokerIds.length === 1 ? "on" : ""} style={{ "--bk": brokerColor(id) }}
-                    onClick={() => brokerIds.length > 1 && setPfBroker(pfBroker === id ? null : id)}>
-                    <i /> {brokerById(id)?.name || id}
-                  </button>
-                ))}
-              </div>
-              <div className="pfs-grid">
-                <div><span>{cz ? "Pozic" : "Positions"}</span><b>{kinds.length}</b>
-                  <em>{[stocks && `${cz ? "akcie" : "stocks"} ${stocks}`, etf && `ETF ${etf}`, crypto && `${cz ? "krypto" : "crypto"} ${crypto}`].filter(Boolean).join(" · ")}</em></div>
-                <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
-                  <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></div>
-                <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-                  <em className={tone(total.pl)}>{cz ? "celkem" : "total"} {fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em></div>
-              </div>
-            </div>
-          );
-        })()}
-        {tab === "dashboard" && hasBrokers && (
-          <div className="pf-switch">
-            <button className={pfView === "stocks" && !openBroker ? "active" : ""} onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>{lang === "en" ? "My stocks" : "Moje akcie"}</button>
-            <button className={pfView === "brokers" || openBroker ? "active" : ""} onClick={() => { setPfView("brokers"); setOpenBroker(null); }}>{lang === "en" ? "Brokers" : "Brokeři"} <span className="pf-n">{brokerCount}</span></button>
-          </div>
-        )}
+        {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard header={pfHeader} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);

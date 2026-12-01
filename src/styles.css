@@ -1784,3 +1784,18 @@ b, strong { font-weight: 600; }
 .pfs-brokers button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid var(--line2); color: var(--muted); }
 .pfs-brokers button i { width: 8px; height: 8px; border-radius: 50%; background: var(--bk, #888); }
 .pfs-brokers button.on { color: var(--text); background: rgba(255,255,255,.08); border-color: rgba(195,140,255,.55); }
+/* one card: summary + switch + list */
+.dash-main .pf-summary, .pf-head-card .pf-summary { margin: 0; padding: 0; border: 0; background: none; border-radius: 0; }
+.dash-main .pf-summary { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.pf-summary .pf-switch { margin: 14px 0 0; }
+.pf-head-card { margin-bottom: 14px; }
+.dash-acts-row { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.pfs-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line2); }
+.pfs-chip.on { background: rgba(255,255,255,.08); border-color: rgba(195,140,255,.55); }
+.pfs-brokers .pfs-chip button { border: 0; padding: 4px 4px 4px 11px; border-radius: 999px 0 0 999px; }
+.pfs-chip.on button { color: var(--text); }
+.pfs-brokers .pfs-chip .pfs-x { padding: 4px 10px 4px 6px; border-radius: 0 999px 999px 0; font-size: 11px; color: var(--muted); }
+.pfs-brokers .pfs-chip .pfs-x:hover { color: #ff7a87; }
+.pfs-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,92,108,.1); border: 1px solid rgba(255,92,108,.35); }
+.pfs-confirm span { flex: 1 1 200px; font-weight: 600; font-size: 13.5px; }
+.dash-main .pf-summary { margin-bottom: 10px; } .dash-acts-row { margin-bottom: 10px; }
