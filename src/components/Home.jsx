@@ -196,7 +196,7 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
                 <li key={it.ticker} className={`wl3-row ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
                   <div className="wl3-left" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     <div className="wl3-ico">
-                      <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={40} />
+                      <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={50} />
                       {(() => {
                         const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
                         const ex = EXCHANGES.find((e) => e.id === exId);
