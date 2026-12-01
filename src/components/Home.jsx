@@ -6,16 +6,21 @@ import RowMenu from "./RowMenu.jsx";
 import { brokerById } from "../brokers/index.js";
 import { fmtNum, parseNum } from "../lib/format.js";
 import TickerLogo from "./TickerLogo.jsx";
-import { MAG7, EXCHANGES } from "../data/markets.js";
+import { MAG7, EXCHANGES, exchangeForSymbol, exchangeStatus } from "../data/markets.js";
+import { buildOverview } from "../lib/portfolio.js";
+import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
-export default function Home({ portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, onOpen, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
+export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, quotes, fundamentals, saved, onOpen, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, dir: -1 });
   const [editing, setEditing] = useState(null);
+  const [list, setList] = useState("fav"); // fav | hot | mine
+  const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
+  const [sortOpen, setSortOpen] = useState(false);
 
   // holdings across brokers, one tile per ticker
   const holdings = useMemo(() => {
@@ -104,7 +109,9 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
   });
   const ql = query.trim().toLowerCase();
   let rowsView = ql ? enriched.filter((x) => x.ticker.toLowerCase().includes(ql) || String(x.name || "").toLowerCase().includes(ql)) : enriched;
-  if (sort.key) {
+  if (list === "mine") rowsView = rowsView.filter((x) => x.held);
+  if (list === "hot") rowsView = [...rowsView].filter((x) => Number.isFinite(x.day)).sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 15);
+  if (sort.key && list !== "hot") {
     const val = (x) => ({ name: x.name || x.ticker, price: x.price, fv: Number.isFinite(x.up) ? x.up : -Infinity, day: x.day, month: x.month, buy: buyLevels[x.ticker] ? (buyLevels[x.ticker] / x.price - 1) * 100 : -Infinity })[sort.key];
     rowsView = [...rowsView].sort((a, b) => {
       const va = val(a), vb = val(b);
@@ -138,9 +145,33 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
     )}
     <section className="card">
 
-      {/* compact toolbar: small buttons; the input appears only after a tap */}
-      <div className="wl-mini">
-        <button className={`wl-mini-btn add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
+      {(() => {
+        if (!heldSet.size) return null;
+        const { total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides);
+        return (
+          <div className="wl3-total">
+            <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
+            <span>{lang === "en" ? "Gain:" : "Zisk:"} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em> · {lang === "en" ? "today" : "dnes"} <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></span>
+          </div>
+        );
+      })()}
+      <div className="wl3-chips">
+        {[["fav", "⭐", lang === "en" ? "Favourites" : "Oblíbené"], ["hot", "🔥", "Hot"], ["mine", "💼", lang === "en" ? "My stocks" : "Moje akcie"]].map(([k, ic, l]) => (
+          <button key={k} className={list === k ? "on" : ""} onClick={() => setList(k)}><span aria-hidden="true">{ic}</span> {l}</button>
+        ))}
+      </div>
+      <div className="wl3-tools">
+        <div className="wl3-sort">
+          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot"}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Fair" : "Férová" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
+          {sortOpen && (
+            <div className="wl3-sort-pop card">
+              {[[null, lang === "en" ? "Default" : "Výchozí"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["month", H.colMonth]].map(([k, l]) => (
+                <button key={l} className={sort.key === k ? "on" : ""} onClick={() => { setSort((x) => ({ key: k, dir: x.key === k && k ? -x.dir : -1 })); setSortOpen(false); }}>{l}{sort.key === k && k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</button>
+              ))}
+            </div>
+          )}
+        </div>
+        <button className={`wl3-add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
       </div>
       {openAdd && (
         <form className="wl-add wl-pop" onSubmit={add}>
@@ -152,17 +183,8 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
       {!tiles.length ? (
         <p className="muted">{H.emptyWatch}</p>
       ) : (
-        <div className="wl-table">
-          <div className="wl-head">
-            <span />
-            {[["name", H.colTitle], ["price", H.colPrice], ["fv", lang === "en" ? "Fair" : "Férová"], ["day", H.colDay], ["month", H.colMonth]].map(([k, label]) => (
-              <button key={k} className={`wl-h wl-h-${k} ${sort.key === k ? "sorted" : ""}`} onClick={() => setSort((x) => ({ key: k, dir: x.key === k ? -x.dir : -1 }))}>
-                {label}{sort.key === k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
-              </button>
-            ))}
-            <span />
-          </div>
-          <ul className="wl-list">
+        <div className="wl3">
+          <ul className="wl3-list">
             {rowsView.map((it) => {
               const lvl = buyLevels[it.ticker];
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
@@ -171,47 +193,36 @@ export default function Home({ portfolio, watchTickers, setWatchTickers, quotes,
               const nearZone = !inZone && Number.isFinite(dist) && dist > -1;
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
-                <li key={it.ticker} className={`wl-row2 ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
-                  <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} />
-                  <div className="wl-id clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
-                    <div className="wl-company">{it.name || it.ticker}</div>
-                    <div className="sub">
-                      {it.ticker} · {exchangeOf(it.symbol, it.q)}
-                      {it.held && <span className="held-badge">{H.inPortfolio}</span>}
-                      {it.mag7 && <span className="mag7-badge" title="Magnificent 7">Mag 7</span>}
+                <li key={it.ticker} className={`wl3-row ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
+                  <div className="wl3-ico" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
+                    <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} size={44} />
+                    {(() => {
+                      const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
+                      const ex = EXCHANGES.find((e) => e.id === exId);
+                      const open = /\//.test(it.symbol) ? true : ex ? exchangeStatus(ex).open : false;
+                      return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
+                    })()}
+                  </div>
+                  <div className="wl3-main clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
+                    <div className="wl3-name">
+                      <b>{it.name || it.ticker}</b>
+                      <span className="wl3-badge">{it.ticker}</span>
+                      {it.held && <span className="wl3-badge held" title={H.inPortfolio}>💼</span>}
                     </div>
-                    {inZone && (
-                      <div className="wl-buy in" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🎯 <b><span className="wl-long">{H.inZone}</span><span className="wl-short">{lang === "en" ? "buy" : "nákup"}</span></b><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
-                    )}
-                    {nearZone && (
-                      <div className="wl-buy near" title={`${H.colBuy}: ${fmtMoney(lvl, "", lang)}`}>🔔 <b className="wl-long">{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"} </b><span>+{fmtPct(above, lang, 1, false)}</span><span className="wl-earn-in"> · {fmtMoney(lvl, it.q?.currency || "", lang)}</span></div>
-                    )}
-                    {it.earnSoon && (
-                      <div className="wl-earn soon">
-                        📣 <b><span className="wl-earn-lbl">{t.earningsShort} </span>{it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b>
-                        <span className="wl-earn-in"> · {fmtDate(it.f.nextEarnings, lang)}</span>
-                      </div>
-                    )}
+                    <div className="wl3-sub">
+                      <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false)}` : "—"}</span>
+                      {it.fv && Number.isFinite(it.fv.base) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)} {Number.isFinite(it.up) ? `${it.up >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(it.up), lang, 0, false).replace(" ", "")}` : ""}</span>}
+                    </div>
+                    {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
+                    {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
+                    {it.earnSoon && <div className="wl-earn soon">📣 <b>{t.earningsShort} {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b> · {fmtDate(it.f.nextEarnings, lang)}</div>}
                   </div>
-                  <div className="wl-price-c">
-                    <div className="wl-price">{it.q ? fmtMoney(it.price, it.q.currency || it.currency || "", lang) : "—"}</div>
-
-
-                  </div>
-                  <div className="wl-fv-c" title={it.fv ? `${it.fv.modelName || ""} · ${it.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Férová cena")}>
-                    {it.fv && Number.isFinite(it.fv.base) ? (
-                      <>
-                        <div className="wl-fv-v">{fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</div>
-                        {Number.isFinite(it.up) && <div className={`wl-fv-p ${it.up >= 0 ? "up" : "down"}`}>{it.up >= 0 ? "▲" : "▼"}{fmtPct(Math.abs(it.up), lang, 0, false).replace(" ", "")}</div>}
-                      </>
-                    ) : <span className="muted">—</span>}
-                  </div>
-                  <div className="wl-day-c">
-                    <span className={`day-pill ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "↑" : it.day < 0 ? "↓" : ""} ${fmtPct(Math.abs(it.day), lang, 1, false)}` : "—"}</span>
-                  </div>
-                  <div className="wl-month-c">
-                    <MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={140} height={40} />
-                    <span className={`day-pill small ${tone(it.month)}`}>{Number.isFinite(it.month) ? `${it.month > 0 ? "↑" : "↓"} ${fmtPct(Math.abs(it.month), lang, 1, false)}` : ""}</span>
+                  <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>
+                  <div className="wl3-price">
+                    <b>{it.q ? fmtMoney(it.price, it.q.currency || it.currency || "", lang) : "—"}</b>
+                    {Number.isFinite(it.q?.low) && Number.isFinite(it.q?.high)
+                      ? <span className="wl3-mm">Min: {mm(it.q.low)}<i /> Max: {mm(it.q.high)}</span>
+                      : <span className="wl3-mm">{exchangeOf(it.symbol, it.q)}</span>}
                   </div>
                   <div className="wl-act">
                     {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}

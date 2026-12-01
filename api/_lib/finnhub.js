@@ -38,6 +38,7 @@ export async function fhQuote(sym) {
     symbol: sym, currency: "USD", price: d.c, previousClose: d.pc,
     change: Number.isFinite(d.d) ? d.d : d.c - d.pc,
     changePct: Number.isFinite(d.dp) ? d.dp : d.pc ? ((d.c - d.pc) / d.pc) * 100 : 0,
+    high: Number.isFinite(d.h) && d.h > 0 ? d.h : NaN, low: Number.isFinite(d.l) && d.l > 0 ? d.l : NaN,
     exchange: "USA", source: "finnhub",
   };
 }

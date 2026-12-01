@@ -539,7 +539,7 @@ export default function App() {
       <main>
        <ErrorBoundary lang={lang} resetKey={tab}>
         {tab === "home" && (
-          <Home onOpen={openDetail} portfolio={portfolio}
+          <Home baseCcy={baseCcy} sectorOverrides={sectorOverrides} onOpen={openDetail} portfolio={portfolio}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}
