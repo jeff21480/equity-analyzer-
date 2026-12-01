@@ -11,6 +11,39 @@
 
 import { toProviderSymbol } from "./_lib/symbols.js";
 import { finnhubKey, isUsSymbol, fhQuote } from "./_lib/finnhub.js";
+import { cryptoBase } from "./_lib/symbols.js";
+
+// Free fallback without a key: Yahoo Finance chart endpoint. Used for what the free Twelve Data
+// plan does not deliver (European exchanges like XETRA, FX pairs) – otherwise those got demo prices.
+const YAHOO_SUFFIX = { DE: ".DE", UK: ".L", NL: ".AS", FR: ".PA", PL: ".WA", CZ: ".PR", IT: ".MI", ES: ".MC", CH: ".SW" };
+export function yahooSymbol(sym) {
+  const s = String(sym).toUpperCase();
+  const coin = cryptoBase(s);
+  if (coin) return `${coin}-USD`;
+  if (/^[A-Z]{3}\/[A-Z]{3}$/.test(s)) return s.replace("/", "") + "=X"; // USD/CZK → USDCZK=X
+  const [base, suf] = s.split(".");
+  if (suf && YAHOO_SUFFIX[suf]) return base + YAHOO_SUFFIX[suf];
+  return null;
+}
+async function yahooQuote(sym) {
+  const ys = yahooSymbol(sym);
+  if (!ys) return null;
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=1d&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } });
+  if (!r.ok) return null;
+  const m = (await r.json())?.chart?.result?.[0]?.meta;
+  const price = Number(m?.regularMarketPrice);
+  if (!m || !Number.isFinite(price) || price <= 0) return null;
+  const prev = Number(m.chartPreviousClose ?? m.previousClose);
+  const high = Number(m.regularMarketDayHigh), low = Number(m.regularMarketDayLow);
+  return {
+    symbol: sym, name: m.longName || m.shortName, currency: m.currency, price,
+    previousClose: Number.isFinite(prev) ? prev : NaN,
+    change: Number.isFinite(prev) ? price - prev : NaN,
+    changePct: Number.isFinite(prev) && prev > 0 ? (price / prev - 1) * 100 : NaN,
+    high: Number.isFinite(high) && high > 0 ? high : NaN, low: Number.isFinite(low) && low > 0 ? low : NaN,
+    exchange: m.exchangeName, source: "yahoo",
+  };
+}
 
 const CACHE = new Map(); // symbol -> { at, q }
 
@@ -108,6 +141,14 @@ export default async function handler(req, res) {
       }
     })(),
   ]);
+
+  // what the paid-for providers did not deliver (fresh) → free Yahoo fallback
+  const fresh = (sym) => { const c = CACHE.get(sym); return c && Date.now() - c.at < (c.q?.source === "yahoo" ? 60_000 : tdTTL); };
+  const yNeed = bulk ? [] : symbols.filter((sym) => yahooSymbol(sym) && !fresh(sym)).slice(0, 40);
+  if (yNeed.length) {
+    const got = await Promise.all(yNeed.map((s) => yahooQuote(s).catch(() => null)));
+    got.forEach((q, i) => { if (q) CACHE.set(yNeed[i], { at: Date.now(), q }); });
+  }
 
   const quotes = {};
   for (const s of symbols) if (CACHE.has(s) && now - CACHE.get(s).at < 86_400_000) quotes[s] = CACHE.get(s).q;

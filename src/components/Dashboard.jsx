@@ -113,6 +113,23 @@ export default function Dashboard({ header, pfHistory, fullPortfolio, saved = []
               <ul className="pf-list">
                 {stocks.map((r) => (
                   <li key={r.ticker} className="pf-row clickable" onClick={() => onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category }, quotes[quoteSymbol(r)])}>
+                    {/* phone layout (watchlist style) – desktop keeps the table cells below */}
+                    <div className="pf-m">
+                      <div className="wl3-ico"><TickerLogo ticker={r.ticker} symbol={quoteSymbol(r)} name={r.name} url={logos[quoteSymbol(r)]} size={48} /></div>
+                      <div className="wl3-main">
+                        <div className="wl3-name"><b>{cleanName(r.name, r.ticker) || r.ticker}</b><span className="wl3-pill">{String(r.ticker).replace(/\.[A-Z]+$/, "")}</span></div>
+                        <div className="wl3-sub">
+                          <span className={`wl3-chg ${tone(r.dayChangePct)}`}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "+" : ""}${fmtPct(r.dayChangePct, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
+                          {Number.isFinite(r.dayChangeAcc) && <span className={`pf-m-day ${tone(r.dayChangeAcc)}`}>{fmtSignedMoney(r.dayChangeAcc, baseCcy, lang, 0)}</span>}
+                        </div>
+                        <div className="pf-m-meta">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : "ks"} · {fmtMoney(r.price, r.currency, lang)} · {lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
+                      </div>
+                      <div className="pf-m-right">
+                        <b>{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</b>
+                        {Number.isFinite(r.plAcc) && <span className={`wl3-pl ${r.plAcc >= 0 ? "up" : "down"}`}>{fmtSignedMoney(r.plAcc, baseCcy, lang, 0)}</span>}
+                        {Number.isFinite(r.plPct) && <span className={`pf-m-plpct ${tone(r.plPct)}`}>{fmtPct(r.plPct, lang)}</span>}
+                      </div>
+                    </div>
                     <TickerLogo ticker={r.ticker} name={r.name} url={logos[quoteSymbol(r)]} size={30} />
                     <div className="pf-id">
                       <div className="tk wl-company">{r.ticker}</div>

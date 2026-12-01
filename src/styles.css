@@ -1922,3 +1922,23 @@ b, strong { font-weight: 600; }
   .wl3-price { gap: 4px; }
 }
 
+
+/* Moje portfolio – phone: watchlist-style rows */
+.pf-m { display: none; }
+@media (max-width: 760px) {
+  .pf-table .pf-head { display: none; }
+  .pf-list .pf-row { display: block; padding: 14px 4px 14px 10px; }
+  .pf-list .pf-row > *:not(.pf-m):not(.pf-confirm):not(.pf-x) { display: none; }
+  .pf-list .pf-row > .pf-m { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding-right: 22px; }
+  .pf-list .pf-row > .pf-x { position: absolute; top: 10px; right: 0; }
+  .pf-m .wl3-name b { font-size: 16px; }
+  .pf-m-day { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pf-m-day.up { color: var(--up); } .pf-m-day.down { color: var(--down); }
+  .pf-m-meta { font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .pf-m-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pf-m-right b { font-size: 16px; font-weight: 700; }
+  .pf-m-right .wl3-pl { font-size: 13px; }
+  .pf-m-plpct { font-size: 12px; font-weight: 600; }
+  .pf-m-plpct.up { color: var(--up); } .pf-m-plpct.down { color: var(--down); }
+  .pfs-grid b { font-size: 22px !important; }
+}
