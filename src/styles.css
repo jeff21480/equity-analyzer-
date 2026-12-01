@@ -2003,3 +2003,7 @@ b, strong { font-weight: 600; }
 .cm-hold li.cm-vs.up { color: var(--up); } .cm-hold li.cm-vs.down { color: var(--down); }
 .sd-sel { grid-column: 1 / -1; }
 .sd-sel { flex-basis: 100%; margin-top: 4px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line2); background: #15112a; color: var(--text); font: inherit; font-size: 13px; }
+.wl3-today { display: inline-flex; align-self: center; align-items: baseline; gap: 6px; margin-top: 4px; padding: 4px 12px; border-radius: 999px; font-size: 16px !important; font-weight: 700; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.06); color: var(--text) !important; }
+.wl3-today.up { color: var(--up) !important; background: rgba(83,197,86,.12); }
+.wl3-today.down { color: var(--down) !important; background: rgba(255,107,129,.12); }
+.wl3-today small { font-size: 13px; font-weight: 600; opacity: .9; }

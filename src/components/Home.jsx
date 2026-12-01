@@ -210,7 +210,8 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
         return (
           <div className="wl3-total">
             <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-            <span>{lang === "en" ? "Gain:" : "Zisk:"} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em> · {lang === "en" ? "today" : "dnes"} <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></span>
+            <span>{lang === "en" ? "Gain:" : "Zisk:"} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}{Number.isFinite(total.plPct) ? ` (${fmtPct(total.plPct, lang)})` : ""}</em></span>
+            <span className={`wl3-today ${tone(total.day)}`}>{lang === "en" ? "Today" : "Dnes"} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
           </div>
         );
       })()}
