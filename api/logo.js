@@ -22,18 +22,20 @@ export default async function handler(req, res) {
     symbols.map(async (sym) => {
       const c = CACHE.get(sym);
       if (c && now - c.at < (c.url ? WEEK : 3_600_000)) { if (c.url) logos[sym] = c.url; return; }
-      let url = null;
+      let url = null, asked = false; // asked = the provider really answered (not rate-limited)
       try {
         if (fhOn && isUsSymbol(sym)) {
           const d = await fh(`/stock/profile2?symbol=${encodeURIComponent(usBase(sym))}`);
+          asked = !!d;
           url = d?.logo || null;
         } else if (key && (isPaidPlan() || tdBudget(1) === 1)) {
           const r = await fetch(`https://api.twelvedata.com/logo?symbol=${encodeURIComponent(toProviderSymbol(sym))}&apikey=${encodeURIComponent(key)}`);
-          if (r.ok) { const d = await r.json(); url = d.url || d.logo_base || d.logo_quote || null; }
+          if (r.ok) { const d = await r.json(); asked = !d.status || d.status === "ok"; url = d.url || d.logo_base || d.logo_quote || null; }
         }
       } catch { /* skip */ }
       if (url && !/^https:\/\//.test(url)) url = null;
-      CACHE.set(sym, { at: now, url });
+      // don't remember "no logo" when we were only out of API budget
+      if (url || asked) CACHE.set(sym, { at: now, url });
       if (url) logos[sym] = url;
     })
   );

@@ -194,24 +194,23 @@ export default function Home({ baseCcy = "CZK", sectorOverrides, portfolio, watc
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
                 <li key={it.ticker} className={`wl3-row ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
-                  <div className="wl3-ico" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
-                    <TickerLogo ticker={it.ticker} name={it.name} url={logos[it.symbol]} size={44} />
-                    {(() => {
-                      const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
-                      const ex = EXCHANGES.find((e) => e.id === exId);
-                      const open = /\//.test(it.symbol) ? true : ex ? exchangeStatus(ex).open : false;
-                      return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
-                    })()}
+                  <div className="wl3-left" onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
+                    <div className="wl3-ico">
+                      <TickerLogo ticker={it.ticker} symbol={it.symbol} name={it.name} url={logos[it.symbol]} size={40} />
+                      {(() => {
+                        const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
+                        const ex = EXCHANGES.find((e) => e.id === exId);
+                        const open = /\//.test(it.symbol) ? true : ex ? exchangeStatus(ex).open : false;
+                        return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
+                      })()}
+                    </div>
+                    <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(" ", "")}` : "—"}</span>
                   </div>
                   <div className="wl3-main clickable" role="button" tabIndex={0} onClick={() => onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
-                    <div className="wl3-name">
-                      <b>{it.name || it.ticker}</b>
-                      <span className="wl3-badge">{it.ticker}</span>
-                      {it.held && <span className="wl3-badge held" title={H.inPortfolio}>💼</span>}
-                    </div>
-                    <div className="wl3-sub">
-                      <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false)}` : "—"}</span>
-                      {it.fv && Number.isFinite(it.fv.base) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)} {Number.isFinite(it.up) ? `${it.up >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(it.up), lang, 0, false).replace(" ", "")}` : ""}</span>}
+                    <b className="wl3-title">{it.name || it.ticker}</b>
+                    <div className="wl3-tk">
+                      <span>{it.ticker}</span>
+                      {it.fv && Number.isFinite(it.fv.base) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
