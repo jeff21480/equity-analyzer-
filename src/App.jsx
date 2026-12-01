@@ -272,10 +272,28 @@ export default function App() {
     return [...s];
   }, [portfolio, watchTickers]);
 
+  // last REAL quote per symbol (also kept across app starts). When the free data plan
+  // skips a symbol this round, we show its last real price instead of an invented demo one
+  // – otherwise the portfolio total jumps up and down between refreshes.
+  const liveRef = useRef(null);
+  if (liveRef.current === null) {
+    try { liveRef.current = JSON.parse(localStorage.getItem("ea_lastLiveQuotes") || "{}"); } catch { liveRef.current = {}; }
+  }
   const refresh = useCallback(async () => {
     const r = await getQuotes(symbols, hints);
-    setFxFromQuotes(r.quotes);
-    setQuotes(r.quotes);
+    const live = liveRef.current, today = new Date().toDateString();
+    const merged = { ...r.quotes };
+    for (const [sym, q] of Object.entries(r.quotes)) {
+      if (q && !q.demo) live[sym] = { ...q, _at: Date.now() };
+      else if (live[sym]) {
+        const old = live[sym];
+        // from an earlier day → the price is still the best we have, but its "today" change is not
+        merged[sym] = new Date(old._at).toDateString() === today ? old : { ...old, previousClose: NaN, change: NaN, changePct: NaN };
+      }
+    }
+    try { localStorage.setItem("ea_lastLiveQuotes", JSON.stringify(live)); } catch { /* storage full / private mode */ }
+    setFxFromQuotes(merged);
+    setQuotes(merged);
     setSource(r.source);
     setUpdatedAt(new Date());
   }, [symbols, hints]);

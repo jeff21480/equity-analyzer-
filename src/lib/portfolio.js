@@ -1,5 +1,5 @@
 // Portfolio maths: combines imported positions with market quotes.
-import { fxRate, hasQuotedFx, quoteSymbol } from "../data/provider.js";
+import { fxRate, fxPrevRate, hasQuotedFx, quoteSymbol } from "../data/provider.js";
 import { sectorOf } from "./sectors.js";
 import { stockRisk } from "./risk.js";
 
@@ -10,17 +10,22 @@ import { stockRisk } from "./risk.js";
 export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}) {
   const rows = positions.map((p) => {
     const q = quotes[quoteSymbol(p)];
-    const price = q && Number.isFinite(q.price) ? q.price : p.statementPrice;
-    const prev = q && Number.isFinite(q.previousClose) ? q.previousClose : NaN;
+    // a demo (invented) quote must never move the real portfolio → statement price, no day change
+    const fake = !!q?.demo && Number.isFinite(p.statementPrice);
+    const price = q && !fake && Number.isFinite(q.price) ? q.price : p.statementPrice;
+    const prev = q && !fake && Number.isFinite(q.previousClose) ? q.previousClose : NaN;
     // prefer the current quoted FX rate; fall back to the rate implied by the statement
-    const fx = hasQuotedFx(p.currency) && (accCcy === "CZK" || hasQuotedFx(accCcy)) ? fxRate(p.currency, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
+    const quotedFx = hasQuotedFx(p.currency) && (accCcy === "CZK" || hasQuotedFx(accCcy));
+    const fx = quotedFx ? fxRate(p.currency, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(p.currency, accCcy);
+    const fxPrev = quotedFx && Number.isFinite(fxPrevRate(p.currency, accCcy)) ? fxPrevRate(p.currency, accCcy) : fx;
     const valueAcc = p.qty * price * fx;
     const investedAcc = Number.isFinite(p.investedAcc)
       ? p.investedAcc
       : Number.isFinite(p.avgPrice) ? p.qty * p.avgPrice * fx : NaN; // unknown purchase price
     const plAcc = valueAcc - investedAcc;
     const dayChangePct = Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : NaN;
-    const dayChangeAcc = Number.isFinite(prev) ? p.qty * (price - prev) * fx : NaN;
+    // today = price move + currency move (like the broker shows it in the account currency)
+    const dayChangeAcc = Number.isFinite(prev) ? p.qty * (price * fx - prev * fxPrev) : NaN;
     return {
       ...p,
       price,

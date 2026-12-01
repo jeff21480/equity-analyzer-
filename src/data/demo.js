@@ -45,7 +45,7 @@ export function demoQuotes(symbols, hints = {}) {
 
 // CZK per 1 unit (approximate, DEMO only)
 export function demoFx() {
-  return { USD: 21.54, EUR: 24.19, GBP: 28.3, PLN: 5.7, CHF: 26.0, CZK: 1 };
+  return { USD: 22.1, EUR: 24.3, GBP: 28.3, PLN: 5.7, CHF: 26.0, CZK: 1 };
 }
 
 // DEMO fundamentals (earnings dates, dividends) – NOT real data.
