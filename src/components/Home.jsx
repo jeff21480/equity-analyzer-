@@ -236,7 +236,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     <section className="card">
 
       {(() => {
-        if (!heldSet.size) return null;
+        if (!heldSet.size || list !== "mine") return null; // portfolio totals only in "Moje akcie"
         return (
           <div className="wl3-total">
             <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
