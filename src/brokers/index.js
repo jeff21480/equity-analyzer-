@@ -27,6 +27,11 @@ export const BROKERS = [
   { id: "manual", name: "Ruční zadání", nameEn: "Manual entry", status: "ready", formats: "" },
 ];
 
+// File picker filter. Extensions alone grey out CSVs on many Android phones (the file is saved as
+// "text/comma-separated-values" or "application/octet-stream"), so the MIME types are listed too.
+export const STATEMENT_ACCEPT = [".xlsx", ".xls", ".csv", ".pdf", "text/csv", "text/comma-separated-values", "application/csv", "text/plain",
+  "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/pdf", "application/octet-stream"].join(",");
+
 export const brokerById = (id) => BROKERS.find((b) => b.id === id);
 
 // Picks the right reader by file type: PDF → b.parseFile, spreadsheet/CSV → b.parse.

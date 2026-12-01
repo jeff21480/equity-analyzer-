@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import TradesSection from "./TradesSection.jsx";
 import { fxRate } from "../data/provider.js";
-import { brokerById } from "../brokers/index.js";
+import { brokerById, STATEMENT_ACCEPT } from "../brokers/index.js";
 import { sumCash } from "./Portfolio.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
 import TradeCalc from "./TradeCalc.jsx";
@@ -110,7 +110,7 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
       )}
       {broker !== "all" && pick[0] && (
         <>
-          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.pdf" multiple hidden onChange={onFile} />
+          <input ref={fileRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onFile} />
           <StatementsBar b={brokerById(pick[0][0])} acc={pick[0][1]} lang={lang} onAdd={() => { setUpFor(pick[0][0]); fileRef.current.value = ""; fileRef.current.click(); }} />
         </>
       )}
