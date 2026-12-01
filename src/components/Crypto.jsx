@@ -36,32 +36,36 @@ export default function Crypto({ lang }) {
       <div className="section-head">
         <div>
           <h2>{cz ? "Kryptoměny" : "Crypto"}</h2>
-          <div className="muted small">{cz ? "10 největších kryptoměn podle tržní kapitalizace · obnovuje se každou minutu" : "Top 10 coins by market cap · refreshed every minute"}</div>
+          <div className="muted small">{cz ? "10 největších podle tržní kapitalizace · změna za 24 h · obnovuje se každou minutu" : "Top 10 coins by market cap · refreshed every minute"}</div>
         </div>
       </div>
       {err && !coins.length && <div className="hint-box">{cz ? "Ceny kryptoměn se teď nepodařilo načíst. Zkusím to znovu za minutu." : "Could not load crypto prices. Retrying in a minute."}</div>}
       {!coins.length && !err && <p className="muted">{cz ? "Načítám…" : "Loading…"}</p>}
       {coins.length > 0 && (
-        <div className="cr-table">
-          <div className="cr-head">
-            <span>#</span><span>{cz ? "Kryptoměna" : "Coin"}</span><span className="num">{cz ? "Cena" : "Price"}</span>
-            <span className="cr-c">24 h</span><span className="cr-c cr-7d">7 {cz ? "dní" : "d"}</span><span className="cr-spark">{cz ? "Graf 7 dní" : "7-day chart"}</span><span className="num cr-mc">{cz ? "Tržní kap." : "Market cap"}</span>
-          </div>
+        <ul className="wl3-list cr-list">
           {coins.map((c) => (
-            <button key={c.id} className={`cr-row ${open === c.id ? "on" : ""}`} onClick={() => setOpen(open === c.id ? null : c.id)}>
-              <span className="muted">{c.rank}</span>
-              <span className="cr-who">
-                {c.image ? <img src={c.image} alt="" width="28" height="28" loading="lazy" /> : <span className="cr-ph">{c.symbol[0]}</span>}
-                <span><b>{c.name}</b><span className="sub">{c.symbol}</span></span>
-              </span>
-              <span className="num">{usd(c.price, lang)}</span>
-              <span className="cr-c">{pill(c.change24h, lang)}</span>
-              <span className="cr-c cr-7d">{pill(c.change7d, lang)}</span>
-              <span className="cr-spark"><MiniArea values={c.spark} width={130} height={36} /></span>
-              <span className="num cr-mc">{big(c.marketCap, lang)}</span>
-            </button>
+            <li key={c.id} className={`wl3-row cr-row2 ${open === c.id ? "on" : ""}`} role="button" tabIndex={0} onClick={() => setOpen(open === c.id ? null : c.id)} onKeyDown={(e) => e.key === "Enter" && setOpen(c.id)}>
+              <div className="wl3-ico">
+                {c.image ? <img className="cr-logo" src={c.image} alt="" width="48" height="48" loading="lazy" /> : <span className="tlogo letter cr-logo" style={{ width: 48, height: 48, background: "#6b6880", fontSize: 21 }}>{c.symbol[0]}</span>}
+              </div>
+              <div className="wl3-main">
+                <div className="wl3-name"><b>{c.name}</b><span className="wl3-pill">{c.symbol}</span></div>
+                <div className="wl3-sub">
+                  <span className={`wl3-chg ${tone(c.change24h)}`}>{Number.isFinite(c.change24h) ? `${c.change24h > 0 ? "+" : ""}${fmtPct(c.change24h, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
+                  {Number.isFinite(c.change7d) && <span className={`cr-7dtag ${tone(c.change7d)}`}>7 {cz ? "dní" : "d"} {c.change7d > 0 ? "+" : ""}{fmtPct(c.change7d, lang, 1, false).replace(/\s/g, "")}</span>}
+                </div>
+              </div>
+              <div className="wl3-spark"><MiniArea values={c.spark} width={110} height={34} /></div>
+              <div className="wl3-price">
+                <b>{Number.isFinite(c.price) ? fmtNum(c.price, lang, c.price >= 1000 ? 0 : c.price >= 1 ? 2 : 4) : "—"}<small>USD</small></b>
+                {Number.isFinite(c.low24h) && Number.isFinite(c.high24h)
+                  ? <span className="wl3-mm"><span>Min: {fmtNum(c.low24h, lang, c.low24h >= 1000 ? 0 : c.low24h >= 1 ? 2 : 4)}</span><span>Max: {fmtNum(c.high24h, lang, c.high24h >= 1000 ? 0 : c.high24h >= 1 ? 2 : 4)}</span></span>
+                  : <span className="wl3-mm"><span>{big(c.marketCap, lang)}</span></span>}
+              </div>
+              <span className="cr-chev" aria-hidden="true">›</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       {sel && <CoinDetail coin={sel} lang={lang} onClose={() => setOpen(null)} />}
       <p className="muted tiny" style={{ marginTop: 10 }}>{cz ? "Data: CoinGecko. Kryptoměny jsou velmi kolísavé – nejde o investiční doporučení." : "Data: CoinGecko. Crypto is highly volatile – not investment advice."}</p>

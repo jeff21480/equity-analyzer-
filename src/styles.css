@@ -1738,6 +1738,12 @@ b, strong { font-weight: 600; }
 .cr-ph { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.08); }
 .cr-c { text-align: center; }
 .cr-row .num, .cr-head .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cr-list .wl3-row { cursor: pointer; }
+.cr-list .wl3-row.on { background: rgba(255,255,255,.04); }
+.cr-logo { border-radius: 50% !important; display: block; background: #fff; object-fit: contain; }
+.cr-7dtag { font-size: 12px; font-weight: 600; opacity: .85; }
+.cr-7dtag.up { color: var(--up); } .cr-7dtag.down { color: var(--down); }
+.cr-chev { font-size: 22px; color: var(--muted); text-align: center; }
 .cr-detail { width: min(720px, calc(100vw - 24px)); max-height: 90vh; overflow: auto; }
 .cr-price { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
 .cr-chart .mini-area { width: 100%; height: 220px; }
