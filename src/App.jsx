@@ -701,7 +701,7 @@ export default function App() {
           />} />
         )}
         {tab === "community" && <Community user={user} avatar={avatar} portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
-        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />}
+        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={pfHistory} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
           <Dashboard onSectorChange={setSectorOverride} header={pfHeader} pfHistory={pfHistory} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {

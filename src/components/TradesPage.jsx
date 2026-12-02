@@ -14,7 +14,7 @@ import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
 
 // "Obchody" tab: closed trades of all brokers, with a broker filter.
-export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab }) {
+export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab, pfHistory }) {
   const fileRef = useRef(null);
   const [upFor, setUpFor] = useState(null);
   async function onFile(e) {
@@ -97,7 +97,7 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
       )}
 
       {view === "an" ? (
-        <TradesInsights key={broker} portfolio={portfolio} broker={broker} quotes={quotes} sectorOverrides={sectorOverrides} trades={trades} ccy={displayCcy} lang={lang} />
+        <TradesInsights key={broker} portfolio={portfolio} broker={broker} quotes={quotes} sectorOverrides={sectorOverrides} trades={trades} ccy={displayCcy} lang={lang} pfHistory={pfHistory} />
       ) : view === "cal" ? (
         <>
           <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />

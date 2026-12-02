@@ -2149,3 +2149,29 @@ b, strong { font-weight: 600; }
   .ti-sec { grid-template-columns: 12px 1fr 50px auto; }
   .ti-sec-val { display: none; }
 }
+.ti-tm-top { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 10px; }
+.ti-tm-top div { display: flex; flex-direction: column; }
+.ti-tm-top span { font-size: .74rem; color: var(--muted2); }
+.ti-tm-top b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.ti-tm-chart { position: relative; }
+.ti-tm-chart svg { width: 100%; height: 190px; display: block; touch-action: pan-y; }
+.ti-grid { stroke: rgba(255,255,255,.06); stroke-width: 1; }
+.ti-val { fill: none; stroke: #2aa8ff; stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.ti-dep { fill: none; stroke: #fbb315; stroke-width: 1.6; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ti-ticks { position: relative; height: 18px; font-size: .7rem; color: var(--muted2); }
+.ti-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ti-cross { stroke: rgba(255,255,255,.3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ti-dot-h { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; border: 2px solid #2aa8ff; pointer-events: none; }
+.ti-tip { position: absolute; top: 0; right: 0; font-size: .78rem; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.55); }
+.ti-legend { display: flex; gap: 16px; font-size: .76rem; color: var(--muted); margin-top: 4px; }
+.ti-legend i { display: inline-block; width: 16px; height: 0; margin-right: 6px; vertical-align: middle; }
+.ti-legend i.val { border-top: 2px solid #2aa8ff; }
+.ti-legend i.dep { border-top: 2px dotted #fbb315; }
+.ti-tl { list-style: none; margin: 0; padding: 0 0 0 4px; display: grid; gap: 0; }
+.ti-tl li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; position: relative; padding-bottom: 12px; }
+.ti-tl li::before { content: ""; position: absolute; left: 16px; top: 30px; bottom: 0; width: 2px; background: var(--line2); }
+.ti-tl li:last-child::before { display: none; }
+.ti-tl-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(124,92,255,.18); border: 1px solid var(--line2); font-size: 15px; }
+.ti-tl-body { padding-top: 2px; font-size: .88rem; }
+.ti-tl-head { display: flex; justify-content: space-between; gap: 8px; }
+.ti-tl-when { font-size: .72rem; color: var(--muted2); padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.05); white-space: nowrap; }

@@ -243,7 +243,7 @@ export function sumCash(statements, k = 1) {
   const list = Object.values(statements || {}).map((s) => s.cashSummary).filter(Boolean);
   if (!list.length) return null;
   const out = {};
-  for (const c of list) for (const [key, v] of Object.entries(c)) out[key] = (out[key] || 0) + (Number(v) || 0) * k;
+  for (const c of list) for (const [key, v] of Object.entries(c)) if (typeof v === "number") out[key] = (out[key] || 0) + v * k;
   return out;
 }
 

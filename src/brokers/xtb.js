@@ -200,6 +200,17 @@ export function parseXtbClosed(sheets, accountCurrency = "CZK") {
   });
 }
 
+// "YYYY-MM" from an Excel date, ISO text or "dd.mm.yyyy …"
+function monthKey(v) {
+  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 7);
+  if (typeof v === "number" && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 7);
+  const t = String(v ?? "").trim();
+  let m = t.match(/^(\d{4})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}`;
+  m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}` : null;
+}
+
 // Totals from "Cash Operations" (account currency).
 export function parseXtbCash(sheets) {
   const name = Object.keys(sheets).find((n) => norm(n) === "cash operations");
@@ -209,17 +220,21 @@ export function parseXtbCash(sheets) {
   if (h < 0) return null;
   const head = rows[h].map(norm);
   const iType = head.indexOf("type"), iAmt = head.indexOf("amount");
+  const iTime = head.findIndex((x) => x === "time" || x.includes("time") || x.includes("date"));
   const s = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
+  const byMonth = {}; // "YYYY-MM" → { dep, wd, div } for the "Stroj času" timeline
+  const bump = (r, key, v) => { const m = monthKey(r?.[iTime]); if (!m) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0 }); x[key] += v; };
   for (const r of rows.slice(h + 1)) {
     const type = norm(r?.[iType]);
     const amt = parseNum(r?.[iAmt]);
     if (!type || !Number.isFinite(amt) || type === "total") continue;
     if (type === "sec fee" || type === "commission" || type.includes("fee")) s.fees += -amt;
     else if (type.includes("tax")) s.taxes += -amt;
-    else if (type.startsWith("dividend")) s.dividends += amt;
+    else if (type.startsWith("divid")) { s.dividends += amt; bump(r, "div", amt); }
     else if (type.includes("interest")) s.interest += amt;
-    else if (type === "deposit") s.deposits += amt;
-    else if (type.includes("withdraw")) s.withdrawals += -amt;
+    else if (type === "deposit") { s.deposits += amt; bump(r, "dep", amt); }
+    else if (type.includes("withdraw")) { s.withdrawals += -amt; bump(r, "wd", -amt); }
   }
+  if (iTime >= 0 && Object.keys(byMonth).length) s.byMonth = byMonth;
   return s;
 }

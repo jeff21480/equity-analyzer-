@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { buildOverview } from "../lib/portfolio.js";
 import { sectorLabel } from "../lib/sectors.js";
-import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { fxRate } from "../data/provider.js";
+import { twr } from "./PortfolioHistory.jsx";
+import { fmtDate, fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 
 // "Analýza" in the Obchody tab: month map of realised results, what helped / hurt,
 // sectors with their result and how the weights moved since purchase.
@@ -214,7 +216,134 @@ function Weights({ rows, total, ccy, lang }) {
   );
 }
 
-export default function TradesInsights({ portfolio, broker, quotes, sectorOverrides, trades, ccy, lang }) {
+// ---------- "Stroj času": value vs money put in, plus key moments ----------
+function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
+  const cz = lang !== "en";
+  const names = cz ? MONTHS_CZ : MONTHS_EN;
+  const lbl = (k) => `${names[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`;
+  const [hover, setHover] = useState(null);
+
+  // monthly deposits / withdrawals / dividends from the statements (same month in two statements → counted once)
+  const flows = {};
+  for (const acc of Object.values(accounts)) {
+    const k = fxRate(acc.accountCurrency, ccy);
+    const per = {};
+    for (const st of Object.values(acc.statements || {})) {
+      for (const [m, x] of Object.entries(st.cashSummary?.byMonth || {})) {
+        const p = (per[m] ||= { dep: 0, wd: 0, div: 0 });
+        p.dep = Math.max(p.dep, x.dep * k); p.wd = Math.max(p.wd, x.wd * k); p.div = Math.max(p.div, x.div * k);
+      }
+    }
+    for (const [m, x] of Object.entries(per)) { const f = (flows[m] ||= { dep: 0, wd: 0, div: 0 }); f.dep += x.dep; f.wd += x.wd; f.div += x.div; }
+  }
+  const flowMonths = Object.keys(flows).sort();
+
+  // portfolio value snapshots (CZK) → display currency
+  const hk = fxRate("CZK", ccy);
+  const vals = showValue ? Object.entries(history || {}).filter(([, x]) => x && x.v > 0).sort(([a], [b]) => a.localeCompare(b)).map(([d, x]) => ({ d, v: x.v * hk, inv: Number.isFinite(x.inv) ? x.inv * hk : NaN })) : [];
+
+  // key moments
+  const moments = [];
+  const sold = trades.filter((t) => Number.isFinite(t.costAcc) && Number.isFinite(t.pl));
+  const big = sold.reduce((b, t) => (!b || t.costAcc + t.pl > b.costAcc + b.pl ? t : b), null);
+  if (big) moments.push({ ic: "💼", when: String(big.closeTime).slice(0, 7), title: cz ? "Největší prodej" : "Largest sale", main: `${big.ticker} ${cz ? "za" : "for"} ${fmtMoney(big.costAcc + big.pl, ccy, lang, 0)}`, sub: `${cz ? "výsledek" : "result"} ${fmtSignedMoney(big.pl, ccy, lang, 0)}`, t: tone(big.pl) });
+  const bestT = sold.reduce((b, t) => (!b || t.pl > b.pl ? t : b), null);
+  if (bestT && bestT !== big && bestT.pl > 0) moments.push({ ic: "🎯", when: String(bestT.closeTime).slice(0, 7), title: cz ? "Nejlepší obchod" : "Best trade", main: bestT.ticker, sub: fmtSignedMoney(bestT.pl, ccy, lang, 0), t: "up" });
+  const mm = new Map();
+  for (const t of trades) { const k = String(t.closeTime || "").slice(0, 7); if (k.length === 7 && Number.isFinite(t.pl)) mm.set(k, (mm.get(k) || 0) + t.pl); }
+  const bestM = [...mm].reduce((b, x) => (!b || x[1] > b[1] ? x : b), null);
+  if (bestM && bestM[1] > 0) moments.push({ ic: "🏆", when: bestM[0], title: cz ? "Nejlepší měsíc (prodeje)" : "Best month (sales)", main: fmtSignedMoney(bestM[1], ccy, lang, 0), t: "up" });
+  const divM = flowMonths.reduce((b, m) => (flows[m].div > 0 && (!b || flows[m].div > flows[b].div) ? m : b), null);
+  if (divM) moments.push({ ic: "💸", when: divM, title: cz ? "Nejvyšší dividendy" : "Top dividend month", main: fmtMoney(flows[divM].div, ccy, lang, 0), t: "up" });
+  const depM = flowMonths.reduce((b, m) => (flows[m].dep > 0 && (!b || flows[m].dep > flows[b].dep) ? m : b), null);
+  if (depM) moments.push({ ic: "🏦", when: depM, title: cz ? "Největší vklad" : "Largest deposit", main: fmtMoney(flows[depM].dep, ccy, lang, 0) });
+  if (vals.length >= 5) {
+    // deepest fall without the effect of deposits (time-weighted)
+    const r = twr(vals.map((x) => ({ v: x.v, inv: x.inv })));
+    let peak = 0, peakI = 0, dd = 0, ddI = 0, ddPeak = 0;
+    r.forEach((x, i) => { const lvl = 100 + x; if (lvl > peak) { peak = lvl; peakI = i; } const d = (lvl / peak - 1) * 100; if (d < dd) { dd = d; ddI = i; ddPeak = peakI; } });
+    const lastLvl = 100 + r[r.length - 1];
+    if (dd < -0.5) moments.push({ ic: "📉", when: vals[ddI].d.slice(0, 7), title: cz ? "Nejhlubší propad" : "Deepest fall", main: fmtPct(dd, lang, 1), sub: lastLvl >= (100 + r[ddPeak]) ? (cz ? "už se vrátilo nad maximum" : "recovered") : (cz ? "zatím pod předchozím maximem" : "still below the peak"), t: "down" });
+  }
+  moments.sort((a, b) => b.when.localeCompare(a.when));
+
+  // chart: value line (snapshots) + money put in (cumulative net deposits, step)
+  const W = 640, H = 190, P = 8;
+  let cum = 0;
+  const depLine = flowMonths.map((m) => { cum += flows[m].dep - flows[m].wd; return { d: `${m}-15`, v: cum }; });
+  const t0s = [vals[0]?.d, depLine[0]?.d].filter(Boolean).sort()[0];
+  const today = new Date().toISOString().slice(0, 10);
+  const hasChart = vals.length >= 2 || depLine.length >= 2;
+  if (!hasChart && !moments.length) return null;
+  const tt = (d) => new Date(d).getTime();
+  const x0 = t0s ? tt(t0s) : 0, x1 = tt(today);
+  const all = [...vals.map((x) => x.v), ...depLine.map((x) => x.v)];
+  const yMax = Math.max(1, ...all) * 1.08, yMin = Math.min(0, ...all);
+  const X = (d) => P + ((tt(d) - x0) / Math.max(1, x1 - x0)) * (W - 2 * P);
+  const Y = (v) => H - P - ((v - yMin) / (yMax - yMin)) * (H - 2 * P);
+  const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${X(p.d).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  const step = depLine.length ? depLine.map((p, i) => `${i ? `H${X(p.d).toFixed(1)}V` : `M${X(p.d).toFixed(1)},`}${Y(p.v).toFixed(1)}`).join("") + `H${X(today).toFixed(1)}` : "";
+  const last = vals[vals.length - 1];
+  const depNow = depLine.length ? depLine[depLine.length - 1].v : NaN;
+  const ticks = [];
+  if (t0s) { const s0 = new Date(t0s); for (let d = new Date(s0.getFullYear(), s0.getMonth() + 1, 1); d <= new Date(); d.setMonth(d.getMonth() + 1)) ticks.push(d.toISOString().slice(0, 7)); }
+  const every = Math.max(1, Math.ceil(ticks.length / 6));
+  const onMove = (e) => {
+    if (!vals.length) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const xs = ((e.clientX - box.left) / box.width) * W;
+    setHover(vals.reduce((b, p) => (Math.abs(X(p.d) - xs) < Math.abs(X(b.d) - xs) ? p : b), vals[0]));
+  };
+
+  return (
+    <section className="ti-card ti-tm">
+      <h3 className="ti-h">⏱️ {cz ? "Stroj času" : "Time machine"} {t0s && <span className="muted small">· {lbl(t0s)} – {cz ? "dnes" : "today"}</span>}</h3>
+      <div className="ti-tm-top">
+        {last && <div><span>{cz ? "Hodnota dnes" : "Value today"}</span><b>{fmtMoney(last.v, ccy, lang, 0)}</b></div>}
+        {Number.isFinite(depNow) && <div><span>{cz ? "Vloženo (vklady − výběry)" : "Net deposits"}</span><b>{fmtMoney(depNow, ccy, lang, 0)}</b></div>}
+        {last && Number.isFinite(depNow) && <div><span>{cz ? "Rozdíl" : "Difference"}</span><b className={tone(last.v - depNow)}>{fmtSignedMoney(last.v - depNow, ccy, lang, 0)}</b></div>}
+      </div>
+      {hasChart && (
+        <div className="ti-tm-chart">
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onMouseMove={onMove} onMouseLeave={() => setHover(null)} onTouchStart={(e) => onMove(e.touches[0] ? { currentTarget: e.currentTarget, clientX: e.touches[0].clientX } : e)}>
+            <defs><linearGradient id="tiTmFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#2aa8ff" stopOpacity=".35" /><stop offset="1" stopColor="#2aa8ff" stopOpacity="0" /></linearGradient></defs>
+            {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={P} x2={W - P} y1={P + f * (H - 2 * P)} y2={P + f * (H - 2 * P)} className="ti-grid" />)}
+            {step && <path d={step} className="ti-dep" />}
+            {vals.length >= 2 && <><path d={`${path(vals)}L${X(last.d).toFixed(1)},${H - P}L${X(vals[0].d).toFixed(1)},${H - P}Z`} fill="url(#tiTmFill)" /><path d={path(vals)} className="ti-val" /></>}
+            {hover && <line x1={X(hover.d)} x2={X(hover.d)} y1={P} y2={H - P} className="ti-cross" />}
+          </svg>
+          {hover && <span className="ti-dot-h" style={{ left: `${(X(hover.d) / W) * 100}%`, top: `${(Y(hover.v) / H) * 190}px` }} />}
+          <div className="ti-ticks">{ticks.map((m, i) => i % every === 0 && <span key={m} style={{ left: `${(X(`${m}-01`) / W) * 100}%` }}>{names[Number(m.slice(5)) - 1]}{m.endsWith("-01") ? ` ${m.slice(2, 4)}` : ""}</span>)}</div>
+          {hover && <div className="ti-tip">{fmtDate(hover.d, lang)} · <b>{fmtMoney(hover.v, ccy, lang, 0)}</b></div>}
+          <div className="ti-legend">
+            {vals.length >= 2 && <span><i className="val" />{cz ? "Hodnota portfolia" : "Portfolio value"}</span>}
+            {step && <span><i className="dep" />{cz ? "Vložené peníze" : "Money put in"}</span>}
+          </div>
+        </div>
+      )}
+      {showValue && vals.length < 30 && <p className="muted tiny ti-note">{cz ? `Hodnotu portfolia si aplikace zapisuje každý den${vals[0] ? ` (od ${fmtDate(vals[0].d, lang)})` : ""} – čára se bude prodlužovat.` : "Value is recorded daily from now on."}</p>}
+      {!flowMonths.length && <p className="muted tiny ti-note">{cz ? "Vklady a dividendy po měsících se ukážou po novém nahrání výpisu z XTB." : "Re-upload the statement to see deposits and dividends by month."}</p>}
+      {moments.length > 0 && (
+        <>
+          <h4 className="mini-title" style={{ marginTop: 12 }}>{cz ? "Klíčové okamžiky" : "Key moments"}</h4>
+          <ol className="ti-tl">
+            {moments.map((m) => (
+              <li key={m.title}>
+                <span className="ti-tl-ic">{m.ic}</span>
+                <div className="ti-tl-body">
+                  <div className="ti-tl-head"><b>{m.title}</b><span className="ti-tl-when">{lbl(m.when)}</span></div>
+                  <div><span className={m.t || ""}>{m.main}</span>{m.sub && <span className="muted small"> · {m.sub}</span>}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function TradesInsights({ portfolio, broker, quotes, sectorOverrides, trades, ccy, lang, pfHistory }) {
   const cz = lang !== "en";
   const accounts = portfolio.brokers || {};
   const sub = { brokers: broker === "all" ? accounts : accounts[broker] ? { [broker]: accounts[broker] } : {} };
@@ -222,6 +351,7 @@ export default function TradesInsights({ portfolio, broker, quotes, sectorOverri
   if (!rows.length && !trades.length) return <p className="muted">{cz ? "Zatím tu nejsou žádná data – nahrajte výpis od brokera." : "No data yet."}</p>;
   return (
     <div className="ti">
+      <TimeMachine accounts={sub.brokers} history={pfHistory} showValue={broker === "all" || Object.keys(accounts).length === 1} trades={trades} ccy={ccy} lang={lang} />
       <MonthMap trades={trades} ccy={ccy} lang={lang} />
       <Movers rows={rows} trades={trades} ccy={ccy} lang={lang} />
       <Sectors rows={rows} total={total} ccy={ccy} lang={lang} />
