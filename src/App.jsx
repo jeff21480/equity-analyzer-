@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
-import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes } from "./data/provider.js";
+import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
+import { dividendRows } from "./components/Dividends.jsx";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
 import { buildOverview } from "./lib/portfolio.js";
@@ -508,15 +509,15 @@ export default function App() {
                     <button className="pfs-x" title={cz ? "Odebrat brokera" : "Remove broker"} aria-label={cz ? `Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
                   </span>
                 ))}
-              </div>
-              <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
-              <div className="pfs-upload">
+                <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
+                <span className="pfs-upload">
                 {brokerIds.filter((id) => id !== "manual").map((id) => (
                   <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
                     📄 {stmtBusy ? (cz ? "Nahrávám…" : "Uploading…") : brokerIds.length > 1 ? (cz ? `Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? "Nahrát nový výpis" : "Upload new statement")}
                   </button>
                 ))}
                 {(() => { const a = portfolio.brokers?.[brokerIds[0]]; return brokerIds.length === 1 && a?.reportDate ? <span className="muted small">{cz ? "aktuální výpis k" : "statement as of"} {new Date(a.reportDate).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span> : null; })()}
+              </span>
               </div>
               {rmBroker && portfolio.brokers?.[rmBroker] && (
                 <div className="pfs-confirm">
@@ -531,14 +532,32 @@ export default function App() {
                   <button className="btn secondary small" onClick={() => setRmBroker(null)}>{cz ? "Zrušit" : "Cancel"}</button>
                 </div>
               )}
-              <div className="pfs-grid">
-                <div><span>{cz ? "Pozic" : "Positions"}</span><b>{kinds.length}</b>
-                  <em>{[stocks && `${cz ? "akcie" : "stocks"} ${stocks}`, etf && `ETF ${etf}`, crypto && `${cz ? "krypto" : "crypto"} ${crypto}`].filter(Boolean).join(" · ")}</em></div>
-                <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
-                  <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></div>
-                <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-                  <em className={tone(total.pl)}>{cz ? "celkem" : "total"} {fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em></div>
-              </div>
+              {(() => {
+                // realised P/L from closed trades (net after fees, base currency) and dividends per year
+                const accs = Object.entries(pfPortfolio.brokers || {});
+                const realised = accs.reduce((sum, [, acc]) => { const k = fxRate(acc.accountCurrency, baseCcy); return sum + (acc.trades || []).reduce((t, x) => t + (Number.isFinite(x.pl) ? x.pl * k : 0), 0); }, 0);
+                const hasTrades = accs.some(([, acc]) => (acc.trades || []).length);
+                const divs = dividendRows(rows, fundamentals);
+                const divYear = divs.reduce((t, r) => t + (r.annual || 0), 0);
+                const divDemo = divs.some((r) => r.annual > 0 && r.f?.demo);
+                const overall = (Number.isFinite(total.pl) ? total.pl : 0) + (hasTrades ? realised : 0);
+                return (
+                  <div className="pfs-grid pfs-grid6">
+                    <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
+                      <em>{kinds.length} {cz ? "pozic" : "positions"} · {[stocks && `${stocks} ${cz ? "akcií" : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? "krypto" : "crypto"}`].filter(Boolean).join(" · ")}</em></div>
+                    <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
+                      <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></div>
+                    <div><span>{cz ? "Otevřené pozice" : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>
+                      <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? "nerealizovaně" : "unrealised"}</em></div>
+                    {hasTrades && <div><span>{cz ? "Uzavřené obchody" : "Closed trades"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
+                      <em>{cz ? "realizovaný zisk po poplatcích" : "realised, after fees"}</em></div>}
+                    <div className="pfs-overall"><span>{cz ? "Celkový výsledek" : "Overall result"}</span><b className={tone(overall)}>{fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
+                      <em>{hasTrades ? (cz ? "otevřené + uzavřené" : "open + closed") : (cz ? "zatím jen otevřené" : "open only")}</em></div>
+                    <div><span>{cz ? "Dividendy za rok" : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
+                      <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? "výnos" : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? "měs." : "mo"}${divDemo ? (cz ? " · odhad" : " · est.") : ""}` : (cz ? "žádné dividendové akcie" : "no dividend payers")}</em></div>
+                  </div>
+                );
+              })()}
               {(pfView === "brokers" || openBroker) && (
                 <button className="pfs-back" onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>← {lang === "en" ? "Back to my stocks" : "Zpět na moje akcie"}</button>
               )}

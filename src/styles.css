@@ -2080,3 +2080,17 @@ b, strong { font-weight: 600; }
 .cm-feed-when { display: flex; flex-direction: column; align-items: flex-end; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .cm-feed-when small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
 .cm-new { font-style: normal; font-size: 11px; font-weight: 600; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(83,197,86,.15); color: var(--up); }
+/* compact portfolio summary with 6 metrics */
+.pf-summary .pfs-top { margin-bottom: 6px; }
+.pfs-brokers { margin: 0 0 10px; }
+.pfs-brokers .pfs-upload { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 0 6px; }
+.pfs-brokers .pfs-up-btn { padding: 5px 12px; font-size: 13px; }
+.pfs-grid6 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px; margin-bottom: 10px; }
+.pfs-grid6 > div { padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.035); border: 1px solid var(--line); }
+.pfs-grid6 span { font-size: 10.5px; }
+.pfs-grid6 b { font-size: 17px; }
+.pfs-grid6 em { font-size: 11.5px; white-space: normal; line-height: 1.3; }
+.pfs-grid6 .pfs-overall { border-color: rgba(195,140,255,.45); background: rgba(150,90,255,.09); }
+@media (max-width: 1100px) { .pfs-grid6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (max-width: 560px) { .pfs-grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pfs-grid6 b { font-size: 15.5px; } }
+.pfs-brokers .pfs-upload .pfs-up-btn { color: #fff; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
