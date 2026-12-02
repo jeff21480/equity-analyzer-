@@ -112,7 +112,7 @@ export default function EarningsReport({ symbol, lang }) {
 // "Moje portfolio": choose one of my stocks and read its latest quarterly results
 export function MyResults({ stocks = [], lang }) {
   const cz = lang !== "en";
-  const us = stocks.filter((s) => !/\./.test(s.brokerSymbol || s.ticker) && s.sector !== "etf" && s.sector !== "crypto");
+  const us = stocks.filter((s) => { const sym = String(s.brokerSymbol || s.ticker).toUpperCase(); return (!sym.includes(".") || /\.US$/.test(sym) || /^[A-Z]+\.[A-Z]$/.test(sym)) && s.sector !== "etf" && s.sector !== "crypto"; });
   const [pick, setPick] = useState(null);
   if (!us.length) return null;
   const cur = pick && us.find((s) => s.ticker === pick) ? pick : null;
