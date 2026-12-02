@@ -81,11 +81,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
         {header ? header(<>
           {rows.length > 0 && <SharePortfolio compact sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
           <button className="pfs-ico pfs-add" onClick={() => onAddBroker?.()} title={lang === "en" ? "Add broker" : "Přidat brokera"} aria-label={lang === "en" ? "Add broker" : "Přidat brokera"}>＋</button>
-        </>, rows.length > 0 && (
-          <button className="pfs-trades" onClick={() => goTab("trades")} title={t.trades.title}>
-            {t.trades.title}{allTrades.length ? ` · ${allTrades.length}` : ""} →
-          </button>
-        )) : (
+        </>) : (
           <div className="section-head">
             <h2>{t.myStocks}</h2>
             <div className="row-actions dash-acts">

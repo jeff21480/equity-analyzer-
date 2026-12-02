@@ -58,7 +58,6 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
 
   return (
     <section className="card">
-      <button className="back-btn" onClick={() => goTab?.("dashboard")}>← {lang === "en" ? "Back to My portfolio" : "Zpět do Moje portfolio"}</button>
       <div className="section-head">
         <div>
           <h2>{T.pageTitle}</h2>
