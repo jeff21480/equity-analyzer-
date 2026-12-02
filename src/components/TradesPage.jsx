@@ -8,6 +8,7 @@ import TradeCalc from "./TradeCalc.jsx";
 import StatementsBar from "./StatementsBar.jsx";
 import { importStatement } from "../lib/importStatement.js";
 import TradeCalendar from "./TradeCalendar.jsx";
+import TradesInsights from "./TradesInsights.jsx";
 import { buildOverview } from "../lib/portfolio.js";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
@@ -67,6 +68,7 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
 
       <div className="tp-switch">
         <button className={view === "closed" ? "active" : ""} onClick={() => setView("closed")}>📒 {lang === "en" ? "Closed trades" : "Uzavřené obchody"}</button>
+        <button className={view === "an" ? "active" : ""} onClick={() => setView("an")}>📊 {lang === "en" ? "Analysis" : "Analýza"}</button>
         <button className={view === "cal" ? "active" : ""} onClick={() => setView("cal")}>📅 {lang === "en" ? "Calendar" : "Kalendář"}</button>
         <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : "Kalkulačka obchodu"}</button>
       </div>
@@ -94,7 +96,9 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
         </div>
       )}
 
-      {view === "cal" ? (
+      {view === "an" ? (
+        <TradesInsights key={broker} portfolio={portfolio} broker={broker} quotes={quotes} sectorOverrides={sectorOverrides} trades={trades} ccy={displayCcy} lang={lang} />
+      ) : view === "cal" ? (
         <>
           <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />
         </>
