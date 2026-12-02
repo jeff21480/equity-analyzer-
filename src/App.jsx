@@ -504,7 +504,7 @@ export default function App() {
                 {brokerIds.length > 1 && <button className={!pfBrokerOk ? "on" : ""} onClick={() => setPfBroker(null)}>{cz ? "Všichni" : "All"}</button>}
                 {brokerIds.map((id) => (
                   <span key={id} className={`pfs-chip ${pfBrokerOk && pfBroker === id ? "on" : brokerIds.length === 1 ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
-                    <button onClick={() => brokerIds.length > 1 && setPfBroker(pfBroker === id ? null : id)}><i /> {brokerById(id)?.name || id}</button>
+                    <button onClick={() => { setPfView("stocks"); setOpenBroker(null); if (brokerIds.length > 1) setPfBroker(pfBroker === id ? null : id); }}><i /> {brokerById(id)?.name || id}</button>
                     <button className="pfs-x" title={cz ? "Odebrat brokera" : "Remove broker"} aria-label={cz ? `Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
                   </span>
                 ))}
@@ -539,10 +539,9 @@ export default function App() {
                 <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
                   <em className={tone(total.pl)}>{cz ? "celkem" : "total"} {fmtSignedMoney(total.pl, baseCcy, lang, 0)}</em></div>
               </div>
-              <div className="pf-switch">
-            <button className={pfView === "stocks" && !openBroker ? "active" : ""} onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>{lang === "en" ? "My stocks" : "Moje akcie"}</button>
-            <button className={pfView === "brokers" || openBroker ? "active" : ""} onClick={() => { setPfView("brokers"); setOpenBroker(null); }}>{lang === "en" ? "Brokers" : "Brokeři"} <span className="pf-n">{brokerCount}</span></button>
-          </div>
+              {(pfView === "brokers" || openBroker) && (
+                <button className="pfs-back" onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>← {lang === "en" ? "Back to my stocks" : "Zpět na moje akcie"}</button>
+              )}
               {extra}
             </div>
           );
