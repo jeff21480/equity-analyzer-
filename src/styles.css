@@ -2045,3 +2045,15 @@ b, strong { font-weight: 600; }
   .wl3-row > .wl-act, .wl3-row > .wl3-grip-cell { grid-column: 7; grid-row: 1; }
 }
 @media (min-width: 761px) { .wl3-row, .wl3-row.has-plus, .wl3-list.editing .wl3-row { --wl-act: 76px; } .wl3-row > .wl-act { justify-content: flex-end; } }
+/* quarterly results report */
+.er-text p { margin: 0 0 8px; line-height: 1.55; font-size: 14.5px; }
+.er-table { margin-top: 6px; }
+.er-table td.up { color: var(--up); } .er-table td.down { color: var(--down); }
+.er-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.er-links a { text-decoration: none; }
+.an-results { grid-column: 1 / -1; }
+.er-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.er-chips button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2); font-weight: 600; font-size: 13.5px; }
+.er-chips button.on { background: #f4f2ff; color: #15112a; border-color: transparent; }
+.er-inline { margin-top: 12px; }
+.er-inline .card.er { box-shadow: none; background: rgba(255,255,255,.03); border: 1px solid var(--line); }

@@ -4,6 +4,7 @@
 import { toProviderSymbol } from "./_lib/symbols.js";
 import { finnhubKey, isUsSymbol, fhStats } from "./_lib/finnhub.js";
 import { isPaidPlan } from "./quotes.js";
+import { earningsReport } from "./_lib/earnings.js";
 
 const num = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const pct = (v) => (num(v) == null ? null : Math.abs(num(v)) <= 5 ? num(v) * 100 : num(v)); // ratios → %
@@ -13,6 +14,18 @@ export default async function handler(req, res) {
   const symbol = String(req.query.symbol || "").trim();
   if (!symbol) {
     res.status(400).json({ error: "no_symbol" });
+    return;
+  }
+  // ?report=1 → quarterly results report (SEC + Finnhub), US companies only
+  if (req.query.report) {
+    if (!isUsSymbol(symbol)) { res.status(200).json({ error: "not_us" }); return; }
+    try {
+      const d = await earningsReport(symbol);
+      res.setHeader("Cache-Control", d.error ? "no-store" : "s-maxage=21600, stale-while-revalidate=43200");
+      res.status(200).json(d);
+    } catch (e) {
+      res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 160) });
+    }
     return;
   }
   // free source first: Finnhub key metrics for US stocks
