@@ -2057,3 +2057,5 @@ b, strong { font-weight: 600; }
 .er-chips button.on { background: #f4f2ff; color: #15112a; border-color: transparent; }
 .er-inline { margin-top: 12px; }
 .er-inline .card.er { box-shadow: none; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.er-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 10px; }
+.er-new { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: #1a0f00; background: linear-gradient(135deg, #f5a524, #ff7a45); }

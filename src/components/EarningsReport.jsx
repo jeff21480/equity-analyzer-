@@ -70,6 +70,12 @@ export default function EarningsReport({ symbol, lang }) {
   return (
     <section className="card er">
       {head}
+      {last && (
+        <div className="er-fresh">
+          {d.links?.release && (Date.now() - new Date(d.links.release.date)) / 864e5 <= 14 && <span className="er-new">🆕 {cz ? "Nové výsledky" : "New results"}</span>}
+          <span className="muted small">{cz ? `Poslední čtvrtletí: ${qLabel(last.q)}` : `Latest quarter: ${qLabel(last.q)}`}{d.links?.release ? ` · ${cz ? "zveřejněno" : "published"} ${fmtDate(d.links.release.date, lang)}` : ""} · {cz ? "aktualizuje se samo po každých výsledcích" : "updates automatically"}</span>
+        </div>
+      )}
       {lines.length ? <div className="er-text">{lines.map((l, i) => <p key={i}>{l}</p>)}</div> : <p className="muted small">{cz ? "Firma zatím nezveřejnila čísla ve strojově čitelné podobě." : "No numbers available."}</p>}
       {shown.length > 0 && (
         <div className="table-wrap">
