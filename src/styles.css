@@ -2069,3 +2069,14 @@ b, strong { font-weight: 600; }
 .back-btn:hover { background: rgba(255,255,255,.06); }
 .pfs-back { all: unset; cursor: pointer; display: inline-flex; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line2); font-size: 13.5px; font-weight: 600; }
 .pfs-back:hover { background: rgba(255,255,255,.06); }
+/* community: latest buys */
+.cm-feed { margin-bottom: 14px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.cm-feed ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cm-feed li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
+.cm-feed li:hover { background: rgba(255,255,255,.05); }
+.cm-feed-txt { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-feed-txt small { color: var(--muted); margin-left: 4px; }
+.cm-feed-t { color: var(--up); }
+.cm-feed-when { display: flex; flex-direction: column; align-items: flex-end; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.cm-feed-when small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.cm-new { font-style: normal; font-size: 11px; font-weight: 600; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(83,197,86,.15); color: var(--up); }

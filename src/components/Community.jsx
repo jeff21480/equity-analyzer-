@@ -12,22 +12,27 @@ const COLS = "user_id,nickname,avatar,share,holdings,perf_pct,spx_pct,updated_at
 const parseAv = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const avJson = (a) => { const s = a ? JSON.stringify(a) : null; return s && s.length <= 30000 ? s : null; };
 
-// my holdings → [{ t, n, w }] with weights in % (largest first, max. 40)
+// my holdings → [{ t, n, w, b }] with weights in % (largest first, max. 40); b = date of the last buy (no amounts)
 function myHoldings(portfolio, quotes, baseCcy) {
   const { rows } = buildOverview(portfolio, quotes, baseCcy, {});
   const by = new Map();
   for (const r of rows) {
     if (!(Number.isFinite(r.valueAcc) && r.valueAcc > 0)) continue;
     const t = String(r.ticker).replace(/\.(US)$/i, "");
-    const cur = by.get(t) || { t, n: r.name || t, v: 0 };
+    const cur = by.get(t) || { t, n: r.name || t, v: 0, b: "" };
     cur.v += r.valueAcc;
+    for (const l of r.lots || []) {
+      const d = String(l.date || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && !/sell/i.test(String(l.side || "")) && d > cur.b) cur.b = d;
+    }
     by.set(t, cur);
   }
   const total = [...by.values()].reduce((s, x) => s + x.v, 0);
   if (!total) return [];
   return [...by.values()].sort((a, b) => b.v - a.v).slice(0, 40)
-    .map((x) => ({ t: x.t, n: String(x.n).slice(0, 40), w: Math.round((x.v / total) * 1000) / 10 }));
+    .map((x) => ({ t: x.t, n: String(x.n).slice(0, 40), w: Math.round((x.v / total) * 1000) / 10, ...(x.b ? { b: x.b } : {}) }));
 }
+const daysAgo = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00")) / 864e5);
 
 function timeLabel(iso, lang) {
   const d = new Date(iso), now = new Date();
@@ -77,7 +82,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   }, [heldSyms.join(","), user]); // eslint-disable-line react-hooks/exhaustive-deps
   const perf = useMemo(() => ytdVsSpx(portfolio, quotes, baseCcy, hist), [portfolio, quotes, baseCcy, hist]);
   const round1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
-  const holdingsKey = JSON.stringify([holdings.map((h) => [h.t, Math.round(h.w)]), round1(perf?.mine), round1(perf?.spx)]);
+  const holdingsKey = JSON.stringify([holdings.map((h) => [h.t, Math.round(h.w), h.b || ""]), round1(perf?.mine), round1(perf?.spx)]);
 
   // load profiles, my profile, messages + live updates
   useEffect(() => {
@@ -183,7 +188,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
       <p>{cz ? "Vyber si přezdívku – pod ní tě ostatní uvidí v chatu. Tvůj e-mail zůstane skrytý." : "Pick a nickname – others will see you under it. Your e-mail stays hidden."}</p>
       <form className="cm-setup" onSubmit={saveProfile}>
         <div className="cm-setup-row"><Avatar avatar={avatar} fallback="?" size={40} /><input value={nick} onChange={(e) => setNick(e.target.value)} placeholder={cz ? "Přezdívka" : "Nickname"} maxLength={24} autoFocus /></div>
-        <label className="cm-check"><input type="checkbox" checked={shareNew} onChange={(e) => setShareNew(e.target.checked)} /> {cz ? "Sdílet moje portfolio – ostatní uvidí jen akcie a jejich podíl v %, nikdy částky ani ceny." : "Share my portfolio – others see only stocks and their % weight, never amounts or prices."}</label>
+        <label className="cm-check"><input type="checkbox" checked={shareNew} onChange={(e) => setShareNew(e.target.checked)} /> {cz ? "Sdílet moje portfolio – ostatní uvidí jen akcie, jejich podíl v % a datum posledního nákupu, nikdy částky ani ceny." : "Share my portfolio – others see only stocks and their % weight, never amounts or prices."}</label>
         {err && <p className="cm-err">{err}</p>}
         <button className="btn primary" type="submit">{cz ? "Vstoupit" : "Join"}</button>
       </form>
@@ -199,7 +204,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
         <h2>💬 {cz ? "Komunita" : "Community"}</h2>
         <div className="cm-me"><Avatar avatar={avatar} fallback={me.nickname[0]} size={26} /><b>{me.nickname}</b></div>
       </div>
-      <label className="cm-check cm-share"><input type="checkbox" checked={!!me.share} onChange={toggleShare} /> {cz ? "Sdílet moje portfolio (jen akcie a podíl v %)" : "Share my portfolio (stocks and % only)"}</label>
+      <label className="cm-check cm-share"><input type="checkbox" checked={!!me.share} onChange={toggleShare} /> {cz ? "Sdílet moje portfolio (jen akcie, podíl v % a datum nákupu)" : "Share my portfolio (stocks and % only)"}</label>
       <div className="seg cm-seg">
         <button className={view === "chat" ? "active" : ""} onClick={() => setView("chat")}>{cz ? "Chat" : "Chat"}</button>
         <button className={view === "pf" ? "active" : ""} onClick={() => setView("pf")}>{cz ? "Portfolia" : "Portfolios"} <span className="cm-n">{shared.length}</span></button>
@@ -234,6 +239,29 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
       ) : (
         <div className="cm-pfs">
           {!shared.length && <p className="muted cm-empty">{cz ? "Zatím nikdo své portfolio nesdílí." : "Nobody shares a portfolio yet."}</p>}
+          {(() => {
+            // newest buys of everyone who shares (last 30 days)
+            const feed = shared.flatMap((p) => p.holdings.filter((h) => h.b && daysAgo(h.b) <= 30).map((h) => ({ ...h, p })))
+              .sort((a, b) => b.b.localeCompare(a.b)).slice(0, 12);
+            if (!feed.length) return null;
+            return (
+              <div className="cm-feed">
+                <h3 className="card-title" style={{ margin: "0 0 6px" }}>🛒 {cz ? "Nejnovější nákupy" : "Latest buys"}</h3>
+                <ul>
+                  {feed.map((x, i) => {
+                    const n = daysAgo(x.b);
+                    return (
+                      <li key={i} onClick={() => openTicker(x.t)}>
+                        <Avatar avatar={parseAv(x.p.avatar)} fallback={(x.p.nickname || "?")[0]} size={30} />
+                        <span className="cm-feed-txt"><b>{x.p.nickname}</b> {cz ? "koupil" : "bought"} <b className="cm-feed-t">{x.t}</b> <small>{x.n}</small></span>
+                        <span className="cm-feed-when">{n <= 0 ? (cz ? "dnes" : "today") : n === 1 ? (cz ? "včera" : "yesterday") : cz ? `před ${n} dny` : `${n} days ago`}<small>{x.w.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} % {cz ? "portf." : "of pf"}</small></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })()}
           {shared.map((p) => {
             const open = openPf === p.user_id;
             const max = Math.max(...p.holdings.map((h) => h.w), 1);
@@ -257,7 +285,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                   <ul className="cm-hold">
                     {p.holdings.map((h) => (
                       <li key={h.t} onClick={() => openTicker(h.t)}>
-                        <span className="cm-hold-t"><b>{h.t}</b><small>{h.n}</small></span>
+                        <span className="cm-hold-t"><b>{h.t}{h.b && daysAgo(h.b) <= 30 && <em className="cm-new" title={cz ? `Naposledy koupeno ${h.b.split("-").reverse().join(". ")}` : `Last bought ${h.b}`}>🛒 {h.b.slice(8, 10).replace(/^0/, "")}. {h.b.slice(5, 7).replace(/^0/, "")}.</em>}</b><small>{h.n}</small></span>
                         <span className="cm-bar"><i style={{ width: `${(h.w / max) * 100}%` }} /></span>
                         <span className="cm-w">{h.w.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} %</span>
                       </li>
