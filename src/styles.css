@@ -2059,3 +2059,9 @@ b, strong { font-weight: 600; }
 .er-inline .card.er { box-shadow: none; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
 .er-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 10px; }
 .er-new { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: #1a0f00; background: linear-gradient(135deg, #f5a524, #ff7a45); }
+/* portfolio summary: upload statement + closed trades as framed buttons */
+.pfs-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.pfs-up-btn { all: unset; cursor: pointer; padding: 7px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.pfs-up-btn:disabled { opacity: .6; cursor: default; }
+.pfs-trades { display: inline-flex !important; align-items: center; gap: 6px; padding: 6px 12px !important; border-radius: 10px; border: 1px solid rgba(42,168,255,.45); background: rgba(42,168,255,.08); color: var(--text) !important; vertical-align: middle; }
+.pfs-trades:hover { background: rgba(42,168,255,.16); }

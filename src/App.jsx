@@ -23,7 +23,8 @@ import Heatmap from "./components/Heatmap.jsx";
 import StockDetail from "./components/StockDetail.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import Crypto from "./components/Crypto.jsx";
-import { brokerById } from "./brokers/index.js";
+import { brokerById, STATEMENT_ACCEPT } from "./brokers/index.js";
+import { importStatement } from "./lib/importStatement.js";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
@@ -457,7 +458,25 @@ export default function App() {
   const pfBrokerOk = pfBroker && portfolio.brokers?.[pfBroker];
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfBroker]: portfolio.brokers[pfBroker] } } : portfolio;
   const hasBrokers = brokerCount > 0;
-  const [rmBroker, setRmBroker] = useState(null); // broker waiting for "Skutečně odebrat"
+  const [rmBroker, setRmBroker] = useState(null);
+  // "Nahrát nový výpis" right in the portfolio summary
+  const stmtRef = useRef(null);
+  const stmtFor = useRef(null);
+  const [stmtBusy, setStmtBusy] = useState(false);
+  function pickStatement(id) { stmtFor.current = id; if (stmtRef.current) { stmtRef.current.value = ""; stmtRef.current.click(); } }
+  async function onStatement(e) {
+    const files = [...(e.target.files || [])];
+    e.target.value = "";
+    const b = brokerById(stmtFor.current);
+    if (!files.length || !(b?.parse || b?.parseFile)) return;
+    setStmtBusy(true);
+    try {
+      const res = await importStatement(b, files.length > 1 ? files : files[0], setPortfolio);
+      toast(t.importOk(res.positions.length));
+    } catch (err) {
+      toast(`${t.importFail}${err?.message && err.message !== "0" ? ": " + err.message : ""}`);
+    } finally { setStmtBusy(false); }
+  } // broker waiting for "Skutečně odebrat"
   const pfHeader = tab === "dashboard" && hasBrokers ? ((actions, extra) => {
           const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorsAll, riskOverrides);
           const brokerIds = Object.keys(portfolio.brokers || {});
@@ -489,6 +508,15 @@ export default function App() {
                     <button className="pfs-x" title={cz ? "Odebrat brokera" : "Remove broker"} aria-label={cz ? `Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
                   </span>
                 ))}
+              </div>
+              <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
+              <div className="pfs-upload">
+                {brokerIds.filter((id) => id !== "manual").map((id) => (
+                  <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
+                    📄 {stmtBusy ? (cz ? "Nahrávám…" : "Uploading…") : brokerIds.length > 1 ? (cz ? `Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? "Nahrát nový výpis" : "Upload new statement")}
+                  </button>
+                ))}
+                {(() => { const a = portfolio.brokers?.[brokerIds[0]]; return brokerIds.length === 1 && a?.reportDate ? <span className="muted small">{cz ? "aktuální výpis k" : "statement as of"} {new Date(a.reportDate).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span> : null; })()}
               </div>
               {rmBroker && portfolio.brokers?.[rmBroker] && (
                 <div className="pfs-confirm">
