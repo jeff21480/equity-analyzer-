@@ -46,7 +46,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
   const [confirmRm, setConfirmRm] = useState(null); // ticker waiting for the 2nd click
-  // my saved fair-price valuations (Férová cena tab), newest per ticker
+  // my saved fair-price valuations (Odhad hodnoty tab), newest per ticker
   const fair = {};
   for (const v of saved) {
     const k = (v.ticker || v.name || "").toUpperCase().replace(/\.(US)$/, "");
@@ -101,7 +101,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
                 <span>{lang === "en" ? "Stock" : "Titul"}</span>
                 <span className="pf-c-buy">{lang === "en" ? "Buy price" : "Nákupní cena"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Price" : "Cena"}</span>
-                <span className="pf-c-fv">{lang === "en" ? "Fair" : "Férová"}</span>
+                <span className="pf-c-fv">{lang === "en" ? "Estimate" : "Odhad"}</span>
                 <span className="pf-c-mid">{lang === "en" ? "Today" : "Dnes"}</span>
                 <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : "Zisk / ztráta"}</span>
                 <span className="pf-c-num">{lang === "en" ? "Value" : "Hodnota"}</span>
@@ -137,9 +137,9 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
                     <div className="pf-c-num pf-num pf-cell-price">
                       <div>{fmtMoney(r.price, r.currency, lang)}</div>
                       <div className="sub pf-buy-m">{lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
-                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
+                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "est." : "odh."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
                     </div>
-                    <div className="pf-c-fv" title={r.fv ? `${r.fv.modelName || ""} · ${r.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Férová cena")}>
+                    <div className="pf-c-fv" title={r.fv ? `${r.fv.modelName || ""} · ${r.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Odhad hodnoty")}>
                       {r.fv && Number.isFinite(r.fv.base) ? (
                         <>
                           <div className="wl-fv-v">{fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}</div>

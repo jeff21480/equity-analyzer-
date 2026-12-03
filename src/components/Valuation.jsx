@@ -125,7 +125,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     }
     setRes(preset.base != null ? { ...preset, warns: [] } : null);
     // opened from the watchlist / stock detail (no saved model yet): recommend a model and
-    // fill in every input automatically – the user only presses "Spočítat férovou cenu"
+    // fill in every input automatically – the user only presses "Spočítat odhad hodnoty"
     if (!preset.model && preset.base == null && preset.ticker) {
       setTkInput(preset.ticker);
       advise(null, preset.ticker, preset.name);
@@ -232,13 +232,13 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
               : <div className="adv-head"><b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""}</div>}
             <ul>{advice.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
             {advice.model && autoInfo && !autoInfo.missing && (
-              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : "Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat férovou cenu."}</div>
+              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : "Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat odhad hodnoty."}</div>
             )}
             {advice.model && autoInfo?.missing && (
               <div className="muted tiny">{lang === "en" ? "We could not find all data for this company – please complete the empty fields." : "Pro tuto firmu jsme nenašli všechna data – doplňte prosím prázdná pole."}</div>
             )}
             {advice.model && autoInfo?.demo && (
-              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : "Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – férová cena je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy."}</div>
+              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : "Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – odhad hodnoty je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy."}</div>
             )}
           </div>
         )}
@@ -340,6 +340,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
           <div className="tile-sub">{res?.warns?.length ? res.warns.join(" • ") : "—"}</div>
         </div>
       </div>
+      {res && <p className="muted small" style={{ margin: "8px 0 0" }}>ℹ️ {lang === "en" ? "This is the result of your own model based on the assumptions entered – not investment advice and not a forecast of the future price." : "Jde o výsledek vašeho vlastního modelu podle zadaných předpokladů – není to investiční doporučení ani předpověď budoucí ceny."}</p>}
 
       {res && <button className="btn save-big" onClick={save}>⭐ {V.save}</button>}
 

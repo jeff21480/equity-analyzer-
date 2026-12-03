@@ -142,10 +142,10 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
         )}
         {lots.length > 0 && show.buys && Number.isFinite(avgPrice) && <span className="pt-avg"><i />{C.avgBuy}: {fmtNum(avgPrice, lang, 2)} {currency}</span>}
         {Number.isFinite(fairValue) && (
-          <label className="pt-toggle"><input type="checkbox" checked={show.fair} onChange={(e) => setShow({ ...show, fair: e.target.checked })} /><i className="pt-fair-i" />
-            {lang === "en" ? "Fair price" : "Férová cena"}: {fmtNum(fairValue, lang, 2)} {currency}
-            {Number.isFinite(price) && price > 0 && <b className={fairValue >= price ? "up" : "down"} style={{ marginLeft: 6 }}>{fairValue >= price ? (lang === "en" ? "upside" : "potenciál") : (lang === "en" ? "above by" : "nad o")} {fmtNum(Math.abs((fairValue / price - 1) * 100), lang, 1)} %</b>}
-          </label>
+          <label className="pt-toggle"><input type="checkbox" checked={show.fair} onChange={(e) => setShow({ ...show, fair: e.target.checked })} /><i className="pt-fair-i" /><span>
+            {lang === "en" ? "Value estimate" : "Odhad hodnoty"}:&nbsp;<span className="nowrap">{fmtNum(fairValue, lang, 2)} {currency}</span>
+            {Number.isFinite(price) && price > 0 && <b className={`nowrap ${fairValue >= price ? "up" : "down"}`} style={{ marginLeft: 6 }} title={lang === "en" ? "Difference from the current price" : "Rozdíl od aktuální ceny"}>({fairValue >= price ? "+" : "−"}{fmtNum(Math.abs((fairValue / price - 1) * 100), lang, 1)} % {lang === "en" ? "vs price" : "od ceny"})</b>}
+          </span></label>
         )}
       </div>
       <div ref={box} style={{ position: "relative", height: H }}>
@@ -216,7 +216,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
             {show.fair && Number.isFinite(fairValue) && (
               <g>
                 <line x1={padL} x2={w - padR} y1={y(fairValue)} y2={y(fairValue)} className="pc-fair" />
-                <text x={padL + 4} y={y(fairValue) - 5} className="pc-fair-lbl">{lang === "en" ? "Fair" : "Férová"}</text>
+                <text x={padL + 4} y={y(fairValue) - 5} className="pc-fair-lbl">{lang === "en" ? "Estimate" : "Odhad"}</text>
                 <rect x={w - padR + 2} y={y(fairValue) - 9} width={padR - 4} height="18" rx="4" className="pc-fair-tag" />
                 <text x={w - padR + 6} y={y(fairValue) + 4} className="pc-avg-text">{fmtNum(fairValue, lang, fairValue < 100 ? 2 : 0)}</text>
               </g>

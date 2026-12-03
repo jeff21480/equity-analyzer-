@@ -69,7 +69,7 @@ const CZ = {
     revenue: "Rychle rostoucí firma, která zatím nevydělává (nebo jen málo) – oceňuje se podle budoucích tržeb a cílové marže.",
     graham: "Hodnotová / cyklická firma s nízkým oceněním – vhodný je konzervativní Grahamův vzorec.",
   },
-  etf: "Jde o ETF / fond – ten nemá vlastní zisky ani cash flow, proto se férová hodnota nepočítá. Cena fondu odpovídá hodnotě akcií uvnitř.",
+  etf: "Jde o ETF / fond – ten nemá vlastní zisky ani cash flow, proto se odhad hodnoty nepočítá. Cena fondu odpovídá hodnotě akcií uvnitř.",
   crypto: "Krypto těžaři a firmy s bitcoinem nemají stabilní zisk – použijte model podle tržeb a počítejte s velkou nejistotou.",
   bank: "Banky a pojišťovny se oceňují podle účetní hodnoty (P/B) – jejich cash flow tvoří vklady a úvěry, takže DCF nedává smysl.",
   whyRevenue: "Firma zatím nevydělává, proto se oceňuje podle budoucích tržeb a cílové marže.",

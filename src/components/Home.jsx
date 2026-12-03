@@ -304,10 +304,10 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       </div>
       <div className="wl3-tools">
         <div className="wl3-sort">
-          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Fair" : "Férová", size: lang === "en" ? "Position size" : "Velikost pozice" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
+          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Estimate" : "Odhad", size: lang === "en" ? "Position size" : "Velikost pozice" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
           {sortOpen && (
             <div className="wl3-sort-pop card">
-              {[[null, lang === "en" ? "Default" : "Výchozí"], ["size", lang === "en" ? "Position size" : "Velikost pozice"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Fair price" : "Férová cena"], ["month", H.colMonth]].map(([k, l]) => (
+              {[[null, lang === "en" ? "Default" : "Výchozí"], ["size", lang === "en" ? "Position size" : "Velikost pozice"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Value estimate" : "Odhad hodnoty"], ["month", H.colMonth]].map(([k, l]) => (
                 <button key={l} className={sort.key === k ? "on" : ""} onClick={() => { setSort((x) => ({ key: k, dir: x.key === k && k ? -x.dir : -1 })); setSortOpen(false); }}>{l}{sort.key === k && k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</button>
               ))}
             </div>
@@ -366,7 +366,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     <div className="wl3-sub">
                       <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
                       {list === "mine" && it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : `Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
-                      {it.fv && Number.isFinite(it.fv.base) && !(list === "mine" && it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "fair" : "fér."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
+                      {it.fv && Number.isFinite(it.fv.base) && !(list === "mine" && it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "est." : "odh."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}

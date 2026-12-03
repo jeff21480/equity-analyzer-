@@ -81,7 +81,7 @@ function Terms({ cz }) {
       <p>Equity Analyzer je nástroj pro přehled vlastního portfolia a vzdělávání v oblasti investic. Provozuje ho {OPERATOR.cz}. Aplikace je zatím ve zkušebním provozu (beta) a je zdarma.</p>
 
       <h3>2. Nejde o investiční doporučení</h3>
-      <p><b>Nic v aplikaci není investiční doporučení, investiční poradenství ani nabídka k nákupu či prodeji cenných papírů.</b> „Férová cena“, modely ocenění, hodnocení zdraví firmy, přehledy superinvestorů a insiderů i zprávy jsou jen informativní výpočty a přehledy z veřejných zdrojů. O svých investicích rozhodujete sami a na vlastní riziko. Investování je spojeno s rizikem ztráty; minulé výnosy nezaručují budoucí.</p>
+      <p><b>Nic v aplikaci není investiční doporučení, investiční poradenství ani nabídka k nákupu či prodeji cenných papírů.</b> „Odhad hodnoty“, modely ocenění, hodnocení zdraví firmy, přehledy superinvestorů a insiderů i zprávy jsou jen informativní výpočty a přehledy z veřejných zdrojů. O svých investicích rozhodujete sami a na vlastní riziko. Investování je spojeno s rizikem ztráty; minulé výnosy nezaručují budoucí.</p>
 
       <h3>3. Data a jejich přesnost</h3>
       <p>Ceny a další údaje pocházejí od třetích stran (např. Twelve Data, Finnhub, SEC) a mohou být zpožděné, neúplné nebo chybné. Část údajů může být označena jako ukázková. Výpočty z výpisů brokerů závisí na formátu souboru – výsledky si vždy ověřte u svého brokera. Za správnost dat třetích stran neodpovídáme.</p>
