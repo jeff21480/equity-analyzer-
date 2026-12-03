@@ -47,9 +47,27 @@ export function tradeStats(trades) {
         .filter((x) => Number.isFinite(x) && x >= 0);
       return d.length ? d.reduce((a, b) => a + b, 0) / d.length : NaN;
     })(),
+    ...seriesStats(known),
     best: known.reduce((b, t) => (!b || t.pl > b.pl ? t : b), null),
     worst: known.reduce((w, t) => (!w || t.pl < w.pl ? t : w), null),
   };
+}
+
+// in time order: longest run of wins / losses, deepest fall of the cumulative realised result,
+// and how long winners vs losers were held (like the broker's own statistics)
+function seriesStats(known) {
+  const list = [...known].filter((t) => t.closeTime).sort((a, b) => String(a.closeTime).localeCompare(String(b.closeTime)));
+  let w = 0, l = 0, maxW = 0, maxL = 0, cum = 0, peak = 0, maxDD = 0;
+  for (const t of list) {
+    if (t.pl > 0) { w++; l = 0; } else if (t.pl < 0) { l++; w = 0; }
+    maxW = Math.max(maxW, w); maxL = Math.max(maxL, l);
+    cum += t.pl; peak = Math.max(peak, cum); maxDD = Math.min(maxDD, cum - peak);
+  }
+  const hold = (arr) => {
+    const d = arr.map((t) => (t.openTime && t.closeTime ? (new Date(t.closeTime) - new Date(t.openTime)) / 86400000 : NaN)).filter((x) => Number.isFinite(x) && x >= 0);
+    return d.length ? d.reduce((a, b) => a + b, 0) / d.length : NaN;
+  };
+  return { winStreak: maxW, lossStreak: maxL, maxDrawdown: maxDD, holdWin: hold(list.filter((t) => t.pl > 0)), holdLoss: hold(list.filter((t) => t.pl < 0)) };
 }
 
 // [{ month: "2026-11", ...stats }] newest first
