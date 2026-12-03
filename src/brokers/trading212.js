@@ -2,6 +2,7 @@
 // column layout; header names are matched loosely because they vary between
 // export versions ("Total" + "Currency (Total)" vs. older "Total (EUR)").
 import { parseNum } from "../lib/format.js";
+import { monthKey } from "./xtb.js";
 import { demoFx } from "../data/demo.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
@@ -93,6 +94,8 @@ export function parseTrading212(sheets) {
   const cash = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   let reportDate = null;
   let balance = 0; // running cash balance in the account currency
+  const byMonth = {}; // "YYYY-MM" → { dep, wd, div, tax } (Stroj času, daně, přijaté dividendy)
+  const bump = (t, key, v) => { const m = monthKey(t); if (!m || !Number.isFinite(v)) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] += v; };
 
   for (const { r, a, t } of data) {
     if (t && (!reportDate || t > reportDate)) reportDate = t;
@@ -142,10 +145,12 @@ export function parseTrading212(sheets) {
       }
       pos.set(tk, p);
     } else if (a.includes("dividend")) {
+      const wht = Math.abs(z(num(r, C.wht))) * (Number.isFinite(num(r, C.rate)) && num(r, C.rate) > 0 ? 1 / num(r, C.rate) : 1);
       cash.dividends += z(total);
-      cash.taxes += Math.abs(z(num(r, C.wht))) * (Number.isFinite(num(r, C.rate)) && num(r, C.rate) > 0 ? 1 / num(r, C.rate) : 1);
-    } else if (a.includes("deposit")) cash.deposits += Math.abs(z(total));
-    else if (a.includes("withdraw")) cash.withdrawals += Math.abs(z(total));
+      cash.taxes += wht;
+      bump(t, "div", z(total) + wht); bump(t, "tax", wht); // total is after the withholding tax → gross = total + tax
+    } else if (a.includes("deposit")) { cash.deposits += Math.abs(z(total)); bump(t, "dep", Math.abs(z(total))); }
+    else if (a.includes("withdraw")) { cash.withdrawals += Math.abs(z(total)); bump(t, "wd", Math.abs(z(total))); }
     else if (a.includes("interest")) cash.interest += z(total);
   }
 
@@ -154,6 +159,7 @@ export function parseTrading212(sheets) {
     avgPrice: p.costPx / p.qty, currency: p.currency, statementPrice: p.last,
     investedAcc: p.costAcc, lots: p.lots,
   }));
+  if (Object.keys(byMonth).length) cash.byMonth = byMonth;
   const hasDeposits = cash.deposits > 0; // a partial export (no deposits) cannot give a reliable balance
   return { accountCurrency, positions, reportDate, trades: trades.reverse(), cashSummary: cash, cash: hasDeposits && balance > 0.5 ? { [accountCurrency]: Math.round(balance * 100) / 100 } : null };
 }

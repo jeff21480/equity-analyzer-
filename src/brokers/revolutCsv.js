@@ -2,6 +2,7 @@
 // Date, Ticker, Type, Quantity, Price per share, Total Amount, Currency, FX Rate
 // Written from the publicly known layout; amounts may carry a currency prefix ("USD 12.50").
 import { parseNum } from "../lib/format.js";
+import { monthKey } from "./xtb.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
 const money = (v) => parseNum(String(v ?? "").replace(/[A-Z]{3}|[$€£]/g, "").trim());
@@ -23,6 +24,7 @@ export function parseRevolutCsv(sheets) {
   const pos = new Map(), trades = [];
   const cash = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   const bal = {};
+  const flows = []; // [month, key, amount, ccy] → byMonth in the account currency
   let reportDate = null;
   for (const { r, t, ty } of data) {
     if (t && (!reportDate || t > reportDate)) reportDate = t;
@@ -49,14 +51,17 @@ export function parseRevolutCsv(sheets) {
         bal[ccy] = (bal[ccy] || 0) + proceeds;
       }
       pos.set(tk, p);
-    } else if (ty.includes("dividend")) { cash.dividends += total; bal[ccy] = (bal[ccy] || 0) + total; }
-    else if (ty.includes("top-up") || ty.includes("top up") || ty.includes("deposit")) { cash.deposits += total; bal[ccy] = (bal[ccy] || 0) + total; }
-    else if (ty.includes("withdrawal")) { cash.withdrawals += total; bal[ccy] = (bal[ccy] || 0) - total; }
+    } else if (ty.includes("dividend")) { cash.dividends += total; bal[ccy] = (bal[ccy] || 0) + total; flows.push([monthKey(t), "div", total, ccy]); }
+    else if (ty.includes("top-up") || ty.includes("top up") || ty.includes("deposit")) { cash.deposits += total; bal[ccy] = (bal[ccy] || 0) + total; flows.push([monthKey(t), "dep", total, ccy]); }
+    else if (ty.includes("withdrawal")) { cash.withdrawals += total; bal[ccy] = (bal[ccy] || 0) - total; flows.push([monthKey(t), "wd", total, ccy]); }
     else if (ty.includes("fee")) { cash.fees += total; bal[ccy] = (bal[ccy] || 0) - total; }
     else if (ty.includes("split")) { const p = pos.get(tk); const q = parseNum(r[C.qty]); if (p && Number.isFinite(q)) p.qty += q; }
   }
   const ccys = Object.keys(bal);
   const accountCurrency = ccys.length === 1 ? ccys[0] : "USD";
+  const byMonth = {};
+  for (const [m, key, v, c] of flows) if (m && c === accountCurrency) { const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] += v; }
+  if (Object.keys(byMonth).length) cash.byMonth = byMonth;
   const positions = [...pos.values()].filter((p) => p.qty > 1e-9).map((p) => ({
     ticker: p.ticker, brokerSymbol: p.ticker, name: p.ticker, qty: p.qty, avgPrice: p.cost / p.qty, currency: p.currency,
     statementPrice: p.last, investedAcc: p.currency === accountCurrency ? p.cost : undefined, lots: p.lots,

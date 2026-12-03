@@ -78,7 +78,7 @@ export default function TaxReport({ portfolio, lang }) {
         {r.dividends.known ? (
           <span>{cz ? `hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}. Zahraniční dividendy se uvádějí v hrubé výši v příloze č. 3 (podle států) – sraženou daň si tam započtete.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
         ) : (
-          <span className="muted">{cz ? "Rozpis dividend po měsících uvidíte po novém nahrání výpisu (zatím umíme u XTB)." : "Re-upload the statement to see dividends."}</span>
+          <span className="muted">{cz ? "Rozpis dividend po měsících uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro a CSV z Revolutu)." : "Re-upload the statement to see dividends."}</span>
         )}
       </div>
 

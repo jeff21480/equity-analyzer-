@@ -201,7 +201,7 @@ export function parseXtbClosed(sheets, accountCurrency = "CZK") {
 }
 
 // "YYYY-MM" from an Excel date, ISO text or "dd.mm.yyyy …"
-function monthKey(v) {
+export function monthKey(v) {
   if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 7);
   if (typeof v === "number" && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 7);
   const t = String(v ?? "").trim();

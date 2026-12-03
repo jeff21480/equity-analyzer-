@@ -2,6 +2,7 @@
 // or just the closed positions. Written from the publicly known layout; column names
 // are matched loosely because eToro renames them between versions.
 import { parseNum } from "../lib/format.js";
+import { monthKey } from "./xtb.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 // column aliases – English and Czech exports (diacritics removed before matching)
@@ -99,22 +100,31 @@ export function parseEtoro(sheets) {
 
   // dividends & cash operations (other sheets, optional)
   const cash = { fees: trades.reduce((s, t) => s + t.fees, 0), taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
+  const byMonth = {};
+  const bump = (d, key, v) => { const m = monthKey(d); if (!m || !Number.isFinite(v)) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] += v; };
   const D = findTable(sheets, [["net dividend received", "cista prijata dividenda", "cista dividenda"]]);
   if (D) {
     const iNet = D.head.findIndex((h) => /^(net dividend received|cista)/.test(h)), iTax = D.head.findIndex((h) => /^(withholding tax amount|srazkov)/.test(h));
-    for (const r of D.rows.slice(D.hi + 1)) { cash.dividends += z(parseNum(r?.[iNet])); if (iTax >= 0) cash.taxes += Math.abs(z(parseNum(r?.[iTax]))); }
+    const iDate = D.head.findIndex((h) => /^(date of payment|datum)/.test(h));
+    for (const r of D.rows.slice(D.hi + 1)) {
+      const net = z(parseNum(r?.[iNet])), tax = iTax >= 0 ? Math.abs(z(parseNum(r?.[iTax]))) : 0;
+      cash.dividends += net; cash.taxes += tax;
+      bump(iDate >= 0 ? r?.[iDate] : null, "div", net + tax); bump(iDate >= 0 ? r?.[iDate] : null, "tax", tax);
+    }
   }
   const AC = findTable(sheets, [A.type, A.amount, ["date", "datum"]]);
   if (AC && AC.name !== T.name) {
     const iType = AC.head.findIndex((h) => A.type.some((k) => h.startsWith(k))), iAmt = AC.head.findIndex((h) => A.amount.some((k) => h.startsWith(k)));
+    const iDate = AC.head.findIndex((h) => h === "date" || h === "datum" || h.startsWith("date") || h.startsWith("datum"));
     for (const r of AC.rows.slice(AC.hi + 1)) {
       const ty = norm(r?.[iType]), amt = parseNum(r?.[iAmt]);
       if (!Number.isFinite(amt)) continue;
-      if (ty.startsWith("deposit") || ty.startsWith("vklad")) cash.deposits += Math.abs(amt);
-      else if ((ty.includes("withdraw") && !ty.includes("request")) || ty.startsWith("vyber")) cash.withdrawals += Math.abs(amt);
+      if (ty.startsWith("deposit") || ty.startsWith("vklad")) { cash.deposits += Math.abs(amt); bump(iDate >= 0 ? r?.[iDate] : null, "dep", Math.abs(amt)); }
+      else if ((ty.includes("withdraw") && !ty.includes("request")) || ty.startsWith("vyber")) { cash.withdrawals += Math.abs(amt); bump(iDate >= 0 ? r?.[iDate] : null, "wd", Math.abs(amt)); }
       else if (ty.includes("interest") || ty.includes("urok")) cash.interest += amt;
     }
   }
+  if (Object.keys(byMonth).length) cash.byMonth = byMonth;
   trades.sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
   return { accountCurrency, positions: [], reportDate, trades, cashSummary: cash };
 }

@@ -1,6 +1,6 @@
 // Czech income tax on selling securities (individuals) – an informational helper, not tax advice.
 //  • Time test: shares held for more than 3 years can be sold tax-free (§ 4 odst. 1 písm. w ZDP;
-//    since 2025 the exemption is capped at 40 mil. CZK of proceeds a year).
+//    the 40 mil. CZK cap applied to 2025 sales only, abolished from 2026).
 //  • 100 000 CZK limit: if the year's total proceeds from selling securities (not counting sales
 //    already exempt by the time test) stay at or below 100 000 CZK, they are tax-free as well.
 import { fxRate } from "../data/provider.js";

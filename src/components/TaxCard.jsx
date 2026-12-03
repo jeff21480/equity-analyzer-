@@ -69,7 +69,7 @@ export default function TaxCard({ portfolio, quotes, lang, onOpen }) {
       {rows.length > 6 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? "Zobrazit méně" : "Show less") : (cz ? `Zobrazit všech ${rows.length}` : `Show all ${rows.length}`)}</button>}
       <p className="muted tiny" style={{ marginTop: 8 }}>
         {cz
-          ? "Orientační výpočet podle českého zákona o daních z příjmů: akcie držené déle než 3 roky lze prodat bez daně (od roku 2025 do 40 mil. Kč ročně); prodeje kratší než 3 roky jsou osvobozené, pokud jejich součet za rok nepřesáhne 100 000 Kč. Počítá se z dat nákupů ve výpisu brokera. Nejde o daňové poradenství – v případě pochybností se obraťte na daňového poradce."
+          ? "Orientační výpočet podle českého zákona o daních z příjmů: akcie držené déle než 3 roky lze prodat bez daně bez ohledu na částku (limit 40 mil. Kč platil jen pro prodeje v roce 2025, od roku 2026 je zrušen); prodeje kratší než 3 roky jsou osvobozené, pokud jejich součet za rok nepřesáhne 100 000 Kč. Počítá se z dat nákupů ve výpisu brokera. Nejde o daňové poradenství – v případě pochybností se obraťte na daňového poradce."
           : "Indicative calculation under Czech income tax rules. Not tax advice."}
       </p>
     </section>
