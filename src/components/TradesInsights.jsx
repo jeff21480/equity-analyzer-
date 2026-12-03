@@ -240,7 +240,7 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
 
   // portfolio value snapshots (CZK) → display currency
   const hk = fxRate("CZK", ccy);
-  const vals = showValue ? Object.entries(history || {}).filter(([, x]) => x && x.v > 0).sort(([a], [b]) => a.localeCompare(b)).map(([d, x]) => ({ d, v: x.v * hk, inv: Number.isFinite(x.inv) ? x.inv * hk : NaN })) : [];
+  const vals = showValue ? Object.entries(history || {}).filter(([, x]) => x && x.v > 0).sort(([a], [b]) => a.localeCompare(b)).map(([d, x]) => ({ d, v: x.v * hk, inv: Number.isFinite(x.inv) ? x.inv * hk : NaN, rl: Number.isFinite(x.rl) ? x.rl * hk : NaN, cf: Number.isFinite(x.cf) ? x.cf * hk : NaN, bf: !!x.bf })) : [];
 
   // key moments
   const moments = [];
@@ -259,7 +259,7 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
   if (depM) moments.push({ ic: "🏦", when: depM, title: cz ? "Největší vklad" : "Largest deposit", main: fmtMoney(flows[depM].dep, ccy, lang, 0) });
   if (vals.length >= 5) {
     // deepest fall without the effect of deposits (time-weighted)
-    const r = twr(vals.map((x) => ({ v: x.v, inv: x.inv })));
+    const r = twr(vals.map((x) => ({ v: x.v, inv: x.inv, rl: x.rl, cf: x.cf })));
     let peak = 0, peakI = 0, dd = 0, ddI = 0, ddPeak = 0;
     r.forEach((x, i) => { const lvl = 100 + x; if (lvl > peak) { peak = lvl; peakI = i; } const d = (lvl / peak - 1) * 100; if (d < dd) { dd = d; ddI = i; ddPeak = peakI; } });
     const lastLvl = 100 + r[r.length - 1];
@@ -270,7 +270,11 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
   // chart: value line (snapshots) + money put in (cumulative net deposits, step)
   const W = 640, H = 190, P = 8;
   let cum = 0;
-  const depLine = flowMonths.map((m) => { cum += flows[m].dep - flows[m].wd; return { d: `${m}-15`, v: cum }; });
+  // without deposits from the statement → compare with what the held stocks cost
+  const useInv = !flowMonths.length && vals.filter((x) => Number.isFinite(x.inv) && x.inv > 0).length >= 2;
+  const depLine = useInv
+    ? vals.filter((x) => Number.isFinite(x.inv) && x.inv > 0).map((x) => ({ d: x.d, v: x.inv }))
+    : flowMonths.map((m) => { cum += flows[m].dep - flows[m].wd; return { d: `${m}-15`, v: cum }; });
   const t0s = [vals[0]?.d, depLine[0]?.d].filter(Boolean).sort()[0];
   const today = new Date().toISOString().slice(0, 10);
   const hasChart = vals.length >= 2 || depLine.length >= 2;
@@ -300,7 +304,7 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
       <h3 className="ti-h">⏱️ {cz ? "Stroj času" : "Time machine"} {t0s && <span className="muted small">· {lbl(t0s)} – {cz ? "dnes" : "today"}</span>}</h3>
       <div className="ti-tm-top">
         {last && <div><span>{cz ? "Hodnota dnes" : "Value today"}</span><b>{fmtMoney(last.v, ccy, lang, 0)}</b></div>}
-        {Number.isFinite(depNow) && <div><span>{cz ? "Vloženo (vklady − výběry)" : "Net deposits"}</span><b>{fmtMoney(depNow, ccy, lang, 0)}</b></div>}
+        {Number.isFinite(depNow) && <div><span>{useInv ? (cz ? "Zaplaceno za držené akcie" : "Cost of holdings") : (cz ? "Vloženo (vklady − výběry)" : "Net deposits")}</span><b>{fmtMoney(depNow, ccy, lang, 0)}</b></div>}
         {last && Number.isFinite(depNow) && <div><span>{cz ? "Rozdíl" : "Difference"}</span><b className={tone(last.v - depNow)}>{fmtSignedMoney(last.v - depNow, ccy, lang, 0)}</b></div>}
       </div>
       {hasChart && (
@@ -317,11 +321,12 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
           {hover && <div className="ti-tip">{fmtDate(hover.d, lang)} · <b>{fmtMoney(hover.v, ccy, lang, 0)}</b></div>}
           <div className="ti-legend">
             {vals.length >= 2 && <span><i className="val" />{cz ? "Hodnota portfolia" : "Portfolio value"}</span>}
-            {step && <span><i className="dep" />{cz ? "Vložené peníze" : "Money put in"}</span>}
+            {step && <span><i className="dep" />{useInv ? (cz ? "Zaplaceno (nákupní cena)" : "Cost") : (cz ? "Vložené peníze" : "Money put in")}</span>}
           </div>
         </div>
       )}
-      {showValue && vals.length < 30 && <p className="muted tiny ti-note">{cz ? `Hodnotu portfolia si aplikace zapisuje každý den${vals[0] ? ` (od ${fmtDate(vals[0].d, lang)})` : ""} – čára se bude prodlužovat.` : "Value is recorded daily from now on."}</p>}
+      {vals.some((x) => x.bf) && <p className="muted tiny ti-note">{cz ? "Starší hodnoty jsou dopočítané z nákupů a prodejů ve výpisu a historických cen akcií a měn (orientačně, bez hotovosti a poplatků). Od začátku používání aplikace jde o skutečně zaznamenané hodnoty." : "Older values are rebuilt from the statement and historical prices (approximate)."}</p>}
+      {showValue && vals.length < 30 && !vals.some((x) => x.bf) && <p className="muted tiny ti-note">{cz ? `Hodnotu portfolia si aplikace zapisuje každý den${vals[0] ? ` (od ${fmtDate(vals[0].d, lang)})` : ""} – čára se bude prodlužovat.` : "Value is recorded daily from now on."}</p>}
       {!flowMonths.length && <p className="muted tiny ti-note">{cz ? "Vklady a dividendy po měsících se ukážou po novém nahrání výpisu z XTB." : "Re-upload the statement to see deposits and dividends by month."}</p>}
       {moments.length > 0 && (
         <>

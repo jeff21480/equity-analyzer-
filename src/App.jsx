@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox } from "./components/Inbox.jsx";
+import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
 import { dividendRows } from "./components/Dividends.jsx";
 import { demoFx } from "./data/demo.js";
@@ -135,13 +136,30 @@ export default function App() {
     setPfHistory((h) => {
       const cur = h[key];
       if (cur && Math.abs(cur.v - total.value) / total.value < 0.001 && (cur.spy || !spy)) return h;
-      const next = { ...h, [key]: { v: Math.round(total.value), inv: Number.isFinite(total.invested) ? Math.round(total.invested) : null, ...(spy ? { spy } : cur?.spy ? { spy: cur.spy } : {}) } };
+      const rl = Object.values(portfolio.brokers || {}).reduce((s, acc) => { const k = fxRate(acc.accountCurrency, "CZK"); return s + (acc.trades || []).reduce((t, x) => t + (Number.isFinite(x.pl) ? x.pl * k : 0), 0); }, 0);
+      const next = { ...h, [key]: { v: Math.round(total.value), inv: Number.isFinite(total.invested) ? Math.round(total.invested) : null, rl: Math.round(rl), ...(spy ? { spy } : cur?.spy ? { spy: cur.spy } : {}) } };
       const keys = Object.keys(next).sort();
       for (const k of keys.slice(0, Math.max(0, keys.length - 1500))) delete next[k];
       return next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotes, source, portfolio]);
+
+  // portfolio value back in time, rebuilt from the statements + historical prices (once per statement change)
+  const [backfilled, setBackfilled] = useState(null);
+  const bfSig = signature(portfolio);
+  const bfReady = source !== "demo" && Object.keys(quotes).length > 0;
+  useEffect(() => {
+    if (!bfReady || !Object.keys(portfolio.brokers || {}).length) return;
+    const cached = readCache(bfSig);
+    if (cached) { setBackfilled(cached); return; }
+    let alive = true;
+    backfill(portfolio, quotes).then((r) => { if (alive && r?.points) { setBackfilled(r.points); saveCache(bfSig, r.points); } }).catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bfSig, bfReady]);
+  // real daily snapshots win over the rebuilt values
+  const historyAll = useMemo(() => (backfilled ? { ...backfilled, ...pfHistory } : pfHistory), [backfilled, pfHistory]);
 
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
@@ -717,10 +735,10 @@ export default function App() {
           />} />
         )}
         {tab === "community" && <Community user={user} avatar={avatar} portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
-        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={pfHistory} />}
+        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard onSectorChange={setSectorOverride} header={pfHeader} pfHistory={pfHistory} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);

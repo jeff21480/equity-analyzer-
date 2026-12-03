@@ -12,7 +12,11 @@ export function twr(points) {
   let idx = 1;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
-    const flow = Number.isFinite(b.inv) && Number.isFinite(a.inv) ? b.inv - a.inv : 0;
+    // money put in / taken out between the two days: change of the purchase cost held,
+    // minus realised profit (a sale returns cost + profit – the profit is not a withdrawal)
+    let flow = Number.isFinite(b.inv) && Number.isFinite(a.inv) ? b.inv - a.inv : 0;
+    if (Number.isFinite(b.rl) && Number.isFinite(a.rl)) flow -= b.rl - a.rl;
+    if (Number.isFinite(b.cf) && Number.isFinite(a.cf)) flow = b.cf - a.cf; // rebuilt days: flows at the same prices
     const r = a.v > 0 ? (b.v - flow) / a.v : 1;
     idx *= Number.isFinite(r) && r > 0 ? r : 1;
     out.push((idx - 1) * 100);
