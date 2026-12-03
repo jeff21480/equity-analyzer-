@@ -7,6 +7,7 @@
 //   • big daily move (±5 %) of a stock the user holds
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
+//   • weekly summary on Sunday evening (profit over the week, earnings coming next week)
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
@@ -23,6 +24,28 @@ async function getJson(base, path) {
     const r = await fetch(`${base}${path}`);
     return r.ok ? await r.json() : null;
   } catch { return null; }
+}
+
+// "📊 Váš týden": profit change over the last 7 days from the synced daily values + earnings coming next week
+export function weekly(d, fund = {}, symOf = (t) => t, held = new Map()) {
+  const pts = Object.entries(d.pfHistory || {}).filter(([, x]) => x && x.v > 0).sort(([a], [b]) => a.localeCompare(b));
+  if (pts.length < 2) return null;
+  const [lastD, x1] = pts[pts.length - 1];
+  const weekAgo = new Date(new Date(lastD).getTime() - 7 * 86400000).toISOString().slice(0, 10);
+  const prev = [...pts].reverse().find(([dd]) => dd <= weekAgo);
+  if (!prev || lastD < new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)) return null; // no fresh data
+  const x0 = prev[1];
+  const profit = (x) => x.v - (Number.isFinite(x.inv) ? x.inv : 0) + (Number.isFinite(x.rl) ? x.rl : 0);
+  const both = Number.isFinite(x0.inv) && Number.isFinite(x1.inv);
+  const ch = both ? profit(x1) - profit(x0) : x1.v - x0.v;
+  const pct = (ch / x0.v) * 100;
+  const kc = (v) => `${v >= 0 ? "+" : "−"}${Math.round(Math.abs(v)).toLocaleString("cs-CZ").replace(/\u00a0/g, " ")} Kč`;
+  const in7 = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10), t0 = today();
+  const earn = [...held.keys()].filter((tk) => { const ne = fund[symOf(tk)]?.nextEarnings; return ne && ne > t0 && ne <= in7; }).slice(0, 4);
+  return {
+    title: `📊 Váš týden: ${kc(ch)} (${pct >= 0 ? "+" : "−"}${cz(Math.abs(pct).toFixed(1))} %)`,
+    body: `Portfolio má teď ${kc(x1.v).slice(1)}.${earn.length ? ` Příští týden výsledky: ${earn.join(", ")}.` : ""} Klepněte pro podrobnosti.`,
+  };
 }
 
 export async function check(req, res) {
@@ -83,6 +106,12 @@ export async function check(req, res) {
       for (const tk of new Set([...held.keys(), ...watch])) {
         const f = fund[symOf(tk)];
         if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}.`, url: "/?inbox=1" });
+      }
+      // weekly summary – Sunday from 16:00 UTC (17–18 h in Prague), once per week
+      const now = new Date();
+      if (now.getUTCDay() === 0 && now.getUTCHours() >= 16) {
+        const w = weekly(d, fund, symOf, held);
+        if (w) list.push({ key: `week:${today()}`, title: w.title, body: w.body, url: "/?inbox=1" });
       }
       for (const [cik, items] of Object.entries(freshAll)) {
         for (const x of items || []) {
