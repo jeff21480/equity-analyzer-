@@ -306,6 +306,9 @@ export default function App() {
     return [...m.values()];
   }, [portfolio, watchTickers, alerts, buyLevels]);
   const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang });
+  // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
+  const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
+  const setInboxHidden = (v) => { setInboxHiddenRaw(v); try { localStorage.setItem("ea_inbox_hidden_v1", v ? "1" : "0"); } catch { /* private mode */ } };
   const [inboxOpen, setInboxOpen] = useState(() => { try { return new URLSearchParams(window.location.search).has("inbox"); } catch { return false; } });
 
   // last REAL quote per symbol (also kept across app starts). When the free data plan
@@ -649,7 +652,7 @@ export default function App() {
               <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : "Část cen je živá, zbytek ukázkový (limit datového tarifu).") : ""}>
                 <span className="dot" /> {source === "live" ? t.dataLive : source === "partial" ? (lang === "en" ? "Partly live" : "Částečně živá") : t.dataDemo}
               </span>
-              <button className="btn secondary small ib-hbtn" onClick={() => { goTab("home"); setInboxOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={lang === "en" ? "Notifications" : "Upozornění"} title={lang === "en" ? "Notifications" : "Upozornění"}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
+              <button className="btn secondary small ib-hbtn" onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={lang === "en" ? "Notifications" : "Upozornění"} title={lang === "en" ? "Notifications" : "Upozornění"}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
               <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻</button>
             </div>
           </div>
@@ -684,7 +687,7 @@ export default function App() {
 
       <main className={`swipe-main ${slide}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSlide("")}>
        <ErrorBoundary lang={lang} resetKey={tab}>
-        {tab === "home" && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
             notes={notes}

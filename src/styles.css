@@ -2184,7 +2184,7 @@ b, strong { font-weight: 600; }
 .pt-fair-i { display: inline-block; width: 14px; height: 0 !important; border-top: 2px dotted #1fc97f; background: none !important; margin-right: 6px; vertical-align: middle; }
 
 /* ---------- Upozornění (main screen) ---------- */
-.ib { margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--radius2); background: rgba(255,255,255,.03); overflow: hidden; }
+.ib { position: relative; margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--radius2); background: rgba(255,255,255,.03); overflow: hidden; }
 .ib.has-new { border-color: rgba(251,179,21,.45); background: linear-gradient(135deg, rgba(251,179,21,.10), rgba(124,92,255,.06)); }
 .ib-head { width: 100%; display: flex; align-items: center; gap: 20px; padding: 12px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ib-bell { position: relative; font-size: 22px; line-height: 1; }
@@ -2192,7 +2192,9 @@ b, strong { font-weight: 600; }
 .ib.has-new .ib-bell { animation: ib-ring 2.4s ease-in-out infinite; transform-origin: 50% 0; }
 @keyframes ib-ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 85% { transform: rotate(-12deg); } 92% { transform: rotate(6deg); } }
 .ib-title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.ib-caret { color: var(--muted); }
+.ib-caret { color: var(--muted); margin-right: 34px; }
+.ib-x { position: absolute; top: 10px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--muted); font-size: 14px; cursor: pointer; display: grid; place-items: center; }
+.ib-x:hover { color: var(--text); background: rgba(255,255,255,.1); }
 .ib-body { padding: 0 14px 12px; }
 .ib-kicker { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted2); margin: 8px 0 4px; }
 .ib-list { list-style: none; margin: 0; padding: 0; }

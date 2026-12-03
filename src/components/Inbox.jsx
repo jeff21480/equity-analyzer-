@@ -76,7 +76,7 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
   return { live, sent, unread, seen, markSeen };
 }
 
-export default function InboxBar({ inbox, open, setOpen, onOpenStock, user, lang }) {
+export default function InboxBar({ inbox, open, setOpen, onOpenStock, onHide, user, lang }) {
   const cz = lang !== "en";
   const { live, sent, unread, seen, markSeen } = inbox;
   const [all, setAll] = useState(false);
@@ -109,6 +109,7 @@ export default function InboxBar({ inbox, open, setOpen, onOpenStock, user, lang
         </span>
         <span className="ib-caret">{open ? "▴" : "▾"}</span>
       </button>
+      {onHide && <button className="ib-x" onClick={onHide} aria-label={cz ? "Skrýt upozornění" : "Hide"} title={cz ? "Skrýt – ukáže se znovu, až přijde něco nového (nebo přes 🔔 nahoře)" : "Hide"}>✕</button>}
       {open && (
         <div className="ib-body">
           {live.length > 0 && (<>
