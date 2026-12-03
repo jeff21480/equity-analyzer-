@@ -223,13 +223,13 @@ export function parseXtbCash(sheets) {
   const iTime = head.findIndex((x) => x === "time" || x.includes("time") || x.includes("date"));
   const s = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   const byMonth = {}; // "YYYY-MM" → { dep, wd, div } for the "Stroj času" timeline
-  const bump = (r, key, v) => { const m = monthKey(r?.[iTime]); if (!m) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0 }); x[key] += v; };
+  const bump = (r, key, v) => { const m = monthKey(r?.[iTime]); if (!m) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] = (x[key] || 0) + v; };
   for (const r of rows.slice(h + 1)) {
     const type = norm(r?.[iType]);
     const amt = parseNum(r?.[iAmt]);
     if (!type || !Number.isFinite(amt) || type === "total") continue;
     if (type === "sec fee" || type === "commission" || type.includes("fee")) s.fees += -amt;
-    else if (type.includes("tax")) s.taxes += -amt;
+    else if (type.includes("tax")) { s.taxes += -amt; bump(r, "tax", -amt); }
     else if (type.startsWith("divid")) { s.dividends += amt; bump(r, "div", amt); }
     else if (type.includes("interest")) s.interest += amt;
     else if (type === "deposit") { s.deposits += amt; bump(r, "dep", amt); }

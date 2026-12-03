@@ -8,6 +8,7 @@ import Dividends, { dividendRows } from "./Dividends.jsx";
 import PortfolioFx from "./PortfolioFx.jsx";
 import SharePortfolio from "./SharePortfolio.jsx";
 import TaxCard from "./TaxCard.jsx";
+import TaxReport from "./TaxReport.jsx";
 import PortfolioHistory from "./PortfolioHistory.jsx";
 import { MyResults } from "./EarningsReport.jsx";
 import TickerLogo from "./TickerLogo.jsx";
@@ -194,6 +195,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
         </section>
         <MyResults stocks={stocks} lang={lang} />
         <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
+        <TaxReport portfolio={portfolio} lang={lang} />
         <section className="card an-sectors">
           <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} onSectorChange={onSectorChange} />
         </section>
