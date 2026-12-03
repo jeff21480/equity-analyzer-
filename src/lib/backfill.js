@@ -8,7 +8,7 @@ import { buildRows, positionCurrency } from "./portfolio.js";
 import { quoteSymbol, fxRate } from "../data/provider.js";
 
 const day = (x) => (x ? String(x instanceof Date ? x.toISOString() : x).slice(0, 10) : null);
-const CACHE_KEY = "ea_backfill_v2";
+const CACHE_KEY = "ea_backfill_v3";
 const FX_CCYS = ["USD", "EUR", "GBP", "CHF", "PLN", "DKK", "SEK", "NOK", "CAD", "HKD", "JPY"];
 
 // what was held and when (one "holding" = qty of a symbol between two dates)
@@ -88,7 +88,7 @@ export async function backfill(portfolio, quotes) {
   const calDays = Math.ceil((Date.now() - new Date(first)) / 864e5);
   const days = Math.min(1300, Math.max(30, Math.ceil(calDays * 0.72) + 10)); // trading days
   const syms = [...new Set(items.map((x) => x.sym))];
-  const ccys = [...new Set(items.map((x) => x.ccy).filter((c) => c && c !== "CZK" && FX_CCYS.includes(c)))];
+  const ccys = [...new Set(["USD", ...items.map((x) => x.ccy)].filter((c) => c && c !== "CZK" && FX_CCYS.includes(c)))]; // USD always – for the S&P 500 in CZK
   const fxSyms = ccys.map((c) => `${c}/CZK`);
   const ohlc = await fetchOhlc([...syms, ...fxSyms, "SPY"], days); // SPY = S&P 500 for the comparison
   const spy = series(ohlc.SPY);
@@ -137,7 +137,7 @@ export async function backfill(portfolio, quotes) {
       if (Number.isFinite(x.inv)) inv += x.inv;
     }
     const cf = flows.reduce((s2, [fd, fv]) => (fd <= d ? s2 + fv : s2), 0);
-    if (known && known >= total * 0.6) { const sp = spy(d); points[d] = { v: Math.round(v), inv: Math.round(inv), rl: Math.round(rl), cf: Math.round(cf), bf: 1, ...(Number.isFinite(sp) ? { spy: sp } : {}) }; }
+    if (known && known >= total * 0.6) { const sp = spy(d), usd = fx.USD?.(d); points[d] = { v: Math.round(v), inv: Math.round(inv), rl: Math.round(rl), cf: Math.round(cf), bf: 1, ...(Number.isFinite(sp) ? { spy: sp } : {}), ...(Number.isFinite(usd) ? { usd: +usd.toFixed(4) } : {}) }; }
   }
   const missing = syms.filter((s) => !covered.has(s));
   return { points, missing, first };

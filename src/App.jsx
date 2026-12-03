@@ -137,7 +137,7 @@ export default function App() {
       const cur = h[key];
       if (cur && Math.abs(cur.v - total.value) / total.value < 0.001 && (cur.spy || !spy)) return h;
       const rl = Object.values(portfolio.brokers || {}).reduce((s, acc) => { const k = fxRate(acc.accountCurrency, "CZK"); return s + (acc.trades || []).reduce((t, x) => t + (Number.isFinite(x.pl) ? x.pl * k : 0), 0); }, 0);
-      const next = { ...h, [key]: { v: Math.round(total.value), inv: Number.isFinite(total.invested) ? Math.round(total.invested) : null, rl: Math.round(rl), ...(spy ? { spy } : cur?.spy ? { spy: cur.spy } : {}) } };
+      const next = { ...h, [key]: { v: Math.round(total.value), inv: Number.isFinite(total.invested) ? Math.round(total.invested) : null, rl: Math.round(rl), ...(spy ? { spy } : cur?.spy ? { spy: cur.spy } : {}), ...(Number.isFinite(fxRate("USD", "CZK")) ? { usd: +fxRate("USD", "CZK").toFixed(4) } : {}) } };
       const keys = Object.keys(next).sort();
       for (const k of keys.slice(0, Math.max(0, keys.length - 1500))) delete next[k];
       return next;

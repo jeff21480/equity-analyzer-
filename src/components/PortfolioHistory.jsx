@@ -40,8 +40,11 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
   if (mode === "value") series = pts.map((p) => p.v * k);
   else {
     series = twr(pts);
-    const s0 = pts.find((p) => p.spy > 0)?.spy;
-    bench = s0 ? pts.map((p) => (p.spy > 0 ? (p.spy / s0 - 1) * 100 : NaN)) : null;
+    // S&P 500 converted to CZK (USD/CZK of that day), so it compares like-for-like with the portfolio in CZK
+    const usdNow = fxRate("USD", "CZK");
+    const spyCzk = (p) => (p.spy > 0 ? p.spy * (p.usd > 0 ? p.usd : usdNow) : NaN);
+    const s0 = pts.map(spyCzk).find((v) => v > 0);
+    bench = s0 ? pts.map((p) => (spyCzk(p) > 0 ? (spyCzk(p) / s0 - 1) * 100 : NaN)) : null;
   }
   const inv = mode === "value" ? pts.map((p) => (Number.isFinite(p.inv) ? p.inv * k : NaN)) : null;
   const vals = [...series, ...(bench || []), ...(inv || [])].filter(Number.isFinite);
@@ -80,6 +83,14 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
             {mode === "perf" && bench && <span className="muted small">S&P 500: <b className={tone(bench[hover ?? bench.length - 1])}>{fmtPct(bench[hover ?? bench.length - 1], lang, 1)}</b></span>}
             <span className="muted small">{fmtDate((hover != null ? pts[hover] : pts[pts.length - 1]).d, lang)}</span>
           </div>
+          {mode === "perf" && bench && (() => {
+            const b = [...bench].reverse().find(Number.isFinite), diff = last - b;
+            if (!Number.isFinite(diff) || pts.length < 5) return null;
+            const pb = Math.abs(diff).toFixed(1).replace(".", cz ? "," : ".");
+            return <p className={`ph-verdict ${diff >= 0 ? "up" : "down"}`}>{diff >= 0 ? "🏆 " : "📉 "}{cz
+              ? (diff >= 0 ? `Za zvolené období jste index S&P 500 porazil o ${pb} procentního bodu.` : `Za zvolené období jste za indexem S&P 500 o ${pb} procentního bodu – stejně by vydělal levný ETF fond na S&P 500.`)
+              : (diff >= 0 ? `You beat the S&P 500 by ${pb} pp.` : `You trail the S&P 500 by ${pb} pp.`)}</p>;
+          })()}
           <svg className="ph-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onMouseLeave={() => setHover(null)}
             onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - r.left) / r.width) * (pts.length - 1)); if (i >= 0 && i < pts.length) setHover(i); }}
             onTouchMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.touches[0].clientX - r.left) / r.width) * (pts.length - 1)); if (i >= 0 && i < pts.length) setHover(i); }}>
@@ -92,7 +103,7 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
           <div className="ph-legend muted small">
             {mode === "value"
               ? <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? "hodnota" : "value"}</span><span><i className="dash" />{cz ? "investováno" : "invested"}</span></>
-              : <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? "moje portfolio (bez vkladů)" : "my portfolio"}</span><span><i style={{ background: "#f2a600" }} />S&P 500</span></>}
+              : <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? "moje portfolio (bez vkladů)" : "my portfolio"}</span><span><i style={{ background: "#f2a600" }} />{cz ? "S&P 500 (v Kč)" : "S&P 500 (in CZK)"}</span></>}
             <span>{cz ? `${fmtNum(pts.length, lang, 0)} dní` : `${pts.length} days`}</span>
           </div>
         </>
