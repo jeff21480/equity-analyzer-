@@ -2182,3 +2182,28 @@ b, strong { font-weight: 600; }
 .pc-fair-tag { fill: #1fc97f; }
 .pc-fair-lbl { fill: #1fc97f; font-size: 10px; font-weight: 700; }
 .pt-fair-i { display: inline-block; width: 14px; height: 0 !important; border-top: 2px dotted #1fc97f; background: none !important; margin-right: 6px; vertical-align: middle; }
+
+/* ---------- Upozornění (main screen) ---------- */
+.ib { margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--radius2); background: rgba(255,255,255,.03); overflow: hidden; }
+.ib.has-new { border-color: rgba(251,179,21,.45); background: linear-gradient(135deg, rgba(251,179,21,.10), rgba(124,92,255,.06)); }
+.ib-head { width: 100%; display: flex; align-items: center; gap: 20px; padding: 12px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ib-bell { position: relative; font-size: 22px; line-height: 1; }
+.ib-bell i { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--down); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; display: grid; place-items: center; }
+.ib.has-new .ib-bell { animation: ib-ring 2.4s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes ib-ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 85% { transform: rotate(-12deg); } 92% { transform: rotate(6deg); } }
+.ib-title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ib-caret { color: var(--muted); }
+.ib-body { padding: 0 14px 12px; }
+.ib-kicker { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted2); margin: 8px 0 4px; }
+.ib-list { list-style: none; margin: 0; padding: 0; }
+.ib-item { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; border-bottom: 1px solid var(--line); }
+.ib-item:last-child { border-bottom: 0; }
+.ib-item.click { cursor: pointer; }
+.ib-item.click:hover { background: rgba(255,255,255,.04); }
+.ib-item.new { background: rgba(251,179,21,.08); }
+.ib-main { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: .88rem; }
+.ib-main span { color: var(--muted); font-size: .8rem; }
+.ib-when { font-size: .72rem; color: var(--muted2); white-space: nowrap; }
+.ib-go { color: var(--muted2); font-size: 18px; }
+.ib-hbtn { position: relative; }
+.ib-hbtn .fresh-dot { position: absolute; top: -6px; right: -6px; }

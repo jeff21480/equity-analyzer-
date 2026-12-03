@@ -7,7 +7,8 @@
 //   • big daily move (±5 %) of a stock the user holds
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
-// Each notification is sent at most once (per day / per event), remembered in push_subs.sent.
+// Each notification is sent at most once (per day / per event), remembered in push_subs.sent
+// as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
 import { vapidKeys, sb, sendPush, userFromToken } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
@@ -68,25 +69,25 @@ export async function check(req, res) {
       for (const [tk, a] of Object.entries(d.alerts || {})) {
         const p = q(tk)?.price;
         if (!Number.isFinite(p) || !a) continue;
-        if (Number.isFinite(a.above) && p >= a.above) list.push({ key: `above:${tk}:${a.above}:${today()}`, title: `🔔 ${tk} nad ${fmt(a.above)}`, body: `Cena ${tk} je teď ${fmt(p)} – překročila vaši hranici ${fmt(a.above)}.`, url: "/" });
-        if (Number.isFinite(a.below) && p <= a.below) list.push({ key: `below:${tk}:${a.below}:${today()}`, title: `🔔 ${tk} pod ${fmt(a.below)}`, body: `Cena ${tk} je teď ${fmt(p)} – klesla pod vaši hranici ${fmt(a.below)}.`, url: "/" });
+        if (Number.isFinite(a.above) && p >= a.above) list.push({ key: `above:${tk}:${a.above}:${today()}`, title: `🔔 ${tk} nad ${fmt(a.above)}`, body: `Cena ${tk} je teď ${fmt(p)} – překročila vaši hranici ${fmt(a.above)}.`, url: "/?inbox=1" });
+        if (Number.isFinite(a.below) && p <= a.below) list.push({ key: `below:${tk}:${a.below}:${today()}`, title: `🔔 ${tk} pod ${fmt(a.below)}`, body: `Cena ${tk} je teď ${fmt(p)} – klesla pod vaši hranici ${fmt(a.below)}.`, url: "/?inbox=1" });
       }
       for (const [tk, lvl] of Object.entries(d.buyLevels || {})) {
         const p = q(tk)?.price;
-        if (Number.isFinite(p) && Number.isFinite(lvl) && p <= lvl * 1.01) list.push({ key: `buy:${tk}:${lvl}:${today()}`, title: `🎯 ${tk} u nákupní ceny`, body: `${tk} stojí ${fmt(p)}, vaše nákupní cena je ${fmt(lvl)}.`, url: "/" });
+        if (Number.isFinite(p) && Number.isFinite(lvl) && p <= lvl * 1.01) list.push({ key: `buy:${tk}:${lvl}:${today()}`, title: `🎯 ${tk} u nákupní ceny`, body: `${tk} stojí ${fmt(p)}, vaše nákupní cena je ${fmt(lvl)}.`, url: "/?inbox=1" });
       }
       for (const tk of held.keys()) {
         const ch = q(tk)?.changePct;
-        if (Number.isFinite(ch) && Math.abs(ch) >= 5) list.push({ key: `move:${tk}:${today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/" });
+        if (Number.isFinite(ch) && Math.abs(ch) >= 5) list.push({ key: `move:${tk}:${today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
       }
       for (const tk of new Set([...held.keys(), ...watch])) {
         const f = fund[symOf(tk)];
-        if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}.`, url: "/" });
+        if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}.`, url: "/?inbox=1" });
       }
       for (const [cik, items] of Object.entries(freshAll)) {
         for (const x of items || []) {
           if (x.date < twoDaysAgo || !(x.kind === "stake" || x.type === "buy")) continue;
-          list.push({ key: `fresh:${x.url}`, title: `🔔 ${who[cik.replace(/^0+/, "")] || "Superinvestor"}: ${x.kind === "stake" ? "nový velký podíl" : "nákup"}`, body: `${x.ticker || ""} ${x.company || ""}`.trim(), url: "/" });
+          list.push({ key: `fresh:${x.url}`, title: `🔔 ${who[cik.replace(/^0+/, "")] || "Superinvestor"}: ${x.kind === "stake" ? "nový velký podíl" : "nákup"}`, body: `${x.ticker || ""} ${x.company || ""}`.trim(), url: "/?inbox=1" });
         }
       }
     }
@@ -101,7 +102,8 @@ export async function check(req, res) {
       for (const n of due) {
         try {
           await sendPush(s.sub, { title: n.title, body: n.body, url: n.url, tag: n.key });
-          done[n.key] = today();
+          // keep the text too, so the app can show it again in its "Upozornění" list
+          done[n.key] = { d: today(), at: new Date().toISOString(), t: n.title, b: n.body };
           sent++;
         } catch (e) {
           if (e.statusCode === 404 || e.statusCode === 410) { gone = true; break; }
@@ -109,7 +111,7 @@ export async function check(req, res) {
       }
       if (gone) { await sb(`push_subs?id=eq.${s.id}`, { method: "DELETE" }).catch(() => {}); removed++; continue; }
       const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-      for (const [k, v] of Object.entries(done)) if (v < cutoff) delete done[k];
+      for (const [k, v] of Object.entries(done)) if ((typeof v === "string" ? v : v?.d || "") < cutoff) delete done[k];
       await sb(`push_subs?id=eq.${s.id}`, { method: "PATCH", body: JSON.stringify({ sent: done }), headers: { Prefer: "return=minimal" } }).catch(() => {});
     }
     res.status(200).json({ subs: subs.length, sent, removed });
