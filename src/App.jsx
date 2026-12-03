@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox } from "./components/Inbox.jsx";
@@ -10,22 +10,22 @@ import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format
 import { buildOverview, cashTotal } from "./lib/portfolio.js";
 import { sectorOf, industryToSector } from "./lib/sectors.js";
 import { BASKET_SYMBOLS } from "./data/baskets.js";
-import SectorPerformance from "./components/SectorPerformance.jsx";
+const SectorPerformance = later(() => import("./components/SectorPerformance.jsx"));
 import Dashboard from "./components/Dashboard.jsx";
 import Portfolio from "./components/Portfolio.jsx";
 import Watchlist from "./components/Watchlist.jsx";
-import Valuation from "./components/Valuation.jsx";
-import About from "./components/About.jsx";
-import News from "./components/News.jsx";
+const Valuation = later(() => import("./components/Valuation.jsx"));
+const About = later(() => import("./components/About.jsx"));
+const News = later(() => import("./components/News.jsx"));
 import Home from "./components/Home.jsx";
-import Community from "./components/Community.jsx";
-import TradesPage from "./components/TradesPage.jsx";
-import CompoundCalc from "./components/CompoundCalc.jsx";
-import SmartMoney from "./components/SmartMoney.jsx";
-import Heatmap from "./components/Heatmap.jsx";
+const Community = later(() => import("./components/Community.jsx"));
+const TradesPage = later(() => import("./components/TradesPage.jsx"));
+const CompoundCalc = later(() => import("./components/CompoundCalc.jsx"));
+const SmartMoney = later(() => import("./components/SmartMoney.jsx"));
+const Heatmap = later(() => import("./components/Heatmap.jsx"));
 import StockDetail from "./components/StockDetail.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
-import Crypto from "./components/Crypto.jsx";
+const Crypto = later(() => import("./components/Crypto.jsx"));
 import { brokerById, STATEMENT_ACCEPT } from "./brokers/index.js";
 import { importStatement } from "./lib/importStatement.js";
 import { brokerColor } from "./lib/brokerUi.js";
@@ -34,11 +34,19 @@ import MarketBar from "./components/MarketBar.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
-import SupportModal from "./components/SupportModal.jsx";
-import AdminPanel from "./components/AdminPanel.jsx";
-import LegalModal from "./components/Legal.jsx";
+const SupportModal = later(() => import("./components/SupportModal.jsx"));
+const AdminPanel = later(() => import("./components/AdminPanel.jsx"));
+const LegalModal = later(() => import("./components/Legal.jsx"));
 import { authConfigured, getSupabase } from "./lib/supabase.js";
 import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
+
+// pages that are not on the first screen load only when opened → faster start
+function later(load) {
+  const C = lazy(load);
+  return function Later(props) {
+    return <Suspense fallback={<div className="lazy-wait" aria-busy="true" />}><C {...props} /></Suspense>;
+  };
+}
 
 const REFRESH_MS = 60_000;
 
