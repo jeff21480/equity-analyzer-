@@ -32,7 +32,35 @@ async function yahooRows(sym, days) {
 const CACHE = new Map(); // `${sym}|${days}` -> { at, rows }
 const TTL = 6 * 3_600_000;
 
+// ?divs=1 → past dividend payments (ex-dates and amounts, last 2 years) from Yahoo – for the dividend calendar
+const DIV_CACHE = new Map(); // sym -> { at, d }
+async function yahooDivs(sym) {
+  const ys = ySym(sym);
+  if (!ys) return null;
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=2y&interval=1mo&events=div`, { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } });
+  if (!r.ok) return null;
+  const res = (await r.json())?.chart?.result?.[0];
+  if (!res) return null;
+  const list = Object.values(res.events?.dividends || {})
+    .map((x) => [new Date(x.date * 1000).toISOString().slice(0, 10), Number(x.amount)])
+    .filter(([, a]) => Number.isFinite(a) && a > 0)
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  return { list, currency: res.meta?.currency, price: Number(res.meta?.regularMarketPrice) || null };
+}
+async function divs(req, res) {
+  const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40);
+  const out = {};
+  await Promise.all(symbols.map(async (sym) => {
+    const c = DIV_CACHE.get(sym);
+    if (c && Date.now() - c.at < 12 * 3_600_000) { out[sym] = c.d; return; }
+    try { const d = await yahooDivs(sym); if (d) { DIV_CACHE.set(sym, { at: Date.now(), d }); out[sym] = d; } } catch { /* skip */ }
+  }));
+  res.setHeader("Cache-Control", "s-maxage=21600, stale-while-revalidate=43200");
+  res.status(200).json({ divs: out });
+}
+
 export default async function handler(req, res) {
+  if (req.query.divs) return divs(req, res);
   const key = process.env.DATA_API_KEY || "";
   const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 60);
   const days = Math.min(1300, Math.max(5, Number(req.query.days) || 23));

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Donut from "./Donut.jsx";
 import { fmtDate, fmtMoney, fmtPct } from "../lib/format.js";
 import { quoteSymbol } from "../data/provider.js";
@@ -25,23 +25,75 @@ const L = {
 // stocks: merged holdings with valueAcc in baseCcy
 const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export function dividendRows(stocks, fundamentals) {
+export function dividendRows(stocks, fundamentals, hist = {}) {
   return stocks.map((r) => {
     const f = fundamentals[quoteSymbol(r)] || fundamentals[r.ticker] || {};
+    const h = fromHistory(r, hist[quoteSymbol(r)]);
+    if (h) return { ...r, f: { ...f, payDate: h.payDate, frequency: h.freq, demo: false }, yieldPct: Number.isFinite(r.valueAcc) && r.valueAcc > 0 ? (h.annual / r.valueAcc) * 100 : 0, annual: h.annual, freq: h.freq, real: true };
     const y = Number(f.dividendYield) || 0;
     const annual = y > 0 && Number.isFinite(r.valueAcc) ? (r.valueAcc * y) / 100 : 0;
     return { ...r, f, yieldPct: y, annual, freq: f.frequency || (y > 0 ? 4 : 0) };
   });
 }
 
-export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen }) {
+// from the dividends actually paid in the last 2 years: how often, how much, and when the next one comes
+function fromHistory(r, h) {
+  const list = h?.list || [];
+  if (!list.length || !(r.qty > 0) || !(r.price > 0) || !Number.isFinite(r.valueAcc)) return null;
+  const now = Date.now();
+  const lastYear = list.filter(([d]) => now - new Date(d) < 380 * 864e5);
+  if (!lastYear.length) return null; // stopped paying
+  const n = lastYear.length;
+  const freq = n >= 10 ? 12 : n >= 3 ? 4 : n === 2 ? 2 : 1;
+  const amount = lastYear[lastYear.length - 1][1];
+  // dividend in the quote's unit → position currency (pence, other listing), then → display currency
+  let f = h.price > 0 ? r.price / h.price : 1;
+  if (Math.abs(f - 1) < 0.2) f = 1; else if (Math.abs(f / 0.01 - 1) < 0.2) f = 0.01; else if (Math.abs(f / 100 - 1) < 0.2) f = 100;
+  const k = r.valueAcc / (r.qty * r.price);
+  const per1 = amount * f * r.qty * k;
+  // next ex-date = last one + the usual gap; money usually arrives ~3 weeks later
+  const stepMs = (365 / freq) * 864e5;
+  let ex = new Date(list[list.length - 1][0]).getTime();
+  while (ex + 21 * 864e5 < now) ex += stepMs;
+  const pay = new Date(ex + 21 * 864e5);
+  return { freq, annual: per1 * freq, payDate: isoLocal(pay) };
+}
+
+// past dividend payments per symbol (cached for a day)
+export function useDivHistory(symbols) {
+  const key = [...new Set(symbols)].sort().join(",");
+  const [hist, setHist] = useState(() => { try { const c = JSON.parse(localStorage.getItem("ea_divhist_v1")); return c?.data || {}; } catch { return {}; } });
+  useEffect(() => {
+    if (!key) return;
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem("ea_divhist_v1")); } catch { /* none */ }
+    if (c && c.key === key && Date.now() - c.at < 24 * 3_600_000) { setHist(c.data); return; }
+    let alive = true;
+    const syms = key.split(",");
+    Promise.all(Array.from({ length: Math.ceil(syms.length / 40) }, (_, i) => syms.slice(i * 40, i * 40 + 40)).map((part) =>
+      fetch(`/api/history?divs=1&symbols=${encodeURIComponent(part.join(","))}`).then((r) => (r.ok && (r.headers.get("content-type") || "").includes("json") ? r.json() : { divs: {} })).catch(() => ({ divs: {} }))))
+      .then((parts) => {
+        if (!alive) return;
+        const data = Object.assign({}, ...parts.map((p) => p.divs || {}));
+        if (!Object.keys(data).length) return;
+        setHist(data);
+        try { localStorage.setItem("ea_divhist_v1", JSON.stringify({ key, at: Date.now(), data })); } catch { /* full */ }
+      });
+    return () => { alive = false; };
+  }, [key]);
+  return hist;
+}
+
+export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen, received }) {
   const T = L[lang] || L.cz;
   const [per, setPer] = useState("year");
-  const rows = dividendRows(stocks, fundamentals);
+  const hist = useDivHistory(stocks.filter((r) => r.sector !== "crypto").map((r) => quoteSymbol(r)));
+  const rows = dividendRows(stocks, fundamentals, hist);
+  const anyReal = rows.some((r) => r.real && r.annual > 0);
   const payers = rows.filter((r) => r.annual > 0).sort((a, b) => b.annual - a.annual);
   const totalYear = payers.reduce((s, r) => s + r.annual, 0);
   const totalValue = rows.reduce((s, r) => s + (Number.isFinite(r.valueAcc) ? r.valueAcc : 0), 0);
-  const isDemo = payers.some((r) => r.f.demo);
+  const isDemo = payers.some((r) => r.f.demo && !r.real);
   const k = per === "year" ? 1 : 1 / 12;
 
   // payment calendar: spread each payer's payments from its next pay date by its frequency
@@ -72,6 +124,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen 
             <div className="div-kpi main"><span>{T.year}</span><b>{fmtMoney(totalYear, baseCcy, lang, 0)}</b></div>
             <div className="div-kpi"><span>{T.month}</span><b>{fmtMoney(totalYear / 12, baseCcy, lang, 0)}</b></div>
             <div className="div-kpi"><span>{T.yield}</span><b>{fmtPct(totalValue ? (totalYear / totalValue) * 100 : NaN, lang, 2, false)}</b></div>
+            {Number.isFinite(received) && received > 0 && <div className="div-kpi"><span>{lang === "en" ? "Received, last 12 months" : "Skutečně přijato za 12 měs."}</span><b className="up">{fmtMoney(received, baseCcy, lang, 0)}</b></div>}
           </div>
           <div className="muted small">{T.payers(payers.length, rows.length)}</div>
 
@@ -105,7 +158,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen 
               <li key={u.ticker}><b>{u.ticker}</b><span className="muted">{fmtDate(isoLocal(u.date), lang)}</span><span className="up">+{fmtMoney(u.amount, baseCcy, lang, 0)}</span></li>
             ))}
           </ul>
-          <p className="muted tiny">{T.note}{isDemo ? " " + T.demo : ""}</p>
+          <p className="muted tiny">{T.note}{anyReal ? (lang === "en" ? " Dates and amounts follow the company's payments in the last two years." : " Termíny a částky vycházejí ze skutečných výplat firmy za poslední 2 roky (výplata zhruba 3 týdny po rozhodném dni).") : ""}{isDemo ? " " + T.demo : ""}</p>
         </>
       )}
     </div>

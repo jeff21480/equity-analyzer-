@@ -200,7 +200,17 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
           <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} onSectorChange={onSectorChange} />
         </section>
         <section className="card an-divs">
-          <Dividends stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
+          <Dividends received={(() => {
+            // dividends actually received in the last 12 months (statements uploaded with the newer import)
+            const from = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 7);
+            let sum = 0, known = false;
+            for (const acc of Object.values((fullPortfolio || portfolio).brokers || {})) {
+              const k = fxRate(acc.accountCurrency, baseCcy), per = {};
+              for (const st of Object.values(acc.statements || {})) for (const [m, x] of Object.entries(st.cashSummary?.byMonth || {})) if (m >= from) { per[m] = Math.max(per[m] || 0, (x.div || 0) * k); known = true; }
+              sum += Object.values(per).reduce((a, b) => a + b, 0);
+            }
+            return known ? sum : NaN;
+          })()} stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
         </section>
         <section className="card an-fx">
           <PortfolioFx rows={rows} total={total} ccy={baseCcy} lang={lang} demo={Object.values(quotes).some((q) => q?.demo)} />
