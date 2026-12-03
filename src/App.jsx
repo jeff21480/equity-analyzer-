@@ -773,6 +773,7 @@ export default function App() {
         <StockDetail
           stock={detail.stock}
           holding={holdingFor(detail.stock.ticker)}
+          fair={(() => { const k = String(detail.stock.ticker || "").toUpperCase().replace(/\.(US)$/, ""); return saved.find((x) => (x.ticker || x.name || "").toUpperCase().replace(/\.(US)$/, "") === k && Number.isFinite(x.base)) || null; })()}
           quote={quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote}
           inWatch={watchTickers.includes(detail.stock.ticker)}
           onToggleWatch={() => setWatchTickers((w) => (w.includes(detail.stock.ticker) ? w.filter((x) => x !== detail.stock.ticker) : [...w, detail.stock.ticker]))}

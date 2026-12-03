@@ -34,11 +34,11 @@ function group(rows, n) {
  * Candlestick / line chart with moving averages and the user's purchases.
  * lots: [{ date, qty, price, broker }], avgPrice: number (optional)
  */
-export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand, lots = [], avgPrice }) {
+export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand, lots = [], avgPrice, fairValue }) {
   const C = t.detail;
   const [period, setPeriod] = useState(lots.length ? "1R" : "3M");
   const [mode, setMode] = useState("line");
-  const [show, setShow] = useState({ s50: true, s200: true, buys: true });
+  const [show, setShow] = useState({ s50: true, s200: true, buys: true, fair: true });
   const [series, setSeries] = useState(null);
   const [daily, setDaily] = useState([]);
   const [hover, setHover] = useState(null);
@@ -93,6 +93,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
     ...(show.s200 ? cnd.map((c) => c.s200) : []),
     ...buys.map((b) => b.price),
     ...(Number.isFinite(avgPrice) && show.buys && lots.length ? [avgPrice] : []),
+    ...(Number.isFinite(fairValue) && show.fair ? [fairValue] : []),
   ].filter(Number.isFinite);
   const lows = mode === "candles" ? cnd.map((c) => c.l) : cnd.map((c) => c.c);
   const highs = mode === "candles" ? cnd.map((c) => c.h) : cnd.map((c) => c.c);
@@ -140,6 +141,12 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
           <label className="pt-toggle"><input type="checkbox" checked={show.buys} onChange={(e) => setShow({ ...show, buys: e.target.checked })} /><span className="buy-mark-legend">▲</span>{C.myBuys}</label>
         )}
         {lots.length > 0 && show.buys && Number.isFinite(avgPrice) && <span className="pt-avg"><i />{C.avgBuy}: {fmtNum(avgPrice, lang, 2)} {currency}</span>}
+        {Number.isFinite(fairValue) && (
+          <label className="pt-toggle"><input type="checkbox" checked={show.fair} onChange={(e) => setShow({ ...show, fair: e.target.checked })} /><i className="pt-fair-i" />
+            {lang === "en" ? "Fair price" : "Férová cena"}: {fmtNum(fairValue, lang, 2)} {currency}
+            {Number.isFinite(price) && price > 0 && <b className={fairValue >= price ? "up" : "down"} style={{ marginLeft: 6 }}>{fairValue >= price ? (lang === "en" ? "upside" : "potenciál") : (lang === "en" ? "above by" : "nad o")} {fmtNum(Math.abs((fairValue / price - 1) * 100), lang, 1)} %</b>}
+          </label>
+        )}
       </div>
       <div ref={box} style={{ position: "relative", height: H }}>
         {!series ? <div className="muted small" style={{ padding: 20 }}>…</div> : !n ? (
@@ -204,6 +211,14 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
                 <line x1={padL} x2={w - padR} y1={y(avgPrice)} y2={y(avgPrice)} className="pc-avg" />
                 <rect x={w - padR + 2} y={y(avgPrice) - 9} width={padR - 4} height="18" rx="4" className="pc-avg-tag" />
                 <text x={w - padR + 6} y={y(avgPrice) + 4} className="pc-avg-text">{fmtNum(avgPrice, lang, avgPrice < 100 ? 2 : 0)}</text>
+              </g>
+            )}
+            {show.fair && Number.isFinite(fairValue) && (
+              <g>
+                <line x1={padL} x2={w - padR} y1={y(fairValue)} y2={y(fairValue)} className="pc-fair" />
+                <text x={padL + 4} y={y(fairValue) - 5} className="pc-fair-lbl">{lang === "en" ? "Fair" : "Férová"}</text>
+                <rect x={w - padR + 2} y={y(fairValue) - 9} width={padR - 4} height="18" rx="4" className="pc-fair-tag" />
+                <text x={w - padR + 6} y={y(fairValue) + 4} className="pc-avg-text">{fmtNum(fairValue, lang, fairValue < 100 ? 2 : 0)}</text>
               </g>
             )}
             {buys.map((b, i) => (

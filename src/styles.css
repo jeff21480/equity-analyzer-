@@ -2178,3 +2178,7 @@ b, strong { font-weight: 600; }
 /* long-press drag in the watchlist */
 .wl3-row { -webkit-touch-callout: none; }
 .wl3-row.dragging.live { position: relative; z-index: 2; background: rgba(124,92,255,.16); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.45), 0 0 0 1px rgba(185,140,255,.45); transform: scale(1.02); transition: transform .12s; user-select: none; -webkit-user-select: none; }
+.pc-fair { stroke: #1fc97f; stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+.pc-fair-tag { fill: #1fc97f; }
+.pc-fair-lbl { fill: #1fc97f; font-size: 10px; font-weight: 700; }
+.pt-fair-i { display: inline-block; width: 14px; height: 0 !important; border-top: 2px dotted #1fc97f; background: none !important; margin-right: 6px; vertical-align: middle; }

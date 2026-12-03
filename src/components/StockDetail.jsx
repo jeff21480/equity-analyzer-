@@ -15,7 +15,7 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, quote, holding, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail({ stock, quote, holding, fair, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
@@ -80,7 +80,7 @@ export default function StockDetail({ stock, quote, holding, inWatch, onToggleWa
         {stats?.demo && <div className="hint-box" style={{ margin: "10px 0" }}>{D.demo}</div>}
 
         <div className="panel" style={{ marginTop: 12 }}>
-          <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} onExpand={() => setFull(true)} lots={holding?.lots || []} avgPrice={holding?.avgPrice} />
+          <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} onExpand={() => setFull(true)} lots={holding?.lots || []} avgPrice={holding?.avgPrice} fairValue={fair?.base} />
         </div>
 
         {holding && <MyBuys holding={holding} price={price} lang={lang} D={D} />}
@@ -153,7 +153,7 @@ export default function StockDetail({ stock, quote, holding, inWatch, onToggleWa
               <h2>{stock.name || stock.ticker} <span className="muted small">{stock.ticker}</span></h2>
               <button className="wl-x" onClick={() => setFull(false)} aria-label={D.close}>×</button>
             </div>
-            <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} tall lots={holding?.lots || []} avgPrice={holding?.avgPrice} />
+            <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} tall lots={holding?.lots || []} avgPrice={holding?.avgPrice} fairValue={fair?.base} />
           </div>
         </div>
       )}
