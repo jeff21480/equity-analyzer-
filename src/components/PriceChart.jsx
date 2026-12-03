@@ -34,7 +34,9 @@ function group(rows, n) {
  * Candlestick / line chart with moving averages and the user's purchases.
  * lots: [{ date, qty, price, broker }], avgPrice: number (optional)
  */
-export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand, lots = [], avgPrice, fairValue }) {
+export default function PriceChart({ symbol, price, currency, lang, t, tall = false, onExpand, lots = [], avgPrice, fairValue: fvIn }) {
+  // a saved estimate more than 4× off the price is wrong input data → do not draw it
+  const fairValue = Number.isFinite(fvIn) && !(price > 0 && (fvIn / price > 4 || fvIn / price < 0.25)) ? fvIn : NaN;
   const C = t.detail;
   const [period, setPeriod] = useState(lots.length ? "1R" : "3M");
   const [mode, setMode] = useState("line");

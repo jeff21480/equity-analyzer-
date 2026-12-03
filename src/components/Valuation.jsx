@@ -39,10 +39,14 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function autoInputs(model, st, f, price) {
   if (!st) return null;
   const g = clamp(Number.isFinite(st.revGrowth) ? st.revGrowth : 6, -5, 25);
-  const eps = Number.isFinite(st.eps) && st.eps > 0 ? st.eps : Number.isFinite(st.pe) && st.pe > 0 && price ? price / st.pe : NaN;
+  // per-share data can come in the company's reporting currency or per ordinary share (TSM: TWD, 1 ADR = 5 shares),
+  // while P/E is a plain ratio → when EPS does not match price / P/E, rescale every per-share figure to the quote
+  const implied = Number.isFinite(st.pe) && st.pe > 0 && price ? price / st.pe : NaN;
+  const k = Number.isFinite(st.eps) && st.eps > 0 && implied > 0 && (st.eps / implied > 1.5 || st.eps / implied < 0.67) ? implied / st.eps : 1;
+  const eps = Number.isFinite(st.eps) && st.eps > 0 ? st.eps * k : implied;
   switch (model) {
     case "dcf": {
-      const fcf = Number.isFinite(st.fcfPerShare) ? st.fcfPerShare : eps;
+      const fcf = Number.isFinite(st.fcfPerShare) ? st.fcfPerShare * k : eps;
       if (!(fcf > 0)) return null;
       return { fcf: r1(fcf, 3), g: r1(clamp(g, 0, 12), 1), years: "10", r: "9", gT: "2.5", spread: "2", shares: "1", cash: "0", debt: "0" };
     }
@@ -52,7 +56,10 @@ function autoInputs(model, st, f, price) {
       return { revenue: r1(rps, 3), g: r1(clamp(g, 10, 40), 1), m0: r1(Number.isFinite(st.netMargin) ? st.netMargin : -5, 1), m1: "20", years: "10", r: "10", gT: "2.5", spread: "4", shares: "1", cash: "0", debt: "0" };
     }
     case "ddm": {
-      const d0 = Number.isFinite(f?.dividendAnnual) && f.dividendAnnual > 0 ? f.dividendAnnual : f?.dividendYield > 0 && price ? (price * f.dividendYield) / 100 : NaN;
+      // dividend from the yield (a ratio, currency-safe) unless the per-share figure agrees with it
+      const fromYield = f?.dividendYield > 0 && price ? (price * f.dividendYield) / 100 : NaN;
+      const raw = Number.isFinite(f?.dividendAnnual) && f.dividendAnnual > 0 ? f.dividendAnnual : NaN;
+      const d0 = raw > 0 && (!(fromYield > 0) || (raw / fromYield < 1.5 && raw / fromYield > 0.67)) ? raw : fromYield;
       if (!(d0 > 0)) return null;
       return { d0: r1(d0, 3), g1: r1(clamp(g, 0, 8), 1), years: "5", gT: "3", r: "8", spread: "1" };
     }

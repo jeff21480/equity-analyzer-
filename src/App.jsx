@@ -522,7 +522,9 @@ export default function App() {
           const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorsAll, riskOverrides);
           const brokerIds = Object.keys(portfolio.brokers || {});
           const tickers = new Map();
-          for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector);
+          // "krypto" = real coins only; bitcoin miners / treasury firms (MSTR, IREN…) are stocks even in the crypto sector
+          const coin = (r) => /crypt/i.test(r.category || "") || /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC)([-/.]?(USDT?|EUR|USD|CRYPTO|CC))?$/i.test(r.ticker);
+          for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector === "crypto" && !coin(r) ? "stock" : r.sector);
           const kinds = [...tickers.values()];
           const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length;
           const stocks = kinds.length - etf - crypto;
