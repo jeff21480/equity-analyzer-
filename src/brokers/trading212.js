@@ -37,6 +37,8 @@ function withExchange(tk, isin, priceCcy) {
   if (pc === "EUR") return tk + ({ NL: ".NL", FR: ".FR" }[cc] || ".DE");
   if (pc === "PLN") return tk + ".PL";
   if (pc === "CZK") return tk + ".CZ";
+  // Irish / Luxembourg ETFs priced in USD (CSPX, VWRA, CNDX…) trade on the London Stock Exchange
+  if (pc === "USD" && /^(IE|LU|JE|GB)$/.test(cc)) return tk + ".UK";
   return tk;
 }
 
@@ -74,7 +76,7 @@ export function parseTrading212(sheets) {
     action: col("action"), time: col("time"), ticker: col("ticker"), name: col("name"), isin: col("isin"),
     qty: col("no. of shares"), price: col("price / share"), priceCcy: head.indexOf("currency (price / share)"),
     rate: col("exchange rate"), result: col("result"), total: col("total"), totalCcy: head.indexOf("currency (total)"),
-    wht: col("withholding tax"), fx: col("currency conversion fee"), stamp: col("stamp duty reserve tax"), ftt: col("french transaction tax"), fee: col("transaction fee"),
+    wht: col("withholding tax"), whtCcy: head.indexOf("currency (withholding tax)"), fx: col("currency conversion fee"), stamp: col("stamp duty reserve tax"), ftt: col("french transaction tax"), fee: col("transaction fee"),
   };
   const ccyFromHeader = (i) => (i >= 0 ? (rows[hi][i].match(/\(([A-Z]{3})\)/) || [])[1] : null);
   const num = (r, i) => (i >= 0 ? parseNum(r[i]) : NaN);
@@ -145,7 +147,12 @@ export function parseTrading212(sheets) {
       }
       pos.set(tk, p);
     } else if (a.includes("dividend")) {
-      const wht = Math.abs(z(num(r, C.wht))) * (Number.isFinite(num(r, C.rate)) && num(r, C.rate) > 0 ? 1 / num(r, C.rate) : 1);
+      // withholding tax is in the stock's currency; the rate is often "Not available" for dividends →
+      // derive it from the payout (Total in account currency ÷ shares × net dividend per share)
+      const rate = num(r, C.rate), whtCcy = C.whtCcy >= 0 ? String(r[C.whtCcy] || "").trim().toUpperCase() : "";
+      const implied = Math.abs(z(total)) / (num(r, C.qty) * num(r, C.price));
+      const k = whtCcy === accountCurrency ? 1 : Number.isFinite(rate) && rate > 0 ? 1 / rate : Number.isFinite(implied) && implied > 0 ? implied : 1;
+      const wht = Math.abs(z(num(r, C.wht))) * k;
       cash.dividends += z(total);
       cash.taxes += wht;
       bump(t, "div", z(total) + wht); bump(t, "tax", wht); // total is after the withholding tax → gross = total + tax
