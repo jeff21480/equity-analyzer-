@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BROKERS, brokerById, STATEMENT_ACCEPT } from "../brokers/index.js";
-import { buildRows, cashTotal, convertRows, sectorBreakdown, withCash } from "../lib/portfolio.js";
+import { buildRows, cashTotal, convertRows, FX_FEE, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
 import HealthCard from "./HealthCard.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
@@ -17,8 +17,8 @@ const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
 
 export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, onOpen, lang, t, toast, openBroker, setOpenBroker, onRemoveBroker }) {
   // account rows converted into the selected display currency
-  const view = (acc) => {
-    const built = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides);
+  const view = (acc, id) => {
+    const built = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides, FX_FEE[id] || 0);
     const conv = convertRows(built.rows, fxRate(acc.accountCurrency, displayCcy));
     for (const r of conv.rows) r.weight = conv.total.value ? (r.valueAcc / conv.total.value) * 100 : NaN;
     return conv;
@@ -74,7 +74,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
   if (openBroker && accounts[openBroker]) {
     const acc = accounts[openBroker];
     const b = brokerById(openBroker);
-    const { rows, total } = view(acc);
+    const { rows, total } = view(acc, openBroker);
     const sectors = sectorBreakdown(rows);
     return (
       <section className="card">
@@ -167,7 +167,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
         {connected.map((id) => {
           const acc = accounts[id];
           const b = brokerById(id);
-          const { total, rows } = view(acc);
+          const { total, rows } = view(acc, id);
           return (
             <div key={id} className="broker-card-wrap">
             {onRemoveBroker && <button className="bk-del" title={lang === "en" ? "Remove broker" : "Odebrat brokera"} onClick={() => onRemoveBroker(id, brokerName(b, lang))}>✕</button>}

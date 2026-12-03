@@ -34,7 +34,11 @@ export function positionCurrency(p, accCcy) {
   return best && bestErr < 0.04 ? best : p.currency;
 }
 
-export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}) {
+// Brokers that convert a foreign-currency position into the account currency with a fee
+// (XTB: 0.5 % currency conversion when the shares are sold) → value = what you would really get.
+export const FX_FEE = { xtb: 0.005 };
+
+export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}, fxFee = 0) {
   const rows = positions.map((p) => {
     const q = quotes[quoteSymbol(p)];
     // a demo (invented) quote must never move the real portfolio → statement price, no day change
@@ -47,8 +51,11 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
     const prev = q && !fake && Number.isFinite(q.previousClose) ? q.previousClose * qk : NaN;
     // prefer the current quoted FX rate; fall back to the rate implied by the statement
     const quotedFx = hasQuotedFx(ccy) && (accCcy === "CZK" || hasQuotedFx(accCcy));
-    const fx = quotedFx ? fxRate(ccy, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(ccy, accCcy);
-    const fxPrev = quotedFx && Number.isFinite(fxPrevRate(ccy, accCcy)) ? fxPrevRate(ccy, accCcy) : fx;
+    const fxMid = quotedFx ? fxRate(ccy, accCcy) : Number.isFinite(p.statementFx) && p.statementFx > 0 ? p.statementFx : fxRate(ccy, accCcy);
+    // the statement's own rate already includes the broker's conversion → fee only on the market rate
+    const fee = quotedFx && ccy !== accCcy ? 1 - fxFee : 1;
+    const fx = fxMid * fee;
+    const fxPrev = (quotedFx && Number.isFinite(fxPrevRate(ccy, accCcy)) ? fxPrevRate(ccy, accCcy) : fxMid) * fee;
     const valueAcc = p.qty * price * fx;
     const investedAcc = Number.isFinite(p.investedAcc)
       ? p.investedAcc
@@ -63,6 +70,7 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
       price,
       prev,
       fx,
+      fxFee: fee < 1 ? 1 - fee : 0,
       valueAcc,
       investedAcc,
       plAcc,
@@ -139,7 +147,7 @@ export function sectorBreakdown(rows, valueKey = "valueAcc") {
 export function buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides = {}) {
   const all = [];
   for (const [brokerId, acc] of Object.entries(portfolio.brokers || {})) {
-    const { rows } = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides);
+    const { rows } = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides, FX_FEE[brokerId] || 0);
     const k = fxRate(acc.accountCurrency, baseCcy);
     for (const r of rows) {
       all.push({
