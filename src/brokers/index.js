@@ -5,6 +5,7 @@ import { parseRevolutPdf } from "./revolut.js";
 import { parseTrading212, mergeT212Sheets } from "./trading212.js";
 import { parseEtoro } from "./etoro.js";
 import { parseRevolutCsv } from "./revolutCsv.js";
+import { parseDegiroPdf } from "./degiro.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -18,7 +19,9 @@ export const BROKERS = [
   { id: "etoro", name: "eToro", status: "ready", formats: ".xlsx / .csv", parse: parseEtoro,
     steps: { cz: ["Přihlaste se na webu etoro.com (na počítači).", "Klikněte na „Nastavení“ (⚙️) → „Účet“ (Account) → „Výpis z účtu“ (Account statement).", "Zvolte období od založení účtu do dneška a klikněte „Vytvořit“ (Create).", "Vpravo nahoře klikněte na ikonu XLS – stáhne se Excel.", "Zde nahrajte soubor přes „Nahrát výpis“ u eToro."], en: ["Log in at etoro.com (on a computer).", "Click “Settings” (⚙️) → “Account” → “Account statement”.", "Pick dates from account opening until today and click “Create”.", "Top right click the XLS icon – an Excel file downloads.", "Upload the file here via “Upload statement” next to eToro."] },
     howto: { cz: "eToro → Nastavení (⚙️) → Účet → Výpis z účtu → období → Vytvořit → ikona XLS.", en: "eToro → Settings (⚙️) → Account → Account statement → dates → Create → XLS icon." } },
-  { id: "degiro", name: "Degiro", status: "soon", formats: ".csv" },
+  { id: "degiro", name: "Degiro", status: "ready", formats: ".pdf", parseFile: parseDegiroPdf,
+    steps: { cz: ["Přihlaste se na webu DEGIRO (trader.degiro.nl) na počítači.", "Vlevo klikněte na „Portfolio“.", "Vpravo nahoře klikněte na ikonu tisku / „Export“ a zvolte PDF (Přehled portfolia).", "Zde v aplikaci klikněte na „Nahrát výpis“ u Degiro a vyberte stažené PDF."], en: ["Sign in to DEGIRO on the web (trader.degiro.nl).", "Click “Portfolio” on the left.", "Top right click the print / “Export” icon and choose PDF (portfolio overview).", "Here in the app tap “Upload statement” next to Degiro and pick the PDF."] },
+    howto: { cz: "DEGIRO web → Portfolio → Export → PDF (Přehled portfolia). Nákupní ceny zatím výpis neobsahuje.", en: "DEGIRO web → Portfolio → Export → PDF." } },
   { id: "fio", name: "Fio e-Broker", status: "soon", formats: ".csv" },
   { id: "revolut", name: "Revolut", status: "ready", formats: ".pdf / .csv / .xlsx", parseFile: parseRevolutPdf, parse: parseRevolutCsv,
     steps: { cz: ["Otevřete aplikaci Revolut → záložka „Investice“ (Invest).", "Klepněte na „…“ (Více) → „Dokumenty“ (Documents) → „Účet s akciemi“ (Brokerage account).", "Zvolte „Výpis z účtu“ (Account statement) – PDF; nebo „Výpis transakcí“ (Transaction statement) – Excel/CSV.", "Zvolte období od založení účtu a uložte soubor do telefonu.", "Zde nahrajte soubor přes „Nahrát výpis“ u Revolutu (PDF i Excel/CSV)."], en: ["Open the Revolut app → “Invest” tab.", "Tap “…” (More) → “Documents” → “Brokerage account”.", "Choose “Account statement” (PDF) or “Transaction statement” (Excel/CSV).", "Pick the period since account opening and save the file to your phone.", "Upload it here via “Upload statement” next to Revolut (PDF or Excel/CSV)."] },

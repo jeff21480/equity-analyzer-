@@ -104,7 +104,38 @@ export function tdBudget(n, perMin = 8) {
   return ok;
 }
 
+// ?isin=US02079K3059,NL0010273215 → { map: { ISIN: app symbol } } (DEGIRO statements have ISINs only)
+const ISIN_CACHE = new Map();
+const APP_SUFFIX = Object.fromEntries(Object.entries(YAHOO_SUFFIX).map(([app, y]) => [y.slice(1), app]));
+const HOME = { NL: "AS", DE: "DE", FR: "PA", GB: "L", IE: "L", CH: "SW", IT: "MI", ES: "MC", PL: "WA", CZ: "PR" };
+async function isinLookup(isin) {
+  if (ISIN_CACHE.has(isin)) return ISIN_CACHE.get(isin);
+  const opts = { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } };
+  const url = (h) => `https://${h}.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(isin)}&quotesCount=10&newsCount=0`;
+  let r = await fetch(url("query2"), opts).catch(() => null);
+  if (!r || !r.ok) r = await fetch(url("query1"), opts).catch(() => null);
+  const list = r && r.ok ? ((await r.json())?.quotes || []).map((q) => q.symbol).filter(Boolean) : [];
+  const cc = isin.slice(0, 2);
+  // US companies → the US listing; others → their home exchange, else London / Xetra, else the first hit
+  const pick = (cc === "US" ? list.find((s) => !s.includes(".")) : null)
+    || list.find((s) => s.endsWith(`.${HOME[cc] || "-"}`)) || list.find((s) => /\.(L|DE|AS|SW)$/.test(s)) || list[0] || null;
+  let sym = null;
+  if (pick) {
+    const [base, suf] = pick.split(".");
+    sym = !suf ? base : APP_SUFFIX[suf] ? `${base}.${APP_SUFFIX[suf]}` : null;
+  }
+  ISIN_CACHE.set(isin, sym);
+  return sym;
+}
+
 export default async function handler(req, res) {
+  if (req.query.isin) {
+    const list = String(req.query.isin).split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(s)).slice(0, 40);
+    const got = await Promise.all(list.map((i) => isinLookup(i).catch(() => null)));
+    res.setHeader("Cache-Control", "s-maxage=86400");
+    res.status(200).json({ map: Object.fromEntries(list.map((i, k) => [i, got[k]]).filter(([, v]) => v)) });
+    return;
+  }
   // ?movers=1 → today's top gainers of the S&P 500 / Nasdaq-100 (watchlist "Hot")
   if (req.query.movers) {
     try {

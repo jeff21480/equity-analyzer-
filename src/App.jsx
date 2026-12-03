@@ -596,7 +596,7 @@ export default function App() {
                       <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? "nerealizovaně" : "unrealised"}</em></div>
                     {hasTrades && <div><span>{cz ? "Uzavřené obchody" : "Closed trades"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
                       <em>{cz ? "realizovaný zisk po poplatcích" : "realised, after fees"}</em></div>}
-                    <div className="pfs-overall"><span>{cz ? "Celkový výsledek" : "Overall result"}</span><b className={tone(overall)}>{fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
+                    <div className="pfs-overall"><span>{cz ? "Celkový výsledek" : "Overall result"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
                       <em>{hasTrades ? (cz ? "otevřené + uzavřené" : "open + closed") : (cz ? "zatím jen otevřené" : "open only")}</em></div>
                     <div><span>{cz ? "Dividendy za rok" : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
                       <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? "výnos" : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? "měs." : "mo"}${divDemo ? (cz ? " · odhad" : " · est.") : ""}` : (cz ? "žádné dividendové akcie" : "no dividend payers")}</em></div>
