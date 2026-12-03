@@ -14,8 +14,9 @@ import { upcomingClosures } from "../data/holidays.js";
 // Home: stocks from imported statements first (automatic), then the watchlist.
 export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
-  const onOpen = (...a) => { if (!editOrderRef.current) onOpenRaw(...a); };
+  const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
+  const suppressClick = useRef(false); // a long-press drag just ended → ignore the click that follows
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSortRaw] = useState(() => { try { return JSON.parse(localStorage.getItem("ea_watch_sort_v1")) || { key: null, dir: -1 }; } catch { return { key: null, dir: -1 }; } });
@@ -77,13 +78,14 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
 
   // user's own order (drag & drop in "Upravit pořadí"); tickers not in it keep the default order after them
   const [editOrder, setEditOrder] = useState(null); // array of tickers while editing, else null
+  const [liveDrag, setLiveDrag] = useState(false); // long-press drag outside the edit mode
   const order = editOrder || watchOrder;
   if (order.length) {
     const pos = new Map(order.map((tk, i) => [tk, i]));
     const def = new Map(tiles.map((x, i) => [x.ticker, i]));
     tiles.sort((a, b) => (pos.get(a.ticker) ?? 1e4 + def.get(a.ticker)) - (pos.get(b.ticker) ?? 1e4 + def.get(b.ticker)));
   }
-  const editing2 = !!editOrder;
+  const editing2 = !!editOrder && !liveDrag;
   editOrderRef.current = editOrder;
   const listRef = useRef(null);
   const drag = useRef(null);
@@ -102,16 +104,58 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     drag.current = tk;
     setDragTk(tk);
   }
-  function onGripMove(e) {
+  // move the dragged stock to the row under the finger (works on filtered lists too)
+  function reorderTo(y) {
     const tk = drag.current;
     if (!tk || !listRef.current) return;
-    const y = e.clientY;
     const rows = [...listRef.current.querySelectorAll("li[data-tk]")];
-    let target = rows.length - 1;
-    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { target = i; break; } }
-    setEditOrder((o) => { const i = o.indexOf(tk); if (i < 0 || i === target) return o; const n = [...o]; n.splice(i, 1); n.splice(target, 0, tk); return n; });
+    let target = rows[rows.length - 1];
+    for (const r of rows) { const b = r.getBoundingClientRect(); if (y < b.top + b.height / 2) { target = r; break; } }
+    const to = target?.dataset.tk;
+    if (to && to !== tk) setEditOrder((o) => { if (!o) return o; const i = o.indexOf(tk), j = o.indexOf(to); if (i < 0 || j < 0) return o; const n = [...o]; n.splice(i, 1); n.splice(j, 0, tk); return n; });
     // keep scrolling while dragging near the screen edge
     if (y < 80) window.scrollBy(0, -12); else if (y > window.innerHeight - 80) window.scrollBy(0, 12);
+  }
+  function onGripMove(e) { reorderTo(e.clientY); }
+  // hold a row for a moment, then drag it up or down – no need to open "Upravit pořadí"
+  const lp = useRef(null);
+  const canLiveDrag = list !== "hot" && !sort.key && !query.trim() && !editOrder;
+  function cancelPress() { if (lp.current) { clearTimeout(lp.current.timer); lp.current = null; } }
+  function onRowDown(e, tk) {
+    if (!canLiveDrag || !tiles.some((x) => x.ticker === tk) || (e.button ?? 0) > 0 || e.target.closest("button, a, input, select, .wl3-grip, .wl3-plus")) return;
+    cancelPress();
+    lp.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => startLiveDrag(tk), 450) };
+  }
+  function onRowMove(e) { if (lp.current && Math.hypot(e.clientX - lp.current.x, e.clientY - lp.current.y) > 8) cancelPress(); }
+  function startLiveDrag(tk) {
+    lp.current = null;
+    try { navigator.vibrate?.(15); } catch { /* not supported */ }
+    suppressClick.current = true;
+    setEditOrder(tiles.map((x) => x.ticker));
+    setLiveDrag(true);
+    drag.current = tk;
+    setDragTk(tk);
+    const tm = (ev) => { if (ev.cancelable) ev.preventDefault(); if (ev.touches[0]) reorderTo(ev.touches[0].clientY); };
+    const pm = (ev) => { if (ev.pointerType !== "touch") reorderTo(ev.clientY); };
+    const end = () => {
+      window.removeEventListener("touchmove", tm);
+      window.removeEventListener("pointermove", pm);
+      window.removeEventListener("touchend", end);
+      window.removeEventListener("touchcancel", end);
+      window.removeEventListener("pointerup", end);
+      const o = editOrderRef.current;
+      if (o) setWatchOrder?.(o);
+      drag.current = null;
+      setDragTk(null);
+      setEditOrder(null);
+      setLiveDrag(false);
+      setTimeout(() => { suppressClick.current = false; }, 350);
+    };
+    window.addEventListener("touchmove", tm, { passive: false });
+    window.addEventListener("pointermove", pm);
+    window.addEventListener("touchend", end);
+    window.addEventListener("touchcancel", end);
+    window.addEventListener("pointerup", end);
   }
   function onGripUp() { drag.current = null; setDragTk(null); }
 
@@ -299,7 +343,10 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
               const nearZone = !inZone && Number.isFinite(dist) && dist > -1;
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
               return (
-                <li key={it.ticker} data-tk={it.ticker} className={`wl3-row ${it.mover && !it.held ? "has-plus" : ""} ${editing2 && dragTk === it.ticker ? "dragging" : ""} ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
+                <li key={it.ticker} data-tk={it.ticker}
+                  onPointerDown={(e) => onRowDown(e, it.ticker)} onPointerMove={onRowMove} onPointerUp={cancelPress} onPointerCancel={cancelPress}
+                  onContextMenu={(e) => { if (canLiveDrag || liveDrag) e.preventDefault(); }}
+                  className={`wl3-row ${it.mover && !it.held ? "has-plus" : ""} ${dragTk === it.ticker ? (liveDrag ? "dragging live" : editing2 ? "dragging" : "") : ""} ${inZone ? "in-zone" : nearZone ? "near-zone" : ""}`}>
                   <div className="wl3-ico" onClick={() => !it.market && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
                     {it.market
                       ? <span className="wl3-mkt" style={{ background: it.market.color, fontSize: it.market.icon.length > 2 ? 13 : 22 }}>{it.market.icon}</span>

@@ -2175,3 +2175,6 @@ b, strong { font-weight: 600; }
 .ti-tl-body { padding-top: 2px; font-size: .88rem; }
 .ti-tl-head { display: flex; justify-content: space-between; gap: 8px; }
 .ti-tl-when { font-size: .72rem; color: var(--muted2); padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.05); white-space: nowrap; }
+/* long-press drag in the watchlist */
+.wl3-row { -webkit-touch-callout: none; }
+.wl3-row.dragging.live { position: relative; z-index: 2; background: rgba(124,92,255,.16); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.45), 0 0 0 1px rgba(185,140,255,.45); transform: scale(1.02); transition: transform .12s; user-select: none; -webkit-user-select: none; }
