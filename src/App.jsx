@@ -560,7 +560,7 @@ export default function App() {
                     <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
                       <em>{kinds.length} {cz ? "pozic" : "positions"} · {[stocks && `${stocks} ${cz ? "akcií" : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? "krypto" : "crypto"}`].filter(Boolean).join(" · ")}</em></div>
                     <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
-                      <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}</em></div>
+                      <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}{total.dayCount > 0 && total.dayCount < total.count && <span className="muted" title={cz ? "U ostatních pozic zatím nemáme dnešní cenu" : "No price for today yet for the rest"}> · {cz ? `z ${total.dayCount}/${total.count} pozic` : `${total.dayCount}/${total.count} pos.`}</span>}</em></div>
                     <div><span>{cz ? "Otevřené pozice" : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>
                       <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? "nerealizovaně" : "unrealised"}</em></div>
                     {hasTrades && <div><span>{cz ? "Uzavřené obchody" : "Closed trades"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>

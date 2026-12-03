@@ -93,18 +93,21 @@ export function convertRows(rows, k) {
 
 export function sumRows(rows) {
   let value = 0, invested = 0, valueWithCost = 0, day = 0, dayKnown = false, costKnown = false;
+  let dayBase = 0, dayCount = 0, count = 0; // value / number of positions that have today's change
   for (const r of rows) {
-    if (Number.isFinite(r.valueAcc)) value += r.valueAcc;
+    if (Number.isFinite(r.valueAcc)) { value += r.valueAcc; count++; }
     if (Number.isFinite(r.investedAcc) && Number.isFinite(r.valueAcc)) {
       invested += r.investedAcc;
       valueWithCost += r.valueAcc;
       costKnown = true;
     }
-    if (Number.isFinite(r.dayChangeAcc)) { day += r.dayChangeAcc; dayKnown = true; }
+    if (Number.isFinite(r.dayChangeAcc) && Number.isFinite(r.valueAcc)) { day += r.dayChangeAcc; dayBase += r.valueAcc; dayCount++; dayKnown = true; }
   }
   // P/L only over positions whose purchase price is known
   const pl = costKnown ? valueWithCost - invested : NaN;
-  const prevValue = value - day;
+  // today's % only over the positions that have today's price – otherwise the rest (no change known)
+  // would dilute it towards 0 %
+  const prevValue = dayBase - day;
   return {
     value,
     invested: costKnown ? invested : NaN,
@@ -112,6 +115,8 @@ export function sumRows(rows) {
     plPct: invested ? (pl / invested) * 100 : NaN,
     day: dayKnown ? day : NaN,
     dayPct: dayKnown && prevValue ? (day / prevValue) * 100 : NaN,
+    dayCount,
+    count,
   };
 }
 

@@ -28,13 +28,21 @@ export function yahooSymbol(sym) {
   if (/^[A-Z]{3}\/[A-Z]{3}$/.test(s)) return s.replace("/", "") + "=X"; // USD/CZK → USDCZK=X
   const [base, suf] = s.split(".");
   if (suf && YAHOO_SUFFIX[suf]) return base + YAHOO_SUFFIX[suf];
+  // US stocks (AAPL, AAPL.US, class shares BRK.B → BRK-B) – fallback when Finnhub does not answer
+  if (/^[A-Z0-9-]+$/.test(base)) {
+    if (!suf || suf === "US") return base;
+    if (/^[A-Z]$/.test(suf)) return `${base}-${suf}`;
+  }
   return null;
 }
 async function yahooQuote(sym) {
   const ys = yahooSymbol(sym);
   if (!ys) return null;
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=1d&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } });
-  if (!r.ok) return null;
+  const url = (h) => `https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=1d&interval=1d`;
+  const opts = { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } };
+  let r = await fetch(url("query1"), opts).catch(() => null);
+  if (!r || !r.ok) r = await fetch(url("query2"), opts).catch(() => null); // second host when the first one limits us
+  if (!r || !r.ok) return null;
   const m = (await r.json())?.chart?.result?.[0]?.meta;
   const price = Number(m?.regularMarketPrice);
   if (!m || !Number.isFinite(price) || price <= 0) return null;
@@ -160,7 +168,8 @@ export default async function handler(req, res) {
 
   // what the paid-for providers did not deliver (fresh) → free Yahoo fallback
   const fresh = (sym) => { const c = CACHE.get(sym); return c && Date.now() - c.at < (c.q?.source === "yahoo" ? 60_000 : tdTTL); };
-  const yNeed = bulk ? [] : symbols.filter((sym) => yahooSymbol(sym) && !fresh(sym)).slice(0, 40);
+  // missing ones first (they would otherwise get a demo price), then the stale ones
+  const yNeed = bulk ? [] : symbols.filter((sym) => yahooSymbol(sym) && !fresh(sym)).sort((a, b) => (CACHE.has(a) ? 1 : 0) - (CACHE.has(b) ? 1 : 0)).slice(0, 40);
   if (yNeed.length) {
     const got = await Promise.all(yNeed.map((s) => yahooQuote(s).catch(() => null)));
     got.forEach((q, i) => { if (q) CACHE.set(yNeed[i], { at: Date.now(), q }); });
