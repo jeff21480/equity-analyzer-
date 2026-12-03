@@ -113,6 +113,7 @@ export function taxReport(portfolio, year) {
     // dividends by month (from statements uploaded with the newer import)
     const seen = {};
     for (const st of Object.values(acc.statements || {})) {
+      if (st.cashSummary?.byMonth) divKnown = true; // statement with cash operations (maybe no dividends at all)
       for (const [m, x] of Object.entries(st.cashSummary?.byMonth || {})) {
         if (!m.startsWith(String(year))) continue;
         const cur = (seen[m] ||= { div: 0, tax: 0 });

@@ -73,9 +73,15 @@ export default function TaxReport({ portfolio, lang }) {
         {r.proceedsExempt > 0 && taxable.length > 0 && <p className="muted small">{cz ? `Prodeje osvobozené časovým testem (${czk(r.proceedsExempt)}) se do limitu ani do přiznání nepočítají.` : ""}</p>}
       </div>
 
+      {r.sales.length > 0 && String(r.sales[0].close).slice(5, 10) > "02-15" && (
+        <p className="tr-warn">⚠️ {cz ? `Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud jste prodával i dřív, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>
+      )}
+
       <div className="tr-div">
         <b>💸 {cz ? `Dividendy ${year}` : `Dividends ${year}`}</b>
-        {r.dividends.known ? (
+        {r.dividends.known && !(r.dividends.gross > 0) ? (
+          <span className="muted">{cz ? "podle nahraných výpisů jste v tomto roce žádné dividendy nedostal (pokud výpis pokrývá celý rok)." : "no dividends in the uploaded statements."}</span>
+        ) : r.dividends.known ? (
           <span>{cz ? `hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}. Zahraniční dividendy se uvádějí v hrubé výši v příloze č. 3 (podle států) – sraženou daň si tam započtete.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
         ) : (
           <span className="muted">{cz ? "Rozpis dividend po měsících uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro a CSV z Revolutu)." : "Re-upload the statement to see dividends."}</span>

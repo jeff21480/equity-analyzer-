@@ -136,7 +136,8 @@ export function parseXtb(sheets, fileName = "") {
       };
     });
 
-  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets, accountCurrency), cashSummary: parseXtbCash(sheets), cash: cashBal > 0.5 ? { [accountCurrency]: Math.round(cashBal * 100) / 100 } : null };
+  const xcash = parseXtbCash(sheets);
+  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets, accountCurrency), cashSummary: xcash, cash: cashBal > 0.5 ? { [accountCurrency]: Math.round(cashBal * 100) / 100 } : xcash?.balance > 0 ? { [accountCurrency]: xcash.balance } : null };
 }
 
 // ---------- closed trades + cash operations ----------
@@ -216,6 +217,16 @@ export function monthKey(v) {
   return m ? `${m[3]}-${m[2].padStart(2, "0")}` : null;
 }
 
+function toTs(v) {
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "number" && v > 20000 && v < 80000) return (v - 25569) * 864e5;
+  const t = String(v ?? "").trim();
+  const m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+  const x = Date.parse(t);
+  return Number.isFinite(x) ? x : NaN;
+}
+
 // Totals from "Cash Operations" (account currency).
 export function parseXtbCash(sheets) {
   const name = Object.keys(sheets).find((n) => norm(n) === "cash operations");
@@ -228,18 +239,22 @@ export function parseXtbCash(sheets) {
   const iTime = head.findIndex((x) => x === "time" || x.includes("time") || x.includes("date"));
   const s = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   const byMonth = {}; // "YYYY-MM" → { dep, wd, div } for the "Stroj času" timeline
+  let all = 0; const ops = []; // sum of every cash operation → free cash, when the export starts at the account's first deposit
   const bump = (r, key, v) => { const m = monthKey(r?.[iTime]); if (!m) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] = (x[key] || 0) + v; };
   for (const r of rows.slice(h + 1)) {
     const type = norm(r?.[iType]);
     const amt = parseNum(r?.[iAmt]);
     if (!type || !Number.isFinite(amt) || type === "total") continue;
+    all += amt; ops.push([r?.[iTime], type]);
     if (type === "sec fee" || type === "commission" || type.includes("fee")) s.fees += -amt;
-    else if (type.includes("tax")) { s.taxes += -amt; bump(r, "tax", -amt); }
+    else if (type.includes("tax")) { s.taxes += -amt; if (!type.includes("interest")) bump(r, "tax", -amt); } // interest tax is not dividend withholding
     else if (type.startsWith("divid")) { s.dividends += amt; bump(r, "div", amt); }
     else if (type.includes("interest")) s.interest += amt;
     else if (type === "deposit") { s.deposits += amt; bump(r, "dep", amt); }
     else if (type.includes("withdraw")) { s.withdrawals += -amt; bump(r, "wd", -amt); }
   }
-  if (iTime >= 0 && Object.keys(byMonth).length) s.byMonth = byMonth;
+  if (iTime >= 0 && ops.length) s.byMonth = byMonth; // may be empty = "statement has no dividends"
+  const first = ops.map(([d, ty]) => [toTs(d), ty]).filter(([d]) => Number.isFinite(d)).sort((a, b) => a[0] - b[0])[0];
+  if (first && first[1] === "deposit" && all > 0.5) s.balance = Math.round(all * 100) / 100;
   return s;
 }
