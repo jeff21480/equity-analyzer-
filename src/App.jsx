@@ -7,7 +7,7 @@ import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxR
 import { dividendRows } from "./components/Dividends.jsx";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
-import { buildOverview } from "./lib/portfolio.js";
+import { buildOverview, cashTotal } from "./lib/portfolio.js";
 import { sectorOf, industryToSector } from "./lib/sectors.js";
 import { BASKET_SYMBOLS } from "./data/baskets.js";
 import SectorPerformance from "./components/SectorPerformance.jsx";
@@ -573,10 +573,12 @@ export default function App() {
                 const divYear = divs.reduce((t, r) => t + (r.annual || 0), 0);
                 const divDemo = divs.some((r) => r.annual > 0 && r.f?.demo);
                 const overall = (Number.isFinite(total.pl) ? total.pl : 0) + (hasTrades ? realised : 0);
+                const cashNow = cashTotal(accs.map(([, acc]) => acc), baseCcy);
                 return (
                   <div className="pfs-grid pfs-grid6">
                     <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-                      <em>{kinds.length} {cz ? "pozic" : "positions"} · {[stocks && `${stocks} ${cz ? "akcií" : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? "krypto" : "crypto"}`].filter(Boolean).join(" · ")}</em></div>
+                      <em>{kinds.length} {cz ? "pozic" : "positions"} · {[stocks && `${stocks} ${cz ? "akcií" : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? "krypto" : "crypto"}`].filter(Boolean).join(" · ")}</em>
+                      {cashNow > 0 && <em className="pfs-cash" title={cz ? "Volná hotovost na účtech u brokerů podle posledního výpisu" : "Free cash at brokers (last statement)"}>💵 {cz ? "+ hotovost" : "+ cash"} {fmtMoney(cashNow, baseCcy, lang, 0)} = <b>{fmtMoney(total.value + cashNow, baseCcy, lang, 0)}</b> {cz ? "celkem" : "total"}</em>}</div>
                     <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
                       <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}{total.dayCount > 0 && total.dayCount < total.count && <span className="muted" title={cz ? "U ostatních pozic zatím nemáme dnešní cenu" : "No price for today yet for the rest"}> · {cz ? `z ${total.dayCount}/${total.count} pozic` : `${total.dayCount}/${total.count} pos.`}</span>}</em></div>
                     <div><span>{cz ? "Otevřené pozice" : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>

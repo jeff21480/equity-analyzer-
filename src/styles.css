@@ -2226,3 +2226,4 @@ b, strong { font-weight: 600; }
 .tr-boxes b { font-variant-numeric: tabular-nums; }
 .tr-div { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 12px; font-size: .88rem; }
 @media (max-width: 640px) { .tr-boxes { grid-template-columns: 1fr; } }
+.pfs-cash { display: block; margin-top: 3px; } .pfs-grid .pfs-cash b { display: inline; font-size: inherit !important; font-weight: 700; color: var(--text, inherit); margin: 0; }

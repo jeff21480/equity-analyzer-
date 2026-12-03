@@ -45,9 +45,14 @@ export function parseXtb(sheets, fileName = "") {
 
   // Account currency: summary block "Open position value | <amount> | CZK"
   let accountCurrency = accountCurrencyFromFileName(fileName);
-  let reportDate = null;
+  let reportDate = null, cashBal = NaN;
   for (const r of rows.slice(0, 12)) {
     if (norm(r?.[1]) === "open position value" && r?.[3]) accountCurrency = String(r[3]).trim().toUpperCase();
+    // free cash on the account, if the summary block has it ("Balance" / "Free margin")
+    for (let i = 0; i < (r?.length || 0) - 1; i++) {
+      const lab = norm(r[i]);
+      if (lab === "balance" || lab === "free margin" || lab === "zustatek") { const v = parseNum(r[i + 1]); if (Number.isFinite(v) && (lab !== "free margin" || !Number.isFinite(cashBal))) cashBal = v; }
+    }
     if (norm(r?.[0]).startsWith("data as of")) reportDate = r?.[1] instanceof Date ? r[1].toISOString() : String(r?.[1] ?? "");
   }
   accountCurrency = accountCurrency || "CZK";
@@ -131,7 +136,7 @@ export function parseXtb(sheets, fileName = "") {
       };
     });
 
-  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets, accountCurrency), cashSummary: parseXtbCash(sheets) };
+  return { accountCurrency, positions, reportDate, trades: parseXtbClosed(sheets, accountCurrency), cashSummary: parseXtbCash(sheets), cash: cashBal > 0.5 ? { [accountCurrency]: Math.round(cashBal * 100) / 100 } : null };
 }
 
 // ---------- closed trades + cash operations ----------
