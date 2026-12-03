@@ -1941,7 +1941,7 @@ b, strong { font-weight: 600; }
   .pf-m-right .wl3-pl { font-size: 13px; }
   .pf-m-plpct { font-size: 12px; font-weight: 600; }
   .pf-m-plpct.up { color: var(--up); } .pf-m-plpct.down { color: var(--down); }
-  .pfs-grid b { font-size: 22px !important; }
+  .pfs-grid b { font-size: clamp(15px, 4.6vw, 22px) !important; }
 }
 
 /* phone: swipe between tabs */
