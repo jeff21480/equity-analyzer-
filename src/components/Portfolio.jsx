@@ -15,7 +15,7 @@ import StatTiles from "./StatTiles.jsx";
 
 const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
 
-export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, onOpen, lang, t, toast, openBroker, setOpenBroker, onRemoveBroker }) {
+export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverrides, setSectorOverride, riskOverrides, setRiskOverride, displayCcy, onOpen, lang, t, toast, openBroker, setOpenBroker, onRemoveBroker, onDemo }) {
   // account rows converted into the selected display currency
   const view = (acc, id) => {
     const built = buildRows(acc.positions || [], quotes, acc.accountCurrency, sectorOverrides, riskOverrides, FX_FEE[id] || 0);
@@ -201,6 +201,12 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                 <li>{lang === "en" ? "Tap “Upload statement” next to your broker and choose the file." : "Klepněte na „Nahrát výpis“ u svého brokera a vyberte soubor."}</li>
                 <li>{lang === "en" ? "Done – your stocks, ETFs and crypto appear under “My stocks”." : "Hotovo – akcie, ETF i krypto se zobrazí v záložce „Moje akcie“."}</li>
               </ol>
+              {onDemo && (
+                <div className="demo-cta">
+                  <span>{lang === "en" ? "Want to see what you'll get first?" : "Chcete nejdřív vidět, co aplikace umí?"}</span>
+                  <button className="btn secondary small" onClick={onDemo}>👀 {lang === "en" ? "Show a sample portfolio" : "Ukázat ukázkové portfolio"}</button>
+                </div>
+              )}
             </div>
           )}
           <h3 className="card-title">{t.supported}</h3>

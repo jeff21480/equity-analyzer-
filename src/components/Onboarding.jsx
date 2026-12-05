@@ -11,7 +11,7 @@ export function onboardingSnoozed(uid) {
 }
 function snooze(uid) { try { localStorage.setItem(KEY(uid), String(Date.now())); } catch { /* private mode */ } }
 
-export default function Onboarding({ user, setPortfolio, onClose, onDone, lang, t }) {
+export default function Onboarding({ user, setPortfolio, onClose, onDone, onDemo, lang, t }) {
   const cz = lang !== "en";
   const [step, setStep] = useState(1);
   const [b, setB] = useState(null);
@@ -60,6 +60,7 @@ export default function Onboarding({ user, setPortfolio, onClose, onDone, lang, 
               <button key={x.id} className={`ob-broker ${b?.id === x.id ? "on" : ""}`} onClick={() => { setB(x); setErr(""); setStep(2); }}>{x.name}</button>
             ))}
           </div>
+          {onDemo && <button className="ob-demo" onClick={() => { snooze(user.id); onDemo(); }}>👀 {cz ? "Nejdřív se podívat na ukázkové portfolio" : "First look at a sample portfolio"}</button>}
           <p className="muted small">{cz ? "Máte víc brokerů? Začněte jedním, další přidáte v „Moje portfolio“. Váš broker tu není nebo výpis nemáte? Akcie můžete zadat i ručně v „Moje portfolio“." : "More brokers? Start with one and add the rest in “My portfolio”. Not listed? You can enter holdings by hand there."}</p>
         </>)}
 

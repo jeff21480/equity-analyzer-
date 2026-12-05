@@ -2259,3 +2259,7 @@ b, strong { font-weight: 600; }
 .ob-upload { width: 100%; padding: 14px; font-size: 15px; }
 .ob-err { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 80, 80, .14); font-size: 13px; }
 .ob-later { display: block; margin: 14px auto 0; background: none; border: 0; color: inherit; opacity: .65; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.demo-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 190, 60, .13); border: 1px solid rgba(255, 190, 60, .45); font-size: 13.5px; line-height: 1.4; }
+.demo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 190, 60, .10); font-size: 13.5px; }
+.ob-demo { display: block; width: 100%; margin: 0 0 12px; padding: 11px; border-radius: 12px; border: 1px dashed rgba(255, 190, 60, .6); background: rgba(255, 190, 60, .10); color: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

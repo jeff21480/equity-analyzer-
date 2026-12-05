@@ -32,6 +32,7 @@ import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import WhyApp from "./components/WhyApp.jsx";
+import { demoPortfolio } from "./data/demoPortfolio.js";
 import Onboarding, { onboardingSnoozed } from "./components/Onboarding.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
@@ -69,7 +70,21 @@ export default function App() {
   const [openBroker, setOpenBroker] = useState(null);
   const [pfView, setPfView] = useState("stocks");
   const [pfBroker, setPfBroker] = useState(null); // "Moje akcie" filtered to one broker (null = all) // "Moje portfolio" sub-tab: stocks | brokers
-  const [portfolio, setPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
+  const [realPortfolio, setRealPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
+  // "Ukázkové portfolio": made-up data shown to a user who has no statement yet – never saved or synced
+  const [demoOn, setDemoOn] = useState(false);
+  const realHasBrokers = Object.keys(realPortfolio.brokers || {}).length > 0;
+  const demo = demoOn && !realHasBrokers;
+  const DEMO_PF = useMemo(() => demoPortfolio(), []);
+  const portfolio = demo ? DEMO_PF : realPortfolio;
+  const toastRef = useRef(null);
+  const setPortfolio = useCallback((v) => {
+    if (!demo) return setRealPortfolio(v);
+    // in the sample only a statement upload counts (it adds a broker to the real, empty portfolio)
+    const next = typeof v === "function" ? v(realPortfolio) : v;
+    if (Object.keys(next?.brokers || {}).length) return setRealPortfolio(next);
+    toastRef.current?.(lang === "en" ? "This is a sample portfolio – upload your statement to edit." : "Toto je jen ukázka – změny se neukládají. Nahrajte svůj výpis.");
+  }, [demo, setRealPortfolio, realPortfolio, lang]);
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
   const [watchOrder, setWatchOrder] = usePersisted(KEYS.watchOrder, []);
@@ -140,7 +155,7 @@ export default function App() {
   }, []);
   // daily snapshot of the whole portfolio (CZK) for the "Vývoj portfolia" chart – only from live prices
   useEffect(() => {
-    if (source === "demo" || !Object.keys(portfolio.brokers || {}).length) return;
+    if (source === "demo" || demo || !Object.keys(portfolio.brokers || {}).length) return;
     const { total } = buildOverview(portfolio, quotes, "CZK", sectorsAll, riskOverrides);
     if (!(total.value > 0)) return;
     const d = new Date();
@@ -156,7 +171,7 @@ export default function App() {
       return next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quotes, source, portfolio]);
+  }, [quotes, source, portfolio, demo]);
 
   // portfolio value back in time, rebuilt from the statements + historical prices (once per statement change)
   const [backfilled, setBackfilled] = useState(null);
@@ -216,14 +231,14 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory }),
-    [portfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
 
   function applyData(d) {
-    if (d.portfolio) setPortfolio(d.portfolio);
+    if (d.portfolio) setRealPortfolio(d.portfolio);
     if (d.saved) setSaved(d.saved);
     if (d.watchTickers) setWatchTickers(d.watchTickers);
     if (Array.isArray(d.watchOrder)) setWatchOrder(d.watchOrder);
@@ -285,14 +300,14 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
     setUser(null);
     setSyncState("off");
     if (clearLocal) {
-      setPortfolio({ brokers: {} });
+      setRealPortfolio({ brokers: {} }); setDemoOn(false);
       setSaved([]);
       setWatchTickers([]);
       setWatchOrder([]);
@@ -309,6 +324,7 @@ export default function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg(""), 2600);
   }, []);
+  toastRef.current = toast;
 
   // all symbols we need prices for + last known prices (for demo fallback)
   const { symbols, hints } = useMemo(() => {
@@ -344,10 +360,10 @@ export default function App() {
   // "Upozornění" on the main screen
   const inboxStocks = useMemo(() => {
     const m = new Map();
-    for (const acc of Object.values(portfolio.brokers || {})) for (const p of acc.positions || []) if (!m.has(p.ticker)) m.set(p.ticker, { ticker: p.ticker, symbol: quoteSymbol(p), name: p.name, held: true });
+    for (const acc of Object.values(realPortfolio.brokers || {})) for (const p of acc.positions || []) if (!m.has(p.ticker)) m.set(p.ticker, { ticker: p.ticker, symbol: quoteSymbol(p), name: p.name, held: true });
     for (const tk of [...watchTickers, ...Object.keys(alerts || {}), ...Object.keys(buyLevels || {})]) if (!m.has(tk)) m.set(tk, { ticker: tk, symbol: alerts?.[tk]?.symbol || tk, name: tk, held: false });
     return [...m.values()];
-  }, [portfolio, watchTickers, alerts, buyLevels]);
+  }, [realPortfolio, watchTickers, alerts, buyLevels]);
   const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang });
   // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
   const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
@@ -521,8 +537,8 @@ export default function App() {
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
   const [obOpen, setObOpen] = useState(false);
   useEffect(() => {
-    if (user && syncState === "saved" && syncedFor.current === user.id && !hasBrokers && !onboardingSnoozed(user.id)) setObOpen(true);
-  }, [user, syncState, hasBrokers]);
+    if (user && syncState === "saved" && syncedFor.current === user.id && !realHasBrokers && !demoOn && !onboardingSnoozed(user.id)) setObOpen(true);
+  }, [user, syncState, realHasBrokers, demoOn]);
   // "Nahrát nový výpis" right in the portfolio summary
   const stmtRef = useRef(null);
   const stmtFor = useRef(null);
@@ -554,6 +570,15 @@ export default function App() {
           const cz = lang !== "en";
           return (
             <div className="pf-summary">
+              {demo && (
+                <div className="demo-bar">
+                  <div><b>👀 {cz ? "Ukázkové portfolio" : "Sample portfolio"}</b> – {cz ? "vymyšlená data, abyste viděli, co aplikace umí. Nahrajte svůj výpis a uvidíte svoje čísla." : "made-up data. Upload your statement to see your own numbers."}</div>
+                  <div className="demo-btns">
+                    {user && <button className="btn small" onClick={() => { setDemoOn(false); setObOpen(true); }}>📄 {cz ? "Nahrát můj výpis" : "Upload my statement"}</button>}
+                    <button className="btn secondary small" onClick={() => { setDemoOn(false); setPfView("brokers"); }}>{cz ? "Zavřít ukázku" : "Close sample"}</button>
+                  </div>
+                </div>
+              )}
               <div className="pfs-top">
                 <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
                 <div className="pfs-tools">
@@ -576,7 +601,7 @@ export default function App() {
                 ))}
                 <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
                 <span className="pfs-upload">
-                {brokerIds.filter((id) => id !== "manual").map((id) => (
+                {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (
                   <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
                     📄 {stmtBusy ? (cz ? "Nahrávám…" : "Uploading…") : brokerIds.length > 1 ? (cz ? `Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? "Nahrát nový výpis" : "Upload new statement")}
                   </button>
@@ -783,7 +808,7 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           />} />
         )}
-        {tab === "community" && <Community user={user} avatar={avatar} portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
+        {tab === "community" && <Community user={user} avatar={avatar} portfolio={realPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
@@ -803,6 +828,7 @@ export default function App() {
         {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (
           <div id="my-brokers" className="my-brokers-wrap">
           <Portfolio
+            onDemo={!realHasBrokers ? () => { setDemoOn(true); setPfView("stocks"); setOpenBroker(null); } : null}
             portfolio={portfolio}
             setPortfolio={setPortfolio}
             quotes={quotes}
@@ -876,7 +902,7 @@ export default function App() {
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
-      {obOpen && user && <Onboarding user={user} setPortfolio={setPortfolio} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
+      {obOpen && user && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
         intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
         note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? "Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“." : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
