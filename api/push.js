@@ -4,7 +4,7 @@
 // For every user with notifications on, it checks:
 //   • price alerts (above / below) set in the watchlist row menu
 //   • price near the user's buy level (within 1 %)
-//   • big daily move (±5 %) of a stock the user holds
+//   • big daily move (±8 %) of a stock the user holds, ±1,5 % of a main index (S&P 500, Nasdaq, Dow Jones)
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
 //   • weekly summary on Sunday evening (profit over the week, earnings coming next week)
@@ -72,7 +72,8 @@ export async function check(req, res) {
       for (const tk of [...held.keys(), ...watch]) allSyms.add(symOf(tk));
       plan[uid] = { d, held, watch, symOf };
     }
-    const syms = [...allSyms].slice(0, 60);
+    const INDICES = [["SPX", "S&P 500"], ["IXIC", "Nasdaq"], ["DJI", "Dow Jones"]];
+    const syms = [...new Set([...INDICES.map(([s]) => s), ...[...allSyms].slice(0, 57)])];
     const quotes = syms.length ? (await getJson(base, `/api/quotes?symbols=${encodeURIComponent(syms.join(","))}`))?.quotes || {} : {};
     const fund = syms.length ? (await getJson(base, `/api/fundamentals?symbols=${encodeURIComponent(syms.slice(0, 40).join(","))}`))?.data || {} : {};
     const fresh = (await getJson(base, `/api/superinvestors?ciks=${INVESTORS.slice(0, 5).map((i) => i.cik).join(",")}`))?.fresh || {};
@@ -101,7 +102,11 @@ export async function check(req, res) {
       }
       for (const tk of held.keys()) {
         const ch = q(tk)?.changePct;
-        if (Number.isFinite(ch) && Math.abs(ch) >= 5) list.push({ key: `move:${tk}:${today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
+        if (Number.isFinite(ch) && Math.abs(ch) >= 8) list.push({ key: `move:${tk}:${today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
+      }
+      for (const [sym, name] of INDICES) {
+        const ch = quotes[sym]?.changePct;
+        if (Number.isFinite(ch) && Math.abs(ch) >= 1.5) list.push({ key: `idx:${sym}:${today()}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Hlavní index ${name} se dnes výrazně pohnul (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
       }
       for (const tk of new Set([...held.keys(), ...watch])) {
         const f = fund[symOf(tk)];
