@@ -6,6 +6,7 @@ import { parseTrading212, mergeT212Sheets } from "./trading212.js";
 import { parseEtoro } from "./etoro.js";
 import { parseRevolutCsv } from "./revolutCsv.js";
 import { parseDegiroPdf } from "./degiro.js";
+import { parseTastytradePdf } from "./tastytrade.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -15,7 +16,9 @@ export const BROKERS = [
     steps: { cz: ["Otevřete Trading 212 (aplikace nebo web) a přepněte na účet Invest.", "Klikněte na ikonu hodin / „Historie“ (History).", "Klikněte na ikonu Exportu (šipka ze čtverečku) → „Export CSV“.", "Zvolte celé období od založení účtu a zaškrtněte všechny typy (Orders, Dividends, Transactions).", "Až přijde soubor (e-mailem nebo do Stažených), nahrajte ho zde přes „Nahrát výpis“ u Trading 212."], en: ["Open Trading 212 (app or web) and switch to the Invest account.", "Tap the clock icon / “History”.", "Tap the Export icon → “Export CSV”.", "Pick the full period since account opening and tick all types (Orders, Dividends, Transactions).", "When the file arrives (e-mail or Downloads), upload it here via “Upload statement” next to Trading 212."] },
     howto: { cz: "Trading 212 → Historie → ikona Export → vyberte celé období a všechny typy → Export CSV.", en: "Trading 212 → History → Export icon → full period, all types → Export CSV." } },
   { id: "ibkr", name: "Interactive Brokers", status: "soon", formats: ".csv" },
-  { id: "tastytrade", name: "Tastytrade", status: "soon", formats: ".csv" },
+  { id: "tastytrade", name: "Tastytrade", status: "ready", formats: ".pdf", parseFile: parseTastytradePdf, multiFile: true,
+    steps: { cz: ["Přihlaste se na my.tastytrade.com (web) nebo v aplikaci tastytrade.", "Otevřete „Account“ → „Statements“ (Výpisy) – na webu Manage → My Account → Documents → Statements.", "Stáhněte měsíční výpisy (Monthly Statement, PDF) – ideálně všechny od založení účtu.", "Zde u Tastytrade klikněte na „Nahrát výpis“ a vyberte všechny PDF najednou – z nákupů v nich appka spočítá nákupní ceny.", "Akcie koupené před nejstarším nahraným výpisem nebudou mít nákupní cenu – doplníte ji ručně u pozice."], en: ["Sign in at my.tastytrade.com or in the tastytrade app.", "Open Account → Statements (web: Manage → My Account → Documents → Statements).", "Download the monthly statements (PDF) – ideally all since account opening.", "Here tap “Upload statement” next to Tastytrade and select all PDFs at once – purchase prices are rebuilt from the trades.", "Shares bought before the oldest uploaded statement have no purchase price – enter it by hand."] },
+    howto: { cz: "tastytrade → Account → Statements → měsíční výpisy (PDF), nahrát všechny najednou.", en: "tastytrade → Account → Statements → monthly statements (PDF), upload all at once." } },
   { id: "etoro", name: "eToro", status: "ready", formats: ".xlsx / .csv", parse: parseEtoro,
     steps: { cz: ["Přihlaste se na webu etoro.com (na počítači).", "Klikněte na „Nastavení“ (⚙️) → „Účet“ (Account) → „Výpis z účtu“ (Account statement).", "Zvolte období od založení účtu do dneška a klikněte „Vytvořit“ (Create).", "Vpravo nahoře klikněte na ikonu XLS – stáhne se Excel.", "Zde nahrajte soubor přes „Nahrát výpis“ u eToro."], en: ["Log in at etoro.com (on a computer).", "Click “Settings” (⚙️) → “Account” → “Account statement”.", "Pick dates from account opening until today and click “Create”.", "Top right click the XLS icon – an Excel file downloads.", "Upload the file here via “Upload statement” next to eToro."] },
     howto: { cz: "eToro → Nastavení (⚙️) → Účet → Výpis z účtu → období → Vytvořit → ikona XLS.", en: "eToro → Settings (⚙️) → Account → Account statement → dates → Create → XLS icon." } },
@@ -42,6 +45,7 @@ export async function parseStatement(b, file) {
   // several files at once (Trading 212: one CSV per year) → merged into one statement
   if (Array.isArray(file)) {
     if (file.length === 1) return parseStatement(b, file[0]);
+    if (b.multiFile) return b.parseFile(file); // e.g. Tastytrade: several monthly PDFs
     if (b.id !== "trading212") throw new Error(`${b.name}: nahrajte prosím jeden soubor`);
     if (file.some((f) => /\.pdf$/i.test(f.name))) throw new Error("Trading 212: nahrajte CSV soubory, ne PDF");
     const sheets = mergeT212Sheets(await Promise.all(file.map(readSpreadsheet)));
