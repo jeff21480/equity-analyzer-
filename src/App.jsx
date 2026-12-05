@@ -32,6 +32,7 @@ import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import WhyApp from "./components/WhyApp.jsx";
+import Onboarding, { onboardingSnoozed } from "./components/Onboarding.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
@@ -517,6 +518,11 @@ export default function App() {
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfBroker]: portfolio.brokers[pfBroker] } } : portfolio;
   const hasBrokers = brokerCount > 0;
   const [rmBroker, setRmBroker] = useState(null);
+  // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
+  const [obOpen, setObOpen] = useState(false);
+  useEffect(() => {
+    if (user && syncState === "saved" && syncedFor.current === user.id && !hasBrokers && !onboardingSnoozed(user.id)) setObOpen(true);
+  }, [user, syncState, hasBrokers]);
   // "Nahrát nový výpis" right in the portfolio summary
   const stmtRef = useRef(null);
   const stmtFor = useRef(null);
@@ -870,6 +876,7 @@ export default function App() {
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
+      {obOpen && user && <Onboarding user={user} setPortfolio={setPortfolio} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
         intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
         note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? "Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“." : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
