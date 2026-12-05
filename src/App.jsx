@@ -889,6 +889,7 @@ export default function App() {
         <StockDetail
           stock={detail.stock}
           holding={holdingFor(detail.stock.ticker)}
+          nextEarnings={(fundamentals[detail.stock.symbol] || fundamentals[detail.stock.ticker])?.nextEarnings}
           fair={(() => { const k = String(detail.stock.ticker || "").toUpperCase().replace(/\.(US)$/, ""); return saved.find((x) => (x.ticker || x.name || "").toUpperCase().replace(/\.(US)$/, "") === k && Number.isFinite(x.base)) || null; })()}
           quote={quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote}
           inWatch={watchTickers.includes(detail.stock.ticker)}

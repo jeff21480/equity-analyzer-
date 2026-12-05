@@ -5,6 +5,10 @@ import { toProviderSymbol } from "./_lib/symbols.js";
 import { finnhubKey, isUsSymbol, fhStats } from "./_lib/finnhub.js";
 import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
+import { companyAbout } from "./_lib/about.js";
+
+// Claude + web search can take a while
+export const config = { maxDuration: 60 };
 
 const num = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const pct = (v) => (num(v) == null ? null : Math.abs(num(v)) <= 5 ? num(v) * 100 : num(v)); // ratios → %
@@ -14,6 +18,25 @@ export default async function handler(req, res) {
   const symbol = String(req.query.symbol || "").trim();
   if (!symbol) {
     res.status(400).json({ error: "no_symbol" });
+    return;
+  }
+  // ?about=1 → AI write-up "O firmě a výhled" (signed-in users only; costs money per call)
+  if (req.query.about) {
+    const sbUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    if (!sbUrl || !sbKey || !token) { res.setHeader("Cache-Control", "no-store"); res.status(401).json({ error: "login" }); return; }
+    const who = await fetch(`${sbUrl}/auth/v1/user`, { headers: { apikey: sbKey, Authorization: `Bearer ${token}` } }).catch(() => null);
+    if (!who?.ok) { res.setHeader("Cache-Control", "no-store"); res.status(401).json({ error: "login" }); return; }
+    try {
+      const d = await companyAbout(symbol, String(req.query.name || "").slice(0, 80));
+      // same symbol + version (next earnings date, month) → served from the CDN, no new AI call
+      res.setHeader("Cache-Control", d.error ? "no-store" : "s-maxage=2592000, stale-while-revalidate=86400");
+      res.status(200).json(d);
+    } catch (e) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(502).json({ error: "failed", detail: String(e?.message || e).slice(0, 160) });
+    }
     return;
   }
   // ?report=1 → quarterly results report (SEC + Finnhub), US companies only

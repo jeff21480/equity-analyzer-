@@ -6,6 +6,7 @@ import { fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.j
 import PriceChart from "./PriceChart.jsx";
 import FinancialFlow from "./FinancialFlow.jsx";
 import TickerLogo from "./TickerLogo.jsx";
+import CompanyAbout from "./CompanyAbout.jsx";
 
 function scoreColor(s) {
   if (!Number.isFinite(s)) return "var(--muted)";
@@ -15,7 +16,7 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, quote, holding, fair, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail({ stock, quote, holding, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
@@ -84,6 +85,10 @@ export default function StockDetail({ stock, quote, holding, fair, inWatch, onTo
         </div>
 
         {holding && <MyBuys holding={holding} price={price} lang={lang} D={D} />}
+
+        {!/crypt/i.test(stock.category || "") && !/^(BTC|ETH|SOL|XRP|DOGE|ADA)([-/]|$)/i.test(stock.ticker || "") && (
+          <CompanyAbout symbol={sym} name={stock.name} nextEarnings={nextEarnings} auto={!!holding} lang={lang} />
+        )}
 
         <div className="detail-grid2">
           <div className="panel health-panel">
