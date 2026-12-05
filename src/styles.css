@@ -2270,3 +2270,4 @@ b, strong { font-weight: 600; }
 .pf-g-sum { display: inline-flex; gap: 10px; align-items: baseline; font-size: 14px; }
 .val-back { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; border: 1px solid rgba(150, 120, 255, .45); background: rgba(120, 90, 255, .12); }
 .val-back:hover { background: rgba(120, 90, 255, .25); }
+.fv-odd { font-size: 11px; margin-right: 3px; }
