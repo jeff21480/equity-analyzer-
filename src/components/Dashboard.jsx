@@ -153,12 +153,12 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
                     <div className="pf-c-num pf-num pf-cell-price">
                       <div>{fmtMoney(r.price, r.currency, lang)}</div>
                       <div className="sub pf-buy-m">{lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
-                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{r.fvOdd ? "⚠️ " : ""}{lang === "en" ? "est." : "odh."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
+                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "est." : "odh."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
                     </div>
                     <div className="pf-c-fv" title={r.fvOdd ? (lang === "en" ? "More than 4× away from the price – check the inputs" : `Odhad se od ceny liší víc než 4× – zkontrolujte vstupní data (${r.fv.modelName || ""} · ${r.fv.date || ""})`) : r.fv ? `${r.fv.modelName || ""} · ${r.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Odhad hodnoty")}>
                       {r.fv && Number.isFinite(r.fv.base) ? (
                         <>
-                          <div className="wl-fv-v">{r.fvOdd && <span className="fv-odd">⚠️</span>}{fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}</div>
+                          <div className="wl-fv-v">{fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}</div>
                           {Number.isFinite(r.fvUp) && <div className={`wl-fv-p ${r.fvUp >= 0 ? "up" : "down"}`}>{r.fvUp >= 0 ? "▲" : "▼"}{fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}</div>}
                         </>
                       ) : <span className="muted">—</span>}
