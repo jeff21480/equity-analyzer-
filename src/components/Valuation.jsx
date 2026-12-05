@@ -81,7 +81,7 @@ function autoInputs(model, st, f, price) {
   }
 }
 
-export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fundamentals = {} }) {
+export default function Valuation({ lang, toast, onSave, onBack, backLabel, preset, quotes = {}, fundamentals = {} }) {
   const V = VT[lang] || VT.cz;
   const [model, setModel] = useState("dcf");
   const [common, setCommon] = useState({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" });
@@ -212,6 +212,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
     const { warns, ...item } = res;
     onSave(item);
     toast(V.saved);
+    if (onBack) onBack(); // came from a stock (e.g. in My portfolio) → straight back there
   }
 
   const usesUnits = FIELDS[model].some(([, kind]) => kind === "money");
@@ -219,6 +220,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
 
   return (
     <section className="card">
+      {onBack && <button className="val-back" onClick={onBack}>← {lang === "en" ? `Back to ${backLabel}` : `Zpět do: ${backLabel}`}</button>}
       <div className="section-head">
         <div>
           <h2>{V.title}</h2>
@@ -349,7 +351,7 @@ export default function Valuation({ lang, toast, onSave, preset, quotes = {}, fu
       </div>
       {res && <p className="muted small" style={{ margin: "8px 0 0" }}>ℹ️ {lang === "en" ? "This is the result of your own model based on the assumptions entered – not investment advice and not a forecast of the future price." : "Jde o výsledek vašeho vlastního modelu podle zadaných předpokladů – není to investiční doporučení ani předpověď budoucí ceny."}</p>}
 
-      {res && <button className="btn save-big" onClick={save}>⭐ {V.save}</button>}
+      {res && <button className="btn save-big" onClick={save}>⭐ {onBack ? (lang === "en" ? `Save and back to ${backLabel}` : `Uložit a vrátit se do: ${backLabel}`) : V.save}</button>}
 
       <p className="warn-box disclaimer">{V.disclaimer}</p>
     </section>

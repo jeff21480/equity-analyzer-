@@ -105,6 +105,7 @@ export default function App() {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [toastMsg, setToastMsg] = useState("");
   const [dcfPreset, setDcfPreset] = useState(null);
+  const [dcfReturn, setDcfReturn] = useState(null); // tab to go back to after saving a valuation (e.g. "dashboard")
   const [detail, setDetail] = useState(null); // { stock, quote }
   // phone "back" closes the open stock detail instead of leaving the app
   const detailOpen = !!detail;
@@ -509,6 +510,9 @@ export default function App() {
     if (tk) setWatchTickers((w) => (w.includes(tk) ? w : [...w, tk]));
   }
 
+  // leaving the valuation any other way forgets where it came from
+  useEffect(() => { if (tab !== "dcf") setDcfReturn(null); }, [tab]);
+
   // after switching a drawer, scroll so the tab strip sits at the very top and the content starts right under it
   const navRef = useRef(null);
   const toContent = (k) => requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -792,7 +796,7 @@ export default function App() {
               setAlerts((o) => { const x = { ...o }; if (a == null) delete x[tk]; else x[tk] = a; return x; });
               if (a && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
             }}
-            onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); goTab("dcf"); }}
+            onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); setDcfReturn(tab); goTab("dcf"); }}
             buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} watchOrder={watchOrder} setWatchOrder={setWatchOrder} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab}
             extraSectors={<SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
             extraEvents={<Watchlist section="events"
@@ -857,7 +861,7 @@ export default function App() {
         {tab === "news" && (
           <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
+        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} backLabel={dcfReturn ? ({ dashboard: cz ? "Moje portfolio" : "My portfolio", home: "Watchlist", crypto: cz ? "Krypto" : "Crypto", trades: cz ? "Obchody" : "Trades", smart: cz ? "Chytré peníze" : "Smart money" }[dcfReturn] || (cz ? "zpět" : "back")) : null} onBack={dcfReturn ? () => { const r = dcfReturn; setDcfReturn(null); goTab(r); } : null} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
             onOpen={openDetail}
             watchTickers={watchTickers}
             setWatchTickers={setWatchTickers}
@@ -889,7 +893,7 @@ export default function App() {
           quote={quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote}
           inWatch={watchTickers.includes(detail.stock.ticker)}
           onToggleWatch={() => setWatchTickers((w) => (w.includes(detail.stock.ticker) ? w.filter((x) => x !== detail.stock.ticker) : [...w, detail.stock.ticker]))}
-          onValuate={() => { const q = quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote; setDcfPreset({ ticker: detail.stock.ticker, name: detail.stock.name, currency: q?.currency || "USD", price: Number.isFinite(q?.price) ? Math.round(q.price * 100) / 100 : null, base: null }); setDetail(null); goTab("dcf"); }}
+          onValuate={() => { const q = quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote; setDcfPreset({ ticker: detail.stock.ticker, name: detail.stock.name, currency: q?.currency || "USD", price: Number.isFinite(q?.price) ? Math.round(q.price * 100) / 100 : null, base: null }); setDcfReturn(tab === "dcf" ? null : tab); setDetail(null); goTab("dcf"); }}
           onClose={() => setDetail(null)}
           lang={lang}
           t={t}
