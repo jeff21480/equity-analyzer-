@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { buildOverview, cashTotal, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import StatTiles from "./StatTiles.jsx";
@@ -20,7 +20,7 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 
-export default function Dashboard({ onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -30,7 +30,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
   // merge same ticker held at several brokers
   const byTicker = new Map();
   for (const r of rows) {
-    const k = r.ticker;
+    const k = grouped ? `${r.ticker}|${r.brokerId}` : r.ticker; // "Dohromady": each broker in its own block
     const cur = byTicker.get(k);
     const bn = brokerById(r.brokerId)?.name || r.brokerId;
     const avgW = Number.isFinite(r.avgPrice) && r.qty > 0 ? r.avgPrice * r.qty : NaN;
@@ -46,6 +46,19 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
     }
   }
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  // "Dohromady" view: one block per broker (header with its value and result), not mixed together
+  const listGroups = grouped
+    ? Object.keys(portfolio.brokers || {}).map((id) => {
+        const list = stocks.filter((r) => r.brokerIds[0] === id);
+        const v = list.reduce((s, r) => s + (r.valueAcc || 0), 0);
+        const pl = list.reduce((s, r) => s + (Number.isFinite(r.plAcc) ? r.plAcc : 0), 0);
+        return { id, rows: list, head: list.length ? (
+          <li className="pf-group" style={{ "--bk": brokerColor(id) }}>
+            <span className="pf-g-name"><i />{brokerById(id)?.name || id}<span className="muted small"> · {list.length} {lang === "en" ? "positions" : list.length >= 2 && list.length <= 4 ? "pozice" : list.length === 1 ? "pozice" : "pozic"}</span></span>
+            <span className="pf-g-sum"><b>{fmtMoney(v, baseCcy, lang, 0)}</b> <span className={tone(pl)}>{fmtSignedMoney(pl, baseCcy, lang, 0)}</span></span>
+          </li>) : null };
+      })
+    : [{ id: "all", rows: stocks, head: null }];
   const [confirmRm, setConfirmRm] = useState(null); // ticker waiting for the 2nd click
   // my saved fair-price valuations (Odhad hodnoty tab), newest per ticker
   const fair = {};
@@ -111,8 +124,8 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
                 <span />
               </div>
               <ul className="pf-list">
-                {stocks.map((r) => (
-                  <li key={r.ticker} className="pf-row clickable" onClick={() => onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category }, quotes[quoteSymbol(r)])}>
+                {listGroups.map((g) => (<Fragment key={g.id}>{g.head}{g.rows.map((r) => (
+                  <li key={`${r.ticker}|${r.brokerIds[0]}`} className="pf-row clickable" onClick={() => onOpen({ ticker: r.ticker, symbol: quoteSymbol(r), name: r.name, currency: r.currency, category: r.category }, quotes[quoteSymbol(r)])}>
                     {/* phone layout (watchlist style) – desktop keeps the table cells below */}
                     <div className="pf-m">
                       <div className="wl3-ico"><TickerLogo ticker={r.ticker} symbol={quoteSymbol(r)} name={r.name} url={logos[quoteSymbol(r)]} size={48} /></div>
@@ -173,7 +186,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
                       </div>
                     )}
                   </li>
-                ))}
+                ))}</Fragment>))}
               </ul>
             </div>
           </>

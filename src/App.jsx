@@ -530,8 +530,11 @@ export default function App() {
   const openBrokerDetail = (id) => { setOpenBroker(id); toContent("dashboard"); };
 
   const brokerCount = Object.keys(portfolio.brokers || {}).length;
-  const pfBrokerOk = pfBroker && portfolio.brokers?.[pfBroker];
-  const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfBroker]: portfolio.brokers[pfBroker] } } : portfolio;
+  // one broker at a time by default (the first one); "all" = Dohromady (each broker in its own block)
+  const pfIds = Object.keys(portfolio.brokers || {});
+  const pfSel = pfBroker === "all" && pfIds.length > 1 ? "all" : pfBroker && portfolio.brokers?.[pfBroker] ? pfBroker : pfIds[0] || null;
+  const pfBrokerOk = pfSel && pfSel !== "all";
+  const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfSel]: portfolio.brokers[pfSel] } } : portfolio;
   const hasBrokers = brokerCount > 0;
   const [rmBroker, setRmBroker] = useState(null);
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
@@ -592,13 +595,13 @@ export default function App() {
               </div>
               <div className="pfs-brokers">
                 <span className="muted small">{brokerIds.length > 1 ? (cz ? "Broker:" : "Broker:") : (cz ? "Z brokera:" : "From:")}</span>
-                {brokerIds.length > 1 && <button className={!pfBrokerOk ? "on" : ""} onClick={() => setPfBroker(null)}>{cz ? "Všichni" : "All"}</button>}
                 {brokerIds.map((id) => (
-                  <span key={id} className={`pfs-chip ${pfBrokerOk && pfBroker === id ? "on" : brokerIds.length === 1 ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
-                    <button onClick={() => { setPfView("stocks"); setOpenBroker(null); if (brokerIds.length > 1) setPfBroker(pfBroker === id ? null : id); }}><i /> {brokerById(id)?.name || id}</button>
+                  <span key={id} className={`pfs-chip ${pfSel === id ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
+                    <button onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker(id); }}><i /> {brokerById(id)?.name || id}</button>
                     <button className="pfs-x" title={cz ? "Odebrat brokera" : "Remove broker"} aria-label={cz ? `Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
                   </span>
                 ))}
+                {brokerIds.length > 1 && <button className={`pfs-all ${pfSel === "all" ? "on" : ""}`} onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker("all"); }} title={cz ? "Všichni brokeři dohromady – každý ve svém bloku" : "All brokers – each in its own block"}>Σ {cz ? "Dohromady" : "Together"}</button>}
                 <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
                 <span className="pfs-upload">
                 {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (
@@ -812,7 +815,7 @@ export default function App() {
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);

@@ -2263,3 +2263,8 @@ b, strong { font-weight: 600; }
 .demo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .demo-cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 190, 60, .10); font-size: 13.5px; }
 .ob-demo { display: block; width: 100%; margin: 0 0 12px; padding: 11px; border-radius: 12px; border: 1px dashed rgba(255, 190, 60, .6); background: rgba(255, 190, 60, .10); color: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pf-list > .pf-group { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 12px 8px; margin-top: 6px; border-bottom: 2px solid var(--bk, #8b7cf6); font-size: 15px; list-style: none; }
+.pf-list > .pf-group:first-child { margin-top: 0; }
+.pf-g-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.pf-g-name i { width: 10px; height: 10px; border-radius: 50%; background: var(--bk, #8b7cf6); }
+.pf-g-sum { display: inline-flex; gap: 10px; align-items: baseline; font-size: 14px; }
