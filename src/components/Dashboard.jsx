@@ -69,6 +69,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
   for (const r of stocks) {
     const tk = String(r.ticker).toUpperCase();
     r.fv = fair[tk] || fair[tk.replace(/\.[A-Z]+$/, "")] || null;
+    if (r.fv && !(r.fv.base > 0)) r.fv = null; // a negative / zero "fair value" means nothing – show "—"
     r.fvUp = r.fv && Number.isFinite(r.fv.base) && r.price > 0 ? (r.fv.base / r.price - 1) * 100 : NaN;
     // more than 4× off the price → almost surely wrong input data (other currency / per ordinary share)
     r.fvOdd = r.fv && r.price > 0 && (r.fv.base / r.price > 4 || r.fv.base / r.price < 0.25);
