@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 
 // Login / registration / password reset (e-mail + password, Supabase Auth).
-export default function AuthModal({ mode: initialMode = "signin", onClose, lang, t, note }) {
+export default function AuthModal({ mode: initialMode = "signin", onClose, lang, t, note, intro }) {
   const A = t.auth;
   const [mode, setMode] = useState(initialMode); // signin | signup | reset | newpass
   const [email, setEmail] = useState("");
@@ -67,6 +67,7 @@ export default function AuthModal({ mode: initialMode = "signin", onClose, lang,
           <h2>{title}</h2>
           <button className="wl-x" onClick={onClose} aria-label={A.close}>×</button>
         </div>
+        {intro}
         {note && <p className="auth-note">🔒 {note}</p>}
 
         {(mode === "signin" || mode === "signup") && (

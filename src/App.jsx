@@ -31,6 +31,7 @@ import { importStatement } from "./lib/importStatement.js";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
+import WhyApp from "./components/WhyApp.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
@@ -741,10 +742,11 @@ export default function App() {
         }}>
        <ErrorBoundary lang={lang} resetKey={tab}>
         {tab === "home" && guest && (
+          <><WhyApp lang={lang} />
           <div className="guest-bar">
             <span>👀 {cz ? "Prohlížíte si náhled. Pro otevření akcií, krypta, portfolia a dalších funkcí se přihlaste, nebo si založte účet – je to zdarma." : "This is a preview. Sign up for free to use the app."}</span>
             <button className="btn small">{cz ? "Založit účet" : "Sign up"}</button>
-          </div>
+          </div></>
         )}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
@@ -869,6 +871,7 @@ export default function App() {
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
+        intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
         note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? "Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“." : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
       {legal && <LegalModal doc={legal} lang={lang} onSwitch={setLegal} onClose={() => setLegal(null)} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
