@@ -202,6 +202,12 @@ export default function App() {
   const isLocked = (k) => authConfigured() && authReady && !user && !OPEN_TABS.includes(k);
   const guest = authConfigured() && authReady && !user;
   guestRef.current = guest;
+  // guest opens the app → the sign-in panel right away (once per visit; closed = they can look at the preview)
+  useEffect(() => {
+    if (!guest) return;
+    try { if (sessionStorage.getItem("ea_guest_prompted")) return; sessionStorage.setItem("ea_guest_prompted", "1"); } catch { /* private mode */ }
+    setAuthModal((m) => m || "signin");
+  }, [guest]);
   const cz = lang !== "en";
   const [syncState, setSyncState] = useState("off"); // off | syncing | saved | error
   const syncedFor = useRef(null); // user id whose data has been merged
