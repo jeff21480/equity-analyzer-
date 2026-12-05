@@ -2229,3 +2229,9 @@ b, strong { font-weight: 600; }
 .pfs-cash { display: block; margin-top: 3px; } .pfs-grid .pfs-cash b { display: inline; font-size: inherit !important; font-weight: 700; color: var(--text, inherit); margin: 0; }
 .lazy-wait { min-height: 160px; }
 .tr-warn { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(242,166,0,.12); color: #f2a600; font-size: 13px; line-height: 1.4; }
+/* guests: preview of the main page, locked tabs */
+.tabs2 .tab.locked { opacity: .55; }
+.tab-lock { font-size: .8em; margin-right: 4px; }
+.guest-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(120, 90, 255, .12); border: 1px solid rgba(150, 120, 255, .35); font-size: 13.5px; line-height: 1.4; }
+.guest-preview { cursor: pointer; }
+.auth-note { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; background: rgba(120, 90, 255, .12); font-size: 13px; line-height: 1.4; }

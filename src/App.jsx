@@ -56,6 +56,8 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
+const OPEN_TABS = ["home", "about"]; // guests: only a preview of the main page (+ legal info)
+
 export default function App() {
   const [lang, setLang] = usePersisted(KEYS.lang, "cz");
   const [privacy, setPrivacyState] = usePersisted(KEYS.privacy, false);
@@ -99,7 +101,8 @@ export default function App() {
       if (window.history.state?.eaDetail) window.history.back(); // closed by ✕ – drop our history entry
     };
   }, [detailOpen]);
-  const openDetail = (stock, quote) => setDetail({ stock, quote });
+  const openDetail = (stock, quote) => (guestRef.current ? setAuthModal("signin") : setDetail({ stock, quote }));
+  const guestRef = useRef(false); // read by openDetail (defined before the auth state)
   // user's holding of a ticker across all brokers (lots, qty, average price)
   const holdingFor = (ticker) => {
     const lots = [];
@@ -193,7 +196,13 @@ export default function App() {
     }).catch(() => {});
     return () => { alive = false; };
   }, [user]);
+  const [authReady, setAuthReady] = useState(false); // session checked → only then lock things for guests
   const [authModal, setAuthModal] = useState(null); // null | "signin" | "newpass"
+  // guests (not signed in) see only a preview of the main page (and the about page); everything else asks to register
+  const isLocked = (k) => authConfigured() && authReady && !user && !OPEN_TABS.includes(k);
+  const guest = authConfigured() && authReady && !user;
+  guestRef.current = guest;
+  const cz = lang !== "en";
   const [syncState, setSyncState] = useState("off"); // off | syncing | saved | error
   const syncedFor = useRef(null); // user id whose data has been merged
   const saveTimer = useRef(null);
@@ -224,7 +233,7 @@ export default function App() {
     if (!authConfigured()) return;
     let unsub = null;
     getSupabase().then((sb) => {
-      sb.auth.getSession().then(({ data }) => setUser(data.session?.user || null));
+      sb.auth.getSession().then(({ data }) => { setUser(data.session?.user || null); setAuthReady(true); });
       const { data } = sb.auth.onAuthStateChange((event, session) => {
         if (event === "PASSWORD_RECOVERY") setAuthModal("newpass");
         setUser(session?.user || null);
@@ -487,6 +496,7 @@ export default function App() {
   function goTab(k) {
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
     if (k === "watchlist") k = "home"; // the main list is the watchlist now
+    if (isLocked(k === "portfolio" ? "dashboard" : k)) { setAuthModal("signin"); return; } // guests: register first
     if (k === "portfolio") { setTab("dashboard"); setPfView("brokers"); setOpenBroker(null); toContent("dashboard"); return; }
     if (k === "dashboard") setPfView("stocks");
     setTab(k);
@@ -633,10 +643,11 @@ export default function App() {
     const tch = e.changedTouches[0];
     const dx = tch.clientX - st.x, dy = tch.clientY - st.y;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - st.t > 700) return;
-    const i = tabs.indexOf(tab), j = dx < 0 ? i + 1 : i - 1;
-    if (i < 0 || j < 0 || j >= tabs.length) return;
+    const open = tabs.filter((k) => !isLocked(k)); // guests swipe only between the open tabs
+    const i = open.indexOf(tab), j = dx < 0 ? i + 1 : i - 1;
+    if (i < 0 || j < 0 || j >= open.length) return;
     setSlide(dx < 0 ? "from-right" : "from-left");
-    goTab(tabs[j]);
+    goTab(open[j]);
   };
 
   return (
@@ -710,14 +721,25 @@ export default function App() {
 
       <nav className="tabs2" ref={navRef}>
         {tabs.map((k) => (
-          <button key={k} className={`tab ${tab === k ? "active" : ""}`} onClick={() => goTab(k)}>
-            {t.tabs[k]}
+          <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? "Po registraci zdarma" : "Free after sign-up") : undefined}>
+            {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}
           </button>
         ))}
       </nav>
 
-      <main className={`swipe-main ${slide}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSlide("")}>
+      <main className={`swipe-main ${slide} ${guest && tab === "home" ? "guest-preview" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSlide("")}
+        onClickCapture={(e) => {
+          // guest preview: the main page can be looked at and scrolled, but any click asks to register
+          if (!guest || tab !== "home") return;
+          e.preventDefault(); e.stopPropagation(); setAuthModal(e.target.closest?.(".guest-bar .btn") ? "signup" : "signin");
+        }}>
        <ErrorBoundary lang={lang} resetKey={tab}>
+        {tab === "home" && guest && (
+          <div className="guest-bar">
+            <span>👀 {cz ? "Prohlížíte si náhled. Pro otevření akcií, krypta, portfolia a dalších funkcí se přihlaste, nebo si založte účet – je to zdarma." : "This is a preview. Sign up for free to use the app."}</span>
+            <button className="btn small">{cz ? "Založit účet" : "Sign up"}</button>
+          </div>
+        )}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
@@ -840,7 +862,8 @@ export default function App() {
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
-      {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t} />}
+      {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
+        note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? "Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“." : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
       {legal && <LegalModal doc={legal} lang={lang} onSwitch={setLegal} onClose={() => setLegal(null)} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>
