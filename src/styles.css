@@ -2294,3 +2294,5 @@ b, strong { font-weight: 600; }
 .au-mail { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; word-break: break-all; }
 .au-tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 190, 60, .18); color: #ffcf70; }
 .au-brokers { opacity: .9; }
+.wl3-ic { display: inline-flex; vertical-align: -3px; }
+.wl3-ic svg { display: block; }

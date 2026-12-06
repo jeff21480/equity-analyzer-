@@ -12,6 +12,19 @@ import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
+// own icons for the list chips (crown / flame / rising chart)
+const ICON_CROWN = (
+  <svg viewBox="0 0 24 24" width="16" height="16"><defs><linearGradient id="icCr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe27a" /><stop offset="1" stopColor="#e0a020" /></linearGradient></defs>
+    <path d="M3 8l4.5 4L12 4l4.5 8L21 8l-2 11H5z" fill="url(#icCr)" stroke="#b07810" strokeWidth="1" strokeLinejoin="round" /><circle cx="12" cy="15" r="1.6" fill="#d23c6e" /></svg>
+);
+const ICON_FLAME = (
+  <svg viewBox="0 0 24 24" width="16" height="16"><defs><linearGradient id="icFl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ff3d7f" /><stop offset=".55" stopColor="#ff8a1f" /><stop offset="1" stopColor="#ffd23f" /></linearGradient></defs>
+    <path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 0 2 .8 3 1.8 3.3C11 8 10.5 5 12 2z" fill="url(#icFl)" /><path d="M12 13c1.5 1.2 2.2 2.3 2.2 3.6a2.2 2.2 0 0 1-4.4 0c0-1.3.9-2.4 2.2-3.6z" fill="#fff3c4" /></svg>
+);
+const ICON_CHART = (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16" stroke="currentColor" strokeWidth="1.8" opacity=".6" /><path d="M7 15l4-4 3 3 5-6" stroke="#22c58b" strokeWidth="2.2" /><path d="M15.5 8H19v3.5" stroke="#22c58b" strokeWidth="2.2" /></svg>
+);
+
 export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
@@ -298,8 +311,8 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
       {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
       <div className="wl3-chips">
-        {[["fav", "⭐", lang === "en" ? "Favourites" : "Oblíbené"], ["hot", "🔥", "Hot"], ["mine", "💼", lang === "en" ? "My stocks" : "Moje akcie"]].map(([k, ic, l]) => (
-          <button key={k} className={list === k ? "on" : ""} onClick={() => setList(k)}><span aria-hidden="true">{ic}</span> {l}</button>
+        {[["fav", ICON_CROWN, lang === "en" ? "Favourites" : "Oblíbené"], ["hot", ICON_FLAME, "Hot"], ["mine", ICON_CHART, lang === "en" ? "My stocks" : "Moje akcie"]].map(([k, ic, l]) => (
+          <button key={k} className={list === k ? "on" : ""} onClick={() => setList(k)}><span className="wl3-ic" aria-hidden="true">{ic}</span> {l}</button>
         ))}
       </div>
       <div className="wl3-tools">
