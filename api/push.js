@@ -11,7 +11,7 @@
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
-import { vapidKeys, sb, sendPush, userFromToken } from "./_lib/push.js";
+import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 
 let lastRun = 0;
@@ -188,9 +188,49 @@ async function test(req, res) {
   res.status(200).json({ sent: ok, devices: subs.length, errors });
 }
 
+// /api/push?action=users (Authorization: Bearer <session>) – administrator only (email in
+// public.app_admins): list of registered users with sign-up / last activity and their brokers.
+async function users(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
+  const me = await userFromToken(String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!me?.email) return res.status(401).json({ error: "login" });
+  const adm = await sb(`app_admins?select=email&email=ilike.${encodeURIComponent(me.email.replace(/[%_*]/g, ""))}`).catch(() => null);
+  if (!adm?.length) return res.status(403).json({ error: "not_admin" });
+
+  const key = serviceKey();
+  const headers = { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await fetch(`${sbUrl()}/auth/v1/admin/users?page=${page}&per_page=200`, { headers });
+    if (!r.ok) return res.status(502).json({ error: "auth_list_failed" });
+    const d = await r.json();
+    const list = d.users || [];
+    all.push(...list);
+    if (list.length < 200) break;
+  }
+  const rows = (await sb("user_data?select=user_id,updated_at,brokers:data->portfolio->brokers").catch(() => [])) || [];
+  const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r]));
+  const out = all.map((u) => {
+    const d = dataOf[u.id];
+    const brokers = d?.brokers && typeof d.brokers === "object" ? d.brokers : {};
+    return {
+      email: u.email || u.phone || "—",
+      created: u.created_at || null,
+      lastSignIn: u.last_sign_in_at || null,
+      lastSync: d?.updated_at || null,
+      confirmed: Boolean(u.email_confirmed_at || u.confirmed_at),
+      brokers: Object.keys(brokers),
+      positions: Object.values(brokers).reduce((n, acc) => n + ((acc && acc.positions) || []).length, 0),
+    };
+  }).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  res.status(200).json({ users: out });
+}
+
 export default async function handler(req, res) {
   const a = String(req.query.action || "check");
   if (a === "key") return key(req, res);
   if (a === "test") return test(req, res);
+  if (a === "users") return users(req, res);
   return check(req, res);
 }

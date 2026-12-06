@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 import { fmtDate } from "../lib/format.js";
 import { Avatar } from "./AvatarPicker.jsx";
+import { brokerById } from "../brokers/index.js";
 
 // 🛡️ Administrator only (checked in the database by public.is_admin()):
 // how many people use the app + messages sent to support.
@@ -11,6 +12,19 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [msgs, setMsgs] = useState([]);
   const [showDone, setShowDone] = useState(false);
   const [err, setErr] = useState("");
+  // list of registered users (click the tile) – from the server, administrator only
+  const [people, setPeople] = useState(null); // null = closed, "loading", "error", [] = list
+  async function togglePeople() {
+    if (people && people !== "error") { setPeople(null); return; }
+    setPeople("loading");
+    try {
+      const sb = await getSupabase();
+      const token = (await sb.auth.getSession())?.data?.session?.access_token;
+      const r = await fetch("/api/push?action=users", { headers: { Authorization: `Bearer ${token}` } });
+      const d = await r.json();
+      setPeople(Array.isArray(d.users) ? d.users : "error");
+    } catch { setPeople("error"); }
+  }
 
   async function load() {
     try {
@@ -61,13 +75,37 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
         {!stats && !err && <p className="muted">{cz ? "Načítám…" : "Loading…"}</p>}
         {stats && (
           <div className="admin-tiles">
-            {tiles.map(([l, v, sub]) => (
+            {tiles.map(([l, v, sub], i) => i === 0 ? (
+              <button key={l} className={`admin-tile admin-tile-btn ${people && people !== "error" ? "on" : ""}`} onClick={togglePeople} aria-expanded={Boolean(people && people !== "error")}>
+                <div className="muted tiny">{l}</div>
+                <div className="admin-num">{v ?? "—"}</div>
+                <div className="muted tiny">{people && people !== "error" ? (cz ? "▲ skrýt seznam" : "▲ hide list") : (cz ? "▼ zobrazit seznam" : "▼ show list")}</div>
+              </button>
+            ) : (
               <div key={l} className="admin-tile">
                 <div className="muted tiny">{l}</div>
                 <div className="admin-num">{v ?? "—"}</div>
                 {sub && <div className="muted tiny">{sub}</div>}
               </div>
             ))}
+          </div>
+        )}
+        {people === "loading" && <p className="muted small">{cz ? "Načítám uživatele…" : "Loading users…"}</p>}
+        {people === "error" && <div className="hint-box">{cz ? "Seznam uživatelů se nepodařilo načíst." : "Could not load users."}</div>}
+        {Array.isArray(people) && (
+          <div className="admin-users">
+            <div className="muted tiny">{cz ? `${people.length} uživatelů · nejnovější nahoře` : `${people.length} users · newest first`}</div>
+            <ul>
+              {people.map((u, i) => (
+                <li key={i}>
+                  <div className="au-mail"><b>{u.email}</b>{!u.confirmed && <span className="au-tag">{cz ? "nepotvrzený e-mail" : "unconfirmed"}</span>}</div>
+                  <div className="muted tiny">
+                    {cz ? "registrace" : "joined"} {fmtDate(u.created, lang)} · {cz ? "naposledy" : "last seen"} {fmtDate(u.lastSync > (u.lastSignIn || "") ? u.lastSync : u.lastSignIn, lang)}
+                  </div>
+                  <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         <div className="section-head" style={{ marginTop: 16 }}>
