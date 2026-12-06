@@ -13,7 +13,8 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [showDone, setShowDone] = useState(false);
   const [err, setErr] = useState("");
   // list of registered users (click the tile) – from the server, administrator only
-  const [people, setPeople] = useState(null); // null = closed, "loading", "error", [] = list
+  const [people, setPeople] = useState(null);
+  const [peopleErr, setPeopleErr] = useState(""); // null = closed, "loading", "error", [] = list
   async function togglePeople() {
     if (people && people !== "error") { setPeople(null); return; }
     setPeople("loading");
@@ -21,9 +22,10 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
       const sb = await getSupabase();
       const token = (await sb.auth.getSession())?.data?.session?.access_token;
       const r = await fetch("/api/push?action=users", { headers: { Authorization: `Bearer ${token}` } });
-      const d = await r.json();
-      setPeople(Array.isArray(d.users) ? d.users : "error");
-    } catch { setPeople("error"); }
+      const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+      if (Array.isArray(d.users)) { setPeople(d.users); setPeopleErr(""); }
+      else { setPeople("error"); setPeopleErr(`${r.status} ${d.error || ""} ${d.detail || ""}`.trim()); }
+    } catch (e) { setPeople("error"); setPeopleErr(String(e?.message || e)); }
   }
 
   async function load() {
@@ -91,7 +93,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
           </div>
         )}
         {people === "loading" && <p className="muted small">{cz ? "Načítám uživatele…" : "Loading users…"}</p>}
-        {people === "error" && <div className="hint-box">{cz ? "Seznam uživatelů se nepodařilo načíst." : "Could not load users."}</div>}
+        {people === "error" && <div className="hint-box">{cz ? "Seznam uživatelů se nepodařilo načíst." : "Could not load users."}{peopleErr && <div className="tiny" style={{ marginTop: 4, opacity: .8 }}>{cz ? "Důvod" : "Reason"}: {peopleErr}</div>}</div>}
         {Array.isArray(people) && (
           <div className="admin-users">
             <div className="muted tiny">{cz ? `${people.length} uživatelů · nejnovější nahoře` : `${people.length} users · newest first`}</div>

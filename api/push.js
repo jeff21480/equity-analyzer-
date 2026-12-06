@@ -195,7 +195,9 @@ async function users(req, res) {
   if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
   const me = await userFromToken(String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
   if (!me?.email) return res.status(401).json({ error: "login" });
-  const adm = await sb(`app_admins?select=email&email=ilike.${encodeURIComponent(me.email.replace(/[%_*]/g, ""))}`).catch(() => null);
+  let adm = null, admErr = "";
+  try { adm = await sb(`app_admins?select=email&email=ilike.${encodeURIComponent(me.email.replace(/[%_*]/g, ""))}`); } catch (e) { admErr = String(e?.message || e).slice(0, 160); }
+  if (admErr) return res.status(502).json({ error: "admins_failed", detail: admErr });
   if (!adm?.length) return res.status(403).json({ error: "not_admin" });
 
   const key = serviceKey();
@@ -203,7 +205,7 @@ async function users(req, res) {
   const all = [];
   for (let page = 1; page <= 10; page++) {
     const r = await fetch(`${sbUrl()}/auth/v1/admin/users?page=${page}&per_page=200`, { headers });
-    if (!r.ok) return res.status(502).json({ error: "auth_list_failed" });
+    if (!r.ok) return res.status(502).json({ error: "auth_list_failed", detail: `${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}` });
     const d = await r.json();
     const list = d.users || [];
     all.push(...list);
@@ -231,6 +233,6 @@ export default async function handler(req, res) {
   const a = String(req.query.action || "check");
   if (a === "key") return key(req, res);
   if (a === "test") return test(req, res);
-  if (a === "users") return users(req, res);
+  if (a === "users") return users(req, res).catch((e) => res.status(500).json({ error: "users_failed", detail: String(e?.message || e).slice(0, 200) }));
   return check(req, res);
 }
