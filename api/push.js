@@ -195,10 +195,12 @@ async function users(req, res) {
   if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
   const me = await userFromToken(String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
   if (!me?.email) return res.status(401).json({ error: "login" });
-  let adm = null, admErr = "";
-  try { adm = await sb(`app_admins?select=email&email=ilike.${encodeURIComponent(me.email.replace(/[%_*]/g, ""))}`); } catch (e) { admErr = String(e?.message || e).slice(0, 160); }
-  if (admErr) return res.status(502).json({ error: "admins_failed", detail: admErr });
-  if (!adm?.length) return res.status(403).json({ error: "not_admin" });
+  // admin check via public.is_admin() as the calling user (service_role has no grant on app_admins)
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const anon = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_DJZqCIvSu4NDFhzbGoAGOw_PrhcSaPK";
+  const ar = await fetch(`${sbUrl()}/rest/v1/rpc/is_admin`, { method: "POST", headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: "{}" });
+  if (!ar.ok) return res.status(502).json({ error: "admins_failed", detail: `${ar.status} ${(await ar.text().catch(() => "")).slice(0, 160)}` });
+  if ((await ar.json().catch(() => false)) !== true) return res.status(403).json({ error: "not_admin" });
 
   const key = serviceKey();
   const headers = { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
