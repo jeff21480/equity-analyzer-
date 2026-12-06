@@ -216,7 +216,7 @@ function Weights({ rows, total, ccy, lang }) {
   );
 }
 
-// ---------- "Stroj času": value vs money put in, plus key moments ----------
+// ---------- "Cesta portfolia": value vs money put in, plus key moments ----------
 function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
   const cz = lang !== "en";
   const names = cz ? MONTHS_CZ : MONTHS_EN;
@@ -301,7 +301,7 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
 
   return (
     <section className="ti-card ti-tm">
-      <h3 className="ti-h">⏱️ {cz ? "Stroj času" : "Time machine"} {t0s && <span className="muted small">· {lbl(t0s)} – {cz ? "dnes" : "today"}</span>}</h3>
+      <h3 className="ti-h">🧭 {cz ? "Cesta portfolia" : "Portfolio journey"} {t0s && <span className="muted small">· {lbl(t0s)} – {cz ? "dnes" : "today"}</span>}</h3>
       <div className="ti-tm-top">
         {last && <div><span>{cz ? "Hodnota dnes" : "Value today"}</span><b>{fmtMoney(last.v, ccy, lang, 0)}</b></div>}
         {Number.isFinite(depNow) && <div><span>{useInv ? (cz ? "Zaplaceno za držené akcie" : "Cost of holdings") : (cz ? "Vloženo (vklady − výběry)" : "Net deposits")}</span><b>{fmtMoney(depNow, ccy, lang, 0)}</b></div>}

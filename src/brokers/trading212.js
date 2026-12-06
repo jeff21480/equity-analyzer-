@@ -96,7 +96,7 @@ export function parseTrading212(sheets) {
   const cash = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   let reportDate = null;
   let balance = 0; // running cash balance in the account currency
-  const byMonth = {}; // "YYYY-MM" → { dep, wd, div, tax } (Stroj času, daně, přijaté dividendy)
+  const byMonth = {}; // "YYYY-MM" → { dep, wd, div, tax } (Cesta portfolia, daně, přijaté dividendy)
   const bump = (t, key, v) => { const m = monthKey(t); if (!m || !Number.isFinite(v)) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] += v; };
 
   for (const { r, a, t } of data) {

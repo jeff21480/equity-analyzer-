@@ -238,7 +238,7 @@ export function parseXtbCash(sheets) {
   const iType = head.indexOf("type"), iAmt = head.indexOf("amount");
   const iTime = head.findIndex((x) => x === "time" || x.includes("time") || x.includes("date"));
   const s = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
-  const byMonth = {}; // "YYYY-MM" → { dep, wd, div } for the "Stroj času" timeline
+  const byMonth = {}; // "YYYY-MM" → { dep, wd, div } for the "Cesta portfolia" timeline
   let all = 0; const ops = []; // sum of every cash operation → free cash, when the export starts at the account's first deposit
   const bump = (r, key, v) => { const m = monthKey(r?.[iTime]); if (!m) return; const x = (byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); x[key] = (x[key] || 0) + v; };
   for (const r of rows.slice(h + 1)) {
