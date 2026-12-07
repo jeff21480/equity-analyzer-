@@ -209,6 +209,7 @@ export default function App() {
     getSupabase().then((sb) => sb?.rpc("is_admin")).then((r) => {
       if (!alive || !r || r.error || r.data !== true) return;
       setIsAdmin(true);
+      try { if (new URLSearchParams(window.location.search).has("admin")) setAdminOpen(true); } catch { /* ignore */ }
       getSupabase().then((sb) => sb.from("support_messages").select("id", { count: "exact", head: true }).eq("done", false))
         .then((c) => alive && setAdminOpenMsgs(c?.count || 0)).catch(() => {});
     }).catch(() => {});

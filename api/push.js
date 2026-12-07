@@ -8,6 +8,7 @@
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
 //   • weekly summary on Sunday evening (profit over the week, earnings coming next week)
+//   • administrator only: new registrations and support messages (push + e-mail via Resend)
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
@@ -54,8 +55,11 @@ export async function check(req, res) {
   lastRun = Date.now();
   const base = `https://${req.headers.host || "equity-analyzer-omega.vercel.app"}`;
   try {
+    let ev = null, mailed = 0, mailErr;
+    try { ev = await adminEvents(); } catch { ev = null; }
+    try { mailed = await adminMail(ev); } catch (e) { mailErr = String(e?.message || e).slice(0, 160); }
     const subs = (await sb("push_subs?select=id,user_id,sub,sent")) || [];
-    if (!subs.length) { res.status(200).json({ subs: 0 }); return; }
+    if (!subs.length) { res.status(200).json({ subs: 0, mailed, mailErr }); return; }
     const userIds = [...new Set(subs.map((s) => s.user_id))];
     const rows = (await sb(`user_data?select=user_id,data&user_id=in.(${userIds.join(",")})`)) || [];
     const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r.data || {}]));
@@ -126,6 +130,9 @@ export async function check(req, res) {
       }
     }
 
+    // administrator: new users and support messages go first
+    if (ev?.items.length) for (const uid of ev.adminIds) if (out[uid]) out[uid].unshift(...ev.items.map(({ key, title, body, url }) => ({ key, title, body, url })));
+
     // send, at most once per key, and remember what was sent
     let sent = 0, removed = 0;
     for (const s of subs) {
@@ -148,7 +155,7 @@ export async function check(req, res) {
       for (const [k, v] of Object.entries(done)) if ((typeof v === "string" ? v : v?.d || "") < cutoff) delete done[k];
       await sb(`push_subs?id=eq.${s.id}`, { method: "PATCH", body: JSON.stringify({ sent: done }), headers: { Prefer: "return=minimal" } }).catch(() => {});
     }
-    res.status(200).json({ subs: subs.length, sent, removed });
+    res.status(200).json({ subs: subs.length, sent, removed, mailed, mailErr });
   } catch (e) {
     res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
   }
@@ -190,6 +197,69 @@ async function test(req, res) {
 
 // /api/push?action=users (Authorization: Bearer <session>) – administrator only (email in
 // public.app_admins): list of registered users with sign-up / last activity and their brokers.
+// all registered accounts (Supabase Auth admin API, service key)
+async function authUsers() {
+  const key = serviceKey();
+  const headers = { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await fetch(`${sbUrl()}/auth/v1/admin/users?page=${page}&per_page=200`, { headers });
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}`);
+    const list = (await r.json()).users || [];
+    all.push(...list);
+    if (list.length < 200) break;
+  }
+  return all;
+}
+
+// ---------- for the administrator: new registrations and new support messages ----------
+// Needs supabase/admin-notify.sql (lets the server read app_admins / support_messages and remember what was e-mailed).
+// Push goes to the administrator's devices (deduplicated like any other notification);
+// e-mail goes through Resend when RESEND_API_KEY is set (deduplicated in admin_notified).
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+async function adminEvents() {
+  const admins = ((await sb("app_admins?select=email").catch(() => null)) || []).map((a) => String(a.email || "").toLowerCase()).filter(Boolean);
+  if (!admins.length) return null;
+  const since = new Date(Date.now() - 2 * 86400000).toISOString();
+  const accounts = await authUsers().catch(() => []);
+  const adminIds = new Set(accounts.filter((u) => admins.includes(String(u.email || "").toLowerCase())).map((u) => u.id));
+  const items = [];
+  for (const u of accounts) {
+    if (!(u.created_at > since) || adminIds.has(u.id)) continue;
+    const who = u.email || u.phone || "bez e-mailu";
+    items.push({ key: `admin:user:${u.id}`, title: "👤 Nový uživatel", body: `Zaregistroval se ${who}.`, mailLine: `👤 Nový uživatel: <b>${esc(who)}</b> (${esc(new Date(u.created_at).toLocaleString("cs-CZ", { timeZone: "Europe/Prague" }))})`, url: "/?admin=1" });
+  }
+  const msgs = (await sb(`support_messages?select=id,created_at,reply_to,message&done=eq.false&created_at=gt.${encodeURIComponent(since)}&order=created_at.asc`).catch(() => null)) || [];
+  for (const m of msgs) {
+    const txt = String(m.message || "").replace(/\s+/g, " ").trim();
+    items.push({
+      key: `admin:msg:${m.id}`, title: "💬 Nová zpráva na podporu", body: `${m.reply_to ? m.reply_to + ": " : ""}${txt.slice(0, 120)}${txt.length > 120 ? "…" : ""}`,
+      mailLine: `💬 Zpráva na podporu${m.reply_to ? ` od <b>${esc(m.reply_to)}</b>` : ""}:<br><div style="margin:6px 0 0;padding:8px 10px;background:#f3f1fa;border-radius:8px;white-space:pre-wrap">${esc(String(m.message || "").slice(0, 4000))}</div>`,
+      url: "/?admin=1",
+    });
+  }
+  return { admins, adminIds, items };
+}
+
+async function adminMail(ev) {
+  const keyR = process.env.RESEND_API_KEY;
+  if (!keyR || !ev?.items.length) return 0;
+  const keys = ev.items.map((i) => i.key);
+  const done = new Set(((await sb(`admin_notified?select=key&key=in.(${keys.map((k) => `"${k}"`).join(",")})`).catch(() => null)) || []).map((r) => r.key));
+  const fresh = ev.items.filter((i) => !done.has(i.key));
+  if (!fresh.length) return 0;
+  const nUsers = fresh.filter((i) => i.key.startsWith("admin:user:")).length, nMsgs = fresh.length - nUsers;
+  const subject = [nUsers && `${nUsers}× nový uživatel`, nMsgs && `${nMsgs}× zpráva na podporu`].filter(Boolean).join(", ");
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1830">${fresh.map((i) => `<p style="margin:0 0 14px">${i.mailLine}</p>`).join("")}<p style="margin-top:18px"><a href="https://equity-analyzer-omega.vercel.app/?admin=1">Otevřít Správu aplikace</a></p></div>`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${keyR}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.RESEND_FROM || "Equity Analyzer <onboarding@resend.dev>", to: ev.admins, subject: `Equity Analyzer: ${subject}`, html }),
+  });
+  if (!r.ok) throw new Error(`resend ${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}`);
+  await sb("admin_notified", { method: "POST", body: JSON.stringify(fresh.map((i) => ({ key: i.key }))), headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } });
+  return fresh.length;
+}
+
 async function users(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
@@ -202,17 +272,8 @@ async function users(req, res) {
   if (!ar.ok) return res.status(502).json({ error: "admins_failed", detail: `${ar.status} ${(await ar.text().catch(() => "")).slice(0, 160)}` });
   if ((await ar.json().catch(() => false)) !== true) return res.status(403).json({ error: "not_admin" });
 
-  const key = serviceKey();
-  const headers = { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
-  const all = [];
-  for (let page = 1; page <= 10; page++) {
-    const r = await fetch(`${sbUrl()}/auth/v1/admin/users?page=${page}&per_page=200`, { headers });
-    if (!r.ok) return res.status(502).json({ error: "auth_list_failed", detail: `${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}` });
-    const d = await r.json();
-    const list = d.users || [];
-    all.push(...list);
-    if (list.length < 200) break;
-  }
+  let all;
+  try { all = await authUsers(); } catch (e) { return res.status(502).json({ error: "auth_list_failed", detail: String(e?.message || e).slice(0, 160) }); }
   const rows = (await sb("user_data?select=user_id,updated_at,brokers:data->portfolio->brokers").catch(() => [])) || [];
   const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r]));
   const out = all.map((u) => {
