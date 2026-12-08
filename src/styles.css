@@ -2320,3 +2320,10 @@ b, strong { font-weight: 600; }
 .au-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
 .au-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6b4dff, #2ec4d6); }
 .admin-usage li b { text-align: right; }
+.welcome { width: min(560px, 100%); }
+.welcome p { line-height: 1.5; }
+.welcome-list { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 9px; }
+.welcome-list li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; font-size: 14.5px; }
+.welcome-list li > span { font-size: 20px; line-height: 1.2; flex: none; }
+.welcome-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.welcome-fb { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--accent, #6ea8fe); cursor: pointer; font-size: 14px; text-decoration: underline; }

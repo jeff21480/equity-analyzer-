@@ -31,12 +31,13 @@ import { importStatement } from "./lib/importStatement.js";
 import Invite, { refCode } from "./components/Invite.jsx";
 import { track, setUsageSkip } from "./lib/usage.js";
 import InstallPrompt from "./components/InstallPrompt.jsx";
+import Welcome from "./components/Welcome.jsx";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
-import Onboarding, { onboardingSnoozed } from "./components/Onboarding.jsx";
+import Onboarding, { onboardingSnoozed, snoozeOnboarding } from "./components/Onboarding.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
@@ -114,6 +115,7 @@ export default function App() {
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
   const [referredBy, setReferredBy] = usePersisted("ea_refby_v1", null); // invitation code of whoever invited this account
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
   const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
   const [fundamentals, setFundamentals] = useState({});
@@ -210,6 +212,7 @@ export default function App() {
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [legal, setLegal] = useState(null); // "privacy" | "terms"
   useEffect(() => {
     const h = (e) => setLegal(e.detail || "privacy");
@@ -257,8 +260,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -278,6 +281,7 @@ export default function App() {
     if (d.pfHistory) setPfHistory(d.pfHistory);
     if (d.referredBy) setReferredBy(d.referredBy);
     setWeeklyEmail(d.weeklyEmail === true);
+    if (d.welcomed) setWelcomed(d.welcomed);
   }
 
   useEffect(() => {
@@ -334,7 +338,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -342,7 +346,7 @@ export default function App() {
     setSyncState("off");
     if (clearLocal) {
       setRealPortfolio({ brokers: {} }); setDemoOn(false);
-      setSaved([]); setWeeklyEmail(false); setReferredBy(null);
+      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null);
       setWatchTickers([]);
       setWatchOrder([]);
       setSectorOverrides({});
@@ -576,9 +580,16 @@ export default function App() {
   const [rmBroker, setRmBroker] = useState(null);
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
   const [obOpen, setObOpen] = useState(false);
+  // welcome message: once for a new account (registered in the last 14 days), before the upload guide
+  const synced = !!user && syncState === "saved" && syncedFor.current === user.id;
+  const showWelcome = synced && !welcomed && Date.now() - new Date(user.created_at || 0) < 14 * 864e5;
+  // feedback request: once, about a week after the welcome (this browser)
+  const [fbAsked, setFbAsked] = usePersisted("ea_fb_asked_v1", false);
+  const fbAsk = synced && !fbAsked && !feedbackOpen && !obOpen && !!welcomed && Date.now() - new Date(welcomed) > 6 * 864e5 && tab === "home";
+  const closeWelcome = () => setWelcomed(new Date().toISOString().slice(0, 10));
   useEffect(() => {
-    if (user && syncState === "saved" && syncedFor.current === user.id && !realHasBrokers && !demoOn && !onboardingSnoozed(user.id)) setObOpen(true);
-  }, [user, syncState, realHasBrokers, demoOn]);
+    if (synced && !showWelcome && !realHasBrokers && !demoOn && !onboardingSnoozed(user.id)) setObOpen(true);
+  }, [user, syncState, realHasBrokers, demoOn, showWelcome]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Nahrát nový výpis" right in the portfolio summary
   const stmtRef = useRef(null);
   const stmtFor = useRef(null);
@@ -805,7 +816,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} />
             </div>
           )}
         </div>
@@ -962,10 +973,22 @@ export default function App() {
       </footer>
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
+      {feedbackOpen && <SupportModal feedback user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => { setFeedbackOpen(false); setFbAsked(true); }} />}
+      {fbAsk && <div className="card install-pop fb-pop" role="dialog">
+        <span style={{ fontSize: 26 }}>💡</span>
+        <div style={{ flex: 1, minWidth: 180 }}><b>{lang === "en" ? "How do you like the app?" : "Jak se vám aplikace zatím líbí?"}</b>
+          <div className="muted small">{lang === "en" ? "Tell us in a few words what you like and what you don't." : "Napište nám pár slovy, co se vám líbí a co ne. Moc nám to pomůže."}</div></div>
+        <button className="btn small" onClick={() => { setFbAsked(true); setFeedbackOpen(true); }}>{lang === "en" ? "Write" : "Napsat"}</button>
+        <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : "Teď ne"}</button>
+      </div>}
       <InstallPrompt user={user} lang={lang} />
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
-      {obOpen && user && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
+      {showWelcome && <Welcome lang={lang} hasBrokers={realHasBrokers} onClose={() => { closeWelcome(); if (!realHasBrokers) snoozeOnboarding(user.id); }}
+        onFeedback={() => { closeWelcome(); if (!realHasBrokers) snoozeOnboarding(user.id); setFeedbackOpen(true); }}
+        onUpload={() => { closeWelcome(); setObOpen(true); }}
+        onDemo={() => { closeWelcome(); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} />}
+      {obOpen && user && !showWelcome && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
         intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
         note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? "Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“." : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}

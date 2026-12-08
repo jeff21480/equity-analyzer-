@@ -9,7 +9,7 @@ const SNOOZE = 3 * 86400000;
 export function onboardingSnoozed(uid) {
   try { return Date.now() - Number(localStorage.getItem(KEY(uid)) || 0) < SNOOZE; } catch { return false; }
 }
-function snooze(uid) { try { localStorage.setItem(KEY(uid), String(Date.now())); } catch { /* private mode */ } }
+export function snoozeOnboarding(uid) { try { localStorage.setItem(KEY(uid), String(Date.now())); } catch { /* private mode */ } }
 
 export default function Onboarding({ user, setPortfolio, onClose, onDone, onDemo, lang, t }) {
   const cz = lang !== "en";
@@ -20,7 +20,7 @@ export default function Onboarding({ user, setPortfolio, onClose, onDone, onDemo
   const [count, setCount] = useState(0);
   const fileRef = useRef(null);
   const brokers = BROKERS.filter((x) => x.status === "ready" && x.id !== "manual");
-  const later = () => { snooze(user.id); onClose(); };
+  const later = () => { snoozeOnboarding(user.id); onClose(); };
   // the broker's own last step ("click Upload statement here") is step 3 of this guide
   const steps = b ? (b.steps?.[cz ? "cz" : "en"] || []).filter((s) => !/Nahrát výpis|Upload statement/i.test(s)) : [];
 
@@ -32,7 +32,7 @@ export default function Onboarding({ user, setPortfolio, onClose, onDone, onDemo
     try {
       const res = await importStatement(b, files.length > 1 ? files : files[0], setPortfolio);
       setCount(res.positions.length);
-      snooze(user.id);
+      snoozeOnboarding(user.id);
       setStep(4);
     } catch (x) {
       setErr(`${t.importFail}${x?.message && x.message !== "0" ? ": " + x.message : ""}`);
@@ -60,7 +60,7 @@ export default function Onboarding({ user, setPortfolio, onClose, onDone, onDemo
               <button key={x.id} className={`ob-broker ${b?.id === x.id ? "on" : ""}`} onClick={() => { setB(x); setErr(""); setStep(2); }}>{x.name}</button>
             ))}
           </div>
-          {onDemo && <button className="ob-demo" onClick={() => { snooze(user.id); onDemo(); }}>👀 {cz ? "Nejdřív se podívat na ukázkové portfolio" : "First look at a sample portfolio"}</button>}
+          {onDemo && <button className="ob-demo" onClick={() => { snoozeOnboarding(user.id); onDemo(); }}>👀 {cz ? "Nejdřív se podívat na ukázkové portfolio" : "First look at a sample portfolio"}</button>}
           <p className="muted small">{cz ? "Máte víc brokerů? Začněte jedním, další přidáte v „Moje portfolio“. Váš broker tu není nebo výpis nemáte? Akcie můžete zadat i ručně v „Moje portfolio“." : "More brokers? Start with one and add the rest in “My portfolio”. Not listed? You can enter holdings by hand there."}</p>
         </>)}
 
