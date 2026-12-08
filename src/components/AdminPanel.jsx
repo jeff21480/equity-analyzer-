@@ -14,7 +14,8 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [err, setErr] = useState("");
   // list of registered users (click the tile) – from the server, administrator only
   const [people, setPeople] = useState(null);
-  const [peopleErr, setPeopleErr] = useState(""); // null = closed, "loading", "error", [] = list
+  const [peopleErr, setPeopleErr] = useState("");
+  const [errs, setErrs] = useState([]); // null = table missing (SQL not run yet) // null = closed, "loading", "error", [] = list
   async function togglePeople() {
     if (people && people !== "error") { setPeople(null); return; }
     setPeople("loading");
@@ -31,10 +32,13 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   async function load() {
     try {
       const sb = await getSupabase();
-      const [s, m] = await Promise.all([
+      const since = new Date(Date.now() - 14 * 864e5).toISOString();
+      const [s, m, e] = await Promise.all([
         sb.rpc("admin_stats"),
         sb.from("support_messages").select("*").order("created_at", { ascending: false }).limit(200),
+        sb.from("app_errors").select("id,created_at,user_id,kind,message,place,url,ua").gt("created_at", since).order("created_at", { ascending: false }).limit(300),
       ]);
+      setErrs(e.error ? null : e.data || []);
       if (s.error) throw s.error;
       setStats(s.data);
       setMsgs(m.data || []);
@@ -44,6 +48,13 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     }
   }
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function clearErrors() {
+    if (!errs?.length || !window.confirm(cz ? "Smazat všechny zobrazené chyby?" : "Delete all listed errors?")) return;
+    const sb = await getSupabase();
+    await sb.from("app_errors").delete().in("id", errs.map((x) => x.id));
+    load();
+  }
 
   async function setDone(id, done) {
     const sb = await getSupabase();
@@ -104,11 +115,40 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                   <div className="muted tiny">
                     {cz ? "registrace" : "joined"} {fmtDate(u.created, lang)} · {cz ? "naposledy" : "last seen"} {fmtDate(u.lastSync > (u.lastSignIn || "") ? u.lastSync : u.lastSignIn, lang)}
                   </div>
+                  {(u.invitedBy || u.invited > 0) && <div className="tiny au-ref">{u.invitedBy && <>🎁 {cz ? "přišel na pozvánku od" : "invited by"} <b>{u.invitedBy}</b></>}{u.invitedBy && u.invited > 0 && " · "}{u.invited > 0 && <>👥 {cz ? `pozval ${u.invited}×` : `invited ${u.invited}`}</>}</div>}
                   <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>
                 </li>
               ))}
             </ul>
           </div>
+        )}
+        <div className="section-head" style={{ marginTop: 16 }}>
+          <h3 className="card-title" style={{ margin: 0 }}>⚠️ {cz ? "Chyby v aplikaci" : "App errors"} <span className="muted small">({cz ? "posledních 14 dní" : "last 14 days"})</span></h3>
+          {errs?.length > 0 && <button className="link-btn danger" onClick={clearErrors}>{cz ? "Smazat vše" : "Clear all"}</button>}
+        </div>
+        {errs === null ? <p className="muted small">{cz ? "Hlášení chyb ještě není zapnuté – spusťte v Supabase skript supabase/admin-notify.sql." : "Error reports are not set up yet (run supabase/admin-notify.sql)."}</p>
+          : !errs.length ? <p className="muted">✅ {cz ? "Žádné chyby." : "No errors."}</p> : (
+          <ul className="admin-errs">
+            {(() => {
+              const g = new Map();
+              for (const x of errs) {
+                const k = `${x.kind}|${x.message}`;
+                const cur = g.get(k) || { ...x, n: 0, users: new Set(), last: x.created_at };
+                cur.n++; if (x.user_id) cur.users.add(x.user_id); if (x.created_at > cur.last) cur.last = x.created_at;
+                g.set(k, cur);
+              }
+              const KIND = { import: cz ? "nahrání výpisu" : "statement import", ui: cz ? "obrazovka" : "screen", js: "script", promise: "script" };
+              return [...g.values()].sort((a, b) => String(b.last).localeCompare(String(a.last))).map((x) => (
+                <li key={x.id}>
+                  <div><span className={`ae-kind ae-${x.kind}`}>{KIND[x.kind] || x.kind}</span> <b>{x.message}</b></div>
+                  <div className="muted tiny">
+                    {x.n}× · {x.users.size} {cz ? (x.users.size === 1 ? "uživatel" : x.users.size >= 2 && x.users.size <= 4 ? "uživatelé" : "uživatelů") : "users"} · {cz ? "naposledy" : "last"} {fmtDate(x.last, lang)} {new Date(x.last).toLocaleTimeString(cz ? "cs-CZ" : "en-US", { hour: "2-digit", minute: "2-digit" })}
+                    {x.place ? ` · ${x.place}` : ""}{/Mobi|Android|iPhone/i.test(x.ua || "") ? " · 📱" : " · 💻"}
+                  </div>
+                </li>
+              ));
+            })()}
+          </ul>
         )}
         <div className="section-head" style={{ marginTop: 16 }}>
           <h3 className="card-title" style={{ margin: 0 }}>💬 {cz ? "Zprávy od uživatelů" : "Messages"} {stats ? `(${stats.openMsgs} ${cz ? "nevyřízených" : "open"})` : ""}</h3>

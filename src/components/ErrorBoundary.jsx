@@ -1,3 +1,4 @@
+import { reportError } from "../lib/errlog.js";
 import { Component } from "react";
 
 // Catches a crash in one part of the app so the whole screen does not go black.
@@ -12,6 +13,7 @@ export default class ErrorBoundary extends Component {
   }
   componentDidCatch(error, info) {
     console.error("UI error:", error, info?.componentStack);
+    reportError("ui", error?.message || String(error), String(info?.componentStack || "").trim().split("\n").slice(0, 3).map((l) => l.trim()).join(" < "));
   }
   componentDidUpdate(prev) {
     // switching tab / closing a detail resets the boundary

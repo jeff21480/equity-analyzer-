@@ -28,6 +28,7 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 const Crypto = later(() => import("./components/Crypto.jsx"));
 import { brokerById, STATEMENT_ACCEPT } from "./brokers/index.js";
 import { importStatement } from "./lib/importStatement.js";
+import Invite, { refCode } from "./components/Invite.jsx";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
@@ -52,6 +53,17 @@ function later(load) {
 }
 
 const REFRESH_MS = 60_000;
+
+// invitation link (?ref=<code>): remember who invited this visitor, then tidy the address bar
+try {
+  const u = new URL(window.location.href);
+  const r = (u.searchParams.get("ref") || "").replace(/[^a-z0-9]/gi, "").slice(0, 12);
+  if (r) {
+    if (!localStorage.getItem("ea_ref_v1")) localStorage.setItem("ea_ref_v1", r);
+    u.searchParams.delete("ref");
+    window.history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+  }
+} catch { /* ignore */ }
 
 function usePersisted(key, initial) {
   const [v, setV] = useState(() => load(key, initial));
@@ -98,6 +110,8 @@ export default function App() {
   const [alerts, setAlerts] = usePersisted(KEYS.alerts, {});
   const [baseCcy, setBaseCcy] = usePersisted(KEYS.baseCurrency, "CZK");
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
+  const [referredBy, setReferredBy] = usePersisted("ea_refby_v1", null); // invitation code of whoever invited this account
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
@@ -233,8 +247,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -252,6 +266,7 @@ export default function App() {
     if (d.baseCcy) setBaseCcy(d.baseCcy);
     if (d.avatar !== undefined) setAvatar(d.avatar);
     if (d.pfHistory) setPfHistory(d.pfHistory);
+    if (d.referredBy) setReferredBy(d.referredBy);
   }
 
   useEffect(() => {
@@ -278,6 +293,12 @@ export default function App() {
         const remote = await loadRemote(user.id);
         if (cancelled) return;
         const merged = remote ? mergeData(remote, snapRef.current()) : snapRef.current();
+        // a new account that came through an invitation link remembers the inviter's code
+        try {
+          const ref = localStorage.getItem("ea_ref_v1");
+          const fresh = Date.now() - new Date(user.created_at || 0) < 3 * 864e5;
+          if (ref && fresh && !merged.referredBy && ref !== refCode(user)) merged.referredBy = ref;
+        } catch { /* ignore */ }
         applyData(merged);
         await saveRemote(user.id, merged);
         syncedFor.current = user.id;
@@ -551,6 +572,7 @@ export default function App() {
   const stmtRef = useRef(null);
   const stmtFor = useRef(null);
   const [stmtBusy, setStmtBusy] = useState(false);
+  const [staleSnooze, setStaleSnooze] = usePersisted("ea_stale_snooze_v1", {}); // broker → statement date the reminder was dismissed for
   function pickStatement(id) { stmtFor.current = id; if (stmtRef.current) { stmtRef.current.value = ""; stmtRef.current.click(); } }
   async function onStatement(e) {
     const files = [...(e.target.files || [])];
@@ -587,6 +609,25 @@ export default function App() {
                   </div>
                 </div>
               )}
+              {!demo && (() => {
+                // reminder: a statement older than 30 days → numbers (positions, cash) are out of date
+                const stale = brokerIds.filter((id) => id !== "manual").map((id) => {
+                  const a = portfolio.brokers?.[id] || {};
+                  const d = a.reportDate || a.importedAt;
+                  const days = d ? Math.floor((Date.now() - new Date(String(d).slice(0, 10) + "T12:00:00")) / 864e5) : 0;
+                  return { id, days, d: String(d || "").slice(0, 10) };
+                }).filter((x) => x.days > 30 && staleSnooze[x.id] !== x.d);
+                if (!stale.length) return null;
+                return stale.map((x) => (
+                  <div key={x.id} className="stale-bar">
+                    <div>📄 <b>{cz ? `Výpis z ${brokerById(x.id)?.name || x.id} je ${x.days} dní starý.` : `Your ${brokerById(x.id)?.name || x.id} statement is ${x.days} days old.`}</b> {cz ? "Nahrajte nový, ať máte aktuální pozice, hotovost i výsledky." : "Upload a new one to keep positions, cash and results current."}</div>
+                    <div className="demo-btns">
+                      <button className="btn small" disabled={stmtBusy} onClick={() => pickStatement(x.id)}>📄 {cz ? "Nahrát nový výpis" : "Upload statement"}</button>
+                      <button className="btn secondary small" onClick={() => setStaleSnooze((s) => ({ ...s, [x.id]: x.d }))}>{cz ? "Teď ne" : "Not now"}</button>
+                    </div>
+                  </div>
+                ));
+              })()}
               <div className="pfs-top">
                 <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
                 <div className="pfs-tools">
@@ -753,7 +794,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => setInviteOpen(true)} />
             </div>
           )}
         </div>
@@ -910,6 +951,7 @@ export default function App() {
       </footer>
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
+      {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {obOpen && user && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}

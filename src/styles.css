@@ -2296,3 +2296,14 @@ b, strong { font-weight: 600; }
 .au-brokers { opacity: .9; }
 .wl3-ic { display: inline-flex; vertical-align: -3px; }
 .wl3-ic svg { display: block; }
+.admin-errs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+.admin-errs li { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.03); display: grid; gap: 3px; word-break: break-word; }
+.ae-kind { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(255,170,60,.18); color: #ffb35c; margin-right: 4px; }
+.ae-kind.ae-import { background: rgba(90,160,255,.18); color: #7fb4ff; }
+.stale-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid rgba(255,190,80,.45); background: linear-gradient(90deg, rgba(255,170,60,.16), rgba(255,170,60,.05)); }
+.stale-bar > div:first-child { flex: 1 1 260px; }
+.invite-text { margin: 12px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); font-size: 14px; line-height: 1.45; word-break: break-word; }
+.invite-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.invite-btns .btn { text-decoration: none; }
+.invite-acc-btn { margin-top: 10px; width: 100%; }
+.au-ref { color: #ffc46b; }

@@ -4,7 +4,7 @@ import AvatarPicker, { Avatar } from "./AvatarPicker.jsx";
 import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } from "../lib/push.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -74,7 +74,8 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           <div className="muted tiny">{A.signedInAs}</div>
           <div className="strong" style={{ wordBreak: "break-all" }}>{user.email}</div>
           {syncLabel && <div className={`small sync-txt sync-${syncState}`} style={{ marginTop: 6 }}>{syncLabel}</div>}
-          <button className="link-btn" style={{ marginTop: 8, padding: 0 }} onClick={() => { setOpen(false); setPicker(true); }}>🖼️ {lang === "en" ? "Change icon" : "Změnit ikonu"}</button>
+          {onInvite && <button className="btn small invite-acc-btn" onClick={() => { setOpen(false); onInvite(); }}>🎁 {cz ? "Pozvat kamaráda" : "Invite a friend"}</button>}
+          <button className="link-btn" style={{ marginTop: 8, padding: 0, display: "block" }} onClick={() => { setOpen(false); setPicker(true); }}>🖼️ {lang === "en" ? "Change icon" : "Změnit ikonu"}</button>
           <div className="push-row">
             <button className="btn secondary small" disabled={push === "busy" || push === "unsupported"} onClick={togglePush}>
               {push === "on" ? (cz ? "🔕 Vypnout upozornění" : "🔕 Turn off notifications") : (cz ? "🔔 Zapnout upozornění do telefonu" : "🔔 Turn on notifications")}

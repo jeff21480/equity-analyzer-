@@ -16,6 +16,7 @@ import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey } from "./_li
 import { INVESTORS } from "../src/data/investors.js";
 
 let lastRun = 0;
+const BROKER_NAMES = { xtb: "XTB", tastytrade: "Tastytrade", trading212: "Trading 212", degiro: "DEGIRO", ibkr: "Interactive Brokers", revolut: "Revolut", etoro: "eToro", fio: "Fio", anycoin: "Anycoin", coinbase: "Coinbase", binance: "Binance" };
 const today = () => new Date().toISOString().slice(0, 10);
 const cz = (s) => String(s).replace(".", ",");
 const fmt = (v) => cz(Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
@@ -115,6 +116,15 @@ export async function check(req, res) {
       for (const tk of new Set([...held.keys(), ...watch])) {
         const f = fund[symOf(tk)];
         if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}.`, url: "/?inbox=1" });
+      }
+      // statement older than 30 days → remind once per statement (positions and cash are out of date)
+      for (const [bid, acc] of Object.entries(d.portfolio?.brokers || {})) {
+        if (bid === "manual" || !acc) continue;
+        const sd = String(acc.reportDate || acc.importedAt || "").slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(sd)) continue;
+        const days = Math.floor((Date.now() - new Date(sd + "T12:00:00Z")) / 864e5);
+        const name = BROKER_NAMES[bid] || bid;
+        if (days > 30) list.push({ key: `stmt:${bid}:${sd}`, title: `📄 Čas nahrát nový výpis ${name}`, body: `Váš výpis z ${name} je ${days} dní starý. Nahrajte nový, ať máte aktuální pozice i výsledky.`, url: "/" });
       }
       // weekly summary – Sunday from 16:00 UTC (17–18 h in Prague), once per week
       const now = new Date();
@@ -238,6 +248,13 @@ async function adminEvents() {
       url: "/?admin=1",
     });
   }
+  const day = new Date(Date.now() - 86400000).toISOString();
+  const errs = (await sb(`app_errors?select=kind,message&created_at=gt.${encodeURIComponent(day)}&limit=200`).catch(() => null)) || [];
+  if (errs.length) {
+    const kinds = new Set(errs.map((e) => `${e.kind}|${e.message}`)).size;
+    const imp = errs.filter((e) => e.kind === "import").length;
+    items.push({ key: `admin:err:${today()}`, title: "⚠️ Chyby v aplikaci", body: `Za posledních 24 h ${errs.length}× chyba (${kinds} různých${imp ? `, z toho ${imp}× nahrání výpisu` : ""}). Podrobnosti ve Správě aplikace.`, mailLine: `⚠️ Za posledních 24 h se v aplikaci objevilo <b>${errs.length}× chyba</b> (${kinds} různých${imp ? `, z toho ${imp}× při nahrání výpisu` : ""}). Podrobnosti najdete ve Správě aplikace.`, url: "/?admin=1" });
+  }
   return { admins, adminIds, items };
 }
 
@@ -248,8 +265,8 @@ async function adminMail(ev) {
   const done = new Set(((await sb(`admin_notified?select=key&key=in.(${keys.map((k) => `"${k}"`).join(",")})`).catch(() => null)) || []).map((r) => r.key));
   const fresh = ev.items.filter((i) => !done.has(i.key));
   if (!fresh.length) return 0;
-  const nUsers = fresh.filter((i) => i.key.startsWith("admin:user:")).length, nMsgs = fresh.length - nUsers;
-  const subject = [nUsers && `${nUsers}× nový uživatel`, nMsgs && `${nMsgs}× zpráva na podporu`].filter(Boolean).join(", ");
+  const nUsers = fresh.filter((i) => i.key.startsWith("admin:user:")).length, nMsgs = fresh.filter((i) => i.key.startsWith("admin:msg:")).length;
+  const subject = [nUsers && `${nUsers}× nový uživatel`, nMsgs && `${nMsgs}× zpráva na podporu`, fresh.some((i) => i.key.startsWith("admin:err:")) && "chyby v aplikaci"].filter(Boolean).join(", ");
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1830">${fresh.map((i) => `<p style="margin:0 0 14px">${i.mailLine}</p>`).join("")}<p style="margin-top:18px"><a href="https://equity-analyzer-omega.vercel.app/?admin=1">Otevřít Správu aplikace</a></p></div>`;
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${keyR}`, "Content-Type": "application/json" },
@@ -274,8 +291,12 @@ async function users(req, res) {
 
   let all;
   try { all = await authUsers(); } catch (e) { return res.status(502).json({ error: "auth_list_failed", detail: String(e?.message || e).slice(0, 160) }); }
-  const rows = (await sb("user_data?select=user_id,updated_at,brokers:data->portfolio->brokers").catch(() => [])) || [];
+  const rows = (await sb("user_data?select=user_id,updated_at,brokers:data->portfolio->brokers,refBy:data->>referredBy").catch(() => [])) || [];
   const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r]));
+  const code = (id) => String(id || "").replace(/-/g, "").slice(0, 8);
+  const emailOfCode = Object.fromEntries(all.map((u) => [code(u.id), u.email || u.phone || "—"]));
+  const invitedCount = {};
+  for (const r of rows) if (r.refBy) invitedCount[r.refBy] = (invitedCount[r.refBy] || 0) + 1;
   const out = all.map((u) => {
     const d = dataOf[u.id];
     const brokers = d?.brokers && typeof d.brokers === "object" ? d.brokers : {};
@@ -287,6 +308,8 @@ async function users(req, res) {
       confirmed: Boolean(u.email_confirmed_at || u.confirmed_at),
       brokers: Object.keys(brokers),
       positions: Object.values(brokers).reduce((n, acc) => n + ((acc && acc.positions) || []).length, 0),
+      invitedBy: d?.refBy ? emailOfCode[d.refBy] || null : null,
+      invited: invitedCount[code(u.id)] || 0,
     };
   }).sort((a, b) => String(b.created).localeCompare(String(a.created)));
   res.status(200).json({ users: out });
