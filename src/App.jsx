@@ -29,6 +29,8 @@ const Crypto = later(() => import("./components/Crypto.jsx"));
 import { brokerById, STATEMENT_ACCEPT } from "./brokers/index.js";
 import { importStatement } from "./lib/importStatement.js";
 import Invite, { refCode } from "./components/Invite.jsx";
+import { track, setUsageSkip } from "./lib/usage.js";
+import InstallPrompt from "./components/InstallPrompt.jsx";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
@@ -112,6 +114,7 @@ export default function App() {
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
   const [referredBy, setReferredBy] = usePersisted("ea_refby_v1", null); // invitation code of whoever invited this account
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
   const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
@@ -133,7 +136,7 @@ export default function App() {
       if (window.history.state?.eaDetail) window.history.back(); // closed by ✕ – drop our history entry
     };
   }, [detailOpen]);
-  const openDetail = (stock, quote) => (guestRef.current ? setAuthModal("signin") : setDetail({ stock, quote }));
+  const openDetail = (stock, quote) => (guestRef.current ? setAuthModal("signin") : (track("detail"), setDetail({ stock, quote })));
   const guestRef = useRef(false); // read by openDetail (defined before the auth state)
   // user's holding of a ticker across all brokers (lots, qty, average price)
   const holdingFor = (ticker) => {
@@ -216,6 +219,13 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
+  // usage statistics: which tab is open (counted once a day per person; the administrator is not counted)
+  useEffect(() => { setUsageSkip(isAdmin); }, [isAdmin]);
+  useEffect(() => {
+    const id = setTimeout(() => track(`tab:${tab}`), 2500); // wait so the administrator check finishes first
+    return () => clearTimeout(id);
+  }, [tab, user]);
+
   // administrator? (decided in the database – public.is_admin(); nobody else gets the 🛡️ icon)
   useEffect(() => {
     if (!user) { setIsAdmin(false); return; }
@@ -247,8 +257,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -267,6 +277,7 @@ export default function App() {
     if (d.avatar !== undefined) setAvatar(d.avatar);
     if (d.pfHistory) setPfHistory(d.pfHistory);
     if (d.referredBy) setReferredBy(d.referredBy);
+    setWeeklyEmail(d.weeklyEmail === true);
   }
 
   useEffect(() => {
@@ -323,7 +334,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -331,7 +342,7 @@ export default function App() {
     setSyncState("off");
     if (clearLocal) {
       setRealPortfolio({ brokers: {} }); setDemoOn(false);
-      setSaved([]);
+      setSaved([]); setWeeklyEmail(false); setReferredBy(null);
       setWatchTickers([]);
       setWatchOrder([]);
       setSectorOverrides({});
@@ -794,7 +805,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => setInviteOpen(true)} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} />
             </div>
           )}
         </div>
@@ -951,6 +962,7 @@ export default function App() {
       </footer>
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
+      <InstallPrompt user={user} lang={lang} />
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {obOpen && user && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}

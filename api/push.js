@@ -59,8 +59,10 @@ export async function check(req, res) {
     let ev = null, mailed = 0, mailErr;
     try { ev = await adminEvents(); } catch { ev = null; }
     try { mailed = await adminMail(ev); } catch (e) { mailErr = String(e?.message || e).slice(0, 160); }
+    let weeklyMail = null;
+    try { weeklyMail = await weeklyMails(base); } catch (e) { weeklyMail = { error: String(e?.message || e).slice(0, 120) }; }
     const subs = (await sb("push_subs?select=id,user_id,sub,sent")) || [];
-    if (!subs.length) { res.status(200).json({ subs: 0, mailed, mailErr }); return; }
+    if (!subs.length) { res.status(200).json({ subs: 0, mailed, mailErr, weeklyMail }); return; }
     const userIds = [...new Set(subs.map((s) => s.user_id))];
     const rows = (await sb(`user_data?select=user_id,data&user_id=in.(${userIds.join(",")})`)) || [];
     const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r.data || {}]));
@@ -165,7 +167,7 @@ export async function check(req, res) {
       for (const [k, v] of Object.entries(done)) if ((typeof v === "string" ? v : v?.d || "") < cutoff) delete done[k];
       await sb(`push_subs?id=eq.${s.id}`, { method: "PATCH", body: JSON.stringify({ sent: done }), headers: { Prefer: "return=minimal" } }).catch(() => {});
     }
-    res.status(200).json({ subs: subs.length, sent, removed, mailed, mailErr });
+    res.status(200).json({ subs: subs.length, sent, removed, mailed, mailErr, weeklyMail });
   } catch (e) {
     res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
   }
@@ -275,6 +277,54 @@ async function adminMail(ev) {
   if (!r.ok) throw new Error(`resend ${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}`);
   await sb("admin_notified", { method: "POST", body: JSON.stringify(fresh.map((i) => ({ key: i.key }))), headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } });
   return fresh.length;
+}
+
+// ---------- weekly e-mail summary (users who turned it on in the account menu) ----------
+// Sunday from 16:00 UTC, once per user and week (remembered in admin_notified). Needs RESEND_API_KEY;
+// to reach other people than the Resend account owner, a verified domain in Resend + RESEND_FROM.
+async function weeklyMails(base) {
+  const keyR = process.env.RESEND_API_KEY;
+  const now = new Date();
+  if (!keyR || now.getUTCDay() !== 0 || now.getUTCHours() < 16) return { sent: 0 };
+  const rows = (await sb("user_data?select=user_id,data&data->>weeklyEmail=eq.true&limit=500").catch(() => null)) || [];
+  if (!rows.length) return { sent: 0 };
+  const keys = rows.map((r) => `mail:week:${r.user_id}:${today()}`);
+  const done = new Set(((await sb(`admin_notified?select=key&key=in.(${keys.map((k) => `"${k}"`).join(",")})`).catch(() => null)) || []).map((r) => r.key));
+  const todo = rows.filter((r) => !done.has(`mail:week:${r.user_id}:${today()}`)).slice(0, 40);
+  if (!todo.length) return { sent: 0 };
+  const emailOf = Object.fromEntries((await authUsers().catch(() => [])).map((u) => [u.id, u.email]));
+  // earnings next week: fundamentals of the held stocks
+  const symsAll = new Set();
+  const plans = todo.map((r) => {
+    const d = r.data || {};
+    const held = new Map();
+    for (const acc of Object.values(d.portfolio?.brokers || {})) for (const p of acc?.positions || []) held.set(p.ticker, p.brokerSymbol || p.ticker);
+    for (const v of held.values()) symsAll.add(v);
+    return { r, d, held };
+  });
+  const syms = [...symsAll].slice(0, 40);
+  const fund = syms.length ? (await getJson(base, `/api/fundamentals?symbols=${encodeURIComponent(syms.join(","))}`))?.data || {} : {};
+  let sent = 0, errors = 0;
+  for (const { r, d, held } of plans) {
+    const to = emailOf[r.user_id];
+    const w = weekly(d, fund, (tk) => held.get(tk) || tk, held);
+    if (!to || !w) continue;
+    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1830;max-width:560px">
+<h2 style="margin:0 0 10px;font-size:20px">${esc(w.title)}</h2>
+<p style="margin:0 0 16px;line-height:1.5">${esc(w.body.replace(" Klepněte pro podrobnosti.", ""))}</p>
+<p style="margin:0 0 22px"><a href="https://equity-analyzer-omega.vercel.app/" style="display:inline-block;background:#6b4dff;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px">Otevřít moje portfolio</a></p>
+<p style="margin:0;color:#777;font-size:12px;line-height:1.4">Tento přehled jste si zapnuli v aplikaci Equity Analyzer. Vypnete ho v menu účtu (vaše jméno vpravo nahoře) → „Týdenní přehled e-mailem“. Nejde o investiční doporučení.</p></div>`;
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST", headers: { Authorization: `Bearer ${keyR}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: process.env.RESEND_FROM || "Equity Analyzer <onboarding@resend.dev>", to: [to], subject: w.title.replace(/^📊\s*/, "Equity Analyzer – "), html }),
+      });
+      if (!res.ok) { errors++; continue; }
+      await sb("admin_notified", { method: "POST", body: JSON.stringify([{ key: `mail:week:${r.user_id}:${today()}` }]), headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } }).catch(() => {});
+      sent++;
+    } catch { errors++; }
+  }
+  return { sent, errors };
 }
 
 async function users(req, res) {

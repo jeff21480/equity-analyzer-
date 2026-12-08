@@ -2307,3 +2307,16 @@ b, strong { font-weight: 600; }
 .invite-btns .btn { text-decoration: none; }
 .invite-acc-btn { margin-top: 10px; width: 100%; }
 .au-ref { color: #ffc46b; }
+.install-pop { position: fixed; z-index: 90; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; box-shadow: 0 10px 40px rgba(0,0,0,.45); flex-wrap: wrap; }
+.install-pop img { border-radius: 10px; flex: none; }
+.install-txt { flex: 1 1 220px; display: grid; gap: 2px; }
+.install-btns { display: flex; gap: 8px; margin-left: auto; }
+.weekly-mail { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 14px; cursor: pointer; }
+.weekly-mail input { margin-top: 3px; }
+.admin-usage { margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); display: grid; gap: 6px; }
+.admin-usage ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.admin-usage li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 32px; align-items: center; gap: 8px; font-size: 13px; }
+.au-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+.au-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6b4dff, #2ec4d6); }
+.admin-usage li b { text-align: right; }

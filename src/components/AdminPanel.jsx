@@ -15,6 +15,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   // list of registered users (click the tile) – from the server, administrator only
   const [people, setPeople] = useState(null);
   const [peopleErr, setPeopleErr] = useState("");
+  const [usage, setUsage] = useState([]); // null = table missing (usage.sql not run yet)
   const [errs, setErrs] = useState([]); // null = table missing (SQL not run yet) // null = closed, "loading", "error", [] = list
   async function togglePeople() {
     if (people && people !== "error") { setPeople(null); return; }
@@ -33,11 +34,13 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     try {
       const sb = await getSupabase();
       const since = new Date(Date.now() - 14 * 864e5).toISOString();
-      const [s, m, e] = await Promise.all([
+      const [s, m, e, u] = await Promise.all([
         sb.rpc("admin_stats"),
         sb.from("support_messages").select("*").order("created_at", { ascending: false }).limit(200),
         sb.from("app_errors").select("id,created_at,user_id,kind,message,place,url,ua").gt("created_at", since).order("created_at", { ascending: false }).limit(300),
+        sb.from("app_usage").select("day,name,uid").gte("day", new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)).limit(10000),
       ]);
+      setUsage(u.error ? null : u.data || []);
       setErrs(e.error ? null : e.data || []);
       if (s.error) throw s.error;
       setStats(s.data);
@@ -122,6 +125,28 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             </ul>
           </div>
         )}
+        <div className="section-head" style={{ marginTop: 16 }}>
+          <h3 className="card-title" style={{ margin: 0 }}>📊 {cz ? "Co lidé používají" : "What people use"} <span className="muted small">({cz ? "posledních 7 dní, bez vás" : "last 7 days, without you"})</span></h3>
+        </div>
+        {usage === null ? <p className="muted small">{cz ? "Statistika ještě není zapnutá – spusťte v Supabase skript supabase/usage.sql." : "Usage stats are not set up yet (run supabase/usage.sql)."}</p>
+          : !usage.length ? <p className="muted">{cz ? "Zatím žádná data – sbírají se od teď." : "No data yet."}</p> : (() => {
+            const TAB = { home: "Watchlist", heat: cz ? "Mapa trhu" : "Market map", crypto: cz ? "Krypto" : "Crypto", dashboard: cz ? "Moje portfolio" : "My portfolio", trades: cz ? "Obchody" : "Trades", community: cz ? "Komunita" : "Community", smart: cz ? "Chytré peníze" : "Smart money", news: cz ? "Novinky" : "News", dcf: cz ? "Odhad hodnoty" : "Fair value", calc: cz ? "Kalkulačka" : "Calculator", about: cz ? "O aplikaci" : "About" };
+            const label = (n) => n.startsWith("tab:") ? `📑 ${TAB[n.slice(4)] || n.slice(4)}` : n === "detail" ? `🔎 ${cz ? "Detail akcie" : "Stock detail"}` : n === "invite" ? `🎁 ${cz ? "Pozvat kamaráda" : "Invite"}` : n === "pwa-install" ? `📲 ${cz ? "Přidáno na plochu" : "Installed"}` : n.startsWith("import:") ? `📄 ${cz ? "Nahrán výpis" : "Statement"} ${brokerById(n.slice(7))?.name || n.slice(7)}` : n;
+            const people = new Map();
+            const all = new Set(), logged = new Set();
+            for (const r of usage) { if (!people.has(r.name)) people.set(r.name, new Set()); people.get(r.name).add(r.uid); all.add(r.uid); if (r.uid.startsWith("u:")) logged.add(r.uid); }
+            const rows = [...people.entries()].map(([n, set]) => [n, set.size]).sort((a, b) => b[1] - a[1]);
+            const max = rows[0]?.[1] || 1;
+            return (
+              <div className="admin-usage">
+                <div className="muted tiny">{cz ? `${all.size} lidí celkem · ${logged.size} přihlášených · ${all.size - logged.size} hostů` : `${all.size} people · ${logged.size} signed in`}</div>
+                <ul>{rows.map(([n, c]) => (
+                  <li key={n}><span className="au-name">{label(n)}</span><span className="au-bar"><i style={{ width: `${(c / max) * 100}%` }} /></span><b>{c}</b></li>
+                ))}</ul>
+                <div className="muted tiny">{cz ? "Číslo = kolik různých lidí danou část otevřelo (každý se počítá jednou za den a část)." : "Number = different people who opened it."}</div>
+              </div>
+            );
+          })()}
         <div className="section-head" style={{ marginTop: 16 }}>
           <h3 className="card-title" style={{ margin: 0 }}>⚠️ {cz ? "Chyby v aplikaci" : "App errors"} <span className="muted small">({cz ? "posledních 14 dní" : "last 14 days"})</span></h3>
           {errs?.length > 0 && <button className="link-btn danger" onClick={clearErrors}>{cz ? "Smazat vše" : "Clear all"}</button>}

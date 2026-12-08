@@ -1,6 +1,7 @@
 import { parseStatement } from "../brokers/index.js";
 import { mergeTrades } from "./trades.js";
 import { reportError } from "./errlog.js";
+import { track } from "./usage.js";
 
 // Parses a statement file and merges it into the portfolio. Returns the parse result.
 export async function importStatement(b, file, setPortfolio) {
@@ -11,6 +12,7 @@ export async function importStatement(b, file, setPortfolio) {
   // hide account numbers (long digit runs) in the stored file name
   const safeName = (Array.isArray(file) ? file.map((f) => f.name).join(" + ") : file.name).replace(/\d{6,}/g, "•••");
   if (!res.positions.length && !(res.trades || []).length) { reportError("import", `${b.id}: ve výpisu nebyly nalezeny pozice ani obchody`, `soubor .${ext}`); throw new Error("0"); }
+  track(`import:${b.id}`);
   setPortfolio((p) => {
     const prev = p.brokers?.[b.id] || {};
     // positions: keep the newest statement; trades & cash totals: accumulate over statements

@@ -4,7 +4,7 @@ import AvatarPicker, { Avatar } from "./AvatarPicker.jsx";
 import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } from "../lib/push.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, weeklyEmail, setWeeklyEmail }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -76,6 +76,12 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           {syncLabel && <div className={`small sync-txt sync-${syncState}`} style={{ marginTop: 6 }}>{syncLabel}</div>}
           {onInvite && <button className="btn small invite-acc-btn" onClick={() => { setOpen(false); onInvite(); }}>🎁 {cz ? "Pozvat kamaráda" : "Invite a friend"}</button>}
           <button className="link-btn" style={{ marginTop: 8, padding: 0, display: "block" }} onClick={() => { setOpen(false); setPicker(true); }}>🖼️ {lang === "en" ? "Change icon" : "Změnit ikonu"}</button>
+          {setWeeklyEmail && (
+            <label className="check weekly-mail">
+              <input type="checkbox" checked={!!weeklyEmail} onChange={(e) => { setWeeklyEmail(e.target.checked); toast(e.target.checked ? (cz ? "📧 Každou neděli vám přijde přehled portfolia e-mailem." : "📧 You'll get a weekly summary every Sunday.") : (cz ? "Týdenní e-mail vypnut." : "Weekly e-mail off.")); }} />
+              <span>📧 {cz ? "Týdenní přehled e-mailem" : "Weekly e-mail summary"}<span className="muted tiny" style={{ display: "block" }}>{cz ? "v neděli: výsledek za týden a výsledky firem na další týden" : "Sundays: your week and next week's earnings"}</span></span>
+            </label>
+          )}
           <div className="push-row">
             <button className="btn secondary small" disabled={push === "busy" || push === "unsupported"} onClick={togglePush}>
               {push === "on" ? (cz ? "🔕 Vypnout upozornění" : "🔕 Turn off notifications") : (cz ? "🔔 Zapnout upozornění do telefonu" : "🔔 Turn on notifications")}
