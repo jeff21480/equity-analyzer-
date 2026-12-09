@@ -4,7 +4,7 @@ import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox } from "./components/Inbox.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
-import { dividendRows } from "./components/Dividends.jsx";
+import { dividendRows, DivToday } from "./components/Dividends.jsx";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
 import { buildOverview, cashTotal } from "./lib/portfolio.js";
@@ -722,6 +722,7 @@ export default function App() {
                   </div>
                 );
               })()}
+              {!demoOn && <DivToday stocks={rows} baseCcy={baseCcy} lang={lang} />}
               {(pfView === "brokers" || openBroker) && (
                 <button className="pfs-back" onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>← {lang === "en" ? "Back to my stocks" : "Zpět na moje akcie"}</button>
               )}

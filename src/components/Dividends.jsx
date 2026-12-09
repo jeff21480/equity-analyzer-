@@ -164,3 +164,50 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
     </div>
   );
 }
+
+// Highlight in the portfolio header: a dividend that is just being paid / just earned.
+// Free data only has the ex-dates (the day the right to the dividend is fixed), so the payment day
+// is estimated (usually 2–4 weeks later) – the broker's statement is the confirmation.
+export function divNews(stocks, hist, now = new Date()) {
+  const day = (d) => Math.round((new Date(isoLocal(now) + "T00:00:00") - new Date(String(d).slice(0, 10) + "T00:00:00")) / 864e5);
+  const out = [];
+  for (const r of stocks) {
+    const h = hist[quoteSymbol(r)];
+    const list = h?.list || [];
+    if (!list.length || !(r.qty > 0) || !(r.price > 0) || !Number.isFinite(r.valueAcc)) continue;
+    const [exD, amount] = list[list.length - 1];
+    let f = h.price > 0 ? r.price / h.price : 1;
+    if (Math.abs(f - 1) < 0.2) f = 1; else if (Math.abs(f / 0.01 - 1) < 0.2) f = 0.01; else if (Math.abs(f / 100 - 1) < 0.2) f = 100;
+    const value = amount * f * r.qty * (r.valueAcc / (r.qty * r.price));
+    const since = day(exD);
+    if (since >= 0 && since <= 3) out.push({ kind: "ex", ticker: r.ticker, date: exD, value, days: since });
+    else if (since >= 14 && since <= 35) {
+      // estimated pay day ≈ ex-date + 3 weeks (±): show it in the days around it
+      const pay = new Date(new Date(String(exD).slice(0, 10)).getTime() + 21 * 864e5);
+      const d = day(isoLocal(pay));
+      if (d >= -1 && d <= 3) out.push({ kind: "pay", ticker: r.ticker, date: isoLocal(pay), value, days: d });
+    }
+  }
+  return out.sort((a, b) => b.value - a.value);
+}
+
+export function DivToday({ stocks, baseCcy, lang }) {
+  const cz = lang !== "en";
+  const hist = useDivHistory(stocks.filter((r) => r.sector !== "crypto").map((r) => quoteSymbol(r)));
+  const news = divNews(stocks, hist);
+  if (!news.length) return null;
+  const pay = news.filter((n) => n.kind === "pay"), ex = news.filter((n) => n.kind === "ex");
+  const m = (v) => `≈ ${fmtMoney(v, baseCcy, lang, 0)}`;
+  const when = (n) => (n.days === 0 ? (cz ? "dnes" : "today") : n.days === 1 ? (cz ? "včera" : "yesterday") : fmtDate(n.date, lang));
+  return (
+    <div className="div-today" role="status">
+      <span className="div-today-ic" aria-hidden="true">💰</span>
+      <div>
+        {pay.length > 0 && <div><b>{cz ? "Dividenda na cestě:" : "Dividend on its way:"}</b> {pay.map((n) => <span key={n.ticker} className="div-today-it"><b>{n.ticker}</b> {m(n.value)}</span>)}
+          <span className="muted small"> · {cz ? "kolem těchto dnů ji broker obvykle připisuje (odhad, přesný den potvrdí výpis)" : "usually credited around now (estimate)"}</span></div>}
+        {ex.length > 0 && <div><b>{cz ? "Máte nárok na dividendu:" : "You've earned a dividend:"}</b> {ex.map((n) => <span key={n.ticker} className="div-today-it"><b>{n.ticker}</b> {m(n.value)} <span className="muted small">({cz ? "rozhodný den" : "ex-date"} {when(n)})</span></span>)}
+          <span className="muted small"> · {cz ? "peníze přijdou obvykle za 2–4 týdny" : "money usually arrives in 2–4 weeks"}</span></div>}
+      </div>
+    </div>
+  );
+}

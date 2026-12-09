@@ -2346,3 +2346,7 @@ b, strong { font-weight: 600; }
   .tax-print tr { break-inside: avoid; }
   @page { margin: 14mm; }
 }
+.div-today { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(46, 204, 113, .16), rgba(46, 204, 113, .05)); border: 1px solid rgba(46, 204, 113, .45); line-height: 1.5; }
+.div-today-ic { font-size: 22px; line-height: 1.2; }
+.div-today-it { display: inline-block; margin: 0 10px 0 4px; white-space: nowrap; }
+.div-today-it > b { color: #3ddc84; }
