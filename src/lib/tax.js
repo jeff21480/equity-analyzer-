@@ -6,6 +6,19 @@
 import { fxRate } from "../data/provider.js";
 
 export const TIME_TEST_YEARS = 3;
+
+// "Jednotný kurz" (GFŘ pokyny D-63, D-65/66, D-75): CZK per unit for converting a year's foreign income
+// (§ 38 ZDP). Used for accounts kept in a foreign currency; years not listed yet → today's ČNB rate.
+export const UNIFIED_RATES = {
+  2023: { EUR: 23.97, USD: 22.14, GBP: 27.59 },
+  2024: { EUR: 25.16, USD: 23.28, GBP: 29.78 },
+  2025: { EUR: 24.66, USD: 21.84, GBP: 28.80 },
+};
+export function yearRate(ccy, year) {
+  if (!ccy || ccy === "CZK") return { k: 1, unified: true };
+  const u = UNIFIED_RATES[year]?.[ccy];
+  return u ? { k: u, unified: true } : { k: fxRate(ccy, "CZK"), unified: false };
+}
 export const YEAR_LIMIT_CZK = 100_000;
 
 const DAY = 86_400_000;
@@ -96,17 +109,22 @@ export function yearSales(portfolio, year = new Date().getFullYear()) {
 export function taxReport(portfolio, year) {
   const sales = [];
   let divGross = 0, divTax = 0, divKnown = false;
+  const rates = {}; // foreign account currencies used → { k, unified }
   for (const [brokerId, acc] of Object.entries(portfolio.brokers || {})) {
-    const k = fxRate(acc.accountCurrency, "CZK");
+    // an account kept in EUR/USD: its amounts are converted with that year's unified rate
+    const yr = yearRate(acc.accountCurrency || "CZK", year);
+    const k = yr.k;
+    let used = false;
     for (const t of acc.trades || []) {
       const close = toDate(t.closeTime);
       if (!close || close.getFullYear() !== year) continue;
       if (/sell/i.test(String(t.side || "")) && t.dir !== "long") continue; // shorts / CFDs are not sales of owned shares
-      const fx = Number.isFinite(t.fxClose) && t.fxClose > 0 ? t.fxClose * k : fxRate(t.currency || acc.accountCurrency, "CZK");
+      const fx = Number.isFinite(t.fxClose) && t.fxClose > 0 ? t.fxClose * k : yearRate(t.currency || acc.accountCurrency, year).k;
       let proceeds = Math.abs(t.qty || 0) * (Number.isFinite(t.closePrice) ? t.closePrice : NaN) * fx;
       const result = Number.isFinite(t.pl) ? t.pl * k : NaN; // net of fees, as the broker reports it
       if (!Number.isFinite(proceeds) && Number.isFinite(t.costAcc) && Number.isFinite(t.pl)) proceeds = (t.costAcc + t.pl) * k;
       const cost = Number.isFinite(proceeds) && Number.isFinite(result) ? proceeds - result : Number.isFinite(t.costAcc) ? t.costAcc * k : NaN;
+      used = true;
       const f = freeFrom(t.openTime);
       sales.push({ brokerId, ticker: t.ticker, name: t.name, qty: Math.abs(t.qty || 0), open: t.openTime, close: t.closeTime, proceeds, cost, result, exempt: !!(f && f <= close), heldDays: toDate(t.openTime) ? Math.round((close - toDate(t.openTime)) / DAY) : null });
     }
@@ -118,17 +136,18 @@ export function taxReport(portfolio, year) {
         if (!m.startsWith(String(year))) continue;
         const cur = (seen[m] ||= { div: 0, tax: 0 });
         cur.div = Math.max(cur.div, (x.div || 0) * k); cur.tax = Math.max(cur.tax, (x.tax || 0) * k);
-        divKnown = true;
+        divKnown = true; if (x.div) used = true;
       }
     }
     for (const x of Object.values(seen)) { divGross += x.div; divTax += x.tax; }
+    if (used && acc.accountCurrency && acc.accountCurrency !== "CZK") rates[acc.accountCurrency] = yr;
   }
   sales.sort((a, b) => String(a.close).localeCompare(String(b.close)));
   const taxable = sales.filter((s) => !s.exempt);
   const sum = (list, key) => list.reduce((s, x) => s + (Number.isFinite(x[key]) ? x[key] : 0), 0);
   const proceedsTaxable = sum(taxable, "proceeds");
   return {
-    year, sales,
+    year, sales, rates,
     proceedsTaxable, costTaxable: sum(taxable, "cost"), resultTaxable: sum(taxable, "result"),
     proceedsExempt: sum(sales.filter((s) => s.exempt), "proceeds"),
     underLimit: proceedsTaxable <= YEAR_LIMIT_CZK,
