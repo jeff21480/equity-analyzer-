@@ -6,9 +6,9 @@ const OPERATOR = {
   cz: "fyzická osoba – provozovatel aplikace (identifikační údaje doplníme před veřejným spuštěním)",
   en: "a private individual – the app operator (identification details will be added before the public launch)",
 };
-const UPDATED = "30. 11. 2026";
+const UPDATED = "11. 12. 2026";
 
-function Privacy({ cz }) {
+export function Privacy({ cz }) {
   return cz ? (
     <>
       <p className="muted small">Platné od {UPDATED}</p>
@@ -21,20 +21,28 @@ function Privacy({ cz }) {
         <li><b>Data aplikace</b>: portfolio, obchody, watchlist, poznámky, upozornění, uložená ocenění a nastavení. Bez účtu zůstávají <b>jen ve vašem prohlížeči</b>. S účtem se ukládají i do databáze, abyste je měli na všech zařízeních a o nic nepřišli. Právní základ: plnění smlouvy.</li>
         <li><b>Výpisy od brokerů</b> (Excel, CSV, PDF) se zpracují <b>přímo ve vašem prohlížeči</b> – samotný soubor na náš server neodesíláme. Ukládají se jen z něj vypočtené pozice a obchody (viz výše).</li>
         <li><b>Zprávy podpoře</b>: text zprávy, případně e-mail pro odpověď a identifikátor účtu. Účel: vyřízení dotazu. Právní základ: oprávněný zájem odpovědět vám.</li>
+        <li><b>Komunita</b> (jen pokud do ní vstoupíte): přezdívka, ikona a zprávy v chatu. Pokud zapnete sdílení portfolia, i seznam akcií, jejich podíl v % a datum posledního nákupu – <b>nikdy částky ani ceny</b>. Tyto údaje vidí ostatní přihlášení uživatelé. Sdílení i účast můžete kdykoli ukončit. Právní základ: plnění smlouvy.</li>
+        <li><b>Upozornění do telefonu</b> (jen pokud je zapnete): technický identifikátor zařízení pro doručení upozornění a přehled upozornění odeslaných za posledních 30 dní. Právní základ: plnění smlouvy.</li>
+        <li><b>E-maily</b>: týdenní přehled portfolia posíláme jen tomu, kdo si ho v menu účtu zapne (a kdykoli ho vypne). Právní základ: souhlas.</li>
+        <li><b>Pozvánky</b>: pokud se zaregistrujete přes odkaz od kamaráda, uložíme kód pozvánky, aby bylo vidět, kdo koho pozval. Právní základ: oprávněný zájem.</li>
+        <li><b>Hlášení chyb a statistika používání</b>: když v aplikaci nastane chyba, uloží se její popis a místo, kde nastala (bez obsahu vašeho portfolia; čísla se v textu maskují). Dále sledujeme, které části aplikace se používají (název funkce, den a náhodný identifikátor – ne e-mail ani obsah portfolia), abychom věděli, co vylepšovat. Právní základ: oprávněný zájem.</li>
         <li><b>Technické záznamy</b>: při každém načtení stránky zpracovává hosting (Vercel) běžné technické údaje, např. IP adresu a typ prohlížeče, kvůli provozu a bezpečnosti. Právní základ: oprávněný zájem.</li>
       </ul>
+      <p><b>Co vidí správce aplikace:</b> seznam účtů (e-mail, datum registrace a posledního přihlášení, kteří brokeři jsou nahraní a počet pozic), zprávy podpoře, hlášení chyb a souhrnnou statistiku používání. Obsah vašeho portfolia (konkrétní akcie a částky) neprohlíží – vidí jen to, co sami sdílíte v Komunitě. O nové registraci dostává správce upozornění e-mailem.</p>
       <p>Nepoužíváme reklamní ani analytické cookies a nesledujeme vás napříč weby. Prohlížeč ukládá jen údaje nutné pro fungování aplikace (tzv. local storage) – například vaše portfolio a přihlášení.</p>
 
       <h3>3. Komu údaje předáváme</h3>
       <ul>
         <li><b>Supabase</b> – přihlašování a databáze (servery v EU, Irsko).</li>
         <li><b>Vercel</b> – hosting aplikace (americká společnost; předávání do USA probíhá podle standardních smluvních doložek EU).</li>
-        <li><b>Poskytovatelé tržních dat</b> (Twelve Data, Finnhub, americká SEC, OpenFIGI) dostávají od našeho serveru <b>jen tickery akcií</b> (např. AAPL), nikdy vaše osobní údaje ani obsah portfolia spojený s vámi. Loga firem a obrázky ke zprávám načítá váš prohlížeč přímo od jejich poskytovatelů, kteří přitom vidí vaši IP adresu.</li>
+        <li><b>Resend</b> – odesílání e-mailů (týdenní přehled, upozornění správci; americká společnost, standardní smluvní doložky EU).</li>
+        <li><b>Služby pro doručení upozornění</b> (Google, Apple, Mozilla – podle vašeho prohlížeče) doručují upozornění do zařízení; dostávají jen text upozornění a technický identifikátor.</li>
+        <li><b>Poskytovatelé tržních dat</b> (Twelve Data, Finnhub, Yahoo Finance, Financial Modeling Prep, CoinGecko, americká SEC, OpenFIGI) a <b>Anthropic</b> (AI rozbor firmy) dostávají od našeho serveru <b>jen tickery akcií a veřejné údaje o firmách</b> (např. AAPL), nikdy vaše osobní údaje ani obsah portfolia spojený s vámi. Loga firem a obrázky ke zprávám načítá váš prohlížeč přímo od jejich poskytovatelů, kteří přitom vidí vaši IP adresu.</li>
       </ul>
       <p>Údaje neprodáváme a nepoužíváme je k reklamě.</p>
 
       <h3>4. Jak dlouho údaje uchováváme</h3>
-      <p>Údaje účtu a data aplikace do zrušení účtu. Zprávy podpoře do vyřízení, nejdéle 2 roky. Technické záznamy hostingu podle jeho pravidel (obvykle dny až týdny).</p>
+      <p>Údaje účtu a data aplikace do zrušení účtu. Zprávy podpoře do vyřízení, nejdéle 2 roky. Hlášení chyb a statistiku používání do jejich smazání správcem. Technické záznamy hostingu podle jeho pravidel (obvykle dny až týdny).</p>
 
       <h3>5. Vaše práva</h3>
       <p>Máte právo na přístup ke svým údajům, jejich opravu, výmaz, omezení zpracování, přenositelnost a právo vznést námitku. <b>Účet i všechna data smažete sami</b> v menu účtu → „Smazat účet“. Ostatní žádosti pošlete přes 💬. Můžete také podat stížnost u Úřadu pro ochranu osobních údajů (uoou.gov.cz).</p>
@@ -53,14 +61,22 @@ function Privacy({ cz }) {
         <li><b>App data</b>: portfolio, trades, watchlist, notes, alerts, saved valuations, settings. Without an account they stay <b>only in your browser</b>; with an account they are also stored in our database. Legal basis: contract.</li>
         <li><b>Broker statements</b> are processed <b>in your browser</b> – the file itself is not sent to our server.</li>
         <li><b>Support messages</b>: the text, an optional reply e-mail and your account id. Legal basis: legitimate interest.</li>
+        <li><b>Community</b> (only if you join): nickname, icon, chat messages and – if you turn sharing on – your stocks with their % weight and last purchase date (never amounts). Visible to other signed-in users.</li>
+        <li><b>Phone notifications</b> (only if enabled): a technical device identifier and the notifications sent in the last 30 days.</li>
+        <li><b>E-mails</b>: the weekly summary only if you turn it on (consent).</li>
+        <li><b>Invitations</b>: the invitation code if you signed up via a friend's link.</li>
+        <li><b>Error reports and usage statistics</b>: error descriptions (numbers masked, no portfolio content) and which app features are used (feature, day, random id). Legal basis: legitimate interest.</li>
         <li><b>Technical logs</b> by our hosting (Vercel), e.g. IP address and browser type, for operation and security. Legal basis: legitimate interest.</li>
       </ul>
+      <p><b>What the app administrator sees:</b> the list of accounts (e-mail, sign-up and last sign-in date, which brokers are uploaded and the number of positions), support messages, error reports and aggregate usage. Not the contents of your portfolio, except what you share in the Community.</p>
       <p>No advertising or analytics cookies, no cross-site tracking. The browser only stores what the app needs to work (local storage).</p>
       <h3>3. Who receives data</h3>
       <ul>
         <li><b>Supabase</b> – sign-in and database (EU servers, Ireland).</li>
         <li><b>Vercel</b> – hosting (US company; transfers under EU standard contractual clauses).</li>
-        <li><b>Market data providers</b> (Twelve Data, Finnhub, US SEC, OpenFIGI) receive <b>only ticker symbols</b> from our server, never your personal data. Company logos and news images are loaded by your browser directly from their providers, who see your IP address.</li>
+        <li><b>Resend</b> – e-mail delivery (US company, EU standard contractual clauses).</li>
+        <li><b>Push services</b> (Google, Apple, Mozilla) deliver notifications to your device.</li>
+        <li><b>Market data providers</b> (Twelve Data, Finnhub, Yahoo Finance, Financial Modeling Prep, CoinGecko, US SEC, OpenFIGI) and <b>Anthropic</b> (AI company write-up) receive <b>only ticker symbols and public company data</b> from our server, never your personal data. Company logos and news images are loaded by your browser directly from their providers, who see your IP address.</li>
       </ul>
       <p>We do not sell data or use it for advertising.</p>
       <h3>4. Retention</h3>
@@ -73,7 +89,7 @@ function Privacy({ cz }) {
   );
 }
 
-function Terms({ cz }) {
+export function Terms({ cz }) {
   return cz ? (
     <>
       <p className="muted small">Platné od {UPDATED}</p>

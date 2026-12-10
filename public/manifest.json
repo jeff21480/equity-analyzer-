@@ -1,9 +1,18 @@
 {
+  "id": "/",
   "name": "Equity Analyzer",
   "short_name": "Equity",
+  "description": "Všechny vaše investice na jednom místě: portfolio od více brokerů v korunách, dividendy, podklady k daním, watchlist s upozorněními a odhad férové hodnoty akcií.",
+  "lang": "cs",
+  "dir": "ltr",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0b0720",
   "theme_color": "#0b0720",
   "icons": [
