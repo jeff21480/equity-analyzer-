@@ -17,6 +17,7 @@ import Watchlist from "./components/Watchlist.jsx";
 const Valuation = later(() => import("./components/Valuation.jsx"));
 const About = later(() => import("./components/About.jsx"));
 const News = later(() => import("./components/News.jsx"));
+const Analyses = later(() => import("./components/Analyses.jsx"));
 import Home from "./components/Home.jsx";
 const Community = later(() => import("./components/Community.jsx"));
 const TradesPage = later(() => import("./components/TradesPage.jsx"));
@@ -736,7 +737,7 @@ export default function App() {
             </div>
           );
         }) : null;
-  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "community", "smart", "news", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "community", "smart", "news", "analyses", "dcf", "calc", "about"];
 
   // phone: swipe left/right anywhere on the content to move to the next/previous tab
   const swipeRef = useRef(null);
@@ -947,6 +948,7 @@ export default function App() {
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           /></>}
+        {tab === "analyses" && <Analyses portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} />}
         {tab === "heat" && <Heatmap lang={lang} t={t} onOpen={openDetail} />}
         {tab === "crypto" && <Crypto lang={lang} />}
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}

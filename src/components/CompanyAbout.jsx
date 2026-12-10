@@ -21,7 +21,7 @@ const writeCache = (k, v) => {
 function inline(s) {
   return s.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (/^\*\*[^*]+\*\*$/.test(p) ? <b key={i}>{p.slice(2, -2)}</b> : p));
 }
-function Md({ text }) {
+export function Md({ text }) {
   const out = [];
   let list = [];
   const flush = () => { if (list.length) { out.push(<ul key={`u${out.length}`}>{list.map((x, i) => <li key={i}>{inline(x)}</li>)}</ul>); list = []; } };

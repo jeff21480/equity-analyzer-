@@ -2364,3 +2364,33 @@ b, strong { font-weight: 600; }
 .news-tone { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; letter-spacing: .2px; }
 .news-tone.pos { color: #3ddc84; background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.45); }
 .news-tone.neg { color: #ff6b6b; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); }
+
+/* "Analýzy" tab */
+.analyses .an-form { display: flex; gap: 8px; margin: 10px 0; }
+.analyses .an-form input { flex: 1; min-width: 0; }
+.an-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.an-chips .chip { cursor: pointer; color: var(--text); font-size: 12px; padding: 4px 9px; }
+.an-chips .chip:disabled { opacity: .5; cursor: default; }
+.an-err { color: #ffc9d3; }
+.an-sub { font-size: 14px; margin: 16px 0 8px; }
+.an-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.an-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 72px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); cursor: pointer; }
+.an-item.active { border-color: var(--accent, #3b82f6); background: rgba(59,130,246,.15); }
+.an-item small { font-size: 10.5px; opacity: .7; }
+.an-mini { font-weight: 700; font-size: 13px; }
+.an-doc { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.an-doc-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.an-doc-head h3 { margin: 0; font-size: 17px; }
+.an-actions { display: flex; gap: 6px; }
+.an-scores { display: flex; gap: 16px; align-items: center; margin: 14px 0 8px; flex-wrap: wrap; }
+.an-avg { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; height: 84px; border-radius: 50%; border: 4px solid; flex: none; }
+.an-avg b { font-size: 24px; line-height: 1; }
+.an-avg span { font-size: 11px; opacity: .7; }
+.an-avg small { font-size: 10.5px; opacity: .7; }
+.an-bars { flex: 1; min-width: 220px; display: grid; gap: 7px; }
+.an-bar { display: grid; grid-template-columns: 120px 1fr 22px; gap: 8px; align-items: center; font-size: 13px; }
+.an-track { height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.an-track span { display: block; height: 100%; border-radius: 6px; }
+.an-bar b { text-align: right; }
+.an-why { margin: 4px 0 10px; font-size: 13px; }
+.an-why summary { cursor: pointer; color: var(--accent, #60a5fa); }
