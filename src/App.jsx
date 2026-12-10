@@ -230,6 +230,19 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
+  // people the administrator allowed (Správa aplikace → Povolit AI analýzy) – also unlimited saved valuations
+  const [aiAllowed, setAiAllowed] = useState(null);
+  useEffect(() => {
+    if (!user) { setAiAllowed(null); return; }
+    let live = true;
+    getSupabase().then((sb) => sb?.auth.getSession()).then(async (r) => {
+      const token = r?.data?.session?.access_token;
+      if (!token) return;
+      const d = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } }).then((x) => x.json()).catch(() => null);
+      if (live && d) setAiAllowed(d.allowed === true);
+    });
+    return () => { live = false; };
+  }, [user]);
   // usage statistics: which tab is open (counted once a day per person; the administrator is not counted)
   useEffect(() => { setUsageSkip(isAdmin); }, [isAdmin]);
   useEffect(() => {
@@ -552,11 +565,18 @@ export default function App() {
   const setRiskOverride = (symbol, risk) =>
     setRiskOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: Number(risk) }));
 
+  // without the administrator's permission at most FREE_DCF saved valuations (a new one of an already saved ticker only replaces it)
+  const FREE_DCF = 5;
+  const dcfUnlimited = isAdmin || aiAllowed === true;
   function saveDcf(item) {
+    const tkU = String(item.ticker || "").toUpperCase();
+    const replaces = tkU && saved.some((x) => String(x.ticker || "").toUpperCase() === tkU);
+    if (!dcfUnlimited && !replaces && saved.length >= FREE_DCF) return false;
     // a new valuation of the same ticker replaces the older one (keeps the list up to date)
     setSaved((s) => [item, ...s.filter((x) => !item.ticker || String(x.ticker || "").toUpperCase() !== String(item.ticker).toUpperCase())]);
     const tk = (item.ticker || "").toUpperCase();
     if (tk) setWatchTickers((w) => (w.includes(tk) ? w : [...w, tk]));
+    return true;
   }
 
   // leaving the valuation any other way forgets where it came from
@@ -938,7 +958,7 @@ export default function App() {
         {tab === "news" && (
           <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} preset={dcfPreset} backLabel={dcfReturn ? ({ dashboard: cz ? "Moje portfolio" : "My portfolio", home: "Watchlist", crypto: cz ? "Krypto" : "Crypto", trades: cz ? "Obchody" : "Trades", smart: cz ? "Chytré peníze" : "Smart money" }[dcfReturn] || (cz ? "zpět" : "back")) : null} onBack={dcfReturn ? () => { const r = dcfReturn; setDcfReturn(null); goTab(r); } : null} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
+        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} saveLimit={dcfUnlimited ? null : { used: saved.length, max: FREE_DCF }} preset={dcfPreset} backLabel={dcfReturn ? ({ dashboard: cz ? "Moje portfolio" : "My portfolio", home: "Watchlist", crypto: cz ? "Krypto" : "Crypto", trades: cz ? "Obchody" : "Trades", smart: cz ? "Chytré peníze" : "Smart money" }[dcfReturn] || (cz ? "zpět" : "back")) : null} onBack={dcfReturn ? () => { const r = dcfReturn; setDcfReturn(null); goTab(r); } : null} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
             onOpen={openDetail}
             watchTickers={watchTickers}
             setWatchTickers={setWatchTickers}

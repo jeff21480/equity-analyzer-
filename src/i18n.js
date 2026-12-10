@@ -297,7 +297,7 @@ export const T = {
         ["🧠", "Chytré peníze", "Co nakupují slavní investoři (13F) a insideři firem (Form 4)."],
         ["📰", "Novinky", "Zprávy o akciích, které držíte, a dění ze světa. U zpráv o vašich akciích AI označí, jestli jsou pro cenu akcie pozitivní (▲) nebo negativní (▼)."],
         ["🔬", "Analýzy", "Podrobný rozbor libovolné firmy od AI: čím se zabývá a v čem je její konkurenční výhoda, růst, finanční zdraví, ocenění, konkurence, optimistický a pesimistický scénář, rizika a na co si dát pozor. Nahoře je hodnocení 1–10 v pěti oblastech a celková známka. Stačí napsat zkratku akcie nebo ťuknout na akcii z portfolia. K analýze se můžete AI doptávat („Zeptat se na tuto firmu“), dvě firmy porovnat vedle sebe (⚖️ Porovnat firmy) a po aktualizaci uvidíte, jak se hodnocení firmy změnilo od minula (📈 Vývoj hodnocení). Každá analýza se uloží do „Moje analýzy“ u vašeho účtu, takže se k ní můžete kdykoli vrátit z počítače i z mobilu. Funkce je zatím jen pro pozvané – o přístup požádejte správce aplikace."],
-        ["🧮", "Odhad hodnoty", "6 oceňovacích modelů (DCF, Graham a další) s příklady firem."],
+        ["🧮", "Odhad hodnoty", "6 oceňovacích modelů (DCF, Graham a další) s příklady firem. Zdarma lze uložit až 5 odhadů, pro více požádejte správce aplikace."],
         ["📈", "Kalkulačka", "Složené úročení – kolik můžou vaše investice vydělat."],
       ],
       brokersTitle: "Podporovaní brokeři",

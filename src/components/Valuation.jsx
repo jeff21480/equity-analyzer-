@@ -81,7 +81,7 @@ function autoInputs(model, st, f, price) {
   }
 }
 
-export default function Valuation({ lang, toast, onSave, onBack, backLabel, preset, quotes = {}, fundamentals = {} }) {
+export default function Valuation({ lang, toast, saveLimit = null, onSave, onBack, backLabel, preset, quotes = {}, fundamentals = {} }) {
   const V = VT[lang] || VT.cz;
   const [model, setModel] = useState("dcf");
   const [common, setCommon] = useState({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" });
@@ -207,10 +207,11 @@ export default function Valuation({ lang, toast, onSave, onBack, backLabel, pres
     });
   }
 
+  const [limitHit, setLimitHit] = useState(false);
   function save() {
     if (!res) return toast(V.calcFirst);
     const { warns, ...item } = res;
-    onSave(item);
+    if (onSave(item) === false) { setLimitHit(true); return; }
     toast(V.saved);
     if (onBack) onBack(); // came from a stock (e.g. in My portfolio) → straight back there
   }
@@ -351,6 +352,14 @@ export default function Valuation({ lang, toast, onSave, onBack, backLabel, pres
       </div>
       {res && <p className="muted small" style={{ margin: "8px 0 0" }}>ℹ️ {lang === "en" ? "This is the result of your own model based on the assumptions entered – not investment advice and not a forecast of the future price." : "Jde o výsledek vašeho vlastního modelu podle zadaných předpokladů – není to investiční doporučení ani předpověď budoucí ceny."}</p>}
 
+      {(limitHit || (saveLimit && saveLimit.used >= saveLimit.max)) && res && (
+        <div className="an-locked">
+          <b>🔒 {lang === "en" ? `You have ${saveLimit?.used ?? saveLimit?.max} of ${saveLimit?.max} free saved valuations` : `Máte uloženo ${saveLimit?.used} z ${saveLimit?.max} odhadů zdarma`}</b>
+          <p className="small">{lang === "en" ? "A new valuation of a stock you already saved replaces the old one. To save more stocks, delete an older valuation or ask the app administrator for full access." : "Nový odhad akcie, kterou už máte uloženou, ten starý jen nahradí. Pro uložení další akcie smažte některý starší odhad, nebo požádejte správce aplikace o plný přístup."}</p>
+          <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {lang === "en" ? "Contact the administrator" : "Napsat správci"}</button>
+        </div>
+      )}
+      {res && saveLimit && saveLimit.used < saveLimit.max && <p className="muted tiny">{lang === "en" ? `Saved valuations: ${saveLimit.used} of ${saveLimit.max} free` : `Uložené odhady: ${saveLimit.used} z ${saveLimit.max} zdarma`}</p>}
       {res && <button className="btn save-big" onClick={save}>⭐ {onBack ? (lang === "en" ? `Save and back to ${backLabel}` : `Uložit a vrátit se do: ${backLabel}`) : V.save}</button>}
 
       <p className="warn-box disclaimer">{V.disclaimer}</p>
