@@ -52,6 +52,8 @@ export default function News({ portfolio, quotes, sectorOverrides, watchTickers,
   const feed = items
     .flatMap((it) => (news[it.symbol] || []).map((n) => ({ ...n, ticker: it.ticker })))
     .sort((a, b) => b.time - a.time)
+    // the same article is often listed under several of your stocks → show it once
+    .filter((n, i, all) => all.findIndex((x) => (x.url && x.url === n.url) || x.headline === n.headline) === i)
     .slice(0, 30);
   const live = Object.keys(news).length > 0;
 

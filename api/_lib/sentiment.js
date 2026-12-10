@@ -32,31 +32,38 @@ export async function addSentiment(items) {
   if (!items.length) return items;
   const todo = [];
   for (const n of items) if (n.headline && !memo.has(keyOf(n)) && !todo.some((x) => keyOf(x) === keyOf(n))) todo.push(n);
-  if (todo.length) {
-    try {
-      client ||= new Anthropic({ apiKey: key, maxRetries: 1, timeout: 20_000 });
-      const list = todo.slice(0, 60).map((n, i) => `${i + 1}. ${n.ticker ? `[${n.ticker}] ` : ""}${n.headline}${n.summary ? ` — ${String(n.summary).slice(0, 220)}` : ""}`).join("\n");
-      const response = await client.beta.messages.create({
-        model: "claude-opus-5-5",
-        max_tokens: 2000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-        system: SYSTEM,
-        messages: [{ role: "user", content: `Rate these ${Math.min(todo.length, 60)} items, in order:\n${list}` }],
-      });
-      if (response.stop_reason === "refusal") toneStatus.last = "refused";
-      else {
-        const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-        const tones = JSON.parse(text).tones || [];
-        todo.slice(0, 60).forEach((n, i) => { if (["pos", "neg", "neu"].includes(tones[i])) memo.set(keyOf(n), tones[i]); });
-        toneStatus.last = `ok ${tones.length}/${Math.min(todo.length, 60)}`;
-        if (memo.size > 3000) for (const k of [...memo.keys()].slice(0, 1000)) memo.delete(k);
-      }
-    } catch (e) {
-      // no tone this time; the reason (never the key) is shown in the response
-      toneStatus.last = `error: ${e?.status || ""} ${String(e?.message || e).slice(0, 160)}`;
-    }
+  // batches of 40, rated in parallel (a big portfolio has 100+ headlines)
+  const batches = [];
+  for (let i = 0; i < Math.min(todo.length, 200); i += 40) batches.push(todo.slice(i, i + 40));
+  if (batches.length) {
+    client ||= new Anthropic({ apiKey: key, maxRetries: 1, timeout: 20_000 });
+    const res = await Promise.all(batches.map(rateBatch));
+    const ok = res.filter((r) => r === "ok").length;
+    toneStatus.last = ok === res.length ? `ok ${todo.length}` : `${ok}/${res.length} ok; ${res.find((r) => r !== "ok")}`;
+    if (memo.size > 3000) for (const k of [...memo.keys()].slice(0, 1000)) memo.delete(k);
   }
   return items.map((n) => (memo.has(keyOf(n)) ? { ...n, sentiment: memo.get(keyOf(n)) } : n));
+}
+
+async function rateBatch(todo) {
+  try {
+    const list = todo.map((n, i) => `${i + 1}. ${n.ticker ? `[${n.ticker}] ` : ""}${n.headline}${n.summary ? ` — ${String(n.summary).slice(0, 220)}` : ""}`).join("\n");
+    const response = await client.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 2000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+      system: SYSTEM,
+      messages: [{ role: "user", content: `Rate these ${todo.length} items, in order:\n${list}` }],
+    });
+    if (response.stop_reason === "refusal") return "refused";
+    const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+    const tones = JSON.parse(text).tones || [];
+    todo.forEach((n, i) => { if (["pos", "neg", "neu"].includes(tones[i])) memo.set(keyOf(n), tones[i]); });
+    return "ok";
+  } catch (e) {
+    // the reason (never the key) is shown in the response
+    return `error: ${e?.status || ""} ${String(e?.message || e).slice(0, 160)}`;
+  }
 }
