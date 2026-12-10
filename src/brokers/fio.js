@@ -22,6 +22,15 @@ const isoOf = (s) => {
 };
 const titleCase = (s) => String(s).toLowerCase().replace(/(^|[\s.\-/])([a-zà-ž])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Etf|Ucits|Sp|Usd|Eur)\b/g, (m) => m.toUpperCase());
 
+const kind = (o) => {
+  const s = o.op;
+  if (o.isin && /^Nákup/i.test(s)) return "BUY";
+  if (o.isin && /^Prodej/i.test(s)) return "SELL";
+  if (/daň/i.test(s)) return "TAX";
+  if (/dividend|výnos|kupón|kupon/i.test(s)) return "DIV";
+  return "CASH";
+};
+
 // one statement → { end, cash, rates, summary, ops, holdings, isFio }
 export function parseFioLines(lines) {
   const out = { end: null, cash: {}, rates: { CZK: 1 }, summary: {}, ops: [], holdings: [], isFio: false };
@@ -88,22 +97,15 @@ export function parseFioLines(lines) {
     o.price = p >= 0 ? num(l2[p]) : NaN;
     o.op = (p >= 0 ? l2.slice(0, p) : l2).join(" ");
     o.fee = l3.length > 1 && isNum(l3[l3.length - 1]) ? num(l3[l3.length - 1]) : 0;
-    delete o.more;
+    o.kind = kind(o);
+    if (!o.isin) o.name = o.ccy;
+    delete o.more; delete o.op;
   }
   return out;
 }
 
-const kind = (o) => {
-  const s = o.op;
-  if (o.isin && /^Nákup/i.test(s)) return "BUY";
-  if (o.isin && /^Prodej/i.test(s)) return "SELL";
-  if (/daň/i.test(s)) return "TAX";
-  if (/dividend|výnos|kupón|kupon/i.test(s)) return "DIV";
-  return "CASH";
-};
-
 // several statements → one account
-export function combineFioStatements(stmts) {
+export function combineFioStatements(stmts, isinMap = {}) {
   const list = stmts.filter((s) => s.ops.length || s.holdings.length || Object.keys(s.cash).length).sort((a, b) => String(a.end).localeCompare(String(b.end)));
   if (!list.length) throw new Error("Fio: ve výpisu nebyly nalezeny žádné obchody ani pozice.");
   const last = list[list.length - 1];
@@ -111,7 +113,7 @@ export function combineFioStatements(stmts) {
   const ops = [];
   const seenOp = new Set();
   for (const s of list) for (const o of s.ops) {
-    const id = `${o.time}|${o.isin}|${o.op}|${o.qty}|${o.volume}|${o.fee}`;
+    const id = `${o.time}|${o.isin}|${o.kind}|${o.qty}|${o.volume}|${o.fee}`;
     if (seenOp.has(id)) continue; // overlapping statements
     seenOp.add(id); ops.push(o);
   }
@@ -128,7 +130,7 @@ export function combineFioStatements(stmts) {
   const divs = []; const byMonth = {};
   let fees = 0;
   for (const o of ops) {
-    const k = kind(o);
+    const k = o.kind;
     fees += (o.fee || 0) * (cv(o.ccy) || 0);
     if (o.isin) names[o.isin] ||= { name: o.name, ccy: o.ccy };
     if (k === "BUY") {
@@ -196,7 +198,7 @@ export function combineFioStatements(stmts) {
 
   const cash = {};
   for (const [c, v] of Object.entries(last.cash)) if (Math.abs(v) > 0.004) cash[c] = v;
-  return {
+  return applyNames({
     accountCurrency, positions, trades: closed,
     reportDate: last.end ? `${last.end}T22:00:00.000Z` : null,
     cash,
@@ -204,20 +206,24 @@ export function combineFioStatements(stmts) {
       fees, taxes: hasSummary ? tot.taxes : 0, dividends: hasSummary ? tot.dividends : divs.reduce((s, d) => s + d.gross * (cv(d.ccy) || 0), 0),
       interest: 0, deposits: tot.deposits, withdrawals: tot.withdrawals, byMonth, divs,
     },
-  };
+  }, isinMap);
 }
 
-// ISIN → ticker for positions, sold instruments and dividends
-export async function nameFio(res) {
-  const isins = [...new Set([...res.positions, ...res.trades, ...res.cashSummary.divs].map((x) => x.isin).filter(Boolean))];
-  const names = {};
-  for (const x of [...res.positions, ...res.trades, ...res.cashSummary.divs]) if (x.isin) names[x.isin] ||= x.name;
-  const map = {};
-  for (const p of await resolveIsins(isins.map((isin) => ({ isin, name: names[isin] })))) map[p.isin] = p;
-  for (const p of res.positions) Object.assign(p, { ticker: map[p.isin]?.ticker, brokerSymbol: map[p.isin]?.brokerSymbol });
-  for (const t of res.trades) Object.assign(t, { ticker: map[t.isin]?.ticker || t.isin, brokerSymbol: map[t.isin]?.brokerSymbol, name: titleCase(t.name) });
+// ISIN → ticker (map from the server lookup) for positions, sold instruments and dividends
+function applyNames(res, map) {
+  const fb = (isin, name) => String(name || isin).split(/\s+/)[0].replace(/[^A-Z0-9]/gi, "").slice(0, 6).toUpperCase() || isin;
+  for (const p of res.positions) Object.assign(p, { ticker: map[p.isin]?.ticker || fb(p.isin, p.name), brokerSymbol: map[p.isin]?.brokerSymbol || p.isin });
+  for (const t of res.trades) Object.assign(t, { ticker: map[t.isin]?.ticker || fb(t.isin, t.name), brokerSymbol: map[t.isin]?.brokerSymbol || t.isin, name: titleCase(t.name) });
   for (const d of res.cashSummary.divs) { d.ticker = (d.isin && map[d.isin]?.ticker) || d.name; delete d.name; }
   return res;
+}
+
+async function lookupIsins(stmts) {
+  const names = {};
+  for (const s of stmts) { for (const o of s.ops) if (o.isin) names[o.isin] ||= o.name; for (const h of s.holdings) names[h.isin] ||= h.name; }
+  const map = {};
+  if (Object.keys(names).length) for (const p of await resolveIsins(Object.entries(names).map(([isin, name]) => ({ isin, name })))) map[p.isin] = { ticker: p.ticker, brokerSymbol: p.brokerSymbol };
+  return map;
 }
 
 export async function parseFioPdf(files) {
@@ -229,5 +235,7 @@ export async function parseFioPdf(files) {
   const stmts = [];
   for (const f of list) stmts.push(parseFioLines(await pdfToLines(pdfjs, new Uint8Array(await f.arrayBuffer()))));
   if (!stmts.some((s) => s.isFio)) throw new Error("Fio: tohle nevypadá jako výpis z obchodního účtu Fio e-Broker (PDF „Výpis z účtu“).");
-  return nameFio(combineFioStatements(stmts));
+  const isinMap = await lookupIsins(stmts);
+  // raw = the parsed statements, kept so later uploads are matched FIFO with these ones
+  return { ...combineFioStatements(stmts, isinMap), raw: stmts, isinMap };
 }

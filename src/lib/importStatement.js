@@ -17,7 +17,26 @@ export async function importStatement(b, file, setPortfolio) {
     const prev = p.brokers?.[b.id] || {};
     // positions: keep the newest statement; trades & cash totals: accumulate over statements
     const newer = !prev.reportDate || !res.reportDate || res.reportDate >= prev.reportDate;
-    const statements = { ...(prev.statements || {}), [safeName]: { reportDate: res.reportDate, cashSummary: res.cashSummary || null } };
+    const statements = { ...(prev.statements || {}), [safeName]: { reportDate: res.reportDate, cashSummary: res.cashSummary || null, ...(res.raw ? { raw: res.raw } : {}) } };
+    // brokers whose statements must be read together (Fio: a sale in 2026 needs the purchase from 2022):
+    // everything uploaded so far is combined again, whatever order and batches it came in
+    if (b.combine && res.raw) {
+      const isinMap = { ...(prev.isinMap || {}), ...(res.isinMap || {}) };
+      let full = null;
+      try { full = b.combine(Object.values(statements).flatMap((s) => s.raw || []), isinMap); } catch { /* keep this upload alone */ }
+      if (full) {
+        return {
+          ...p,
+          brokers: {
+            ...p.brokers,
+            [b.id]: {
+              ...prev, accountCurrency: full.accountCurrency, positions: full.positions, reportDate: full.reportDate, cash: full.cash || null,
+              fileName: safeName, trades: full.trades, statements, isinMap, importedAt: new Date().toISOString(),
+            },
+          },
+        };
+      }
+    }
     return {
       ...p,
       brokers: {

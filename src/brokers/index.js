@@ -7,7 +7,7 @@ import { parseEtoro } from "./etoro.js";
 import { parseRevolutCsv } from "./revolutCsv.js";
 import { parseDegiroPdf } from "./degiro.js";
 import { parseTastytradePdf } from "./tastytrade.js";
-import { parseFioPdf } from "./fio.js";
+import { parseFioPdf, combineFioStatements } from "./fio.js";
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -26,7 +26,7 @@ export const BROKERS = [
   { id: "degiro", name: "Degiro", status: "ready", formats: ".pdf", parseFile: parseDegiroPdf,
     steps: { cz: ["Přihlaste se na webu DEGIRO (trader.degiro.nl) na počítači.", "Vlevo klikněte na „Portfolio“.", "Vpravo nahoře klikněte na ikonu tisku / „Export“ a zvolte PDF (Přehled portfolia).", "Zde v aplikaci klikněte na „Nahrát výpis“ u Degiro a vyberte stažené PDF."], en: ["Sign in to DEGIRO on the web (trader.degiro.nl).", "Click “Portfolio” on the left.", "Top right click the print / “Export” icon and choose PDF (portfolio overview).", "Here in the app tap “Upload statement” next to Degiro and pick the PDF."] },
     howto: { cz: "DEGIRO web → Portfolio → Export → PDF (Přehled portfolia). Nákupní ceny zatím výpis neobsahuje.", en: "DEGIRO web → Portfolio → Export → PDF." } },
-  { id: "fio", name: "Fio e-Broker", status: "ready", formats: ".pdf", parseFile: parseFioPdf, multiFile: true,
+  { id: "fio", name: "Fio e-Broker", status: "ready", formats: ".pdf", parseFile: parseFioPdf, multiFile: true, combine: combineFioStatements,
     steps: { cz: ["Přihlaste se do Fio internetbankingu (ib.fio.cz) na počítači a přepněte na svůj obchodní účet e-Broker (OÚ – Obchodní účet).", "Otevřete „Výpisy“ (Přehledy → Výpisy z účtu) a stáhněte čtvrtletní výpisy v PDF.", "Stáhněte všechny výpisy od založení účtu – z nich spočítáme nákupní ceny, zisky i dividendy.", "Zde v aplikaci klikněte na „Nahrát výpis“ u Fio e-Broker a vyberte všechny PDF najednou."], en: ["Log in to Fio internet banking (ib.fio.cz) on a computer and switch to your e-Broker trading account.", "Open “Statements” and download the quarterly PDF statements.", "Download all statements since the account was opened – purchase prices, gains and dividends are calculated from them.", "Here in the app tap “Upload statement” next to Fio e-Broker and pick all the PDFs at once."] },
     howto: { cz: "Fio internetbanking → obchodní účet → Výpisy → čtvrtletní PDF, nahrát všechny najednou.", en: "Fio internet banking → trading account → Statements → quarterly PDFs, upload all at once." } },
   { id: "revolut", name: "Revolut", status: "ready", formats: ".pdf / .csv / .xlsx", parseFile: parseRevolutPdf, parse: parseRevolutCsv,
