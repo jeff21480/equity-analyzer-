@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
-import InboxBar, { useInbox } from "./components/Inbox.jsx";
+import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
 import { dividendRows, DivToday } from "./components/Dividends.jsx";
@@ -115,6 +115,7 @@ export default function App() {
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
   const [referredBy, setReferredBy] = usePersisted("ea_refby_v1", null); // invitation code of whoever invited this account
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inboxSeen, setInboxSeen] = usePersisted("ea_inbox_seen_v1", { at: "", keys: [] }); // notifications already seen (synced)
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
   const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
@@ -260,8 +261,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed, inboxSeen]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -282,6 +283,7 @@ export default function App() {
     if (d.referredBy) setReferredBy(d.referredBy);
     setWeeklyEmail(d.weeklyEmail === true);
     if (d.welcomed) setWelcomed(d.welcomed);
+    if (d.inboxSeen?.keys) setInboxSeen((cur) => mergeSeen(cur, d.inboxSeen));
   }
 
   useEffect(() => {
@@ -338,7 +340,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed, inboxSeen]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -346,7 +348,7 @@ export default function App() {
     setSyncState("off");
     if (clearLocal) {
       setRealPortfolio({ brokers: {} }); setDemoOn(false);
-      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null);
+      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setInboxSeen({ at: "", keys: [] });
       setWatchTickers([]);
       setWatchOrder([]);
       setSectorOverrides({});
@@ -402,7 +404,7 @@ export default function App() {
     for (const tk of [...watchTickers, ...Object.keys(alerts || {}), ...Object.keys(buyLevels || {})]) if (!m.has(tk)) m.set(tk, { ticker: tk, symbol: alerts?.[tk]?.symbol || tk, name: tk, held: false });
     return [...m.values()];
   }, [realPortfolio, watchTickers, alerts, buyLevels]);
-  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang });
+  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen });
   // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
   const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
   const setInboxHidden = (v) => { setInboxHiddenRaw(v); try { localStorage.setItem("ea_inbox_hidden_v1", v ? "1" : "0"); } catch { /* private mode */ } };

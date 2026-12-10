@@ -24,10 +24,19 @@ function fromKey(key, v) {
   return { key, title: titles[kind] || "Upozornění", body: "", at: `${v}T12:00:00Z`, ticker: kind === "fresh" ? null : tk };
 }
 
-export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals, lang }) {
+// merge two "seen" records (this device + the account): every key ever seen, the latest time
+export function mergeSeen(a, b) {
+  const keys = [...new Set([...(a?.keys || []), ...(b?.keys || [])])].slice(-400);
+  const at = String(a?.at || "") > String(b?.at || "") ? a.at : b?.at || "";
+  return { at, keys };
+}
+
+export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals, lang, seen: seenExt, setSeen: setSeenExt }) {
   const cz = lang !== "en";
   const [sent, setSent] = useState([]);
-  const [seen, setSeen] = useState(readSeen);
+  const [seenOwn, setSeenOwn] = useState(readSeen);
+  // the app passes its own (synced with the account) record, so a notification closed on the phone stays closed on the PC too
+  const seen = seenExt || seenOwn, setSeen = setSeenExt || setSeenOwn;
 
   useEffect(() => {
     const sb = getSupabase();
@@ -80,9 +89,11 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
 
   const unread = live.filter((x) => !seen.keys.includes(x.key)).length + sent.filter((x) => x.at > seen.at).length;
   const markSeen = () => {
-    const next = { at: new Date().toISOString(), keys: live.map((x) => x.key) };
+    // add to what was seen before (not replace) → a notice once closed never counts as new again,
+    // even if it briefly disappeared (prices still loading) and came back
+    const next = mergeSeen(seen, { at: new Date().toISOString(), keys: live.map((x) => x.key) });
     setSeen(next);
-    try { localStorage.setItem(SEEN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    if (!setSeenExt) try { localStorage.setItem(SEEN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
   };
   return { live, sent, unread, seen, markSeen };
 }
