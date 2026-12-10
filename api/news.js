@@ -2,7 +2,10 @@
 // Latest company headlines with links. Uses Finnhub "company-news".
 // Env: NEWS_API_KEY (Finnhub token). Without it → 501 and the app shows only
 // quick links (Yahoo Finance, Google News).
+// Each headline also gets a tone for investors (pos / neg / neu) – see _lib/sentiment.js.
 // NOTE: written from Finnhub's public docs, untested until a key is configured.
+
+import { addSentiment } from "./_lib/sentiment.js";
 
 export default async function handler(req, res) {
   const key = process.env.FINNHUB_API_KEY || process.env.NEWS_API_KEY;
@@ -17,7 +20,7 @@ export default async function handler(req, res) {
       const items = r.ok ? await r.json() : [];
       res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
       res.status(200).json({
-        market: (Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, related: n.related || "", time: n.datetime * 1000 })),
+        market: await addSentiment((Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, related: n.related || "", time: n.datetime * 1000 }))),
       });
     } catch (e) {
       res.status(502).json({ error: "provider_failed" });
@@ -45,6 +48,11 @@ export default async function handler(req, res) {
       }
     })
   );
+  // tone of every headline in one batch (each judged for its own stock)
+  const flat = Object.entries(out).flatMap(([sym, list]) => list.map((n) => ({ ...n, ticker: sym.split(".")[0] })));
+  const rated = await addSentiment(flat);
+  let i = 0;
+  for (const sym of Object.keys(out)) out[sym] = out[sym].map((n) => { const s = rated[i++].sentiment; return s ? { ...n, sentiment: s } : n; });
   res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
   res.status(200).json({ news: out });
 }
