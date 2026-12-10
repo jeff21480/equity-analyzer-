@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { taxReport, taxYears, YEAR_LIMIT_CZK } from "../lib/tax.js";
 import { BROKERS } from "../brokers/index.js";
+import { COUNTRY_NAMES } from "../lib/divTax.js";
 import { fmtDate, fmtMoney, fmtNum, fmtSignedMoney, tone } from "../lib/format.js";
 
-// "Podklady k daňovému přiznání": one year of sales (příloha č. 2) and dividends (příloha č. 3), with a CSV export.
+// "Podklady k daňovému přiznání": one year of sales (příloha č. 2) and foreign dividends by country (příloha č. 4, § 16a), with PDF and CSV export.
 export default function TaxReport({ portfolio, lang }) {
   const cz = lang !== "en";
   const years = taxYears(portfolio);
@@ -48,6 +49,15 @@ export default function TaxReport({ portfolio, lang }) {
       "",
       r.dividends.known ? `Dividendy hrubě (Kč);${n(r.dividends.gross)}` : "Dividendy;nahrajte výpis znovu pro rozpis",
       r.dividends.known ? `Sražená daň (Kč);${n(r.dividends.tax)}` : "",
+      ...(r.dividends.countries.length ? [
+        "",
+        "Dividendy podle států (příloha č. 4);Hrubě (Kč);Sraženo v zahraničí (Kč);Lze započíst (Kč);Daň ČR 15 % (Kč);Doplatit (Kč)",
+        ...r.dividends.countries.map((c) => [COUNTRY_NAMES[c.country] || c.country, n(c.gross), n(c.tax), n(c.credit), n(c.czTax), c.domestic ? "česká – srážková daň, neuvádí se" : n(c.toPay)].join(";")),
+        `Odhad daně k doplacení celkem;${n(r.dividends.toPay)}`,
+        "",
+        "Datum;Akcie;Stát;Hrubě (Kč);Sraženo (Kč)",
+        ...r.dividends.list.map((x) => [x.date, x.ticker, COUNTRY_NAMES[x.country] || x.country, n(x.gross), n(x.tax)].join(";")),
+      ] : []),
     ];
     const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -66,6 +76,7 @@ export default function TaxReport({ portfolio, lang }) {
           <button className="btn secondary small" onClick={exportCsv}>⬇ {cz ? "Excel" : "CSV"}</button>
         </div>
       </div>
+      {Object.keys(portfolio.brokers || {}).length > 1 && <p className="muted small" style={{ margin: "0 0 6px" }}>{cz ? "Za všechny vaše brokery dohromady – limity i daň se počítají ze součtu." : "All your brokers together."}</p>}
       <div className="tr-years">
         {years.map((y) => <button key={y} className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>)}
       </div>
@@ -100,11 +111,12 @@ export default function TaxReport({ portfolio, lang }) {
         {r.dividends.known && !(r.dividends.gross > 0) ? (
           <span className="muted">{cz ? "podle nahraných výpisů jste v tomto roce žádné dividendy nedostal (pokud výpis pokrývá celý rok)." : "no dividends in the uploaded statements."}</span>
         ) : r.dividends.known ? (
-          <span>{cz ? `hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}. Zahraniční dividendy se uvádějí v hrubé výši v příloze č. 3 (podle států) – sraženou daň si tam započtete.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
+          <span>{cz ? `hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
         ) : (
-          <span className="muted">{cz ? "Rozpis dividend po měsících uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro a CSV z Revolutu)." : "Re-upload the statement to see dividends."}</span>
+          <span className="muted">{cz ? "Rozpis dividend uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro a CSV z Revolutu)." : "Re-upload the statement to see dividends."}</span>
         )}
       </div>
+      {r.dividends.gross > 0 && <DivCountries d={r.dividends} lang={lang} czk={czk} />}
 
       {r.sales.length > 0 && (
         <div className="table-wrap">
@@ -160,7 +172,7 @@ function TaxPrint({ r, year, lang }) {
   return (
     <div className="tax-print">
       <h1>{cz ? `Podklady k daňovému přiznání za rok ${year}` : `Tax return summary ${year}`}</h1>
-      <p className="tp-sub">{cz ? "Prodej akcií (§ 10 – příloha č. 2) a dividendy ze zahraničí (§ 8 – příloha č. 3)" : ""} · Equity Analyzer · {cz ? "vytvořeno" : "created"} {fmtDate(new Date().toISOString(), lang)}</p>
+      <p className="tp-sub">{cz ? "Prodej akcií (§ 10 – příloha č. 2) a dividendy ze zahraničí (§ 8, samostatný základ daně § 16a – příloha č. 4)" : ""} · Equity Analyzer · {cz ? "vytvořeno" : "created"} {fmtDate(new Date().toISOString(), lang)}</p>
 
       <h2>1. {cz ? "Prodeje akcií" : "Sales"}</h2>
       {!r.sales.length ? <p>{cz ? `V roce ${year} podle nahraných výpisů žádné prodeje – nic se nepřiznává.` : "No sales."}</p>
@@ -177,19 +189,31 @@ function TaxPrint({ r, year, lang }) {
         </>}
       {r.proceedsExempt > 0 && <p>{cz ? `Prodeje osvobozené časovým testem: ${czk(r.proceedsExempt)} (neuvádějí se).` : ""}</p>}
 
-      <h2>2. {cz ? "Dividendy" : "Dividends"}</h2>
+      <h2>2. {cz ? "Dividendy ze zahraničí" : "Foreign dividends"}</h2>
       {r.dividends.known
         ? (r.dividends.gross > 0
-          ? <table className="tp-sum"><tbody>
+          ? <>
+            <table className="tp-sum"><tbody>
               <tr><td>{cz ? "Dividendy hrubě" : "Gross"}</td><td>{czk(r.dividends.gross)}</td></tr>
               <tr><td>{cz ? "Daň sražená v zahraničí" : "Withheld"}</td><td>{czk(r.dividends.tax)}</td></tr>
+              {r.dividends.countries.length > 0 && <tr><td><b>{cz ? "Odhad daně k doplacení v ČR" : "Czech tax to pay (est.)"}</b></td><td><b>{czk(r.dividends.toPay)}</b></td></tr>}
             </tbody></table>
+            {r.dividends.countries.length > 0 && <DivCountries d={r.dividends} lang={lang} czk={czk} print />}
+          </>
           : <p>{cz ? "Podle nahraných výpisů žádné dividendy." : "None."}</p>)
         : <p>{cz ? "Rozpis dividend není k dispozici – nahrajte výpis znovu." : "Not available."}</p>}
-      {r.dividends.gross > 0 && <p className="tp-note">{cz ? "Zahraniční dividendy se uvádějí v hrubé výši v příloze č. 3 (zvlášť za každý stát). Sraženou daň si lze započíst – u USA nejvýše 15 % (při podepsaném formuláři W-8BEN)." : ""}</p>}
+      {r.dividends.list.length > 0 && <>
+        <h2>{cz ? "Seznam dividend" : "All dividends"}</h2>
+        <table className="tp-list">
+          <thead><tr><th>{cz ? "Datum" : "Date"}</th><th>{cz ? "Akcie" : "Stock"}</th><th>{cz ? "Stát" : "Country"}</th><th>Broker</th><th className="n">{cz ? "Hrubě" : "Gross"}</th><th className="n">{cz ? "Sraženo" : "Withheld"}</th></tr></thead>
+          <tbody>{r.dividends.list.map((x, i) => (
+            <tr key={i}><td>{d(x.date)}</td><td><b>{x.ticker}</b></td><td>{COUNTRY_NAMES[x.country] || x.country}</td><td>{bname(x.brokerId)}</td><td className="n">{czk(x.gross)}{x.est ? " *" : ""}</td><td className="n">{czk(x.tax)}</td></tr>
+          ))}</tbody>
+        </table>
+      </>}
 
       {r.sales.length > 0 && <>
-        <h2>3. {cz ? "Seznam prodejů" : "All sales"}</h2>
+        <h2>{cz ? "Seznam prodejů" : "All sales"}</h2>
         <table className="tp-list">
           <thead><tr><th>{cz ? "Nákup" : "Bought"}</th><th>{cz ? "Prodej" : "Sold"}</th><th>{cz ? "Akcie" : "Stock"}</th><th>Broker</th><th className="n">{cz ? "Ks" : "Qty"}</th><th className="n">{cz ? "Příjem" : "Proceeds"}</th><th className="n">{cz ? "Výdaj" : "Cost"}</th><th className="n">{cz ? "Výsledek" : "Result"}</th><th>{cz ? "3 roky" : "3 yrs"}</th></tr></thead>
           <tbody>{r.sales.map((s, i) => (
@@ -198,6 +222,55 @@ function TaxPrint({ r, year, lang }) {
         </table>
       </>}
       <p className="tp-note">{rateNote(r, cz)} {cz ? "Orientační podklad sestavený z nahraných výpisů brokerů – nejde o daňové poradenství. Údaje si ověřte s ročním daňovým výpisem od brokera, případně s daňovým poradcem." : "Informational only, not tax advice."}</p>
+    </div>
+  );
+}
+
+// Dividends by country: what goes into the tax return and how much may be left to pay in CZ.
+function DivCountries({ d, lang, czk, print = false }) {
+  const cz = lang !== "en";
+  const foreign = d.countries.filter((c) => !c.domestic), home = d.countries.find((c) => c.domestic);
+  if (!d.countries.length) return d.listKnown ? null : <p className={print ? "tp-note" : "muted small tr-dnote"}>{cz ? "Rozpis po státech a výpočet daně uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro, CSV z Revolutu)." : "Re-upload statements for a breakdown by country."}</p>;
+  const name = (c) => COUNTRY_NAMES[c] || c;
+  const top = (c) => Object.entries(c.tickers).sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 6).join(", ");
+  return (
+    <div className={print ? "" : "tr-dc"}>
+      {!print && (
+        <p className={`tr-dverdict ${d.toPay > 0.5 ? "todo" : "ok"}`}>
+          {d.toPay > 0.5
+            ? `📝 ${cz ? `Odhad daně k doplacení v ČR: ${czk(d.toPay)}` : `Czech tax to pay: ${czk(d.toPay)}`}`
+            : `✅ ${cz ? "V zahraničí už vám srazili 15 % nebo víc – v ČR by se nemělo nic doplácet. Dividendy ale do přiznání uvést musíte." : "Enough tax withheld abroad – nothing more to pay in CZ."}`}
+        </p>
+      )}
+      {foreign.length > 0 && (
+        <div className="table-wrap">
+          <table className={print ? "tp-list" : "positions tr-table"}>
+            <thead><tr>
+              <th>{cz ? "Stát" : "Country"}</th><th className={print ? "n" : "num"}>{cz ? "Hrubě" : "Gross"}</th><th className={print ? "n" : "num"}>{cz ? "Sraženo" : "Withheld"}</th>
+              <th className={print ? "n" : "num"}>{cz ? "Lze započíst" : "Credit"}</th><th className={print ? "n" : "num"}>{cz ? "Daň ČR 15 %" : "CZ tax 15 %"}</th><th className={print ? "n" : "num"}>{cz ? "Doplatit" : "To pay"}</th>
+            </tr></thead>
+            <tbody>{foreign.map((c) => (
+              <tr key={c.country}>
+                <td><b>{name(c.country)}</b>{c.est ? " *" : ""}<div className={print ? "" : "muted small"} style={print ? { fontSize: "7.5pt", color: "#666" } : undefined}>{top(c)}</div></td>
+                <td className={print ? "n" : "num"}>{czk(c.gross)}</td>
+                <td className={print ? "n" : "num"}>{czk(c.tax)}{c.overWithheld ? " ⚠️" : ""}</td>
+                <td className={print ? "n" : "num"}>{czk(c.credit)}</td>
+                <td className={print ? "n" : "num"}>{czk(c.czTax)}</td>
+                <td className={print ? "n" : "num"}><b>{czk(c.toPay)}</b></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      <p className={print ? "tp-note" : "muted small tr-dnote"}>
+        {cz ? <>
+          Zahraniční dividendy se uvádějí v <b>hrubé výši</b>, <b>za každý stát zvlášť</b>, v příloze č. 4 (samostatný základ daně podle § 16a, sazba 15 %) – i když se nic nedoplácí. Zahraniční daň si lze započíst nejvýše do 15 % z hrubé dividendy (u USA platí 15 % při podepsaném formuláři W-8BEN).
+          {foreign.some((c) => c.overWithheld) && <> ⚠️ Někde vám srazili víc než 15 % (např. Německo, Švýcarsko, Irsko) – rozdíl se v ČR nezapočte, lze o něj případně požádat přímo v dané zemi.</>}
+          {foreign.some((c) => c.est) && <> * Revolut uvádí jen čistou částku – hrubá dividenda a daň jsou dopočtené (u USA 15 %).</>}
+          {home && <> České dividendy ({czk(home.gross)}) už jsou zdaněné srážkou v ČR a do přiznání se neuvádějí.</>}
+          {" "}Některé smlouvy o zamezení dvojího zdanění dovolují započíst méně než 15 % – v případě pochybností se poraďte s daňovým poradcem.
+        </> : "Informational only."}
+      </p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // or just the closed positions. Written from the publicly known layout; column names
 // are matched loosely because eToro renames them between versions.
 import { parseNum } from "../lib/format.js";
-import { monthKey } from "./xtb.js";
+import { monthKey, dayKey } from "./xtb.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 // column aliases – English and Czech exports (diacritics removed before matching)
@@ -106,10 +106,14 @@ export function parseEtoro(sheets) {
   if (D) {
     const iNet = D.head.findIndex((h) => /^(net dividend received|cista)/.test(h)), iTax = D.head.findIndex((h) => /^(withholding tax amount|srazkov)/.test(h));
     const iDate = D.head.findIndex((h) => /^(date of payment|datum)/.test(h));
+    const iName = D.head.findIndex((h) => /^(instrument name|nazev|instrument)/.test(h)), iIsin = D.head.findIndex((h) => h === "isin" || h.startsWith("isin"));
+    cash.divs = [];
     for (const r of D.rows.slice(D.hi + 1)) {
       const net = z(parseNum(r?.[iNet])), tax = iTax >= 0 ? Math.abs(z(parseNum(r?.[iTax]))) : 0;
       cash.dividends += net; cash.taxes += tax;
       bump(iDate >= 0 ? r?.[iDate] : null, "div", net + tax); bump(iDate >= 0 ? r?.[iDate] : null, "tax", tax);
+      const day = iDate >= 0 ? dayKey(r?.[iDate]) : null;
+      if (day && net > 0) cash.divs.push({ date: day, ticker: String((iName >= 0 && r?.[iName]) || "").trim(), isin: iIsin >= 0 ? String(r?.[iIsin] || "").trim() : "", gross: net + tax, tax });
     }
   }
   const AC = findTable(sheets, [A.type, A.amount, ["date", "datum"]]);

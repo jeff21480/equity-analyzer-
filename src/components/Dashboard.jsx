@@ -211,7 +211,7 @@ export default function Dashboard({ onSectorChange, header, pfHistory, fullPortf
         </section>
         <MyResults stocks={stocks} lang={lang} />
         <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
-        <TaxReport portfolio={portfolio} lang={lang} />
+        <TaxReport portfolio={fullPortfolio || portfolio} lang={lang} />
         <section className="card an-sectors">
           <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} onSectorChange={onSectorChange} />
         </section>

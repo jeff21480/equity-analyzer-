@@ -2,7 +2,7 @@
 // Date, Ticker, Type, Quantity, Price per share, Total Amount, Currency, FX Rate
 // Written from the publicly known layout; amounts may carry a currency prefix ("USD 12.50").
 import { parseNum } from "../lib/format.js";
-import { monthKey } from "./xtb.js";
+import { monthKey, dayKey } from "./xtb.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
 const money = (v) => parseNum(String(v ?? "").replace(/[A-Z]{3}|[$€£]/g, "").trim());
@@ -51,7 +51,11 @@ export function parseRevolutCsv(sheets) {
         bal[ccy] = (bal[ccy] || 0) + proceeds;
       }
       pos.set(tk, p);
-    } else if (ty.includes("dividend")) { cash.dividends += total; bal[ccy] = (bal[ccy] || 0) + total; flows.push([monthKey(t), "div", total, ccy]); }
+    } else if (ty.includes("dividend")) {
+      cash.dividends += total; bal[ccy] = (bal[ccy] || 0) + total; flows.push([monthKey(t), "div", total, ccy]);
+      // Revolut lists the dividend after the foreign tax (the tax itself is not in the CSV) → net only
+      if (dayKey(t) && total > 0) (cash.divs ||= []).push({ date: dayKey(t), ticker: tk, gross: NaN, net: total, tax: NaN, ccy });
+    }
     else if (ty.includes("top-up") || ty.includes("top up") || ty.includes("deposit")) { cash.deposits += total; bal[ccy] = (bal[ccy] || 0) + total; flows.push([monthKey(t), "dep", total, ccy]); }
     else if (ty.includes("withdrawal")) { cash.withdrawals += total; bal[ccy] = (bal[ccy] || 0) - total; flows.push([monthKey(t), "wd", total, ccy]); }
     else if (ty.includes("fee")) { cash.fees += total; bal[ccy] = (bal[ccy] || 0) - total; }

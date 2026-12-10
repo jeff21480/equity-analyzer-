@@ -2350,3 +2350,8 @@ b, strong { font-weight: 600; }
 .div-today-ic { font-size: 22px; line-height: 1.2; }
 .div-today-it { display: inline-block; margin: 0 10px 0 4px; white-space: nowrap; }
 .div-today-it > b { color: #3ddc84; }
+.tr-dc { margin: 6px 0 12px; }
+.tr-dverdict { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; }
+.tr-dverdict.ok { background: rgba(46, 204, 113, .12); }
+.tr-dverdict.todo { background: rgba(255, 193, 7, .12); }
+.tr-dnote { margin: 6px 0 0; line-height: 1.45; }

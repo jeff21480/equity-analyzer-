@@ -4,6 +4,7 @@
 //  • 100 000 CZK limit: if the year's total proceeds from selling securities (not counting sales
 //    already exempt by the time test) stay at or below 100 000 CZK, they are tax-free as well.
 import { fxRate } from "../data/provider.js";
+import { divCountry, CREDIT_RATE, CZ_RATE } from "./divTax.js";
 
 export const TIME_TEST_YEARS = 3;
 
@@ -109,6 +110,14 @@ export function yearSales(portfolio, year = new Date().getFullYear()) {
 export function taxReport(portfolio, year) {
   const sales = [];
   let divGross = 0, divTax = 0, divKnown = false;
+  const divList = []; // individual payments (newer statements) → by country for příloha č. 3
+  let listKnown = false;
+  // ticker → listing symbol / ISIN (to tell the dividend's country)
+  const lookup = {};
+  for (const acc of Object.values(portfolio.brokers || {})) for (const p of [...(acc.positions || []), ...(acc.trades || [])]) {
+    const k = String(p.ticker || "").toUpperCase();
+    if (k && !lookup[k]) lookup[k] = { symbol: p.brokerSymbol, isin: p.isin };
+  }
   const rates = {}; // foreign account currencies used → { k, unified }
   for (const [brokerId, acc] of Object.entries(portfolio.brokers || {})) {
     // an account kept in EUR/USD: its amounts are converted with that year's unified rate
@@ -139,10 +148,52 @@ export function taxReport(portfolio, year) {
         divKnown = true; if (x.div) used = true;
       }
     }
-    for (const x of Object.values(seen)) { divGross += x.div; divTax += x.tax; }
+    // individual dividends (the same payment can be in two overlapping statements → once)
+    const once = new Set();
+    let hasList = false;
+    for (const st of Object.values(acc.statements || {})) {
+      if (!Array.isArray(st.cashSummary?.divs)) continue;
+      listKnown = true; hasList = true;
+      for (const d of st.cashSummary.divs) {
+        if (!String(d.date).startsWith(String(year))) continue;
+        const id = `${d.date}|${d.ticker}|${Math.round((d.gross || d.net || 0) * 100)}`;
+        if (once.has(id)) continue;
+        once.add(id);
+        const kk = d.ccy && d.ccy !== acc.accountCurrency ? yearRate(d.ccy, year).k : k;
+        const country = divCountry(d, lookup);
+        let gross = d.gross, tax = d.tax, est = false;
+        // net only (Revolut): US dividends have 15 % withheld (W-8BEN) → gross ≈ net / 0.85
+        if (!Number.isFinite(gross) && Number.isFinite(d.net)) { const r = country === "US" ? 0.15 : 0; gross = d.net / (1 - r); tax = gross - d.net; est = true; }
+        if (!Number.isFinite(gross)) continue;
+        divList.push({ brokerId, date: d.date, ticker: d.ticker, country, gross: gross * kk, tax: (Number.isFinite(tax) ? tax : 0) * kk, est });
+        divGross += gross * kk; divTax += (Number.isFinite(tax) ? tax : 0) * kk;
+        used = true;
+      }
+    }
+    // older statements of this broker (monthly totals only) – for the months no newer statement covers
+    const listMonths = new Set();
+    for (const st of Object.values(acc.statements || {})) if (Array.isArray(st.cashSummary?.divs)) for (const m of Object.keys(st.cashSummary.byMonth || {})) listMonths.add(m);
+    for (const [m, x] of Object.entries(seen)) if (!hasList || !listMonths.has(m)) { divGross += x.div; divTax += x.tax; }
     if (used && acc.accountCurrency && acc.accountCurrency !== "CZK") rates[acc.accountCurrency] = yr;
   }
   sales.sort((a, b) => String(a.close).localeCompare(String(b.close)));
+  // dividends by country: Czech tax 15 %, foreign tax credited up to 15 % of the gross dividend
+  const byCountry = {};
+  for (const d of divList) {
+    const c = (byCountry[d.country] ||= { country: d.country, gross: 0, tax: 0, n: 0, est: false, tickers: {} });
+    c.gross += d.gross; c.tax += d.tax; c.n++; c.est ||= d.est;
+    c.tickers[d.ticker] = (c.tickers[d.ticker] || 0) + d.gross;
+  }
+  const countries = Object.values(byCountry).map((c) => {
+    if (c.country === "CZ") return { ...c, domestic: true, czTax: 0, credit: 0, toPay: 0 }; // taxed at source in CZ, not in the return
+    const czTax = c.gross * CZ_RATE;
+    const credit = Math.min(c.tax, c.gross * CREDIT_RATE, czTax);
+    return { ...c, czTax, credit, toPay: Math.max(0, czTax - credit), overWithheld: c.tax > c.gross * CREDIT_RATE + 0.5 };
+  }).sort((a, b) => b.gross - a.gross);
+  if (divList.length) divKnown = true;
+  // Czech dividends are taxed at source in CZ → not part of the "foreign dividends" totals
+  const home = countries.find((c) => c.domestic);
+  if (home) { divGross -= home.gross; divTax -= home.tax; }
   const taxable = sales.filter((s) => !s.exempt);
   const sum = (list, key) => list.reduce((s, x) => s + (Number.isFinite(x[key]) ? x[key] : 0), 0);
   const proceedsTaxable = sum(taxable, "proceeds");
@@ -151,7 +202,8 @@ export function taxReport(portfolio, year) {
     proceedsTaxable, costTaxable: sum(taxable, "cost"), resultTaxable: sum(taxable, "result"),
     proceedsExempt: sum(sales.filter((s) => s.exempt), "proceeds"),
     underLimit: proceedsTaxable <= YEAR_LIMIT_CZK,
-    dividends: { known: divKnown, gross: divGross, tax: divTax },
+    dividends: { known: divKnown, gross: divGross, tax: divTax, listKnown, list: divList.sort((a, b) => a.date.localeCompare(b.date)), countries,
+      toPay: countries.reduce((t, c) => t + c.toPay, 0) },
   };
 }
 

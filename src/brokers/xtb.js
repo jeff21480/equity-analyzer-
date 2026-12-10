@@ -207,6 +207,17 @@ export function parseXtbClosed(sheets, accountCurrency = "CZK") {
 }
 
 // "YYYY-MM" from an Excel date, ISO text or "dd.mm.yyyy …"
+// "YYYY-MM-DD" from the same date formats
+export function dayKey(v) {
+  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 10);
+  if (typeof v === "number" && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const t = String(v ?? "").trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
+}
+
 export function monthKey(v) {
   if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 7);
   if (typeof v === "number" && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 7);
@@ -237,6 +248,16 @@ export function parseXtbCash(sheets) {
   const head = rows[h].map(norm);
   const iType = head.indexOf("type"), iAmt = head.indexOf("amount");
   const iTime = head.findIndex((x) => x === "time" || x.includes("time") || x.includes("date"));
+  const iSym = head.indexOf("symbol"), iCom = head.indexOf("comment");
+  const divMap = new Map(); // "day|symbol" → { date, ticker, gross, tax } – one dividend payment (for the tax report)
+  const divRow = (r) => {
+    const sym = String((iSym >= 0 && r?.[iSym]) || (iCom >= 0 && String(r?.[iCom] || "").match(/\b([A-Z0-9]{1,6}\.[A-Z]{2,3})\b/)?.[1]) || "").trim().toUpperCase();
+    const date = dayKey(r?.[iTime]);
+    if (!date) return null;
+    const k = `${date}|${sym}`;
+    if (!divMap.has(k)) divMap.set(k, { date, ticker: sym.replace(/\.[A-Z]{2,3}$/, ""), symbol: sym, gross: 0, tax: 0 });
+    return divMap.get(k);
+  };
   const s = { fees: 0, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 };
   const byMonth = {}; // "YYYY-MM" → { dep, wd, div } for the "Cesta portfolia" timeline
   let all = 0; const ops = []; // sum of every cash operation → free cash, when the export starts at the account's first deposit
@@ -247,13 +268,13 @@ export function parseXtbCash(sheets) {
     if (!type || !Number.isFinite(amt) || type === "total") continue;
     all += amt; ops.push([r?.[iTime], type]);
     if (type === "sec fee" || type === "commission" || type.includes("fee")) s.fees += -amt;
-    else if (type.includes("tax")) { s.taxes += -amt; if (!type.includes("interest")) bump(r, "tax", -amt); } // interest tax is not dividend withholding
-    else if (type.startsWith("divid")) { s.dividends += amt; bump(r, "div", amt); }
+    else if (type.includes("tax")) { s.taxes += -amt; if (!type.includes("interest")) { bump(r, "tax", -amt); const d = divRow(r); if (d) d.tax += -amt; } } // interest tax is not dividend withholding
+    else if (type.startsWith("divid")) { s.dividends += amt; bump(r, "div", amt); const d = divRow(r); if (d) d.gross += amt; }
     else if (type.includes("interest")) s.interest += amt;
     else if (type === "deposit") { s.deposits += amt; bump(r, "dep", amt); }
     else if (type.includes("withdraw")) { s.withdrawals += -amt; bump(r, "wd", -amt); }
   }
-  if (iTime >= 0 && ops.length) s.byMonth = byMonth; // may be empty = "statement has no dividends"
+  if (iTime >= 0 && ops.length) { s.byMonth = byMonth; s.divs = [...divMap.values()].filter((d) => d.gross > 0); } // may be empty = "statement has no dividends"
   const first = ops.map(([d, ty]) => [toTs(d), ty]).filter(([d]) => Number.isFinite(d)).sort((a, b) => a[0] - b[0])[0];
   if (first && first[1] === "deposit" && all > 0.5) s.balance = Math.round(all * 100) / 100;
   return s;

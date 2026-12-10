@@ -2,7 +2,7 @@
 // column layout; header names are matched loosely because they vary between
 // export versions ("Total" + "Currency (Total)" vs. older "Total (EUR)").
 import { parseNum } from "../lib/format.js";
-import { monthKey } from "./xtb.js";
+import { monthKey, dayKey } from "./xtb.js";
 import { demoFx } from "../data/demo.js";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
@@ -156,6 +156,7 @@ export function parseTrading212(sheets) {
       cash.dividends += z(total);
       cash.taxes += wht;
       bump(t, "div", z(total) + wht); bump(t, "tax", wht); // total is after the withholding tax → gross = total + tax
+      if (dayKey(t) && z(total) > 0) (cash.divs ||= []).push({ date: dayKey(t), ticker: String(r[C.ticker] || "").trim().toUpperCase(), isin: C.isin >= 0 ? String(r[C.isin] || "").trim() : "", gross: z(total) + wht, tax: wht });
     } else if (a.includes("deposit")) { cash.deposits += Math.abs(z(total)); bump(t, "dep", Math.abs(z(total))); }
     else if (a.includes("withdraw")) { cash.withdrawals += Math.abs(z(total)); bump(t, "wd", Math.abs(z(total))); }
     else if (a.includes("interest")) cash.interest += z(total);
