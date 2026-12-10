@@ -32,6 +32,7 @@ import Invite, { refCode } from "./components/Invite.jsx";
 import { track, setUsageSkip } from "./lib/usage.js";
 import InstallPrompt from "./components/InstallPrompt.jsx";
 import Welcome from "./components/Welcome.jsx";
+import UpdateBanner from "./components/UpdateBanner.jsx";
 import { brokerColor } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
@@ -115,6 +116,7 @@ export default function App() {
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
   const [referredBy, setReferredBy] = usePersisted("ea_refby_v1", null); // invitation code of whoever invited this account
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [newVersion, setNewVersion] = useState(false); // a newer release is published (shown while the app stays open)
   const [taxArchive, setTaxArchive] = usePersisted("ea_tax_archive_v1", []); // saved yearly tax reports (synced)
   const [inboxSeen, setInboxSeen] = usePersisted("ea_inbox_seen_v1", { at: "", keys: [] }); // notifications already seen (synced)
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
@@ -466,23 +468,23 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotes, alerts]);
 
-  // new version check: when the app comes back to the foreground (or every 5 min) compare the
-  // main script on the server with the one running; if it changed, reload to the new version
+  // new version check: when the app comes back to the foreground → reload to the new version at once;
+  // while it stays open on screen (every 5 min) → only offer it ("Je tu nová verze – Obnovit"), no surprise reload
   useEffect(() => {
     const mine = [...document.scripts].map((x) => x.src).find((src) => /\/assets\/index-[^/]+\.js$/.test(src));
     if (!mine) return; // dev server
     let busy = false;
-    const check = async () => {
+    const check = async (e) => {
       if (busy || document.visibilityState === "hidden") return;
       busy = true;
       try {
         const html = await (await fetch(`/?v=${Date.now()}`, { cache: "no-store" })).text();
         const m = html.match(/\/assets\/index-[^"']+\.js/);
-        if (m && !mine.endsWith(m[0])) window.location.reload();
+        if (m && !mine.endsWith(m[0])) { if (e === "timer") setNewVersion(true); else window.location.reload(); }
       } catch { /* offline – try later */ }
       busy = false;
     };
-    const id = setInterval(check, 5 * 60_000);
+    const id = setInterval(() => check("timer"), 5 * 60_000);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("focus", check);
     check();
@@ -989,6 +991,7 @@ export default function App() {
       <InstallPrompt user={user} lang={lang} />
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
+      {newVersion && <UpdateBanner lang={lang} onLater={() => setNewVersion(false)} />}
       {showWelcome && <Welcome lang={lang} hasBrokers={realHasBrokers} onClose={() => { closeWelcome(); if (!realHasBrokers) snoozeOnboarding(user.id); }}
         onFeedback={() => { closeWelcome(); if (!realHasBrokers) snoozeOnboarding(user.id); setFeedbackOpen(true); }}
         onUpload={() => { closeWelcome(); setObOpen(true); }}
