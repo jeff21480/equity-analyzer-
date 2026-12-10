@@ -2420,3 +2420,6 @@ b, strong { font-weight: 600; }
 .an-ask h4 { margin: 0 0 8px; font-size: 14.5px; }
 .an-qa { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); }
 .an-q { font-weight: 600; margin-bottom: 6px; }
+.an-q { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.an-qdel { flex: none; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; cursor: pointer; font-size: 13px; opacity: .75; }
+.an-qdel:hover { opacity: 1; }

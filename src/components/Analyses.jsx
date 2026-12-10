@@ -289,7 +289,11 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
             <h4>💬 {cz ? "Zeptat se na tuto firmu" : "Ask about this company"}</h4>
             {(cur.qa || []).map((x, i) => (
               <div key={i} className="an-qa">
-                <div className="an-q">❓ {x.q}</div>
+                <div className="an-q">
+                  <span>❓ {x.q}</span>
+                  <button className="an-qdel" title={cz ? "Smazat otázku" : "Delete question"} aria-label={cz ? "Smazat otázku" : "Delete question"}
+                    onClick={() => { if (confirm(cz ? "Smazat tuto otázku a odpověď?" : "Delete this question and answer?")) { const sym = cur.symbol; setList((l) => (l || []).map((y) => (y.symbol === sym ? { ...y, qa: (y.qa || []).filter((_, j) => j !== i) } : y))); } }}>🗑️</button>
+                </div>
                 <Md text={x.a} />
                 {x.searchErr?.length > 0 && <div className="muted tiny">{cz ? "Hledání na webu selhalo" : "Web search failed"}: {x.searchErr.join(", ")}</div>}
               </div>
