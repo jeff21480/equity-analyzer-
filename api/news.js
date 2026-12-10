@@ -5,7 +5,10 @@
 // Each headline also gets a tone for investors (pos / neg / neu) – see _lib/sentiment.js.
 // NOTE: written from Finnhub's public docs, untested until a key is configured.
 
-import { addSentiment } from "./_lib/sentiment.js";
+import { addSentiment, toneStatus } from "./_lib/sentiment.js";
+
+// the tone rating (one Claude call) can take several seconds
+export const config = { maxDuration: 30 };
 
 export default async function handler(req, res) {
   const key = process.env.FINNHUB_API_KEY || process.env.NEWS_API_KEY;
@@ -18,10 +21,10 @@ export default async function handler(req, res) {
     try {
       const r = await fetch(`https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(key)}`);
       const items = r.ok ? await r.json() : [];
-      res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
-      res.status(200).json({
-        market: await addSentiment((Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, related: n.related || "", time: n.datetime * 1000 }))),
-      });
+      const market = await addSentiment((Array.isArray(items) ? items : []).slice(0, 12).map((n) => ({ headline: n.headline, summary: n.summary || "", url: n.url, source: n.source, related: n.related || "", time: n.datetime * 1000 })));
+      // without tones (failed rating) cache briefly so the next visitor gets a new try
+      res.setHeader("Cache-Control", market.some((n) => n.sentiment) ? "s-maxage=900, stale-while-revalidate=1800" : "s-maxage=60");
+      res.status(200).json({ market, tone: toneStatus.last });
     } catch (e) {
       res.status(502).json({ error: "provider_failed" });
     }
@@ -53,6 +56,6 @@ export default async function handler(req, res) {
   const rated = await addSentiment(flat);
   let i = 0;
   for (const sym of Object.keys(out)) out[sym] = out[sym].map((n) => { const s = rated[i++].sentiment; return s ? { ...n, sentiment: s } : n; });
-  res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
-  res.status(200).json({ news: out });
+  res.setHeader("Cache-Control", flat.length && !rated.some((n) => n.sentiment) ? "s-maxage=60" : "s-maxage=900, stale-while-revalidate=1800");
+  res.status(200).json({ news: out, tone: toneStatus.last });
 }

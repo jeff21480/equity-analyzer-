@@ -19,6 +19,8 @@ const SCHEMA = {
 };
 
 const memo = new Map(); // headline → tone
+// last outcome, returned by /api/news as `tone` so a missing label can be explained
+export const toneStatus = { last: "not_run" };
 let client = null;
 
 const keyOf = (n) => `${n.ticker || ""}|${n.headline}`;
@@ -26,7 +28,8 @@ const keyOf = (n) => `${n.ticker || ""}|${n.headline}`;
 // items: [{ headline, summary?, ticker? }] → same order, each with `.sentiment` when known
 export async function addSentiment(items) {
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key || !items.length) return items;
+  if (!key) { toneStatus.last = "no_key"; return items; }
+  if (!items.length) return items;
   const todo = [];
   for (const n of items) if (n.headline && !memo.has(keyOf(n)) && !todo.some((x) => keyOf(x) === keyOf(n))) todo.push(n);
   if (todo.length) {
@@ -42,14 +45,17 @@ export async function addSentiment(items) {
         system: SYSTEM,
         messages: [{ role: "user", content: `Rate these ${Math.min(todo.length, 60)} items, in order:\n${list}` }],
       });
-      if (response.stop_reason !== "refusal") {
+      if (response.stop_reason === "refusal") toneStatus.last = "refused";
+      else {
         const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
         const tones = JSON.parse(text).tones || [];
         todo.slice(0, 60).forEach((n, i) => { if (["pos", "neg", "neu"].includes(tones[i])) memo.set(keyOf(n), tones[i]); });
+        toneStatus.last = `ok ${tones.length}/${Math.min(todo.length, 60)}`;
         if (memo.size > 3000) for (const k of [...memo.keys()].slice(0, 1000)) memo.delete(k);
       }
-    } catch {
-      /* no tone this time */
+    } catch (e) {
+      // no tone this time; the reason (never the key) is shown in the response
+      toneStatus.last = `error: ${e?.status || ""} ${String(e?.message || e).slice(0, 160)}`;
     }
   }
   return items.map((n) => (memo.has(keyOf(n)) ? { ...n, sentiment: memo.get(keyOf(n)) } : n));
