@@ -2395,3 +2395,4 @@ b, strong { font-weight: 600; }
 .an-bar b { text-align: right; }
 .an-why { margin: 4px 0 10px; font-size: 13px; }
 .an-why summary { cursor: pointer; color: var(--accent, #60a5fa); }
+.an-chips .chip.on { opacity: 1; border-color: var(--accent, #3b82f6); background: rgba(59,130,246,.25); }

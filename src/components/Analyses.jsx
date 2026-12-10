@@ -73,7 +73,6 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       setList((cur) => [item, ...(cur || []).filter((x) => base(x.symbol) !== sym)].slice(0, MAX));
       setRemoved((r) => { if (!r?.[sym]) return r; const n = { ...r }; delete n[sym]; return n; });
       setOpenSym(sym);
-      setInput("");
     } catch { setErr("failed"); } finally { setBusy(null); }
   }
 
@@ -105,7 +104,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       {mine.length > 0 && (
         <div className="an-chips">
           <span className="muted tiny">{cz ? "Moje akcie:" : "My stocks:"}</span>
-          {mine.map((m) => <button key={m.ticker} className="chip" disabled={!!busy} onClick={() => analyse(m.symbol || m.ticker, m.name)}>{m.ticker}</button>)}
+          {mine.map((m) => <button key={m.ticker} className={`chip ${busy && busy === String(m.symbol || m.ticker).toUpperCase().replace(/\.US$/, "") ? "on" : ""}`} disabled={!!busy} onClick={() => { setInput(String(m.ticker).toUpperCase()); analyse(m.symbol || m.ticker, m.name); }}>{m.ticker}</button>)}
         </div>
       )}
       {busy && <p className="muted small about-wait">⏳ {cz ? `AI analyzuje ${busy}… hledá nejnovější informace, může to trvat až minutu.` : `Analysing ${busy}… up to a minute.`}</p>}
