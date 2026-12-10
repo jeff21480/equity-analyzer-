@@ -6,7 +6,8 @@ import { buildOverview } from "../lib/portfolio.js";
 import { quoteSymbol } from "../data/provider.js";
 import { Md } from "./CompanyAbout.jsx";
 
-const MAX = 40; // the list lives in App (saved in this browser + synced to the account)
+const MAX = 40;
+const base = (s) => String(s || "").replace(/\.US$/, ""); // the list lives in App (saved in this browser + synced to the account)
 
 const scoreColor = (s) => (s >= 7 ? "var(--green, #22c55e)" : s >= 5 ? "#eab308" : "var(--red, #ef4444)");
 
@@ -55,7 +56,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   }, [portfolio, quotes, displayCcy, sectorOverrides]);
 
   async function analyse(sym, name) {
-    sym = String(sym || "").trim().toUpperCase().replace(/\s+/g, "");
+    sym = String(sym || "").trim().toUpperCase().replace(/\s+/g, "").replace(/\.US$/, ""); // "APP.US" → "APP"
     if (!sym || busy) return;
     setErr(null);
     setBusy(sym);
@@ -69,7 +70,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
       if (d.error || !d.text) { setErr(d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
       const item = { ...d, symbol: sym, name: d.name || name || null, savedAt: Date.now() };
-      setList((cur) => [item, ...(cur || []).filter((x) => x.symbol !== sym)].slice(0, MAX));
+      setList((cur) => [item, ...(cur || []).filter((x) => base(x.symbol) !== sym)].slice(0, MAX));
       setRemoved((r) => { if (!r?.[sym]) return r; const n = { ...r }; delete n[sym]; return n; });
       setOpenSym(sym);
       setInput("");
@@ -118,7 +119,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
               const avg = x.scores?.length ? x.scores.reduce((a, s) => a + s.score, 0) / x.scores.length : null;
               return (
                 <button key={x.symbol} className={`an-item ${x.symbol === openSym ? "active" : ""}`} onClick={() => setOpenSym(x.symbol)}>
-                  <b>{x.symbol}</b>
+                  <b>{base(x.symbol)}</b>
                   {avg != null && <span className="an-mini" style={{ color: scoreColor(avg) }}>{avg.toFixed(1)}</span>}
                   <small>{new Date(x.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</small>
                 </button>
@@ -132,12 +133,12 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
         <article className="an-doc">
           <div className="an-doc-head">
             <div>
-              <h3>{cur.name ? `${cur.name} (${cur.symbol})` : cur.symbol}</h3>
+              <h3>{cur.name ? `${cur.name} (${base(cur.symbol)})` : base(cur.symbol)}</h3>
               <span className="muted tiny">{cz ? "Analýza ze dne" : "Analysis from"} {new Date(cur.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span>
             </div>
             <div className="an-actions">
               <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? "Aktualizovat" : "Refresh"}</button>
-              <button className="btn small secondary" onClick={() => { if (confirm(cz ? `Smazat analýzu ${cur.symbol}?` : `Delete ${cur.symbol}?`)) remove(cur.symbol); }}>🗑️</button>
+              <button className="btn small secondary" onClick={() => { if (confirm(cz ? `Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
             </div>
           </div>
           <Scorecard scores={cur.scores} cz={cz} />
