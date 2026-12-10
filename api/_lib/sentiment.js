@@ -27,7 +27,8 @@ const keyOf = (n) => `${n.ticker || ""}|${n.headline}`;
 
 // items: [{ headline, summary?, ticker? }] → same order, each with `.sentiment` when known
 export async function addSentiment(items) {
-  const key = process.env.ANTHROPIC_API_KEY;
+  // pasted keys often carry spaces, a line break or quotes → clean them up
+  const key = String(process.env.ANTHROPIC_API_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
   if (!key) { toneStatus.last = "no_key"; return items; }
   if (!items.length) return items;
   const todo = [];
