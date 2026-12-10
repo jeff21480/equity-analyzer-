@@ -7,6 +7,7 @@ import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
 import { companyAnalysis } from "./_lib/analysis.js";
+import { aiAccess } from "./_lib/push.js";
 
 // Claude + web search can take a while
 export const config = { maxDuration: 60 };
@@ -21,21 +22,19 @@ export default async function handler(req, res) {
     res.status(400).json({ error: "no_symbol" });
     return;
   }
-  // ?about=1 → AI write-up "O firmě a výhled" (signed-in users only; costs money per call)
-  // ?analysis=1 → in-depth AI analysis for the "Analýzy" tab (same rules as ?about=1)
-  if (req.query.about || req.query.analysis) {
-    // same fallbacks as api/push.js (the project URL / publishable key are public; the app has them built in)
-    const sbUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "https://pzodqiwslqkjpduhaplx.supabase.co";
-    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_DJZqCIvSu4NDFhzbGoAGOw_PrhcSaPK";
+  // ?access=1 → may this user use the AI features? (administrator + people the administrator allowed)
+  // ?analysis=1 → in-depth AI analysis for the "Analýzy" tab; ?about=1 → "O firmě a výhled"
+  if (req.query.about || req.query.analysis || req.query.access) {
+    res.setHeader("Cache-Control", "no-store");
     const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-    if (!sbUrl || !sbKey || !token) { res.setHeader("Cache-Control", "no-store"); res.status(401).json({ error: "login" }); return; }
-    const who = await fetch(`${sbUrl}/auth/v1/user`, { headers: { apikey: sbKey, Authorization: `Bearer ${token}` } }).catch(() => null);
-    if (!who?.ok) { res.setHeader("Cache-Control", "no-store"); res.status(401).json({ error: "login" }); return; }
+    const acc = token ? await aiAccess(token) : null;
+    if (!acc) { res.status(401).json({ error: "login" }); return; }
+    if (req.query.access) { res.status(200).json({ allowed: acc.allowed, admin: acc.admin }); return; }
+    if (!acc.allowed) { res.status(403).json({ error: "not_allowed" }); return; }
     try {
       const nm = String(req.query.name || "").slice(0, 80);
       const d = req.query.analysis ? await companyAnalysis(symbol.toUpperCase().slice(0, 20), nm) : await companyAbout(symbol, nm);
-      // same symbol + version → served from the CDN, no new AI call
-      res.setHeader("Cache-Control", d.error ? "no-store" : req.query.analysis ? "s-maxage=86400, stale-while-revalidate=3600" : "s-maxage=2592000, stale-while-revalidate=86400");
+      // not cached by the CDN (it does not look at who is asking) – the app keeps the result itself
       res.status(200).json(d);
     } catch (e) {
       res.setHeader("Cache-Control", "no-store");

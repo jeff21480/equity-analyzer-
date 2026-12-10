@@ -2396,3 +2396,7 @@ b, strong { font-weight: 600; }
 .an-why { margin: 4px 0 10px; font-size: 13px; }
 .an-why summary { cursor: pointer; color: var(--accent, #60a5fa); }
 .an-chips .chip.on { opacity: 1; border-color: var(--accent, #3b82f6); background: rgba(59,130,246,.25); }
+.an-locked { margin: 12px 0; padding: 14px; border-radius: 12px; border: 1px solid var(--line2, var(--line)); background: rgba(255,255,255,.05); }
+.an-locked p { margin: 6px 0 10px; }
+.au-ai { margin-top: 6px; }
+.au-ai.on { border-color: #22c55e; color: #bbf7d0; }

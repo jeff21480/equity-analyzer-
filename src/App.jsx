@@ -219,6 +219,7 @@ export default function App() {
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
   const [supportOpen, setSupportOpen] = useState(false);
+  useEffect(() => { const f = () => setSupportOpen(true); window.addEventListener("ea-support", f); return () => window.removeEventListener("ea-support", f); }, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [legal, setLegal] = useState(null); // "privacy" | "terms"
   useEffect(() => {

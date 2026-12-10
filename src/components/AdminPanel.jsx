@@ -17,6 +17,19 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [peopleErr, setPeopleErr] = useState("");
   const [usage, setUsage] = useState([]); // null = table missing (usage.sql not run yet)
   const [errs, setErrs] = useState([]); // null = table missing (SQL not run yet) // null = closed, "loading", "error", [] = list
+  // allow / forbid the AI analyses for one person
+  async function setAi(u, on) {
+    setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, aiBusy: true } : x)) : ps));
+    let ok = false;
+    try {
+      const sb = await getSupabase();
+      const token = (await sb.auth.getSession())?.data?.session?.access_token;
+      const r = await fetch("/api/push?action=ai-access", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, on }) });
+      ok = r.ok;
+    } catch { /* ignore */ }
+    setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, aiBusy: false, ai: ok ? on : x.ai, aiErr: !ok } : x)) : ps));
+  }
+
   async function togglePeople() {
     if (people && people !== "error") { setPeople(null); return; }
     setPeople("loading");
@@ -119,6 +132,12 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                     {cz ? "registrace" : "joined"} {fmtDate(u.created, lang)} · {cz ? "naposledy" : "last seen"} {fmtDate(u.lastSync > (u.lastSignIn || "") ? u.lastSync : u.lastSignIn, lang)}
                   </div>
                   {(u.invitedBy || u.invited > 0) && <div className="tiny au-ref">{u.invitedBy && <>🎁 {cz ? "přišel na pozvánku od" : "invited by"} <b>{u.invitedBy}</b></>}{u.invitedBy && u.invited > 0 && " · "}{u.invited > 0 && <>👥 {cz ? `pozval ${u.invited}×` : `invited ${u.invited}`}</>}</div>}
+                  {u.id && (
+                    <button className={`btn small secondary au-ai ${u.ai ? "on" : ""}`} disabled={u.aiBusy} onClick={() => setAi(u, !u.ai)}>
+                      {u.aiBusy ? "…" : u.ai ? (cz ? "🔓 AI analýzy povoleny – zakázat" : "🔓 AI allowed – revoke") : (cz ? "🔒 Povolit AI analýzy" : "🔒 Allow AI analyses")}
+                    </button>
+                  )}
+                  {u.aiErr && <span className="tiny an-err"> {cz ? "Nepodařilo se uložit." : "Could not save."}</span>}
                   <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>
                 </li>
               ))}
