@@ -6,10 +6,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { quoteSymbol } from "../data/provider.js";
 import { Md } from "./CompanyAbout.jsx";
 
-const STORE = "ea_analyses_v1";
-const MAX = 40;
-const load = () => { try { const a = JSON.parse(localStorage.getItem(STORE)); return Array.isArray(a) ? a : []; } catch { return []; } };
-const save = (list) => { try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, MAX))); } catch { /* storage full / private mode */ } };
+const MAX = 40; // the list lives in App (saved in this browser + synced to the account)
 
 const scoreColor = (s) => (s >= 7 ? "var(--green, #22c55e)" : s >= 5 ? "#eab308" : "var(--red, #ef4444)");
 
@@ -41,11 +38,10 @@ function splitText(text) {
   return { main: main.trim(), rest: rest?.trim() || "" };
 }
 
-export default function Analyses({ portfolio, quotes, sectorOverrides, displayCcy, lang }) {
+export default function Analyses({ list = [], setList, setRemoved, portfolio, quotes, sectorOverrides, displayCcy, lang }) {
   const cz = lang !== "en";
-  const [list, setList] = useState(load);
   const [input, setInput] = useState("");
-  const [openSym, setOpenSym] = useState(() => load()[0]?.symbol || null);
+  const [openSym, setOpenSym] = useState(() => list[0]?.symbol || null);
   const [busy, setBusy] = useState(null); // symbol being analysed
   const [err, setErr] = useState(null);
 
@@ -73,18 +69,17 @@ export default function Analyses({ portfolio, quotes, sectorOverrides, displayCc
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
       if (d.error || !d.text) { setErr(d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
       const item = { ...d, symbol: sym, name: d.name || name || null, savedAt: Date.now() };
-      const next = [item, ...load().filter((x) => x.symbol !== sym)];
-      save(next);
-      setList(next.slice(0, MAX));
+      setList((cur) => [item, ...(cur || []).filter((x) => x.symbol !== sym)].slice(0, MAX));
+      setRemoved((r) => { if (!r?.[sym]) return r; const n = { ...r }; delete n[sym]; return n; });
       setOpenSym(sym);
       setInput("");
     } catch { setErr("failed"); } finally { setBusy(null); }
   }
 
   function remove(sym) {
-    const next = load().filter((x) => x.symbol !== sym);
-    save(next);
+    const next = list.filter((x) => x.symbol !== sym);
     setList(next);
+    setRemoved((r) => ({ ...(r || {}), [sym]: Date.now() }));
     if (openSym === sym) setOpenSym(next[0]?.symbol || null);
   }
 

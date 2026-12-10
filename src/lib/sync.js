@@ -51,6 +51,16 @@ export function mergeData(a = {}, b = {}) {
   out.buyLevels = { ...(a.buyLevels || {}), ...(b.buyLevels || {}) };
   out.notes = { ...(a.notes || {}), ...(b.notes || {}) };
   out.alerts = { ...(a.alerts || {}), ...(b.alerts || {}) };
+  // "Moje analýzy": one per stock, the newer one wins; a deletion on any device wins over older copies
+  const removedAn = latest(a.analysesRemoved, b.analysesRemoved);
+  const an = new Map();
+  for (const x of [...(a.analyses || []), ...(b.analyses || [])]) {
+    if (!x?.symbol || (removedAn[x.symbol] && removedAn[x.symbol] >= (x.savedAt || 0))) continue;
+    const cur = an.get(x.symbol);
+    if (!cur || (x.savedAt || 0) > (cur.savedAt || 0)) an.set(x.symbol, x);
+  }
+  out.analyses = [...an.values()].sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0)).slice(0, 40);
+  out.analysesRemoved = removedAn;
   return out;
 }
 

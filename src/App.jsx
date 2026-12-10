@@ -119,6 +119,8 @@ export default function App() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [newVersion, setNewVersion] = useState(false); // a newer release is published (shown while the app stays open)
   const [taxArchive, setTaxArchive] = usePersisted("ea_tax_archive_v1", []); // saved yearly tax reports (synced)
+  const [analyses, setAnalyses] = usePersisted("ea_analyses_v1", []); // "Moje analýzy" (synced)
+  const [analysesRemoved, setAnalysesRemoved] = usePersisted("ea_analyses_removed_v1", {}); // symbol → deleted at (so a deletion wins on other devices)
   const [inboxSeen, setInboxSeen] = usePersisted("ea_inbox_seen_v1", { at: "", keys: [] }); // notifications already seen (synced)
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
@@ -265,8 +267,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed, inboxSeen, taxArchive]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -288,6 +290,8 @@ export default function App() {
     setWeeklyEmail(d.weeklyEmail === true);
     if (d.welcomed) setWelcomed(d.welcomed);
     if (Array.isArray(d.taxArchive)) setTaxArchive(d.taxArchive);
+    if (Array.isArray(d.analyses)) setAnalyses(d.analyses);
+    if (d.analysesRemoved) setAnalysesRemoved(d.analysesRemoved);
     if (d.inboxSeen?.keys) setInboxSeen((cur) => mergeSeen(cur, d.inboxSeen));
   }
 
@@ -345,7 +349,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed, inboxSeen, taxArchive]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -353,7 +357,7 @@ export default function App() {
     setSyncState("off");
     if (clearLocal) {
       setRealPortfolio({ brokers: {} }); setDemoOn(false);
-      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setInboxSeen({ at: "", keys: [] }); setTaxArchive([]);
+      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setInboxSeen({ at: "", keys: [] }); setTaxArchive([]); setAnalyses([]); setAnalysesRemoved({});
       setWatchTickers([]);
       setWatchOrder([]);
       setSectorOverrides({});
@@ -948,7 +952,7 @@ export default function App() {
             t={t}
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           /></>}
-        {tab === "analyses" && <Analyses portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} />}
+        {tab === "analyses" && <Analyses list={analyses} setList={setAnalyses} setRemoved={setAnalysesRemoved} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} />}
         {tab === "heat" && <Heatmap lang={lang} t={t} onOpen={openDetail} />}
         {tab === "crypto" && <Crypto lang={lang} />}
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
