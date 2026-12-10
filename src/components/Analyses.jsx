@@ -169,7 +169,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       if (d.error === "not_allowed") setAccess(false);
       if (d.error || !d.a) { setAskErr(d.error === "timeout" ? "timeout" : "failed"); return; }
       const sym = cur.symbol;
-      setList((l) => (l || []).map((x) => (x.symbol === sym ? { ...x, qa: [...(x.qa || []), { q: d.q, a: d.a, at: d.at }].slice(-20) } : x)));
+      setList((l) => (l || []).map((x) => (x.symbol === sym ? { ...x, qa: [...(x.qa || []), { q: d.q, a: d.a, at: d.at, ...(d.searchErr?.length ? { searchErr: d.searchErr } : {}) }].slice(-20) } : x)));
       setQuestion("");
     } catch { setAskErr("failed"); } finally { setAsking(false); }
   }
@@ -291,6 +291,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
               <div key={i} className="an-qa">
                 <div className="an-q">❓ {x.q}</div>
                 <Md text={x.a} />
+                {x.searchErr?.length > 0 && <div className="muted tiny">{cz ? "Hledání na webu selhalo" : "Web search failed"}: {x.searchErr.join(", ")}</div>}
               </div>
             ))}
             {access !== false && (

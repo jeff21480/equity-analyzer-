@@ -103,7 +103,14 @@ export async function companyAnalysis(symbol, name) {
     if (b.type !== "web_search_tool_result" || !Array.isArray(b.content)) continue;
     for (const r of b.content) if (r?.url && !sources.some((s) => s.url === r.url)) sources.push({ url: r.url, title: r.title || r.url });
   }
-  return { symbol, name: nm || null, date: today, text: body, scores: parseScores(body), sources: sources.slice(0, 10) };
+  return { symbol, name: nm || null, date: today, text: body, scores: parseScores(body), sources: sources.slice(0, 10), searchErr: searchErrors(response.content) };
+}
+
+// web search problems in a response (e.g. "max_uses_exceeded", "too_many_requests", "unavailable") – for diagnostics
+function searchErrors(content) {
+  const out = [];
+  for (const b of content) if (b.type === "web_search_tool_result" && b.content && !Array.isArray(b.content)) out.push(b.content.error_code || "error");
+  return out;
 }
 
 // Follow-up question about an analysis ("Zeptat se na tuto firmu"). The saved analysis and the
@@ -129,7 +136,7 @@ export async function askAboutCompany(symbol, name, context, question, prev = []
     fallbacks: "default",
     output_config: { effort: "low" },
     system: ASK_SYSTEM,
-    tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 1 }],
+    tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 }],
     messages: [{
       role: "user",
       content: `Dnes je ${today}. Firma: ${who}.\n\n<analyza>\n${context}\n</analyza>${earlier ? `\n\n<predchozi_otazky>\n${earlier}\n</predchozi_otazky>` : ""}\n\nNová otázka: ${question}`,
@@ -143,5 +150,6 @@ export async function askAboutCompany(symbol, name, context, question, prev = []
   const text = blocks.slice(start).filter((b) => b.type === "text").map((b) => b.text).join("").trim()
     || blocks.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
   if (!text) return { error: "empty" };
-  return { q: question, a: text, at: today };
+  const searched = blocks.filter((b) => b.type === "web_search_tool_result").length;
+  return { q: question, a: text, at: today, searched, searchErr: searchErrors(blocks) };
 }
