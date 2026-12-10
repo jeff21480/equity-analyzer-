@@ -1,3 +1,4 @@
+import { tradeDay, tradedToday } from "../lib/tradeDay.js";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 import { fmtPct } from "../lib/format.js";
@@ -63,15 +64,16 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
         if (Number.isFinite(a.above) && p >= a.above) out.push({ key: `live:above:${s.ticker}:${a.above}:${today}`, title: `🔔 ${s.ticker} nad ${fmtP(a.above)}`, body: `Cena je teď ${fmtP(p)}.`, stock });
         if (Number.isFinite(a.below) && p <= a.below) out.push({ key: `live:below:${s.ticker}:${a.below}:${today}`, title: `🔔 ${s.ticker} pod ${fmtP(a.below)}`, body: `Cena je teď ${fmtP(p)}.`, stock });
       }
-      const ch = q && !q.demo && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
-      if (s.held && Number.isFinite(ch) && Math.abs(ch) >= MOVE_STOCK) out.push({ key: `live:move:${s.ticker}:${today}`, title: `${ch > 0 ? "🚀" : "📉"} ${s.ticker} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Vaše akcie se dnes výrazně pohnula." : "Big move today.", stock });
+      // only a move from today's session (before the exchange opens it's still yesterday's close)
+      const ch = q && !q.demo && tradedToday(q) && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
+      if (s.held && Number.isFinite(ch) && Math.abs(ch) >= MOVE_STOCK) out.push({ key: `live:move:${s.ticker}:${tradeDay(q) || today}`, title: `${ch > 0 ? "🚀" : "📉"} ${s.ticker} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Vaše akcie se dnes výrazně pohnula." : "Big move today.", stock });
       const ne = fundamentals[s.symbol]?.nextEarnings || fundamentals[s.ticker]?.nextEarnings;
       if (ne && ne >= today && ne <= in3) out.push({ key: `live:earn:${s.ticker}:${ne}`, title: `📣 ${s.ticker} ${ne === today ? "dnes" : "brzy"} zveřejní výsledky`, body: `Datum: ${ne.split("-").reverse().join(". ")}`, stock });
     }
     for (const [sym, name] of INDICES) {
       const q = quotes[sym];
-      const ch = q && !q.demo && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
-      if (Number.isFinite(ch) && Math.abs(ch) >= MOVE_INDEX) out.push({ key: `live:idx:${sym}:${today}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Hlavní index se dnes výrazně pohnul." : "Big index move today.", stock: { ticker: sym, symbol: sym, name } });
+      const ch = q && !q.demo && tradedToday(q) && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
+      if (Number.isFinite(ch) && Math.abs(ch) >= MOVE_INDEX) out.push({ key: `live:idx:${sym}:${tradeDay(q) || today}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Hlavní index se dnes výrazně pohnul." : "Big index move today.", stock: { ticker: sym, symbol: sym, name } });
     }
     return out;
   }, [stocks, quotes, buyLevels, alerts, fundamentals, lang, cz]);

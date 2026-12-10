@@ -40,6 +40,7 @@ export async function fhQuote(sym) {
     changePct: Number.isFinite(d.dp) ? d.dp : d.pc ? ((d.c - d.pc) / d.pc) * 100 : 0,
     high: Number.isFinite(d.h) && d.h > 0 ? d.h : NaN, low: Number.isFinite(d.l) && d.l > 0 ? d.l : NaN,
     exchange: "USA", source: "finnhub",
+    time: Number(d.t) > 0 ? d.t * 1000 : undefined, tz: "America/New_York",
   };
 }
 

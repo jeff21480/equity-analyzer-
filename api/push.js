@@ -12,6 +12,7 @@
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
+import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
 import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 
@@ -108,12 +109,12 @@ export async function check(req, res) {
         if (Number.isFinite(p) && Number.isFinite(lvl) && p <= lvl * 1.01) list.push({ key: `buy:${tk}:${lvl}:${today()}`, title: `🎯 ${tk} u nákupní ceny`, body: `${tk} stojí ${fmt(p)}, vaše nákupní cena je ${fmt(lvl)}.`, url: "/?inbox=1" });
       }
       for (const tk of held.keys()) {
-        const ch = q(tk)?.changePct;
-        if (Number.isFinite(ch) && Math.abs(ch) >= 8) list.push({ key: `move:${tk}:${today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
+        const ch = tradedToday(q(tk)) ? q(tk)?.changePct : NaN; // yesterday's session before the open → no push
+        if (Number.isFinite(ch) && Math.abs(ch) >= 8) list.push({ key: `move:${tk}:${tradeDay(q(tk)) || today()}`, title: `${ch > 0 ? "🚀" : "📉"} ${tk} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Vaše akcie ${tk} se dnes výrazně pohnula (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
       }
       for (const [sym, name] of INDICES) {
-        const ch = quotes[sym]?.changePct;
-        if (Number.isFinite(ch) && Math.abs(ch) >= 1.5) list.push({ key: `idx:${sym}:${today()}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Hlavní index ${name} se dnes výrazně pohnul (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
+        const ch = tradedToday(quotes[sym]) ? quotes[sym]?.changePct : NaN;
+        if (Number.isFinite(ch) && Math.abs(ch) >= 1.5) list.push({ key: `idx:${sym}:${tradeDay(quotes[sym]) || today()}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} % dnes`, body: `Hlavní index ${name} se dnes výrazně pohnul (${ch > 0 ? "+" : ""}${cz(ch.toFixed(1))} %).`, url: "/?inbox=1" });
       }
       for (const tk of new Set([...held.keys(), ...watch])) {
         const f = fund[symOf(tk)];

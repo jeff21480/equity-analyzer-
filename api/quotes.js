@@ -55,6 +55,8 @@ async function yahooQuote(sym) {
     changePct: Number.isFinite(prev) && prev > 0 ? (price / prev - 1) * 100 : NaN,
     high: Number.isFinite(high) && high > 0 ? high : NaN, low: Number.isFinite(low) && low > 0 ? low : NaN,
     exchange: m.exchangeName, source: "yahoo",
+    // last trade (ms) + exchange time zone → the app can tell "today's move" from yesterday's close
+    time: Number(m.regularMarketTime) > 0 ? Number(m.regularMarketTime) * 1000 : undefined, tz: m.exchangeTimezoneName || undefined,
   };
 }
 
@@ -86,6 +88,7 @@ async function twelveData(symbols, key) {
       high: Number(q.high), low: Number(q.low),
       marketOpen: q.is_market_open,
       exchange: q.exchange,
+      time: Number(q.timestamp) > 0 ? Number(q.timestamp) * 1000 : undefined,
     };
   }
   return quotes;
