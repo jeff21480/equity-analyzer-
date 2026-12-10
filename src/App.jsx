@@ -115,6 +115,7 @@ export default function App() {
   const [avatar, setAvatar] = usePersisted(KEYS.avatar, null);
   const [referredBy, setReferredBy] = usePersisted("ea_refby_v1", null); // invitation code of whoever invited this account
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [taxArchive, setTaxArchive] = usePersisted("ea_tax_archive_v1", []); // saved yearly tax reports (synced)
   const [inboxSeen, setInboxSeen] = usePersisted("ea_inbox_seen_v1", { at: "", keys: [] }); // notifications already seen (synced)
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
@@ -261,8 +262,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed, inboxSeen]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed, inboxSeen, taxArchive]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -283,6 +284,7 @@ export default function App() {
     if (d.referredBy) setReferredBy(d.referredBy);
     setWeeklyEmail(d.weeklyEmail === true);
     if (d.welcomed) setWelcomed(d.welcomed);
+    if (Array.isArray(d.taxArchive)) setTaxArchive(d.taxArchive);
     if (d.inboxSeen?.keys) setInboxSeen((cur) => mergeSeen(cur, d.inboxSeen));
   }
 
@@ -340,7 +342,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed, inboxSeen]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed, inboxSeen, taxArchive]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -348,7 +350,7 @@ export default function App() {
     setSyncState("off");
     if (clearLocal) {
       setRealPortfolio({ brokers: {} }); setDemoOn(false);
-      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setInboxSeen({ at: "", keys: [] });
+      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setInboxSeen({ at: "", keys: [] }); setTaxArchive([]);
       setWatchTickers([]);
       setWatchOrder([]);
       setSectorOverrides({});
@@ -886,7 +888,7 @@ export default function App() {
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : `${name} odebrán`);

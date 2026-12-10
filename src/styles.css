@@ -2355,3 +2355,8 @@ b, strong { font-weight: 600; }
 .tr-dverdict.ok { background: rgba(46, 204, 113, .12); }
 .tr-dverdict.todo { background: rgba(255, 193, 7, .12); }
 .tr-dnote { margin: 6px 0 0; line-height: 1.45; }
+.tr-arch { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+.tr-arch-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tr-arch-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.tr-arch-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.tr-arch-btns { display: flex; gap: 6px; flex: none; }

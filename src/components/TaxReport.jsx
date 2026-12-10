@@ -6,26 +6,27 @@ import { COUNTRY_NAMES } from "../lib/divTax.js";
 import { fmtDate, fmtMoney, fmtNum, fmtSignedMoney, tone } from "../lib/format.js";
 
 // "Podklady k daňovému přiznání": one year of sales (příloha č. 2) and foreign dividends by country (příloha č. 4, § 16a), with PDF and CSV export.
-export default function TaxReport({ portfolio, lang }) {
+// archive: saved reports [{ id, year, savedAt, r }] (synced with the account), setArchive: updater
+export default function TaxReport({ portfolio, lang, archive = [], setArchive, toast }) {
   const cz = lang !== "en";
   const years = taxYears(portfolio);
   const [year, setYear] = useState(years[0]);
   const [all, setAll] = useState(false);
-  const [printing, setPrinting] = useState(false);
+  const [printing, setPrinting] = useState(null); // { r, year, savedAt? } being printed
   // "Stáhnout PDF": the print view below + the browser's print dialog ("Uložit jako PDF")
   useEffect(() => {
     if (!printing) return;
     const title = document.title;
-    document.title = `dane-podklady-${year}`;
+    document.title = `dane-podklady-${printing.year}${printing.savedAt ? `-ulozeno-${printing.savedAt.slice(0, 10)}` : ""}`;
     document.body.classList.add("printing-tax");
-    const done = () => { document.body.classList.remove("printing-tax"); document.title = title; setPrinting(false); };
+    const done = () => { document.body.classList.remove("printing-tax"); document.title = title; setPrinting(null); };
     window.addEventListener("afterprint", done, { once: true });
     // on phones print() may return before the dialog is done → clean up only on "afterprint"
     const t = setTimeout(() => window.print(), 150);
     return () => { clearTimeout(t); window.removeEventListener("afterprint", done); document.body.classList.remove("printing-tax"); document.title = title; };
-  }, [printing, year]);
+  }, [printing]);
   const hasTrades = Object.values(portfolio.brokers || {}).some((a) => (a.trades || []).length);
-  if (!hasTrades) return null;
+  if (!hasTrades && !archive.length) return null;
   const r = taxReport(portfolio, year);
   const czk = (v) => fmtMoney(v, "CZK", lang, 0);
   const held = (d) => (d == null ? "—" : d >= 365 ? `${(d / 365.25).toFixed(1).replace(".", ",")} r.` : `${d} d.`);
@@ -72,7 +73,7 @@ export default function TaxReport({ portfolio, lang }) {
       <div className="section-head" style={{ marginBottom: 6 }}>
         <h3 className="card-title" style={{ margin: 0 }}>📄 {cz ? "Podklady k daňovému přiznání" : "Tax return summary (CZ)"}</h3>
         <div className="tr-dl">
-          <button className="btn small" onClick={() => (printing ? window.print() : setPrinting(true))}>📄 {cz ? "Stáhnout PDF" : "Download PDF"}</button>
+          <button className="btn small" onClick={() => (printing ? window.print() : setPrinting({ r, year }))}>📄 {cz ? "Stáhnout PDF" : "Download PDF"}</button>
           <button className="btn secondary small" onClick={exportCsv}>⬇ {cz ? "Excel" : "CSV"}</button>
         </div>
       </div>
@@ -147,7 +148,17 @@ export default function TaxReport({ portfolio, lang }) {
           ? `Orientační podklad z nahraných výpisů. ${rateNote(r, cz)} Údaje si ověřte s daňovým výpisem od brokera; nejde o daňové poradenství.`
           : "Informational only, not tax advice."}
       </p>
-      {printing && createPortal(<TaxPrint r={r} year={year} lang={lang} />, document.body)}
+      {setArchive && <TaxArchive archive={archive} lang={lang} czk={czk}
+        onSave={() => {
+          // a frozen copy of this year's numbers: it does not change when statements change later
+          const item = { id: `${year}-${Date.now()}`, year, savedAt: new Date().toISOString(), r: JSON.parse(JSON.stringify(r)) };
+          setArchive((a) => [item, ...(Array.isArray(a) ? a : [])].slice(0, 30));
+          toast?.(cz ? `Podklady za rok ${year} uložené do archivu` : "Saved to the archive");
+        }}
+        onPdf={(x) => setPrinting({ r: x.r, year: x.year, savedAt: x.savedAt })}
+        onDelete={(x) => { if (window.confirm(cz ? `Smazat z archivu podklady za rok ${x.year} uložené ${fmtDate(x.savedAt, lang)}?` : "Delete?")) setArchive((a) => a.filter((y) => y.id !== x.id)); }}
+        canSave={hasTrades} year={year} />}
+      {printing && createPortal(<TaxPrint r={printing.r} year={printing.year} savedAt={printing.savedAt} lang={lang} />, document.body)}
     </section>
   );
 }
@@ -163,7 +174,7 @@ function rateNote(r, cz) {
 }
 
 // The printable / PDF version of the report (only visible while printing).
-function TaxPrint({ r, year, lang }) {
+function TaxPrint({ r, year, lang, savedAt }) {
   const cz = lang !== "en";
   const czk = (v) => (Number.isFinite(v) ? fmtMoney(v, "CZK", lang, 0) : "—");
   const taxable = r.sales.filter((s) => !s.exempt);
@@ -172,7 +183,7 @@ function TaxPrint({ r, year, lang }) {
   return (
     <div className="tax-print">
       <h1>{cz ? `Podklady k daňovému přiznání za rok ${year}` : `Tax return summary ${year}`}</h1>
-      <p className="tp-sub">{cz ? "Prodej akcií (§ 10 – příloha č. 2) a dividendy ze zahraničí (§ 8, samostatný základ daně § 16a – příloha č. 4)" : ""} · Equity Analyzer · {cz ? "vytvořeno" : "created"} {fmtDate(new Date().toISOString(), lang)}</p>
+      <p className="tp-sub">{cz ? "Prodej akcií (§ 10 – příloha č. 2) a dividendy ze zahraničí (§ 8, samostatný základ daně § 16a – příloha č. 4)" : ""} · Equity Analyzer · {savedAt ? (cz ? `uloženo do archivu ${fmtDate(savedAt, lang)}` : `archived ${fmtDate(savedAt, lang)}`) : `${cz ? "vytvořeno" : "created"} ${fmtDate(new Date().toISOString(), lang)}`}</p>
 
       <h2>1. {cz ? "Prodeje akcií" : "Sales"}</h2>
       {!r.sales.length ? <p>{cz ? `V roce ${year} podle nahraných výpisů žádné prodeje – nic se nepřiznává.` : "No sales."}</p>
@@ -271,6 +282,37 @@ function DivCountries({ d, lang, czk, print = false }) {
           {" "}Některé smlouvy o zamezení dvojího zdanění dovolují započíst méně než 15 % – v případě pochybností se poraďte s daňovým poradcem.
         </> : "Informational only."}
       </p>
+    </div>
+  );
+}
+
+// "Daňový archiv": saved yearly reports – the numbers as they were when the tax return was filed.
+function TaxArchive({ archive, lang, czk, onSave, onPdf, onDelete, canSave, year }) {
+  const cz = lang !== "en";
+  const list = [...archive].sort((a, b) => b.year - a.year || String(b.savedAt).localeCompare(String(a.savedAt)));
+  const sum = (x) => {
+    const r = x.r || {}, parts = [];
+    if (r.sales?.length) parts.push(r.underLimit || !r.sales.some((s) => !s.exempt) ? (cz ? "prodeje osvobozené" : "sales exempt") : `${cz ? "prodeje: rozdíl" : "sales"} ${czk(r.resultTaxable)}`);
+    if (r.dividends?.gross > 0) parts.push(`${cz ? "dividendy" : "dividends"} ${czk(r.dividends.gross)}${r.dividends.toPay > 0.5 ? ` · ${cz ? "doplatit" : "to pay"} ${czk(r.dividends.toPay)}` : ""}`);
+    return parts.join(" · ") || (cz ? "bez prodejů a dividend" : "no sales or dividends");
+  };
+  return (
+    <div className="tr-arch">
+      <div className="tr-arch-head">
+        <b>🗂️ {cz ? "Daňový archiv" : "Tax archive"}</b>
+        {canSave && <button className="btn small secondary" onClick={onSave}>💾 {cz ? `Uložit rok ${year} do archivu` : `Save ${year}`}</button>}
+      </div>
+      {!list.length
+        ? <p className="muted small" style={{ margin: "4px 0 0" }}>{cz ? "Zatím prázdný. Až budete podávat přiznání, uložte si podklady – zůstanou přesně tak, jak byly, i když později nahrajete nové výpisy. PDF si z nich vytvoříte kdykoli, i na jiném zařízení." : "Empty so far."}</p>
+        : <ul className="tr-arch-list">{list.map((x) => (
+          <li key={x.id}>
+            <div><b>{cz ? `Rok ${x.year}` : x.year}</b> <span className="muted small">· {cz ? "uloženo" : "saved"} {fmtDate(x.savedAt, lang)}</span><div className="muted small">{sum(x)}</div></div>
+            <div className="tr-arch-btns">
+              <button className="btn small" onClick={() => onPdf(x)}>📄 PDF</button>
+              <button className="btn small secondary" onClick={() => onDelete(x)} aria-label={cz ? "Smazat" : "Delete"}>🗑️</button>
+            </div>
+          </li>
+        ))}</ul>}
     </div>
   );
 }
