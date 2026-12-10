@@ -33,6 +33,76 @@ function Scorecard({ scores, cz }) {
   );
 }
 
+const avgOf = (scores) => (scores?.length ? scores.reduce((a, x) => a + x.score, 0) / scores.length : null);
+const fmtD = (d, cz) => new Date(d).toLocaleDateString(cz ? "cs-CZ" : "en-US", { day: "numeric", month: "numeric", year: "2-digit" });
+const arrow = (d) => (d > 0 ? <span className="an-up">▲ +{d % 1 ? d.toFixed(1) : d}</span> : d < 0 ? <span className="an-down">▼ {d % 1 ? d.toFixed(1) : d}</span> : <span className="muted">=</span>);
+
+// how the scores changed between the earlier analyses of the same company and now
+function History({ item, cz }) {
+  const past = (item.history || []).filter((h) => h.scores?.length);
+  if (!past.length || !item.scores?.length) return null;
+  const cols = [...past.slice(-3), { date: item.date, scores: item.scores, now: true }];
+  const last = cols[cols.length - 2];
+  const labels = item.scores.map((x) => x.label);
+  const val = (c, l) => c.scores.find((x) => x.label === l)?.score;
+  return (
+    <details className="an-hist" open>
+      <summary>📈 {cz ? "Vývoj hodnocení" : "Score history"}</summary>
+      <div className="an-table-wrap">
+        <table className="an-table">
+          <thead><tr><th></th>{cols.map((c, i) => <th key={i}>{c.now ? (cz ? "Teď" : "Now") : fmtD(c.date, cz)}</th>)}<th>{cz ? "Změna" : "Change"}</th></tr></thead>
+          <tbody>
+            {labels.map((l) => {
+              const a = val(last, l), b = val(cols[cols.length - 1], l);
+              return <tr key={l}><td>{l}</td>{cols.map((c, i) => <td key={i}>{val(c, l) ?? "–"}</td>)}<td>{a != null && b != null ? arrow(b - a) : ""}</td></tr>;
+            })}
+            <tr className="an-total"><td>{cz ? "Celkem" : "Overall"}</td>{cols.map((c, i) => <td key={i}>{avgOf(c.scores)?.toFixed(1)}</td>)}<td>{arrow(Math.round((avgOf(item.scores) - avgOf(last.scores)) * 10) / 10)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+// two saved analyses side by side
+function Compare({ list, a, b, setA, setB, cz }) {
+  const A = list.find((x) => x.symbol === a), B = list.find((x) => x.symbol === b);
+  const labels = [...new Set([...(A?.scores || []), ...(B?.scores || [])].map((x) => x.label))];
+  const v = (X, l) => X?.scores?.find((x) => x.label === l)?.score;
+  const cell = (mine, other) => <td className={mine != null && other != null && mine > other ? "an-win" : ""}>{mine ?? "–"}</td>;
+  const pick = (val, set) => (
+    <select value={val || ""} onChange={(e) => set(e.target.value)}>
+      {list.map((x) => <option key={x.symbol} value={x.symbol}>{base(x.symbol)}{x.name ? ` – ${x.name}` : ""}</option>)}
+    </select>
+  );
+  const ta = avgOf(A?.scores), tb = avgOf(B?.scores);
+  return (
+    <div className="an-compare">
+      <div className="an-pick">{pick(a, setA)}<span>vs</span>{pick(b, setB)}</div>
+      {A && B && (
+        <div className="an-table-wrap">
+          <table className="an-table">
+            <thead><tr><th></th><th>{base(A.symbol)}</th><th>{base(B.symbol)}</th></tr></thead>
+            <tbody>
+              {labels.map((l) => <tr key={l}><td>{l}</td>{cell(v(A, l), v(B, l))}{cell(v(B, l), v(A, l))}</tr>)}
+              <tr className="an-total"><td>{cz ? "Celkem" : "Overall"}</td>{cell(ta != null ? Math.round(ta * 10) / 10 : null, tb)}{cell(tb != null ? Math.round(tb * 10) / 10 : null, ta)}</tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {A && B && (
+        <div className="an-cmp-notes">
+          {labels.map((l) => {
+            const na = A.scores?.find((x) => x.label === l)?.note, nb = B.scores?.find((x) => x.label === l)?.note;
+            return (na || nb) ? <div key={l} className="small"><b>{l}:</b> <span className="muted">{base(A.symbol)}</span> {na || "–"} · <span className="muted">{base(B.symbol)}</span> {nb || "–"}</div> : null;
+          })}
+          <p className="muted tiny">{cz ? `Porovnání vychází z analýz ze dne ${fmtD(A.date, cz)} a ${fmtD(B.date, cz)}. Zelené je lepší hodnocení.` : "Green = better score."}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // the text without the "## Hodnocení" section (it is shown as the scorecard + notes)
 function splitText(text) {
   const [main, rest] = text.split(/^##\s*Hodnocení\s*$/m);
@@ -46,6 +116,10 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   const [busy, setBusy] = useState(null); // symbol being analysed
   const [err, setErr] = useState(null);
   const [access, setAccess] = useState(null); // null = checking, true / false
+  const [cmp, setCmp] = useState(null); // null = closed, else [symbolA, symbolB]
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [askErr, setAskErr] = useState(null);
 
   // only the administrator and people the administrator allowed may use the AI analyses
   useEffect(() => {
@@ -72,6 +146,34 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     } catch { return []; }
   }, [portfolio, quotes, displayCcy, sectorOverrides]);
 
+  async function getToken() {
+    const sb = await getSupabase();
+    let token = sb ? (await sb.auth.getSession())?.data?.session?.access_token : null;
+    if (!token && sb) token = (await sb.auth.refreshSession().catch(() => null))?.data?.session?.access_token || null;
+    return token;
+  }
+
+  async function ask(e) {
+    e.preventDefault();
+    const q = question.trim();
+    if (!cur || q.length < 3 || asking) return;
+    setAsking(true); setAskErr(null);
+    try {
+      const token = await getToken();
+      if (!token) { setAskErr("login"); return; }
+      const r = await fetch(`/api/stats?ask=1&symbol=${encodeURIComponent(base(cur.symbol))}`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q, name: cur.name || "", context: cur.text, prev: (cur.qa || []).slice(-4) }),
+      });
+      const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
+      if (d.error === "not_allowed") setAccess(false);
+      if (d.error || !d.a) { setAskErr(d.error === "timeout" ? "timeout" : "failed"); return; }
+      const sym = cur.symbol;
+      setList((l) => (l || []).map((x) => (x.symbol === sym ? { ...x, qa: [...(x.qa || []), { q: d.q, a: d.a, at: d.at }].slice(-20) } : x)));
+      setQuestion("");
+    } catch { setAskErr("failed"); } finally { setAsking(false); }
+  }
+
   async function analyse(sym, name) {
     sym = String(sym || "").trim().toUpperCase().replace(/\s+/g, "").replace(/\.US$/, ""); // "APP.US" → "APP"
     if (!sym || busy) return;
@@ -87,7 +189,10 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
       if (d.error === "not_allowed") setAccess(false);
       if (d.error || !d.text) { setErr(d.error === "not_allowed" ? "not_allowed" : d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
-      const item = { ...d, symbol: sym, name: d.name || name || null, savedAt: Date.now() };
+      const prev = list.find((x) => base(x.symbol) === sym);
+      // keep the earlier scores (score history) and the questions already asked
+      const history = prev?.scores?.length && prev.date !== d.date ? [...(prev.history || []), { date: prev.date, scores: prev.scores }].slice(-8) : prev?.history || [];
+      const item = { ...d, symbol: sym, name: d.name || name || null, savedAt: Date.now(), history, qa: prev?.qa || [] };
       setList((cur) => [item, ...(cur || []).filter((x) => base(x.symbol) !== sym)].slice(0, MAX));
       setRemoved((r) => { if (!r?.[sym]) return r; const n = { ...r }; delete n[sym]; return n; });
       setOpenSym(sym);
@@ -138,7 +243,10 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
 
       {list.length > 0 && (
         <>
-          <h3 className="an-sub">{cz ? "Moje analýzy" : "My analyses"}</h3>
+          <div className="an-sub-row">
+            <h3 className="an-sub">{cz ? "Moje analýzy" : "My analyses"}</h3>
+            {list.length >= 2 && <button className={`btn small secondary ${cmp ? "on" : ""}`} onClick={() => setCmp(cmp ? null : [list[0].symbol, list[1].symbol])}>⚖️ {cmp ? (cz ? "Zavřít porovnání" : "Close") : (cz ? "Porovnat firmy" : "Compare")}</button>}
+          </div>
           <div className="an-list">
             {list.map((x) => {
               const avg = x.scores?.length ? x.scores.reduce((a, s) => a + s.score, 0) / x.scores.length : null;
@@ -151,10 +259,11 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
               );
             })}
           </div>
+          {cmp && <Compare list={list} a={cmp[0]} b={cmp[1]} setA={(v) => setCmp([v, cmp[1]])} setB={(v) => setCmp([cmp[0], v])} cz={cz} />}
         </>
       )}
 
-      {cur && (
+      {cur && !cmp && (
         <article className="an-doc">
           <div className="an-doc-head">
             <div>
@@ -167,6 +276,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
             </div>
           </div>
           <Scorecard scores={cur.scores} cz={cz} />
+          <History item={cur} cz={cz} />
           {parts.rest && <details className="an-why"><summary>{cz ? "Proč takové hodnocení" : "Why these scores"}</summary><Md text={parts.rest} /></details>}
           <Md text={parts.main} />
           {cur.sources?.length > 0 && (
@@ -175,6 +285,24 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
               <ul>{cur.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>)}</ul>
             </details>
           )}
+          <div className="an-ask">
+            <h4>💬 {cz ? "Zeptat se na tuto firmu" : "Ask about this company"}</h4>
+            {(cur.qa || []).map((x, i) => (
+              <div key={i} className="an-qa">
+                <div className="an-q">❓ {x.q}</div>
+                <Md text={x.a} />
+              </div>
+            ))}
+            {access !== false && (
+              <form className="an-form" onSubmit={ask}>
+                <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500} disabled={asking}
+                  placeholder={cz ? "např. Jak je na tom proti konkurenci? Co čekat od dalších výsledků?" : "e.g. How does it compare to competitors?"} aria-label={cz ? "Otázka" : "Question"} />
+                <button className="btn" type="submit" disabled={asking || question.trim().length < 3}>{asking ? "⏳" : (cz ? "Zeptat se" : "Ask")}</button>
+              </form>
+            )}
+            {asking && <p className="muted small about-wait">⏳ {cz ? "AI připravuje odpověď…" : "Thinking…"}</p>}
+            {askErr && <p className="an-err small">{askErr === "login" ? errText.login : askErr === "timeout" ? errText.timeout : (cz ? "Odpověď se teď nepodařilo připravit. Zkuste to prosím znovu." : "Could not answer – please retry.")}</p>}
+          </div>
           <p className="muted tiny">{cz ? "Analýzu připravila AI z veřejných zdrojů. Může obsahovat chyby a není to investiční doporučení." : "AI analysis from public sources. May contain errors – not investment advice."}</p>
         </article>
       )}

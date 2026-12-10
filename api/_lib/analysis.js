@@ -105,3 +105,43 @@ export async function companyAnalysis(symbol, name) {
   }
   return { symbol, name: nm || null, date: today, text: body, scores: parseScores(body), sources: sources.slice(0, 10) };
 }
+
+// Follow-up question about an analysis ("Zeptat se na tuto firmu"). The saved analysis and the
+// earlier questions are the context; one quick web search when the question needs fresh facts.
+const ASK_SYSTEM = `Jsi analytik akcií, který odpovídá českému drobnému investorovi na doplňující otázky k firmě.
+Dostaneš dřívější analýzu firmy a předchozí otázky. Odpovídej česky, srozumitelně, věcně a stručně (nejvýše asi 200 slov), odborné pojmy vysvětli v závorce.
+Když otázka potřebuje novější nebo jiné informace než ty v analýze, vyhledej je na webu a uveď přibližné datum.
+Nic si nevymýšlej; když něco nevíš, řekni to. Nedávej doporučení koupit ani prodat a neuváděj cílovou cenu.
+Když se otázka netýká investování, firmy nebo trhů, zdvořile odpověz, že tady pomáháš jen s otázkami k firmě.
+Odpovídej obyčejným textem, případně s odrážkami (- ), bez nadpisů.`;
+
+export async function askAboutCompany(symbol, name, context, question, prev = []) {
+  const key = String(process.env.ANTHROPIC_API_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
+  if (!key) return { error: "not_configured" };
+  client ||= new Anthropic({ apiKey: key, maxRetries: 0, timeout: 56_000 });
+  const today = new Date().toISOString().slice(0, 10);
+  const who = name && name !== symbol ? `${name} (ticker ${symbol})` : `ticker ${symbol}`;
+  const earlier = prev.slice(-4).map((x) => `Otázka: ${x.q}\nOdpověď: ${x.a}`).join("\n\n");
+  const response = await client.beta.messages.create({
+    model: "claude-opus-5-5",
+    max_tokens: 2000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low" },
+    system: ASK_SYSTEM,
+    tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 1 }],
+    messages: [{
+      role: "user",
+      content: `Dnes je ${today}. Firma: ${who}.\n\n<analyza>\n${context}\n</analyza>${earlier ? `\n\n<predchozi_otazky>\n${earlier}\n</predchozi_otazky>` : ""}\n\nNová otázka: ${question}`,
+    }],
+  });
+  if (response.stop_reason === "refusal") return { error: "refused" };
+  // the answer = text after the last search (drops any "let me check…" preamble)
+  const blocks = response.content;
+  let start = 0;
+  blocks.forEach((b, i) => { if (b.type === "web_search_tool_result") start = i + 1; });
+  const text = blocks.slice(start).filter((b) => b.type === "text").map((b) => b.text).join("").trim()
+    || blocks.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+  if (!text) return { error: "empty" };
+  return { q: question, a: text, at: today };
+}
