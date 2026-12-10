@@ -24,8 +24,9 @@ export default async function handler(req, res) {
   // ?about=1 → AI write-up "O firmě a výhled" (signed-in users only; costs money per call)
   // ?analysis=1 → in-depth AI analysis for the "Analýzy" tab (same rules as ?about=1)
   if (req.query.about || req.query.analysis) {
-    const sbUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    // same fallbacks as api/push.js (the project URL / publishable key are public; the app has them built in)
+    const sbUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "https://pzodqiwslqkjpduhaplx.supabase.co";
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_DJZqCIvSu4NDFhzbGoAGOw_PrhcSaPK";
     const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     if (!sbUrl || !sbKey || !token) { res.setHeader("Cache-Control", "no-store"); res.status(401).json({ error: "login" }); return; }
     const who = await fetch(`${sbUrl}/auth/v1/user`, { headers: { apikey: sbKey, Authorization: `Bearer ${token}` } }).catch(() => null);

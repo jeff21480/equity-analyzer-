@@ -65,12 +65,13 @@ export default function Analyses({ portfolio, quotes, sectorOverrides, displayCc
     setBusy(sym);
     try {
       const sb = await getSupabase();
-      const token = sb ? (await sb.auth.getSession())?.data?.session?.access_token : null;
+      let token = sb ? (await sb.auth.getSession())?.data?.session?.access_token : null;
+      if (!token && sb) token = (await sb.auth.refreshSession().catch(() => null))?.data?.session?.access_token || null;
       if (!token) { setErr("login"); return; }
       const day = new Date().toISOString().slice(0, 10);
       const r = await fetch(`/api/stats?analysis=1&symbol=${encodeURIComponent(sym)}&name=${encodeURIComponent(name || "")}&v=${day}`, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
-      if (d.error || !d.text) { setErr(d.error === "not_configured" ? "off" : d.error === "login" ? "login" : d.error === "timeout" ? "timeout" : "failed"); return; }
+      if (d.error || !d.text) { setErr(d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
       const item = { ...d, symbol: sym, name: d.name || name || null, savedAt: Date.now() };
       const next = [item, ...load().filter((x) => x.symbol !== sym)];
       save(next);
@@ -92,6 +93,7 @@ export default function Analyses({ portfolio, quotes, sectorOverrides, displayCc
   const errText = {
     login: cz ? "Analýzy jsou dostupné po přihlášení." : "Sign in to use analyses.",
     off: cz ? "Analýzy zatím nejsou zapnuté (chybí klíč k AI na serveru)." : "Not enabled (no AI key on the server).",
+    server_login: cz ? "Server vaše přihlášení neověřil. Zkuste se odhlásit a znovu přihlásit." : "The server could not verify your sign-in. Please sign out and in again.",
     timeout: cz ? "Analýza trvala moc dlouho. Zkuste to prosím znovu." : "Took too long – please try again.",
     failed: cz ? "Analýzu se teď nepodařilo připravit. Zkontrolujte zkratku akcie a zkuste to znovu." : "Could not prepare the analysis. Check the ticker and retry.",
   };
