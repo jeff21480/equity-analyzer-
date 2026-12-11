@@ -62,7 +62,25 @@ export async function aiAccess(token) {
   const user = await userFromToken(token).catch(() => null);
   if (!user) return null;
   const admin = await isAdminToken(token);
-  return { user, admin, allowed: admin || user.app_metadata?.ai_access === true };
+  const deep = Math.max(0, Number(user.app_metadata?.deep_credits) || 0);
+  return { user, admin, allowed: admin || user.app_metadata?.ai_access === true, deep };
+}
+
+// app_metadata (merged by Supabase) – only the server with the service key can change it
+async function adminUser(userId, method = "GET", body) {
+  const key = serviceKey();
+  const headers = { apikey: key, "Content-Type": "application/json", ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
+  const r = await fetch(`${sbUrl()}/auth/v1/admin/users/${encodeURIComponent(userId)}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) });
+  if (!r.ok) throw new Error(`${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}`);
+  return r.json().catch(() => ({}));
+}
+
+// "Hloubková analýza" is paid: the administrator adds credits (1 credit = 1 deep analysis)
+export async function addDeepCredits(userId, add) {
+  const u = await adminUser(userId);
+  const n = Math.min(999, Math.max(0, (Number(u.app_metadata?.deep_credits) || 0) + Math.round(Number(add) || 0)));
+  await adminUser(userId, "PUT", { app_metadata: { deep_credits: n } });
+  return n;
 }
 
 // administrator: switch AI access for one user (Supabase Auth admin API, merges app_metadata)
@@ -72,4 +90,40 @@ export async function setAiAccess(userId, on) {
   const r = await fetch(`${sbUrl()}/auth/v1/admin/users/${encodeURIComponent(userId)}`, { method: "PUT", headers, body: JSON.stringify({ app_metadata: { ai_access: Boolean(on) } }) });
   if (!r.ok) throw new Error(`${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}`);
   return true;
+}
+
+// Automatic unlock: read the incoming payments on the administrator's Fio bank account (read-only
+// API token in Vercel: FIO_TOKEN) and add one credit per paid price for payments whose message holds
+// this user's code "EA xxxxxxxx". Each bank transaction is counted only once (app_metadata.deep_paid).
+export async function claimDeepPayment(user, price) {
+  const token = String(process.env.FIO_TOKEN || "").trim();
+  if (!token) return { error: "no_bank" };
+  const code = String(user.id || "").replace(/-/g, "").slice(0, 8).toLowerCase();
+  const day = (d) => d.toISOString().slice(0, 10);
+  const to = new Date(), from = new Date(Date.now() - 45 * 864e5);
+  const r = await fetch(`https://fioapi.fio.cz/v1/rest/periods/${encodeURIComponent(token)}/${day(from)}/${day(to)}/transactions.json`);
+  if (r.status === 409) return { error: "bank_busy" }; // Fio allows one request per 30 s
+  if (!r.ok) return { error: "bank_failed", status: r.status };
+  const list = (await r.json().catch(() => null))?.accountStatement?.transactionList?.transaction || [];
+  const u = await adminUser(user.id);
+  const used = new Set((u.app_metadata?.deep_paid || []).map(String));
+  const re = new RegExp(`EA\\s*-?\\s*${code}`, "i");
+  let add = 0;
+  const ids = [];
+  for (const t of list) {
+    const id = String(t.column22?.value ?? "");
+    const amount = Number(t.column1?.value) || 0;
+    const ccy = String(t.column14?.value || "CZK");
+    const text = [t.column16?.value, t.column7?.value, t.column25?.value].filter(Boolean).join(" ");
+    if (!id || used.has(id) || amount <= 0 || ccy !== "CZK" || !re.test(text)) continue;
+    const n = Math.floor(amount / price + 1e-9);
+    if (n < 1) continue;
+    add += n;
+    ids.push(id);
+  }
+  const before = Math.max(0, Number(u.app_metadata?.deep_credits) || 0);
+  if (!add) return { added: 0, deep: before };
+  const deep = Math.min(999, before + add);
+  await adminUser(user.id, "PUT", { app_metadata: { deep_credits: deep, deep_paid: [...used, ...ids].slice(-100) } });
+  return { added: add, deep };
 }

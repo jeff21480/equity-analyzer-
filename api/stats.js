@@ -7,7 +7,7 @@ import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
 import { companyAnalysis, askAboutCompany } from "./_lib/analysis.js";
-import { aiAccess } from "./_lib/push.js";
+import { aiAccess, addDeepCredits, claimDeepPayment } from "./_lib/push.js";
 import { deepData, deepPart, deepFinal } from "./_lib/deep.js";
 
 // Claude + web search can take a while
@@ -32,16 +32,37 @@ export default async function handler(req, res) {
     const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const acc = token ? await aiAccess(token) : null;
     if (!acc) { res.status(401).json({ error: "login" }); return; }
-    if (req.query.access) { res.status(200).json({ allowed: acc.allowed, admin: acc.admin }); return; }
-    if (!acc.allowed) { res.status(403).json({ error: "not_allowed" }); return; }
+    if (req.query.access) {
+      // payment details for the paid deep analysis (set by the administrator in Vercel; shown only to signed-in users)
+      const account = String(process.env.DEEP_PAY_ACCOUNT || "").trim().slice(0, 40);
+      const price = Math.round(Number(process.env.DEEP_PAY_PRICE) || 100);
+      const code = String(acc.user.id || "").replace(/-/g, "").slice(0, 8);
+      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) } });
+      return;
+    }
+    if (req.query.deep === "claim") {
+      // "Zaplatil jsem – ověřit platbu": look for this user's payment on the bank account
+      try {
+        res.status(200).json(await claimDeepPayment(acc.user, Math.round(Number(process.env.DEEP_PAY_PRICE) || 100)));
+      } catch (e) {
+        res.status(502).json({ error: "bank_failed", detail: String(e?.message || e).slice(0, 120) });
+      }
+      return;
+    }
     if (req.query.deep) {
+      // paid: only the administrator, or someone with a credit the administrator added
+      if (!acc.admin && !(acc.deep > 0)) { res.status(403).json({ error: "no_credit" }); return; }
       try {
         const sym = symbol.toUpperCase().replace(/\.US$/, "").slice(0, 20);
         const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
         let d;
         if (req.query.deep === "data") d = await deepData(sym);
         else if (req.query.deep === "part" && req.method === "POST") d = await deepPart(String(b.part || ""), sym, b.data || {});
-        else if (req.query.deep === "final" && req.method === "POST") d = await deepFinal(sym, String(b.name || "").slice(0, 80), (Array.isArray(b.parts) ? b.parts : []).slice(0, 3).map(String));
+        else if (req.query.deep === "final" && req.method === "POST") {
+          d = await deepFinal(sym, String(b.name || "").slice(0, 80), (Array.isArray(b.parts) ? b.parts : []).slice(0, 3).map(String));
+          // one credit is used when the analysis is finished
+          if (!d.error && !acc.admin) d.left = await addDeepCredits(acc.user.id, -1).catch(() => Math.max(0, acc.deep - 1));
+        }
         else d = { error: "bad_step" };
         res.status(200).json(d);
       } catch (e) {
@@ -49,6 +70,7 @@ export default async function handler(req, res) {
       }
       return;
     }
+    if (!acc.allowed) { res.status(403).json({ error: "not_allowed" }); return; }
     if (req.query.ask) {
       try {
         const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};

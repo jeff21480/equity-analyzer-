@@ -2436,3 +2436,9 @@ b, strong { font-weight: 600; }
   .analyses .an-main-form .btn { flex: 1; }
 }
 .about-md .an-table td:not(:first-child) { white-space: normal; }
+.an-pay-box { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.an-pay-box img, .an-pay-qr { width: 180px; height: 180px; border-radius: 8px; background: #fff; display: grid; place-items: center; }
+.an-pay-box > div { flex: 1; min-width: 200px; word-break: break-word; }
+.an-pay-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.au-deep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.au-deep .btn { padding: 2px 10px; }

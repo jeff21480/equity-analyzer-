@@ -13,7 +13,7 @@
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
 import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
-import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess } from "./_lib/push.js";
+import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 
 let lastRun = 0;
@@ -354,6 +354,8 @@ async function users(req, res) {
     return {
       id: u.id,
       ai: u.app_metadata?.ai_access === true,
+      deep: Math.max(0, Number(u.app_metadata?.deep_credits) || 0),
+      code: code(u.id),
       email: u.email || u.phone || "—",
       created: u.created_at || null,
       lastSignIn: u.last_sign_in_at || null,
@@ -384,8 +386,24 @@ async function aiAccessSet(req, res) {
   res.status(200).json({ ok: true, id, ai: body.on === true });
 }
 
+// /api/push?action=deep-credits (POST {id, add}) – administrator only: add / remove paid deep analyses
+async function deepCreditsSet(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "post" });
+  if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!(await userFromToken(token))) return res.status(401).json({ error: "login" });
+  if (!(await isAdminToken(token))) return res.status(403).json({ error: "not_admin" });
+  const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  const id = String(body.id || "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: "bad_id" });
+  const deep = await addDeepCredits(id, body.add);
+  res.status(200).json({ ok: true, id, deep });
+}
+
 export default async function handler(req, res) {
   const a = String(req.query.action || "check");
+  if (a === "deep-credits") return deepCreditsSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "ai-access") return aiAccessSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "key") return key(req, res);
   if (a === "test") return test(req, res);

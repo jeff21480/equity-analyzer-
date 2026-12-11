@@ -30,6 +30,20 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, aiBusy: false, ai: ok ? on : x.ai, aiErr: !ok } : x)) : ps));
   }
 
+  // paid deep analysis: add / remove credits (1 credit = 1 deep analysis)
+  async function addDeep(u, add) {
+    setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, deepBusy: true } : x)) : ps));
+    let deep = null;
+    try {
+      const sb = await getSupabase();
+      const token = (await sb.auth.getSession())?.data?.session?.access_token;
+      const r = await fetch("/api/push?action=deep-credits", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, add }) });
+      const d = await r.json().catch(() => null);
+      if (r.ok && typeof d?.deep === "number") deep = d.deep;
+    } catch { /* ignore */ }
+    setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, deepBusy: false, deep: deep ?? x.deep, aiErr: deep == null } : x)) : ps));
+  }
+
   async function togglePeople() {
     if (people && people !== "error") { setPeople(null); return; }
     setPeople("loading");
@@ -136,6 +150,14 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                     <button className={`btn small secondary au-ai ${u.ai ? "on" : ""}`} disabled={u.aiBusy} onClick={() => setAi(u, !u.ai)}>
                       {u.aiBusy ? "…" : u.ai ? (cz ? "🔓 AI analýzy povoleny – zakázat" : "🔓 AI allowed – revoke") : (cz ? "🔒 Povolit AI analýzy" : "🔒 Allow AI analyses")}
                     </button>
+                  )}
+                  {u.id && (
+                    <div className="au-deep tiny">
+                      📑 {cz ? "Hloubkové analýzy" : "Deep analyses"}: <b>{u.deep || 0}</b>
+                      <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)} aria-label="−1">−1</button>
+                      <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)} aria-label="+1">+1</button>
+                      {u.code && <span className="muted"> · {cz ? "kód pro platbu" : "payment code"}: <b>EA {u.code}</b></span>}
+                    </div>
                   )}
                   {u.aiErr && <span className="tiny an-err"> {cz ? "Nepodařilo se uložit." : "Could not save."}</span>}
                   <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>

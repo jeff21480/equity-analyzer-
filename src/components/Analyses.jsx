@@ -1,10 +1,11 @@
 // "Analýzy" tab: the user types a ticker (or taps one of their stocks), AI prepares an in-depth
 // analysis with a 1–10 scorecard, and every analysis is kept in "Moje analýzy" in this browser.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { quoteSymbol } from "../data/provider.js";
 import { Md } from "./CompanyAbout.jsx";
+import { spayd } from "../lib/spayd.js";
 
 const MAX = 40;
 const base = (s) => String(s || "").replace(/\.US$/, ""); // the list lives in App (saved in this browser + synced to the account)
@@ -152,6 +153,64 @@ function Facts({ item, cz }) {
   );
 }
 
+// the deep analysis is paid: price, QR payment, contact the administrator
+function DeepPay({ pay, cz, onClose, onPaid, getToken }) {
+  const [check, setCheck] = useState(null); // null | "busy" | "none" | "wait" | "failed"
+  async function verify() {
+    setCheck("busy");
+    try {
+      const token = await getToken();
+      const r = await fetch("/api/stats?deep=claim&symbol=-", { headers: { Authorization: `Bearer ${token}` } });
+      const d = await r.json().catch(() => null);
+      if (d?.added > 0) { onPaid(d.deep, d.added); return; }
+      setCheck(d?.error === "bank_busy" ? "wait" : d && !d.error ? "none" : "failed");
+    } catch { setCheck("failed"); }
+  }
+  const [qr, setQr] = useState(null);
+  const box = useRef(null);
+  useEffect(() => { box.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, []);
+  const price = pay?.price || 100;
+  const msg = `Hloubkova analyza EA ${pay?.code || ""}`.trim();
+  const code = pay?.account ? spayd({ account: pay.account, amount: price, message: msg }) : null;
+  useEffect(() => {
+    if (!code) return;
+    let live = true;
+    import("qrcode").then((m) => m.toDataURL(code, { margin: 1, width: 220 })).then((u) => { if (live) setQr(u); }).catch(() => {});
+    return () => { live = false; };
+  }, [code]);
+  return (
+    <div className="an-locked an-pay" ref={box}>
+      <b>🔒 {cz ? "Hloubková analýza je placená" : "The deep analysis is paid"}</b>
+      <p className="small">{cz
+        ? `Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor, což stojí hodně výpočtu AI. Proto není zdarma. Jedna hloubková analýza stojí ${price} Kč.${pay?.auto ? " Po zaplacení se vám odemkne automaticky." : " Po přijetí platby vám ji správce odemkne."}`
+        : `The deep analysis reads the official filings and needs a lot of AI computing, so it is not free. One deep analysis costs ${price} CZK. The administrator unlocks it after your payment.`}</p>
+      {code && (
+        <div className="an-pay-box">
+          {qr ? <img src={qr} alt={cz ? "QR platba" : "QR payment"} width="180" height="180" /> : <div className="an-pay-qr muted tiny">QR…</div>}
+          <div className="small">
+            <div>{cz ? "Číslo účtu" : "Account"}: <b>{pay.account}</b></div>
+            <div>{cz ? "Částka" : "Amount"}: <b>{price} Kč</b></div>
+            <div>{cz ? "Zpráva pro příjemce" : "Message"}: <b>{msg}</b></div>
+            <p className="muted tiny">{cz ? `QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? " Po zaplacení klepněte na „Zaplatil jsem – ověřit platbu“ a analýza se odemkne sama." : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
+          </div>
+        </div>
+      )}
+      {code && pay?.auto && (
+        <>
+          <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? "Zaplatil jsem – ověřit platbu" : "I paid – check my payment"}</button>
+          {check === "none" && <p className="small an-err">{cz ? "Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód." : "Payment not found yet. Instant payments take minutes, normal transfers up to the next business day. Please try later and check the message contains your code."}</p>}
+          {check === "wait" && <p className="small an-err">{cz ? "Banka dovoluje ověření jen jednou za 30 sekund. Zkuste to prosím za chvilku." : "The bank allows one check per 30 seconds. Please retry shortly."}</p>}
+          {check === "failed" && <p className="small an-err">{cz ? "Ověření se teď nepovedlo. Zkuste to později nebo napište správci." : "The check failed. Try later or contact the administrator."}</p>}
+        </>
+      )}
+      <div className="an-pay-actions">
+        <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
+        <button className="btn small secondary" onClick={onClose}>{cz ? "Zavřít" : "Close"}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function Analyses({ list = [], setList, setRemoved, portfolio, quotes, sectorOverrides, displayCcy, lang }) {
   const cz = lang !== "en";
   const [input, setInput] = useState("");
@@ -159,6 +218,8 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   const [busy, setBusy] = useState(null); // symbol being analysed
   const [err, setErr] = useState(null);
   const [access, setAccess] = useState(null); // null = checking, true / false
+  const [info, setInfo] = useState(null); // { deep: credits (-1 = administrator), pay: { account, price, code } }
+  const [payOpen, setPayOpen] = useState(false);
   const [cmp, setCmp] = useState(null); // null = closed, else [symbolA, symbolB]
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -175,7 +236,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
         if (!token) { if (live) setAccess(false); return; }
         const r = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } });
         const d = await r.json().catch(() => null);
-        if (live) setAccess(d ? d.allowed === true : true); // unknown → let the server decide on "Analyzovat"
+        if (live) { setAccess(d ? d.allowed === true : true); if (d) setInfo(d); } // unknown → let the server decide on "Analyzovat"
       } catch { if (live) setAccess(true); }
     })();
     return () => { live = false; };
@@ -247,8 +308,10 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   async function deepAnalyse(sym, name) {
     sym = String(sym || "").trim().toUpperCase().replace(/\s+/g, "").replace(/\.US$/, "");
     if (!sym || busy) return;
-    setErr(null); setBusy(sym); setStage(1);
-    const code = (d, r) => (d?.error === "not_allowed" ? "not_allowed" : d?.error === "not_configured" ? "off" : d?.error === "login" ? "server_login" : r?.status === 504 || d?.error === "timeout" ? "timeout" : "failed");
+    setErr(null);
+    if (info && info.deep === 0) { setPayOpen(true); return; } // paid – no credit left
+    setPayOpen(false); setBusy(sym); setStage(1);
+    const code = (d, r) => (d?.error === "no_credit" ? "no_credit" : d?.error === "not_allowed" ? "not_allowed" : d?.error === "not_configured" ? "off" : d?.error === "login" ? "server_login" : r?.status === 504 || d?.error === "timeout" ? "timeout" : "failed");
     const call = async (step, token, body) => {
       const r = await fetch(`/api/stats?deep=${step}&symbol=${encodeURIComponent(sym)}`, body
         ? { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }
@@ -266,6 +329,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       setStage(3);
       const nm = data.name || name || "";
       const fin = await call("final", token, { name: nm, parts: parts.map((p) => p.text) });
+      if (typeof fin.left === "number") setInfo((i) => ({ ...(i || {}), deep: fin.left }));
       const prev = list.find((x) => base(x.symbol) === sym);
       const date = new Date().toISOString();
       const history = prev?.scores?.length && String(prev.date).slice(0, 10) !== date.slice(0, 10) ? [...(prev.history || []), { date: prev.date, scores: prev.scores }].slice(-8) : prev?.history || [];
@@ -283,7 +347,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       setOpenSym(sym);
     } catch (e) {
       const c = e?.code || "failed";
-      if (c === "not_allowed") setAccess(false);
+      if (c === "no_credit") { setInfo((i) => ({ ...(i || {}), deep: 0 })); setPayOpen(true); return; }
       setErr(c === "failed" ? "deep_failed" : c);
     } finally { setBusy(null); setStage(0); }
   }
@@ -321,9 +385,11 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       {access !== false && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? "např. AAPL, NVDA, MSFT" : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
         <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? "Analyzovat" : "Analyse"}</button>
-        <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}</button>
+        <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
       </form>
-      <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}</p>
+      <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}
+        {info?.deep > 0 ? <b> {cz ? `Máte odemčeno hloubkových analýz: ${info.deep}.` : `Deep analyses unlocked: ${info.deep}.`}</b> : info?.deep === 0 ? <b> {cz ? `Placená služba – ${info.pay?.price || 100} Kč za analýzu.` : `Paid – ${info.pay?.price || 100} CZK per analysis.`}</b> : null}</p>
+      {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
       {mine.length > 0 && (
         <div className="an-chips">
           <span className="muted tiny">{cz ? "Moje akcie:" : "My stocks:"}</span>
@@ -373,7 +439,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
             </div>
             <div className="an-actions">
               <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? "Aktualizovat" : "Refresh"}</button>
-              {access !== false && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? "Znovu hloubkově" : "Deep again") : (cz ? "Hloubková" : "Deep")}</button>}
+              {access !== false && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? "Znovu hloubkově" : "Deep again") : (cz ? "Hloubková" : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
               <button className="btn small secondary" onClick={() => { if (confirm(cz ? `Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
             </div>
           </div>

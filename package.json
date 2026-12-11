@@ -12,6 +12,7 @@
     "@anthropic-ai/sdk": "1.13.0",
     "@supabase/supabase-js": "2.119.0",
     "pdfjs-dist": "4.10.38",
+    "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "web-push": "3.6.7",
