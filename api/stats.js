@@ -8,9 +8,10 @@ import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
 import { companyAnalysis, askAboutCompany } from "./_lib/analysis.js";
 import { aiAccess } from "./_lib/push.js";
+import { deepData, deepPart, deepFinal } from "./_lib/deep.js";
 
 // Claude + web search can take a while
-export const config = { maxDuration: 60 };
+export const config = { maxDuration: 180 }; // the deep analysis parts can take 1–2 minutes
 
 const num = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const pct = (v) => (num(v) == null ? null : Math.abs(num(v)) <= 5 ? num(v) * 100 : num(v)); // ratios → %
@@ -25,20 +26,36 @@ export default async function handler(req, res) {
   // ?access=1 → may this user use the AI features? (administrator + people the administrator allowed)
   // ?analysis=1 → in-depth AI analysis for the "Analýzy" tab; ?about=1 → "O firmě a výhled"
   // ?ask=1 (POST {question, context, name, prev}) → follow-up question about a saved analysis
-  if (req.query.about || req.query.analysis || req.query.access || req.query.ask) {
+  // ?deep=data|part|final → "Hloubková analýza" in steps (see api/_lib/deep.js)
+  if (req.query.about || req.query.analysis || req.query.access || req.query.ask || req.query.deep) {
     res.setHeader("Cache-Control", "no-store");
     const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const acc = token ? await aiAccess(token) : null;
     if (!acc) { res.status(401).json({ error: "login" }); return; }
     if (req.query.access) { res.status(200).json({ allowed: acc.allowed, admin: acc.admin }); return; }
     if (!acc.allowed) { res.status(403).json({ error: "not_allowed" }); return; }
+    if (req.query.deep) {
+      try {
+        const sym = symbol.toUpperCase().replace(/\.US$/, "").slice(0, 20);
+        const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+        let d;
+        if (req.query.deep === "data") d = await deepData(sym);
+        else if (req.query.deep === "part" && req.method === "POST") d = await deepPart(String(b.part || ""), sym, b.data || {});
+        else if (req.query.deep === "final" && req.method === "POST") d = await deepFinal(sym, String(b.name || "").slice(0, 80), (Array.isArray(b.parts) ? b.parts : []).slice(0, 3).map(String));
+        else d = { error: "bad_step" };
+        res.status(200).json(d);
+      } catch (e) {
+        res.status(502).json({ error: "failed", detail: String(e?.message || e).slice(0, 160) });
+      }
+      return;
+    }
     if (req.query.ask) {
       try {
         const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
         const q = String(b.question || "").trim().slice(0, 500);
         if (req.method !== "POST" || q.length < 3) { res.status(400).json({ error: "bad_question" }); return; }
         const prev = (Array.isArray(b.prev) ? b.prev : []).slice(-4).map((x) => ({ q: String(x?.q || "").slice(0, 500), a: String(x?.a || "").slice(0, 2500) }));
-        const d = await askAboutCompany(symbol.toUpperCase().slice(0, 20), String(b.name || "").slice(0, 80), String(b.context || "").slice(0, 14000), q, prev);
+        const d = await askAboutCompany(symbol.toUpperCase().slice(0, 20), String(b.name || "").slice(0, 80), String(b.context || "").slice(0, 30000), q, prev);
         res.status(200).json(d);
       } catch (e) {
         res.status(502).json({ error: "failed", detail: String(e?.message || e).slice(0, 160) });

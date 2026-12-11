@@ -23,11 +23,20 @@ function inline(s) {
 }
 export function Md({ text }) {
   const out = [];
-  let list = [];
-  const flush = () => { if (list.length) { out.push(<ul key={`u${out.length}`}>{list.map((x, i) => <li key={i}>{inline(x)}</li>)}</ul>); list = []; } };
+  let list = [], rows = [];
+  const cells = (l) => l.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const flushTable = () => {
+    if (!rows.length) return;
+    const [head, ...body] = rows.filter((r) => !/^\|?[\s:|-]+\|?$/.test(r)).map(cells);
+    out.push(<div key={`t${out.length}`} className="an-table-wrap"><table className="an-table"><thead><tr>{head.map((c, i) => <th key={i}>{inline(c)}</th>)}</tr></thead><tbody>{body.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{inline(c)}</td>)}</tr>)}</tbody></table></div>);
+    rows = [];
+  };
+  const flush = () => { flushTable(); if (list.length) { out.push(<ul key={`u${out.length}`}>{list.map((x, i) => <li key={i}>{inline(x)}</li>)}</ul>); list = []; } };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
     if (!line) { flush(); continue; }
+    if (/^\|.*\|$/.test(line)) { if (list.length) flush(); rows.push(line); continue; }
+    flushTable();
     if (/^#{2,4}\s/.test(line)) { flush(); out.push(<h4 key={`h${out.length}`}>{line.replace(/^#+\s*/, "")}</h4>); continue; }
     if (/^[-*•]\s/.test(line)) { list.push(line.replace(/^[-*•]\s+/, "")); continue; }
     flush();

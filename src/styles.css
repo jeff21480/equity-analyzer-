@@ -2423,3 +2423,16 @@ b, strong { font-weight: 600; }
 .an-q { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .an-qdel { flex: none; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; cursor: pointer; font-size: 13px; opacity: .75; }
 .an-qdel:hover { opacity: 1; }
+.an-deep-note { margin: 4px 0 8px; }
+.an-steps { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; }
+.an-steps .now { font-weight: 700; }
+.an-steps .done { opacity: 0.7; }
+.an-facts { margin: 10px 0; }
+.an-facts summary { cursor: pointer; font-weight: 600; }
+.an-links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+@media (max-width: 560px) {
+  .analyses .an-main-form { flex-wrap: wrap; }
+  .analyses .an-main-form input { flex: 1 1 100%; }
+  .analyses .an-main-form .btn { flex: 1; }
+}
+.about-md .an-table td:not(:first-child) { white-space: normal; }

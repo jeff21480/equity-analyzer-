@@ -109,6 +109,49 @@ function splitText(text) {
   return { main: main.trim(), rest: rest?.trim() || "" };
 }
 
+// big USD numbers → "12,3 mld." / "850 mil."
+function money(v, cz) {
+  if (v == null) return "–";
+  const a = Math.abs(v), loc = cz ? "cs-CZ" : "en-US";
+  const f = (x) => x.toLocaleString(loc, { maximumFractionDigits: 1 });
+  if (a >= 1e9) return `${f(v / 1e9)} ${cz ? "mld." : "B"}`;
+  if (a >= 1e6) return `${f(v / 1e6)} ${cz ? "mil." : "M"}`;
+  return f(v);
+}
+
+// 5-year numbers from the SEC filings (deep analysis only)
+function Facts({ item, cz }) {
+  const a = item.facts?.annual || [];
+  if (!a.length) return null;
+  const rows = [
+    [cz ? "Tržby" : "Revenue", (y) => money(y.revenue, cz)],
+    [cz ? "Čistý zisk" : "Net income", (y) => money(y.netIncome, cz)],
+    [cz ? "Volné cash flow" : "Free cash flow", (y) => money(y.fcf, cz)],
+    ["EPS", (y) => (y.eps == null ? "–" : y.eps.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 2 }))],
+    [cz ? "Počet akcií" : "Shares", (y) => money(y.shares, cz)],
+    [cz ? "Hotovost" : "Cash", (y) => money(y.cash, cz)],
+    [cz ? "Dluh" : "Debt", (y) => money(y.debt, cz)],
+  ].filter(([, f]) => a.some((y) => f(y) !== "–"));
+  const L = item.links || {};
+  const links = [
+    L.k10 && [cz ? "Výroční zpráva 10-K" : "Annual report 10-K", L.k10],
+    L.q10 && [cz ? "Čtvrtletní zpráva 10-Q" : "Quarterly report 10-Q", L.q10],
+    L.release && [cz ? "Tisková zpráva k výsledkům" : "Earnings release", L.release],
+  ].filter(Boolean);
+  return (
+    <details className="an-facts" open>
+      <summary>📊 {cz ? "Čísla z oficiálních výkazů (SEC), v USD" : "Numbers from official SEC filings (USD)"}</summary>
+      <div className="an-table-wrap">
+        <table className="an-table">
+          <thead><tr><th></th>{a.map((y) => <th key={y.end}>{y.end.slice(0, 4)}</th>)}</tr></thead>
+          <tbody>{rows.map(([label, f]) => <tr key={label}><td>{label}</td>{a.map((y) => <td key={y.end}>{f(y)}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {links.length > 0 && <div className="an-links small">{links.map(([t, l]) => <a key={t} href={l.url} target="_blank" rel="noopener noreferrer">📄 {t}{l.date ? ` (${new Date(l.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")})` : ""}</a>)}</div>}
+    </details>
+  );
+}
+
 export default function Analyses({ list = [], setList, setRemoved, portfolio, quotes, sectorOverrides, displayCcy, lang }) {
   const cz = lang !== "en";
   const [input, setInput] = useState("");
@@ -120,6 +163,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const [askErr, setAskErr] = useState(null);
+  const [stage, setStage] = useState(0); // deep analysis step 1–3 (0 = normal analysis)
 
   // only the administrator and people the administrator allowed may use the AI analyses
   useEffect(() => {
@@ -199,6 +243,51 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     } catch { setErr("failed"); } finally { setBusy(null); }
   }
 
+  // "Hloubková analýza": 1) SEC data + documents, 2) three parts written in parallel, 3) summary + scores
+  async function deepAnalyse(sym, name) {
+    sym = String(sym || "").trim().toUpperCase().replace(/\s+/g, "").replace(/\.US$/, "");
+    if (!sym || busy) return;
+    setErr(null); setBusy(sym); setStage(1);
+    const code = (d, r) => (d?.error === "not_allowed" ? "not_allowed" : d?.error === "not_configured" ? "off" : d?.error === "login" ? "server_login" : r?.status === 504 || d?.error === "timeout" ? "timeout" : "failed");
+    const call = async (step, token, body) => {
+      const r = await fetch(`/api/stats?deep=${step}&symbol=${encodeURIComponent(sym)}`, body
+        ? { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : { headers: { Authorization: `Bearer ${token}` } });
+      const d = r.headers.get("content-type")?.includes("json") ? await r.json() : null;
+      if (!d || d.error) { const e = new Error("step"); e.code = code(d, r); throw e; }
+      return d;
+    };
+    try {
+      const token = await getToken();
+      if (!token) { setErr("login"); return; }
+      const data = await call("data", token);
+      setStage(2);
+      const parts = await Promise.all(["business", "finance", "outlook"].map((part) => call("part", token, { part, data })));
+      setStage(3);
+      const nm = data.name || name || "";
+      const fin = await call("final", token, { name: nm, parts: parts.map((p) => p.text) });
+      const prev = list.find((x) => base(x.symbol) === sym);
+      const date = new Date().toISOString();
+      const history = prev?.scores?.length && String(prev.date).slice(0, 10) !== date.slice(0, 10) ? [...(prev.history || []), { date: prev.date, scores: prev.scores }].slice(-8) : prev?.history || [];
+      const seen = new Set();
+      const sources = parts.flatMap((p) => p.sources || []).filter((s) => s?.url && !seen.has(s.url) && seen.add(s.url));
+      const item = {
+        symbol: sym, name: nm || null, date, deep: true, us: data.us !== false,
+        text: [fin.summary, ...parts.map((p) => p.text), fin.rating].filter(Boolean).join("\n\n"),
+        scores: fin.scores || [], sources,
+        facts: { annual: data.annual || [], quarters: data.quarters || [], balance: data.balance || null }, links: data.links || {},
+        savedAt: Date.now(), history, qa: prev?.qa || [],
+      };
+      setList((l) => [item, ...(l || []).filter((x) => base(x.symbol) !== sym)].slice(0, MAX));
+      setRemoved((r) => { if (!r?.[sym]) return r; const n = { ...r }; delete n[sym]; return n; });
+      setOpenSym(sym);
+    } catch (e) {
+      const c = e?.code || "failed";
+      if (c === "not_allowed") setAccess(false);
+      setErr(c === "failed" ? "deep_failed" : c);
+    } finally { setBusy(null); setStage(0); }
+  }
+
   function remove(sym) {
     const next = list.filter((x) => x.symbol !== sym);
     setList(next);
@@ -214,6 +303,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     off: cz ? "Analýzy zatím nejsou zapnuté (chybí klíč k AI na serveru)." : "Not enabled (no AI key on the server).",
     server_login: cz ? "Server vaše přihlášení neověřil. Zkuste se odhlásit a znovu přihlásit." : "The server could not verify your sign-in. Please sign out and in again.",
     timeout: cz ? "Analýza trvala moc dlouho. Zkuste to prosím znovu." : "Took too long – please try again.",
+    deep_failed: cz ? "Hloubkovou analýzu se teď nepodařilo dokončit. Zkuste to prosím znovu, nebo použijte běžnou analýzu." : "The deep analysis could not be finished. Please retry or use the normal analysis.",
     failed: cz ? "Analýzu se teď nepodařilo připravit. Zkontrolujte zkratku akcie a zkuste to znovu." : "Could not prepare the analysis. Check the ticker and retry.",
   };
 
@@ -228,17 +318,28 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
           <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
         </div>
       )}
-      {access !== false && <><form className="an-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
+      {access !== false && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? "např. AAPL, NVDA, MSFT" : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
         <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? "Analyzovat" : "Analyse"}</button>
+        <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}</button>
       </form>
+      <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}</p>
       {mine.length > 0 && (
         <div className="an-chips">
           <span className="muted tiny">{cz ? "Moje akcie:" : "My stocks:"}</span>
           {mine.map((m) => <button key={m.ticker} className={`chip ${busy && busy === String(m.symbol || m.ticker).toUpperCase().replace(/\.US$/, "") ? "on" : ""}`} disabled={!!busy} onClick={() => { setInput(String(m.ticker).toUpperCase()); analyse(m.symbol || m.ticker, m.name); }}>{m.ticker}</button>)}
         </div>
       )}</>}
-      {busy && <p className="muted small about-wait">⏳ {cz ? `AI analyzuje ${busy}… hledá nejnovější informace, může to trvat až minutu.` : `Analysing ${busy}… up to a minute.`}</p>}
+      {busy && !stage && <p className="muted small about-wait">⏳ {cz ? `AI analyzuje ${busy}… hledá nejnovější informace, může to trvat až minutu.` : `Analysing ${busy}… up to a minute.`}</p>}
+      {busy && stage > 0 && (
+        <div className="an-steps small">
+          <b>📑 {cz ? `Hloubková analýza ${busy}` : `Deep analysis of ${busy}`}</b>
+          {[cz ? "Stahuji oficiální výkazy a čísla" : "Downloading filings and numbers", cz ? "AI čte dokumenty a píše 3 části rozboru" : "AI reads the documents and writes 3 parts", cz ? "Shrnutí a hodnocení" : "Summary and scores"].map((t, i) => (
+            <div key={i} className={i + 1 < stage ? "done" : i + 1 === stage ? "now" : ""}>{i + 1 < stage ? "✅" : i + 1 === stage ? "⏳" : "▫️"} {i + 1}/3 {t}</div>
+          ))}
+          <span className="muted tiny">{cz ? "Celé to trvá 2–3 minuty. Nechte prosím aplikaci otevřenou." : "Takes 2–3 minutes. Please keep the app open."}</span>
+        </div>
+      )}
       {err && errText[err] && <p className="an-err small">{errText[err]}</p>}
 
       {list.length > 0 && (
@@ -252,7 +353,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
               const avg = x.scores?.length ? x.scores.reduce((a, s) => a + s.score, 0) / x.scores.length : null;
               return (
                 <button key={x.symbol} className={`an-item ${x.symbol === openSym ? "active" : ""}`} onClick={() => setOpenSym(x.symbol)}>
-                  <b>{base(x.symbol)}</b>
+                  <b>{x.deep ? "📑 " : ""}{base(x.symbol)}</b>
                   {avg != null && <span className="an-mini" style={{ color: scoreColor(avg) }}>{avg.toFixed(1)}</span>}
                   <small>{new Date(x.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</small>
                 </button>
@@ -268,16 +369,19 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
           <div className="an-doc-head">
             <div>
               <h3>{cur.name ? `${cur.name} (${base(cur.symbol)})` : base(cur.symbol)}</h3>
-              <span className="muted tiny">{cz ? "Analýza ze dne" : "Analysis from"} {new Date(cur.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span>
+              <span className="muted tiny">{cur.deep ? (cz ? "📑 Hloubková analýza ze dne" : "📑 Deep analysis from") : (cz ? "Analýza ze dne" : "Analysis from")} {new Date(cur.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span>
             </div>
             <div className="an-actions">
               <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? "Aktualizovat" : "Refresh"}</button>
+              {access !== false && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? "Znovu hloubkově" : "Deep again") : (cz ? "Hloubková" : "Deep")}</button>}
               <button className="btn small secondary" onClick={() => { if (confirm(cz ? `Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
             </div>
           </div>
           <Scorecard scores={cur.scores} cz={cz} />
           <History item={cur} cz={cz} />
+          {cur.deep && cur.us === false && <p className="muted tiny">{cz ? "Firma není z USA, proto nebyly k dispozici oficiální výkazy SEC – rozbor vychází z ukazatelů a webu." : "Not a US company – no SEC filings, the analysis uses metrics and the web."}</p>}
           {parts.rest && <details className="an-why"><summary>{cz ? "Proč takové hodnocení" : "Why these scores"}</summary><Md text={parts.rest} /></details>}
+          {cur.deep && <Facts item={cur} cz={cz} />}
           <Md text={parts.main} />
           {cur.sources?.length > 0 && (
             <details className="about-src">
