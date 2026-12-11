@@ -273,7 +273,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       const sources = parts.flatMap((p) => p.sources || []).filter((s) => s?.url && !seen.has(s.url) && seen.add(s.url));
       const item = {
         symbol: sym, name: nm || null, date, deep: true, us: data.us !== false,
-        text: [fin.summary, ...parts.map((p) => p.text), fin.rating].filter(Boolean).join("\n\n"),
+        text: [fin.summary, ...parts.map((p) => p.text), fin.conclusion, fin.rating].filter(Boolean).join("\n\n"),
         scores: fin.scores || [], sources,
         facts: { annual: data.annual || [], quarters: data.quarters || [], balance: data.balance || null }, links: data.links || {},
         savedAt: Date.now(), history, qa: prev?.qa || [],
