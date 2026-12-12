@@ -2491,3 +2491,5 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .dcf-left b { font-size: 1.15em; }
 .dcf-left.low { background: rgba(250, 204, 21, 0.1); border-color: rgba(250, 204, 21, 0.4); }
 .dcf-left.none { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.4); }
+.au-line { margin: 6px 0 2px; }
+.au-code { flex-basis: 100%; }

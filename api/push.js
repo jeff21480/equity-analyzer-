@@ -342,7 +342,7 @@ async function users(req, res) {
 
   let all;
   try { all = await authUsers(); } catch (e) { return res.status(502).json({ error: "auth_list_failed", detail: String(e?.message || e).slice(0, 160) }); }
-  const rows = (await sb("user_data?select=user_id,updated_at,brokers:data->portfolio->brokers,refBy:data->>referredBy").catch(() => [])) || [];
+  const rows = (await sb("user_data?select=user_id,updated_at,brokers:data->portfolio->brokers,refBy:data->>referredBy,saved:data->saved").catch(() => [])) || [];
   const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r]));
   const code = (id) => String(id || "").replace(/-/g, "").slice(0, 8);
   const emailOfCode = Object.fromEntries(all.map((u) => [code(u.id), u.email || u.phone || "—"]));
@@ -366,6 +366,7 @@ async function users(req, res) {
       confirmed: Boolean(u.email_confirmed_at || u.confirmed_at),
       brokers: Object.keys(brokers),
       positions: Object.values(brokers).reduce((n, acc) => n + ((acc && acc.positions) || []).length, 0),
+      dcfSaved: Array.isArray(d?.saved) ? d.saved.length : 0,
       invitedBy: d?.refBy ? emailOfCode[d.refBy] || null : null,
       invited: invitedCount[code(u.id)] || 0,
     };

@@ -221,12 +221,25 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                       {u.aiBusy ? "…" : u.ai ? (cz ? "🔓 AI analýzy povoleny – zakázat" : "🔓 AI allowed – revoke") : (cz ? "🔒 Povolit AI analýzy" : "🔒 Allow AI analyses")}
                     </button>
                   )}
+                  {u.id && (() => {
+                    const max = 5 + 5 * (u.invited || 0);
+                    const left = Math.max(0, max - (u.dcfSaved || 0));
+                    return (
+                      <div className="au-line tiny">
+                        🧮 <b>{cz ? "Odhady férové ceny:" : "Fair-value estimates:"}</b>{" "}
+                        {u.ai
+                          ? (cz ? `uloženo ${u.dcfSaved || 0} · bez omezení (má povolené AI analýzy)` : `${u.dcfSaved || 0} saved · unlimited (AI allowed)`)
+                          : (cz ? `uloženo ${u.dcfSaved || 0} z ${max}, zbývá ${left}` : `${u.dcfSaved || 0} of ${max} saved, ${left} left`)}
+                        {!u.ai && u.invited > 0 && <span className="muted"> {cz ? `(5 zdarma + ${5 * u.invited} za ${u.invited} ${u.invited === 1 ? "pozvaného" : "pozvané"})` : `(5 free + ${5 * u.invited} for invites)`}</span>}
+                      </div>
+                    );
+                  })()}
                   {u.id && (
                     <div className="au-deep tiny">
-                      📑 {cz ? "Hloubkové analýzy" : "Deep analyses"}: <b>{u.deep || 0}</b>
-                      <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)} aria-label="−1">−1</button>
-                      <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)} aria-label="+1">+1</button>
-                      {u.code && <span className="muted"> · {cz ? "kód pro platbu" : "payment code"}: <b>EA {u.code}</b></span>}
+                      <span>📑 <b>{cz ? "Hloubkové analýzy (placené):" : "Deep analyses (paid):"}</b> {cz ? "může spustit ještě" : "left"} <b>{u.deep || 0}×</b></span>
+                      <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)}>➕ {cz ? "Přidat 1" : "Add 1"}</button>
+                      <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)}>➖ {cz ? "Ubrat 1" : "Remove 1"}</button>
+                      {u.code && <div className="muted au-code">{cz ? "Kód ve zprávě k platbě:" : "Payment message code:"} EA {u.code}</div>}
                     </div>
                   )}
                   {aiUses(u.aiCount) > 0 ? (
@@ -234,7 +247,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                       <summary>🤖 AI: {aiSummary(u.aiCount, cz)} (≈ {aiTotal(u.aiCount)} Kč)</summary>
                       <ul>{(u.aiLog || []).map((x, j) => <li key={j}>{fmtDate(x.t, lang)} · {(AI_NAME[x.k] || [x.k, x.k])[cz ? 0 : 1]}{x.s && x.s !== "-" ? ` · ${x.s}` : ""}</li>)}</ul>
                     </details>
-                  ) : u.id && <div className="tiny muted">🤖 {cz ? "AI zatím nepoužil" : "No AI use yet"}{u.trialUsed ? "" : (cz ? " · zkušební analýza k dispozici" : " · free trial available")}</div>}
+                  ) : u.id && <div className="tiny muted">🤖 {cz ? "AI zatím nepoužil" : "No AI use yet"}{u.ai || u.trialUsed ? "" : (cz ? " · může si zdarma vyzkoušet 1 analýzu" : " · free trial available")}</div>}
                   {u.aiErr && <span className="tiny an-err"> {cz ? "Nepodařilo se uložit." : "Could not save."}</span>}
                   <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>
                 </li>
