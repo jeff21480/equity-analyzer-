@@ -17,12 +17,12 @@ const FREE_CZ = [
 const PRO_CZ = [
   "Podklady k daňovému přiznání (PDF a Excel, přílohy č. 2 a 4)",
   "📰 Ranní novinky o vašich akciích",
-  "AI analýzy akcií – až 20 měsíčně",
+  "AI analýzy akcií – 10 měsíčně",
   "Neomezené odhady férové ceny",
   "Přednostní podpora",
 ];
 const FREE_EN = ["Portfolio from all brokers in one place", "Profit, closed trades, S&P 500 comparison", "Dividends and payout calendar", "3-year tax test and the CZK 100,000 limit", "Watchlist and price alerts", "5 saved fair-value estimates", "1 AI stock analysis to try", "Investor community"];
-const PRO_EN = ["Tax return documents (PDF and Excel)", "📰 Morning news about your stocks", "AI stock analyses – up to 20 a month", "Unlimited fair-value estimates", "Priority support"];
+const PRO_EN = ["Tax return documents (PDF and Excel)", "📰 Morning news about your stocks", "AI stock analyses – 10 a month", "Unlimited fair-value estimates", "Priority support"];
 
 export default function PremiumModal({ lang, onClose }) {
   const cz = lang !== "en";
@@ -54,7 +54,8 @@ export default function PremiumModal({ lang, onClose }) {
             </ul>
           </div>
         </div>
-        <p className="muted tiny" style={{ margin: "10px 0 0" }}>{cz ? sk("Placení spustíme po skončení bety – včas vám dáme vědět. Premium podpoří další vývoj aplikace.") : "Payments start after the beta – we will let you know in time."}</p>
+        <p className="muted small" style={{ margin: "10px 0 0" }}>🔬 {cz ? sk("Hloubková analýza (podrobný rozbor firmy ve více krocích) není součástí Premium – platí se zvlášť za každou analýzu.") : "The in-depth analysis is not part of Premium – it is paid separately per analysis."}</p>
+        <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk("Placení spustíme po skončení bety – včas vám dáme vědět. Premium podpoří další vývoj aplikace.") : "Payments start after the beta – we will let you know in time."}</p>
         <a className="link-btn" href="/uvod" target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, padding: 0 }}>{cz ? sk("Co všechno aplikace umí →") : "What the app can do →"}</a>
       </div>
     </div>
