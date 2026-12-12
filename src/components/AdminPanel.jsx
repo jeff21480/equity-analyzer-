@@ -226,6 +226,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                     const left = Math.max(0, max - (u.dcfSaved || 0));
                     return (
                       <div className="au-line tiny">
+                        <span className={`au-st ${u.ai ? "ok" : left === 0 ? "no" : left <= 2 ? "low" : "ok"}`}>{u.ai ? "✅" : left === 0 ? "🔒" : left <= 2 ? "⚠️" : "✅"}</span>
                         🧮 <b>{cz ? "Odhady férové ceny:" : "Fair-value estimates:"}</b>{" "}
                         {u.ai
                           ? (cz ? `uloženo ${u.dcfSaved || 0} · bez omezení (má povolené AI analýzy)` : `${u.dcfSaved || 0} saved · unlimited (AI allowed)`)
@@ -235,8 +236,20 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                     );
                   })()}
                   {u.id && (
+                    <div className="au-line tiny">
+                      <span className={`au-st ${u.ai ? "ok" : u.trialUsed ? "no" : "gift"}`}>{u.ai ? "✅" : u.trialUsed ? "🔒" : "🎁"}</span>
+                      🔬 <b>{cz ? "Běžná AI analýza:" : "Normal AI analysis:"}</b>{" "}
+                      {u.ai
+                        ? (cz ? "povolena, bez omezení" : "allowed, unlimited")
+                        : u.trialUsed
+                          ? (cz ? "zkušební analýzu zdarma už využil, další jen po povolení" : "free trial used, more only if you allow it")
+                          : (cz ? "zbývá 1 zkušební analýza zdarma" : "1 free trial analysis left")}
+                      {(u.aiCount?.analysis || 0) > 0 && <span className="muted"> · {cz ? `celkem použil ${u.aiCount.analysis}×` : `used ${u.aiCount.analysis}×`}</span>}
+                    </div>
+                  )}
+                  {u.id && (
                     <div className="au-deep tiny">
-                      <span>📑 <b>{cz ? "Hloubkové analýzy (placené):" : "Deep analyses (paid):"}</b> {cz ? "může spustit ještě" : "left"} <b>{u.deep || 0}×</b></span>
+                      <span><span className={`au-st ${u.deep > 0 ? "ok" : "no"}`}>{u.deep > 0 ? "✅" : "🔒"}</span>📑 <b>{cz ? "Hloubkové analýzy (placené):" : "Deep analyses (paid):"}</b> {cz ? "může spustit ještě" : "left"} <b>{u.deep || 0}×</b></span>
                       <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)}>➕ {cz ? "Přidat 1" : "Add 1"}</button>
                       <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)}>➖ {cz ? "Ubrat 1" : "Remove 1"}</button>
                       {u.code && <div className="muted au-code">{cz ? "Kód ve zprávě k platbě:" : "Payment message code:"} EA {u.code}</div>}

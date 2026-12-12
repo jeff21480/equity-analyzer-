@@ -2493,3 +2493,9 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .dcf-left.none { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.4); }
 .au-line { margin: 6px 0 2px; }
 .au-code { flex-basis: 100%; }
+.au-st { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 7px; font-size: 13px; vertical-align: middle; }
+.au-st.ok { background: rgba(34, 197, 94, 0.18); border: 1px solid rgba(34, 197, 94, 0.5); }
+.au-st.low { background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.5); }
+.au-st.no { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.5); }
+.au-st.gift { background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.5); }
+.au-line, .au-deep { padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
