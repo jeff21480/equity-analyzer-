@@ -54,7 +54,7 @@ export default function PremiumModal({ lang, onClose }) {
             </ul>
           </div>
         </div>
-        <p className="muted small" style={{ margin: "10px 0 0" }}>🔬 {cz ? sk("Hloubková analýza (podrobný rozbor firmy ve více krocích) není součástí Premium – platí se zvlášť za každou analýzu.") : "The in-depth analysis is not part of Premium – it is paid separately per analysis."}</p>
+        <p className="muted small" style={{ margin: "10px 0 0" }}>🔬 {cz ? sk("Hloubková analýza (podrobný rozbor firmy ve více krocích) není součástí Premium – platí se zvlášť: 99 Kč, pro členy Premium 69 Kč (po skončení bety).") : "The in-depth analysis is not part of Premium – it is paid separately: CZK 99, CZK 69 for Premium members (after the beta)."}</p>
         <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk("Placení spustíme po skončení bety – včas vám dáme vědět. Premium podpoří další vývoj aplikace.") : "Payments start after the beta – we will let you know in time."}</p>
         <a className="link-btn" href="/uvod" target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, padding: 0 }}>{cz ? sk("Co všechno aplikace umí →") : "What the app can do →"}</a>
       </div>
