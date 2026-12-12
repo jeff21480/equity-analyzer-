@@ -18,8 +18,9 @@ import { cryptoBase } from "./_lib/symbols.js";
 // plan does not deliver (European exchanges like XETRA, FX pairs) – otherwise those got demo prices.
 const YAHOO_SUFFIX = { DE: ".DE", UK: ".L", NL: ".AS", FR: ".PA", PL: ".WA", CZ: ".PR", IT: ".MI", ES: ".MC", CH: ".SW" };
 // indices and commodities shown in the watchlist (Yahoo symbols)
-export const SPECIAL = { SPX: "^GSPC", IXIC: "^IXIC", NDX: "^NDX", DJI: "^DJI", RUT: "^RUT", VIX: "^VIX", BRENT: "BZ=F", WTI: "CL=F" };
-const ONLY_YAHOO = new Set(["VIX", "BRENT", "WTI"]); // no other provider has them on the free plans
+export const SPECIAL = { SPX: "^GSPC", IXIC: "^IXIC", NDX: "^NDX", DJI: "^DJI", RUT: "^RUT", VIX: "^VIX", BRENT: "BZ=F", WTI: "CL=F", DAX: "^GDAXI", SX5E: "^STOXX50E" };
+// no other provider has them on the free plans ("DAX" on US providers is an ETF at ~$40, not the index)
+const ONLY_YAHOO = new Set(["VIX", "BRENT", "WTI", "DAX", "SX5E"]);
 export function yahooSymbol(sym) {
   const s = String(sym).toUpperCase();
   if (SPECIAL[s]) return SPECIAL[s];
