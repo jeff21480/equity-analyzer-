@@ -2454,3 +2454,5 @@ b, strong { font-weight: 600; }
 .credit-left.low b { color: #ef4444; }
 .credit-form { display: flex; gap: 8px; }
 .credit-form input { flex: 1; min-width: 0; }
+.admin-btn { border-color: rgba(250, 204, 21, 0.6); font-weight: 700; }
+.admin-btn-label { font-size: 13px; }

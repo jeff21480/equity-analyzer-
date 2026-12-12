@@ -845,7 +845,7 @@ export default function App() {
               <span className="ta-label">{t.accountLabel}</span>
               {isAdmin && (
                 <button className="btn secondary small admin-btn" onClick={() => setAdminOpen(true)} title={lang === "en" ? "Admin" : "Správa aplikace"} aria-label={lang === "en" ? "Admin" : "Správa aplikace"}>
-                  🛡️{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
+                  🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : "Správa"}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
