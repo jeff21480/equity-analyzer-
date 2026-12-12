@@ -31,7 +31,7 @@ export function mergeSeen(a, b) {
   return { at, keys };
 }
 
-export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals, lang, seen: seenExt, setSeen: setSeenExt }) {
+export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals, lang, seen: seenExt, setSeen: setSeenExt, extra = [] }) {
   const cz = lang !== "en";
   const [sent, setSent] = useState([]);
   const [seenOwn, setSeenOwn] = useState(readSeen);
@@ -84,8 +84,8 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
       const ch = q && !q.demo && tradedToday(q) && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
       if (Number.isFinite(ch) && Math.abs(ch) >= MOVE_INDEX) out.push({ key: `live:idx:${sym}:${tradeDay(q) || today}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Hlavní index se dnes výrazně pohnul." : "Big index move today.", stock: { ticker: sym, symbol: sym, name } });
     }
-    return out;
-  }, [stocks, quotes, buyLevels, alerts, fundamentals, lang, cz]);
+    return [...extra, ...out];
+  }, [stocks, quotes, buyLevels, alerts, fundamentals, lang, cz, extra]);
 
   const unread = live.filter((x) => !seen.keys.includes(x.key)).length + sent.filter((x) => x.at > seen.at).length;
   const markSeen = () => {

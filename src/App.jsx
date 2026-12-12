@@ -220,6 +220,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [supportOpen, setSupportOpen] = useState(false);
   useEffect(() => { const f = () => setSupportOpen(true); window.addEventListener("ea-support", f); return () => window.removeEventListener("ea-support", f); }, []);
+  useEffect(() => { const f = () => setInviteOpen(true); window.addEventListener("ea-invite", f); return () => window.removeEventListener("ea-invite", f); }, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [legal, setLegal] = useState(null); // "privacy" | "terms"
   useEffect(() => {
@@ -232,6 +233,8 @@ export default function App() {
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
   // people the administrator allowed (Správa aplikace → Povolit AI analýzy) – also unlimited saved valuations
   const [aiAllowed, setAiAllowed] = useState(null);
+  const [invited, setInvited] = useState(0); // new members who came through my invitation (+5 valuations each)
+  const [invitedSeen, setInvitedSeen] = usePersisted("ea_invited_seen_v1", null);
   useEffect(() => {
     if (!user) { setAiAllowed(null); return; }
     let live = true;
@@ -239,7 +242,7 @@ export default function App() {
       const token = r?.data?.session?.access_token;
       if (!token) return;
       const d = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } }).then((x) => x.json()).catch(() => null);
-      if (live && d) setAiAllowed(d.allowed === true);
+      if (live && d) { setAiAllowed(d.allowed === true); if (typeof d.invited === "number") setInvited(d.invited); }
     });
     return () => { live = false; };
   }, [user]);
@@ -337,7 +340,12 @@ export default function App() {
         try {
           const ref = localStorage.getItem("ea_ref_v1");
           const fresh = Date.now() - new Date(user.created_at || 0) < 3 * 864e5;
-          if (ref && fresh && !merged.referredBy && ref !== refCode(user)) merged.referredBy = ref;
+          if (ref && fresh && !merged.referredBy && ref !== refCode(user)) {
+            merged.referredBy = ref;
+            // let the administrator know (shows up in Správa → Zprávy od uživatelů)
+            getSupabase().then((sb) => sb?.from("support_messages").insert({ user_id: user.id, reply_to: null,
+              message: `🎁 [automatická zpráva] Nový uživatel se přidal přes pozvánku. Kód pozvánky: ${ref} – kdo pozval, uvidíte ve Správa → Registrovaní („přišel na pozvánku od“).` })).catch(() => {});
+          }
         } catch { /* ignore */ }
         applyData(merged);
         await saveRemote(user.id, merged);
@@ -427,7 +435,20 @@ export default function App() {
     for (const tk of [...watchTickers, ...Object.keys(alerts || {}), ...Object.keys(buyLevels || {})]) if (!m.has(tk)) m.set(tk, { ticker: tk, symbol: alerts?.[tk]?.symbol || tk, name: tk, held: false });
     return [...m.values()];
   }, [realPortfolio, watchTickers, alerts, buyLevels]);
-  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen });
+  // invitation bonus notice (one per new member count, so it shows once)
+  const inviteNotes = useMemo(() => (invited > 0 ? [{
+    key: `live:ref:${invited}`,
+    title: lang === "en" ? "🎉 A new member joined through your invitation" : "🎉 Na vaši pozvánku se přidal nový člen",
+    body: lang === "en" ? `You get +5 free fair-value estimates (now ${5 + 5 * invited} in total). Thank you!` : `Získáváte +5 výpočtů férové ceny zdarma (teď celkem ${5 + 5 * invited}). Děkujeme!`,
+  }] : []), [invited, lang]);
+  useEffect(() => {
+    if (invited > (invitedSeen ?? 0)) {
+      toast(lang === "en" ? `🎉 A new member joined through your invitation – +5 fair-value estimates!` : `🎉 Na vaši pozvánku se přidal nový člen – máte +5 výpočtů férové ceny!`);
+      setInvitedSeen(invited);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invited]);
+  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen, extra: inviteNotes });
   // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
   const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
   const setInboxHidden = (v) => { setInboxHiddenRaw(v); try { localStorage.setItem("ea_inbox_hidden_v1", v ? "1" : "0"); } catch { /* private mode */ } };
@@ -566,7 +587,7 @@ export default function App() {
     setRiskOverrides((o) => ({ ...o, [String(symbol).toUpperCase()]: Number(risk) }));
 
   // without the administrator's permission at most FREE_DCF saved valuations (a new one of an already saved ticker only replaces it)
-  const FREE_DCF = 5;
+  const FREE_DCF = 5 + 5 * invited;
   const dcfUnlimited = isAdmin || aiAllowed === true;
   function saveDcf(item) {
     const tkU = String(item.ticker || "").toUpperCase();

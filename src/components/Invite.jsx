@@ -25,6 +25,7 @@ export default function Invite({ user, lang, onClose, toast }) {
           <button className="wl-x" onClick={onClose} aria-label={cz ? "Zavřít" : "Close"}>×</button>
         </div>
         <p className="muted small">{cz ? "Pošlete kamarádům svůj odkaz. Aplikace je zdarma a vaše čísla nikdo neuvidí – posíláte jen pozvánku." : "Send your link to friends. The app is free and nobody sees your numbers – it's just an invitation."}</p>
+        <p className="small invite-bonus">🎉 {cz ? "Za každého nového člena, který se přes váš odkaz zaregistruje, získáte +5 výpočtů férové ceny zdarma." : "For every new member who signs up through your link you get +5 free fair-value estimates."}</p>
         <div className="invite-text">{text} <b>{link}</b></div>
         <div className="invite-btns">
           {typeof navigator !== "undefined" && navigator.share && <button className="btn" onClick={share}>📤 {cz ? "Sdílet…" : "Share…"}</button>}

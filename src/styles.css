@@ -2470,3 +2470,4 @@ b, strong { font-weight: 600; }
   .ib-go { font-size: 22px; }
   .top-actions2 .btn.small { min-height: 42px; min-width: 42px; }
 }
+.invite-bonus { padding: 8px 12px; border-radius: 10px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); }

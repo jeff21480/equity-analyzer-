@@ -356,7 +356,11 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
         <div className="an-locked">
           <b>🔒 {lang === "en" ? `You have ${saveLimit?.used ?? saveLimit?.max} of ${saveLimit?.max} free saved valuations` : `Máte uloženo ${saveLimit?.used} z ${saveLimit?.max} odhadů zdarma`}</b>
           <p className="small">{lang === "en" ? "A new valuation of a stock you already saved replaces the old one. To save more stocks, delete an older valuation or ask the app administrator for full access." : "Nový odhad akcie, kterou už máte uloženou, ten starý jen nahradí. Pro uložení další akcie smažte některý starší odhad, nebo požádejte správce aplikace o plný přístup."}</p>
-          <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {lang === "en" ? "Contact the administrator" : "Napsat správci"}</button>
+          <p className="small">🎁 {lang === "en" ? "Tip: for every new member who joins through your invitation you get +5 more free valuations." : "Tip: za každého nového člena, který se přidá na vaši pozvánku, získáte +5 dalších odhadů zdarma."}</p>
+          <div className="an-pay-actions">
+            <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {lang === "en" ? "Invite a friend" : "Pozvat kamaráda"}</button>
+            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {lang === "en" ? "Contact the administrator" : "Napsat správci"}</button>
+          </div>
         </div>
       )}
       {res && saveLimit && saveLimit.used < saveLimit.max && <p className="muted tiny">{lang === "en" ? `Saved valuations: ${saveLimit.used} of ${saveLimit.max} free` : `Uložené odhady: ${saveLimit.used} z ${saveLimit.max} zdarma`}</p>}

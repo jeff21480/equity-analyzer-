@@ -7,7 +7,7 @@ import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
 import { companyAnalysis, askAboutCompany } from "./_lib/analysis.js";
-import { aiAccess, addDeepCredits, claimDeepPayment, logAiUse } from "./_lib/push.js";
+import { aiAccess, addDeepCredits, claimDeepPayment, logAiUse, sb } from "./_lib/push.js";
 import { deepData, deepPart, deepFinal } from "./_lib/deep.js";
 
 // Claude + web search can take a while
@@ -37,7 +37,9 @@ export default async function handler(req, res) {
       const account = String(process.env.DEEP_PAY_ACCOUNT || "").trim().slice(0, 40);
       const price = Math.round(Number(process.env.DEEP_PAY_PRICE) || 100);
       const code = String(acc.user.id || "").replace(/-/g, "").slice(0, 8);
-      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) } });
+      // how many new members came through this person's invitation (+5 free valuations each)
+      const invited = /^[0-9a-f]{8}$/.test(code) ? ((await sb(`user_data?select=user_id&data->>referredBy=eq.${code}&user_id=neq.${acc.user.id}`).catch(() => null)) || []).length : 0;
+      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, invited, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) } });
       return;
     }
     if (req.query.deep === "claim") {
