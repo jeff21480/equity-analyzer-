@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // a scrolling strip at the bottom of the screen: "Invite a friend → +5 fair-value estimates"
 const KEY = "ea_ticker_hide_until";
 
-export default function InviteTicker({ lang, onOpen }) {
+export default function InviteTicker({ lang, onOpen, left = null }) {
   const cz = lang !== "en";
   const [hidden, setHidden] = useState(() => { try { return Number(localStorage.getItem(KEY) || 0) > Date.now(); } catch { return false; } });
   useEffect(() => {
@@ -19,12 +19,14 @@ export default function InviteTicker({ lang, onOpen }) {
   const msg = cz
     ? ["🎁 Pozvěte kamaráda a získejte +5 výpočtů férové ceny zdarma", "👥 Za každého nového člena dalších +5 výpočtů", "👉 Klepněte sem a pošlete svůj odkaz"]
     : ["🎁 Invite a friend and get +5 free fair-value estimates", "👥 +5 more for every new member", "👉 Tap here to share your link"];
-  const line = msg.map((m, i) => <span key={i} className="tk-item">{m}</span>);
+  if (left === 0) msg.unshift(cz ? "🧮 Odhady férové ceny zdarma jste vyčerpali – pozvěte kamaráda a máte dalších +5" : "🧮 You used all free fair-value estimates – invite a friend for +5 more");
+  else if (left != null) msg.unshift(cz ? `🧮 Můžete si uložit ještě ${left} ${left === 1 ? "odhad" : left < 5 ? "odhady" : "odhadů"} férové ceny zdarma` : `🧮 You can save ${left} more fair-value estimates for free`);
+  const line = msg.map((m, i) => <span key={i} className="itk-item">{m}</span>);
   return (
     <div className="invite-ticker" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onOpen(); }}
       aria-label={cz ? "Pozvat kamaráda – získáte +5 výpočtů férové ceny" : "Invite a friend – get +5 fair-value estimates"}>
-      <div className="tk-track" aria-hidden="true"><div className="tk-run">{line}{line}</div></div>
-      <button className="tk-x" onClick={hide} aria-label={cz ? "Skrýt na 7 dní" : "Hide for 7 days"} title={cz ? "Skrýt na 7 dní" : "Hide for 7 days"}>×</button>
+      <div className="itk-track" aria-hidden="true"><div className="itk-run">{line}{line}</div></div>
+      <button className="itk-x" onClick={hide} aria-label={cz ? "Skrýt na 7 dní" : "Hide for 7 days"} title={cz ? "Skrýt na 7 dní" : "Hide for 7 days"}>×</button>
     </div>
   );
 }

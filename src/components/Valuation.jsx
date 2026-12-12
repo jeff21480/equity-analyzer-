@@ -228,6 +228,18 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
           <div className="muted small">{V.desc}</div>
         </div>
       </div>
+      {saveLimit && (() => {
+        const left = Math.max(0, saveLimit.max - saveLimit.used);
+        const en = lang === "en";
+        return (
+          <div className={`dcf-left ${left === 0 ? "none" : left <= 2 ? "low" : ""}`}>
+            <span>🧮 {left > 0
+              ? (en ? <>You can save <b>{left}</b> more fair-value {left === 1 ? "estimate" : "estimates"} for free <span className="muted">(of {saveLimit.max})</span></> : <>Můžete si uložit ještě <b>{left}</b> {left === 1 ? "odhad" : left < 5 ? "odhady" : "odhadů"} férové ceny zdarma <span className="muted">(z {saveLimit.max})</span></>)
+              : (en ? <>You have used all <b>{saveLimit.max}</b> free saved estimates</> : <>Využili jste všech <b>{saveLimit.max}</b> uložení odhadu zdarma</>)}</span>
+            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {en ? "+5 for an invite" : "+5 za pozvánku"}</button>
+          </div>
+        );
+      })()}
 
       <form className="adv-box" onSubmit={advise}>
         <div className="adv-title">🔎 {lang === "en" ? "Enter a ticker – we will recommend a suitable model and fill in the data" : "Zadejte ticker – doporučíme vhodný model a doplníme data"}</div>

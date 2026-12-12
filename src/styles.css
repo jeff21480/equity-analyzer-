@@ -2476,14 +2476,18 @@ b, strong { font-weight: 600; }
 .invite-ticker { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: 44px; display: flex; align-items: center; cursor: pointer;
   background: linear-gradient(90deg, #6d28d9, #2563eb); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 -6px 24px rgba(0,0,0,.35);
   padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; }
-.tk-track { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.tk-run { display: inline-flex; animation: tk-scroll 28s linear infinite; }
-.tk-item { padding: 0 32px; }
-.tk-item::after { content: "★"; margin-left: 32px; opacity: .6; }
-.invite-ticker:hover .tk-run { animation-play-state: paused; }
-@keyframes tk-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .tk-run { animation: none; } .tk-track { text-overflow: ellipsis; } }
-.tk-x { flex: 0 0 auto; width: 44px; height: 44px; border: 0; background: rgba(0,0,0,.2); color: #fff; font-size: 22px; cursor: pointer; }
+.itk-track { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.itk-run { display: inline-flex; animation: itk-scroll 28s linear infinite; }
+.itk-item { padding: 0 32px; }
+.itk-item::after { content: "★"; margin-left: 32px; opacity: .6; }
+.invite-ticker:hover .itk-run { animation-play-state: paused; }
+@keyframes itk-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .itk-run { animation: none; } .itk-track { text-overflow: ellipsis; } }
+.itk-x { flex: 0 0 auto; width: 44px; height: 44px; border: 0; background: rgba(0,0,0,.2); color: #fff; font-size: 22px; cursor: pointer; }
 body.has-ticker { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
 body.has-ticker .toast { bottom: calc(62px + env(safe-area-inset-bottom)); }
 body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom)); }
+.dcf-left { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.35); }
+.dcf-left b { font-size: 1.15em; }
+.dcf-left.low { background: rgba(250, 204, 21, 0.1); border-color: rgba(250, 204, 21, 0.4); }
+.dcf-left.none { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.4); }

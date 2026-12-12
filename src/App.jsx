@@ -1038,7 +1038,7 @@ export default function App() {
         <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : "Teď ne"}</button>
       </div>}
       <InstallPrompt user={user} lang={lang} />
-      {user && !inviteOpen && <InviteTicker lang={lang} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
+      {user && !inviteOpen && <InviteTicker lang={lang} left={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {newVersion && <UpdateBanner lang={lang} onLater={() => setNewVersion(false)} />}
