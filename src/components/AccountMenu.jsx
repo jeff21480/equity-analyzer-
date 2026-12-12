@@ -86,8 +86,8 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           )}
           {setMorningOn && (
             <label className="check weekly-mail">
-              <input type="checkbox" checked={!!morningOn} onChange={(e) => { setMorningOn(e.target.checked); toast(e.target.checked ? (cz ? sk("☀️ Ve všední dny ráno vám přijde přehled vašich akcií.") : "☀️ You'll get a morning briefing on weekdays.") : (cz ? sk("Ranní přehled vypnut.") : "Morning briefing off.")); }} />
-              <span>☀️ {cz ? sk("Ranní přehled do telefonu") : "Morning briefing to your phone"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("všední dny po 7:00: nejdůležitější zprávy od 20:00 do 7:00") : "weekdays ~7:30: what happened overnight with your stocks"}</span></span>
+              <input type="checkbox" checked={!!morningOn} onChange={(e) => { setMorningOn(e.target.checked); toast(e.target.checked ? (cz ? sk("📰 Ranní novinky zapnuty.") : "📰 Morning news on.") : (cz ? sk("Ranní novinky vypnuty.") : "Morning news off.")); }} />
+              <span>📰 {cz ? sk("Ranní novinky") : "Morning news"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("všední dny po 7:00: nejdůležitější zprávy o vašich akciích za noc (20:00–7:00)") : "weekdays after 7:00: the most important overnight news about your stocks (8 pm–7 am)"}</span></span>
             </label>
           )}
           <div className="push-row">

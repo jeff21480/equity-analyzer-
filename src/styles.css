@@ -2535,3 +2535,6 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .morning-card .mc-top { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
 .morning-card .mc-top .mc-tone { margin-right: 4px; }
 .morning-card .mc-tk { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--accent, inherit); cursor: pointer; text-decoration: underline dotted; }
+.morning-card .mc-days { margin-bottom: 10px; }
+.morning-card .mc-days .mc-chip { cursor: pointer; border: 1px solid transparent; font: inherit; }
+.morning-card .mc-days .mc-chip.on { border-color: var(--accent, currentColor); font-weight: 700; }

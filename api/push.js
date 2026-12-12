@@ -105,6 +105,48 @@ export function morning({ held, symOf, quotes, fund = {}, news = {}, fresh = [],
   return { title: L.title, body: `${parts.join(" ")} ${L.tap}`.slice(0, 300) };
 }
 
+const MAILBOX = "briefing:";
+/**
+ * Weekday mornings: for every user with a portfolio (not only those with notifications), AI picks the
+ * most important overnight news (20:00–07:00 Prague) about THEIR stocks. One shared Claude call for all.
+ * Stored in the user's mailbox row in push_subs (endpoint "briefing:<user id>"), which the app reads.
+ * Returns { userId: { title, body, items } } for this run (empty once everyone has today's).
+ */
+export async function morningBriefings(pn) {
+  if (!morningWindow(pn)) return {};
+  const key = `morning:${pn.date}`;
+  const boxes = (await sb(`push_subs?select=id,user_id,sent&endpoint=like.${MAILBOX}*`)) || [];
+  const boxOf = Object.fromEntries(boxes.map((b) => [b.user_id, b]));
+  const rows = (await sb("user_data?select=user_id,portfolio:data->portfolio,morningOff:data->morningOff,lang:data->lang")) || [];
+  const due = [];
+  for (const r of rows) {
+    if (r.morningOff === true || boxOf[r.user_id]?.sent?.[key]) continue;
+    const held = new Map();
+    for (const acc of Object.values(r.portfolio?.brokers || {})) for (const p of acc?.positions || []) if (p?.ticker) held.set(p.ticker, p.brokerSymbol || p.ticker);
+    if (held.size) due.push({ uid: r.user_id, held, lang: r.lang === "en" || r.lang === "sk" ? r.lang : "cz" });
+  }
+  if (!due.length) return {};
+  const { since, until } = nightRange(pn);
+  // US-listed stocks only (the news source has no headlines for Prague / Frankfurt / London listings)
+  const ns = [...new Set(due.flatMap((u) => [...u.held.values()]))].filter((x) => !/\.(DE|PR|L|UK|PA|AS|MI|SW|F|XETRA)$/i.test(x));
+  const news = await companyNews(ns, since, 4, until);
+  const rated = await rateHeadlines(news, [...new Set(due.map((u) => u.lang))]);
+  if (news.length && !rated.some((x) => x.imp > 0)) return {}; // AI unavailable → try again in the next run
+  const at = new Date().toISOString();
+  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const out = {};
+  for (const u of due) {
+    const items = topForUser(rated, [...u.held.keys(), ...u.held.values()], u.lang, 5);
+    const m = items.length ? briefingPush(items, u.lang) : { title: (BT[u.lang] || BT.cz), body: "" };
+    out[u.uid] = { ...m, items };
+    const sent = { ...(boxOf[u.uid]?.sent || {}) };
+    for (const [k, v] of Object.entries(sent)) if ((v?.d || "") < cutoff) delete sent[k];
+    sent[key] = { d: pn.date, at, t: m.title, b: m.body, items };
+    await sb("push_subs?on_conflict=endpoint", { method: "POST", body: JSON.stringify({ user_id: u.uid, endpoint: MAILBOX + u.uid, sub: { mailbox: true }, sent }), headers: { Prefer: "resolution=merge-duplicates,return=minimal" } }).catch(() => {});
+  }
+  return out;
+}
+
 export async function check(req, res) {
   if (!vapidKeys()) { res.status(501).json({ error: "not_configured" }); return; }
   if (Date.now() - lastRun < 3 * 60_000) { res.status(200).json({ skipped: "too_soon" }); return; }
@@ -116,8 +158,14 @@ export async function check(req, res) {
     try { mailed = await adminMail(ev); } catch (e) { mailErr = String(e?.message || e).slice(0, 160); }
     let weeklyMail = null;
     try { weeklyMail = await weeklyMails(base); } catch (e) { weeklyMail = { error: String(e?.message || e).slice(0, 120) }; }
-    const subs = (await sb("push_subs?select=id,user_id,sub,sent")) || [];
-    if (!subs.length) { res.status(200).json({ subs: 0, mailed, mailErr, weeklyMail }); return; }
+    // "📰 Ranní novinky" for everyone with a portfolio (also without notifications)
+    const pn = pragueNow();
+    const morningKey = `morning:${pn.date}`;
+    let briefs = {}, briefErr;
+    try { briefs = await morningBriefings(pn); } catch (e) { briefErr = String(e?.message || e).slice(0, 160); }
+    // real devices only (the "briefing:<user>" rows are each user's mailbox for the morning news)
+    const subs = (await sb(`push_subs?select=id,user_id,sub,sent&endpoint=not.like.${MAILBOX}*`)) || [];
+    if (!subs.length) { res.status(200).json({ subs: 0, briefs: Object.keys(briefs).length, briefErr, mailed, mailErr, weeklyMail }); return; }
     const userIds = [...new Set(subs.map((s) => s.user_id))];
     const rows = (await sb(`user_data?select=user_id,data&user_id=in.(${userIds.join(",")})`)) || [];
     const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r.data || {}]));
@@ -145,21 +193,6 @@ export async function check(req, res) {
     const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i.person]));
     const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-
-    // morning briefing: news only while someone is still due today (one batched request)
-    const pn = pragueNow();
-    const morningKey = `morning:${pn.date}`;
-    let rated = [];
-    const morningDue = morningWindow(pn) ? userIds.filter((uid) => plan[uid].d.morningOff !== true && plan[uid].held.size && subs.some((s) => s.user_id === uid && !s.sent?.[morningKey])) : [];
-    const langOf = (d) => (d.lang === "en" || d.lang === "sk" ? d.lang : "cz");
-    if (morningDue.length) {
-      // the night: 20:00 yesterday → 07:00 today, Prague time (on Monday from Friday 20:00)
-      const { since, until } = nightRange(pn);
-      const ns = [...new Set(morningDue.flatMap((uid) => [...plan[uid].held.keys()].map(plan[uid].symOf)))].filter((x) => !/\.(DE|PR|L|UK|PA|AS|MI|SW)$/i.test(x));
-      // only news about the users' own stocks (no general market news)
-      const co = await companyNews(ns, since, 4, until);
-      try { rated = await rateHeadlines(co, [...new Set(morningDue.map((uid) => langOf(plan[uid].d)))]); } catch { rated = []; }
-    }
 
     // notifications per user
     const out = {};
@@ -204,13 +237,8 @@ export async function check(req, res) {
         const w = weekly(d, fund, symOf, held);
         if (w) list.push({ key: `week:${today()}`, title: w.title, body: w.body, url: "/?inbox=1" });
       }
-      if (morningDue.includes(uid)) {
-        const mine = Object.entries(freshAll).flatMap(([cik, items]) => (items || []).filter((x) => x.date >= twoDaysAgo && x.ticker && held.has(String(x.ticker).toUpperCase())).map((x) => `${who[cik.replace(/^0+/, "")] || ""} ${x.ticker}`.trim()));
-        const lang = langOf(d);
-        const top = topForUser(rated, held.keys(), lang, 5);
-        const m = top.length ? briefingPush(top, lang) : morning({ held, symOf, quotes, fund, fresh: mine, lang, date: pn.date });
-        if (m) list.unshift({ key: morningKey, title: m.title, body: m.body, url: "/?morning=1", items: top });
-      }
+      const br = briefs[uid];
+      if (br?.items?.length) list.unshift({ key: morningKey, title: br.title, body: br.body, url: "/?morning=1", items: br.items });
       for (const [cik, items] of Object.entries(freshAll)) {
         for (const x of items || []) {
           if (x.date < twoDaysAgo || !(x.kind === "stake" || x.type === "buy")) continue;
@@ -244,7 +272,7 @@ export async function check(req, res) {
       for (const [k, v] of Object.entries(done)) if ((typeof v === "string" ? v : v?.d || "") < cutoff) delete done[k];
       await sb(`push_subs?id=eq.${s.id}`, { method: "PATCH", body: JSON.stringify({ sent: done }), headers: { Prefer: "return=minimal" } }).catch(() => {});
     }
-    res.status(200).json({ subs: subs.length, sent, removed, mailed, mailErr, weeklyMail });
+    res.status(200).json({ subs: subs.length, briefs: Object.keys(briefs).length, briefErr, sent, removed, mailed, mailErr, weeklyMail });
   } catch (e) {
     res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
   }
@@ -264,7 +292,7 @@ async function test(req, res) {
   if (!user) { res.status(401).json({ error: "invalid_session" }); return; }
   let subs;
   try {
-    subs = (await sb(`push_subs?user_id=eq.${encodeURIComponent(user.id)}&select=id,sub`)) || [];
+    subs = (await sb(`push_subs?user_id=eq.${encodeURIComponent(user.id)}&endpoint=not.like.${MAILBOX}*&select=id,sub`)) || [];
   } catch (e) {
     res.status(502).json({ error: "db_failed", detail: String(e.message || e).slice(0, 200) });
     return;
