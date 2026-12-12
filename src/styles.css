@@ -2504,3 +2504,8 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .an-quota-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--line); }
 .dcf-left-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .dcf-left-info { flex-basis: 100%; }
+.deep-sample { max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.deep-sample-h { margin: 16px 0 6px; }
+.deep-sample-badge { padding: 8px 12px; border-radius: 10px; background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.4); font-size: 13px; margin-bottom: 8px; }
+.deep-cmp td { white-space: normal !important; }
+.deep-cmp td:not(:first-child), .deep-cmp th:not(:first-child) { width: 90px; }

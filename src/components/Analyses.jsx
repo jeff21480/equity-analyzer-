@@ -154,7 +154,89 @@ function Facts({ item, cz }) {
 }
 
 // the deep analysis is paid: price, QR payment, contact the administrator
-function DeepPay({ pay, cz, onClose, onPaid, getToken }) {
+// "👀 Ukázka hloubkové analýzy": what the paid deep analysis contains (illustrative, fictional company)
+const SAMPLE = {
+  symbol: "UKAZ", name: "Ukázková firma", deep: true, date: "2026-12-01",
+  scores: [["Kvalita byznysu", 8, "silná značka a opakované příjmy"], ["Růst", 7, "tržby rostou o 15–20 % ročně"], ["Finanční zdraví", 8, "víc hotovosti než dluhu"], ["Ocenění", 4, "akcie je spíše drahá"], ["Rizika", 6, "závislost na dvou velkých zákaznících"]].map(([label, score, note]) => ({ label, score, note })),
+  facts: { annual: [2021, 2022, 2023, 2024, 2025].map((y, i) => ({ end: `${y}-12-31`, revenue: 4.2e9 * Math.pow(1.17, i), netIncome: 0.42e9 * Math.pow(1.24, i), fcf: 0.5e9 * Math.pow(1.22, i), eps: 1.05 * Math.pow(1.27, i), shares: 400e6 - i * 5e6, cash: 1.8e9 + i * 0.3e9, debt: 1.2e9 - i * 0.1e9 })) },
+  links: {},
+  text: `## V kostce
+- Firma prodává software pro účetnictví malým firmám, **80 % tržeb** tvoří předplatné.
+- Tržby rostou o **17 % ročně**, marže se zlepšují.
+- Hlavní otázka: udrží růst, když zpomalí ekonomika?
+## Rizika, která firma sama uvádí ve výroční zprávě
+- **Závislost na partnerech:** dva největší distributoři přinášejí 30 % tržeb.
+- **Kybernetická bezpečnost:** únik dat zákazníků by poškodil důvěru.
+- **Konkurence velkých hráčů**, kteří nabízejí podobné služby levněji.
+## Soudní spory a vyšetřování
+- Firma uvádí jednu hromadnou žalobu kvůli poplatkům; podle vedení **bez podstatného dopadu**.
+## Dluh, hotovost a ředění akcií
+- Čistá hotovost **1,4 mld. USD**, dluh klesá.
+- Počet akcií za 5 let **klesl o 5 %** díky zpětným odkupům.
+## Ocenění a orientační vnitřní hodnota
+| Scénář | Předpoklady | Hodnota (USD) |
+|---|---|---|
+| Pesimistický | růst 8 %, P/E 18 | 52 |
+| Základní | růst 14 %, P/E 24 | 78 |
+| Optimistický | růst 20 %, P/E 30 | 110 |
+## Insideři
+- Za 6 měsíců **2 nákupy** ředitele (0,8 mil. USD), žádné velké prodeje.
+## Závěr analýzy
+- **Silné stránky:** opakované příjmy, čistá hotovost
+- **Slabé stránky a rizika:** závislost na partnerech, vysoké ocenění
+- **Ocenění:** cena je blízko základního scénáře – spíše férová až dražší
+- **Pro koho se hodí:** růstový investor na 3+ roky
+- **Klíčová otázka:** udrží firma růst nad 10 %?`,
+};
+
+function DeepSample({ cz, onClose }) {
+  const rows = [
+    ["Shrnutí a hodnocení 1–10", true, true],
+    ["Informace z webu (zprávy, výsledky)", true, true],
+    ["Oficiální výkazy firmy (10-K, 10-Q) – AI je přečte", false, true],
+    ["Tabulka čísel za 5 let (tržby, zisk, cash flow, dluh)", false, true],
+    ["Rizika a soudní spory přímo z výkazů", false, true],
+    ["Výhled vedení a co čekají analytici", false, true],
+    ["Ředění akcií, zpětné odkupy, dluh", false, true],
+    ["Nákupy a prodeje akcií vedením (insideři)", false, true],
+    ["Vnitřní hodnota ve 3 scénářích", false, true],
+    ["Závěr: silné a slabé stránky, pro koho se hodí", false, true],
+    ["Rozsah", "1–2 strany", "4–6 stran"],
+  ];
+  const cell = (v) => (v === true ? "✅" : v === false ? "—" : v);
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal card deep-sample" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="section-head">
+          <h2 style={{ fontSize: 18 }}>👀 {cz ? "Co obsahuje hloubková analýza" : "What the deep analysis contains"}</h2>
+          <button className="wl-x" onClick={onClose} aria-label={cz ? "Zavřít" : "Close"}>×</button>
+        </div>
+        <p className="small">{cz ? "Hloubková analýza není obyčejné shrnutí. AI si přečte oficiální výkazy, které firma odevzdává americkému úřadu SEC, spočítá čísla za 5 let a připraví podrobný report, jaký jinde dostanete jen od placených analytiků." : "The deep analysis is not a simple summary: AI reads the official SEC filings, computes 5 years of numbers and writes a detailed report."}</p>
+        <div className="an-table-wrap">
+          <table className="an-table deep-cmp">
+            <thead><tr><th></th><th>🔬 {cz ? "Běžná" : "Normal"}</th><th>📑 {cz ? "Hloubková" : "Deep"}</th></tr></thead>
+            <tbody>{rows.map(([t, a, b]) => <tr key={t}><td>{t}</td><td>{cell(a)}</td><td>{cell(b)}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <h3 className="deep-sample-h">📄 {cz ? "Ukázka reportu" : "Sample report"}</h3>
+        <div className="deep-sample-badge">⚠️ {cz ? "Ilustrační ukázka – smyšlená firma a vymyšlená čísla, jen aby bylo vidět, jak report vypadá." : "Illustrative sample – fictional company and made-up numbers."}</div>
+        <article className="an-doc">
+          <div className="an-doc-head"><div><h3>{SAMPLE.name} ({SAMPLE.symbol})</h3><span className="muted tiny">📑 {cz ? "Hloubková analýza" : "Deep analysis"}</span></div></div>
+          <Scorecard scores={SAMPLE.scores} cz={cz} />
+          <Facts item={SAMPLE} cz={cz} />
+          <Md text={SAMPLE.text} />
+        </article>
+        <p className="muted tiny">{cz ? "Skutečný report je delší – obsahuje i byznys a segmenty, konkurenční výhodu, vedení firmy, poslední výsledky, konkurenty a scénáře vývoje." : "The real report is longer."}</p>
+        <div className="an-pay-actions">
+          <button className="btn small" onClick={() => { onClose(); window.dispatchEvent(new Event("ea-support")); }}>💬 {cz ? "Chci hloubkovou analýzu – napsat správci" : "I want a deep analysis – contact the administrator"}</button>
+          <button className="btn small secondary" onClick={onClose}>{cz ? "Zavřít" : "Close"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
   const [check, setCheck] = useState(null); // null | "busy" | "none" | "wait" | "failed"
   async function verify() {
     setCheck("busy");
@@ -203,6 +285,7 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken }) {
         </>
       )}
       <div className="an-pay-actions">
+        {onSample && <button className="btn small secondary" onClick={onSample}>👀 {cz ? "Ukázka – co dostanu" : "Sample – what I get"}</button>}
         <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
         <button className="btn small secondary" onClick={onClose}>{cz ? "Zavřít" : "Close"}</button>
       </div>
@@ -219,6 +302,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   const [access, setAccess] = useState(null); // null = checking, true / false
   const [info, setInfo] = useState(null); // { deep: credits (-1 = administrator), pay: { account, price, code } }
   const [payOpen, setPayOpen] = useState(false);
+  const [sampleOpen, setSampleOpen] = useState(false);
   const [cmp, setCmp] = useState(null); // null = closed, else [symbolA, symbolB]
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -394,7 +478,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
         return (
           <div className="an-quota">
             <div className="an-quota-row"><span className={`au-st ${normal[0]}`}>{normal[1]}</span>🔬 <b>{cz ? "Běžná analýza:" : "Normal analysis:"}</b> {normal[2]}</div>
-            <div className="an-quota-row"><span className={`au-st ${deep[0]}`}>{deep[1]}</span>📑 <b>{cz ? "Hloubková analýza:" : "Deep analysis:"}</b> {deep[2]}</div>
+            <div className="an-quota-row"><span className={`au-st ${deep[0]}`}>{deep[1]}</span>📑 <b>{cz ? "Hloubková analýza:" : "Deep analysis:"}</b> {deep[2]} <button className="link-btn" onClick={() => setSampleOpen(true)}>👀 {cz ? "Co obsahuje? Ukázka" : "What's inside? Sample"}</button></div>
             {askMore && !locked && (
               <div className="an-quota-more">
                 <span className="small">ℹ️ {cz ? "Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci." : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
@@ -411,7 +495,8 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       </form>
       <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}
 </p>
-      {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
+      {sampleOpen && <DeepSample cz={cz} onClose={() => setSampleOpen(false)} />}
+      {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onSample={() => setSampleOpen(true)} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
       {mine.length > 0 && (
         <div className="an-chips">
           <span className="muted tiny">{cz ? "Moje akcie:" : "My stocks:"}</span>
