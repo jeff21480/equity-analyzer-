@@ -141,3 +141,66 @@ export async function claimDeepPayment(user, price) {
   await adminUser(user.id, "PUT", { app_metadata: { deep_credits: deep, deep_paid: [...used, ...ids].slice(-100) } });
   return { added: add, deep };
 }
+
+// ---------- Anthropic credit (administrator) ----------
+// Anthropic has no API for the prepaid balance, so the administrator types the balance after a top-up
+// (app_metadata.credit_base = { usd, at }) and we subtract what was spent since then:
+// the real cost from Anthropic's cost analytics when ANTHROPIC_ADMIN_KEY is set, otherwise an estimate
+// from the logged AI uses of all users.
+const CZK_PER_USD = 23;
+const EST_CZK = { analysis: 5, ask: 2, about: 2, deep: 25 };
+
+export async function setCreditBase(adminId, usd) {
+  const v = Math.round(Math.max(0, Math.min(100000, Number(usd) || 0)) * 100) / 100;
+  const base = { usd: v, at: new Date().toISOString() };
+  await adminUser(adminId, "PUT", { app_metadata: { credit_base: base } });
+  return base;
+}
+
+async function anthropicSpend(fromIso) {
+  const key = String(process.env.ANTHROPIC_ADMIN_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
+  if (!key) return null;
+  let cents = 0, refreshed = null;
+  const end = Date.now();
+  for (let start = new Date(fromIso).getTime(); start < end; start += 31 * 864e5) {
+    const to = Math.min(end, start + 31 * 864e5);
+    let page = null;
+    do {
+      const q = new URLSearchParams({ starting_at: new Date(start).toISOString(), ending_at: new Date(to).toISOString(), limit: "1000" });
+      if (page) q.set("page", page);
+      const r = await fetch(`https://api.anthropic.com/v1/organizations/analytics/cost?${q}`, {
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-beta": "analytics-usage-cost-2026-08-24" },
+      });
+      if (!r.ok) throw new Error(`anthropic ${r.status} ${(await r.text().catch(() => "")).slice(0, 120)}`);
+      const d = await r.json();
+      for (const row of d.data || []) cents += Number(row.amount) || 0;
+      if (d.data_refreshed_at) refreshed = d.data_refreshed_at;
+      page = d.has_more ? d.next_page : null;
+    } while (page);
+  }
+  return { usd: cents / 100, refreshed };
+}
+
+async function estimatedSpend(fromIso) {
+  const key = serviceKey();
+  const headers = { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
+  let czk = 0;
+  for (let page = 1; page <= 20; page++) {
+    const r = await fetch(`${sbUrl()}/auth/v1/admin/users?page=${page}&per_page=1000`, { headers });
+    if (!r.ok) break;
+    const list = (await r.json().catch(() => ({})))?.users || [];
+    for (const u of list) for (const x of u.app_metadata?.ai_log || []) if (x?.t >= fromIso) czk += EST_CZK[x.k] || 2;
+    if (list.length < 1000) break;
+  }
+  return { usd: czk / CZK_PER_USD };
+}
+
+export async function creditStatus(adminId) {
+  const u = await adminUser(adminId);
+  const base = u.app_metadata?.credit_base || null;
+  if (!base?.at) return { base: null, rate: CZK_PER_USD };
+  let spend = null, source = "estimate", error = null;
+  try { spend = await anthropicSpend(base.at); if (spend) source = "anthropic"; } catch (e) { error = String(e?.message || e).slice(0, 160); }
+  if (!spend) spend = await estimatedSpend(base.at);
+  return { base, spent: Math.round(spend.usd * 100) / 100, left: Math.round((base.usd - spend.usd) * 100) / 100, source, refreshed: spend.refreshed || null, error, rate: CZK_PER_USD };
+}

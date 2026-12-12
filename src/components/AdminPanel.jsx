@@ -15,6 +15,57 @@ function aiSummary(c, cz) {
   return Object.entries(c || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n}× ${(AI_NAME[k] || [k, k])[cz ? 0 : 1]}`).join(", ");
 }
 
+// remaining Anthropic credit (the administrator types the balance after a top-up, the server subtracts the spend)
+function CreditBox({ cz, lang }) {
+  const [d, setD] = useState(null); // null = loading, "error", object
+  const [val, setVal] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function call(body) {
+    const sb = await getSupabase();
+    const token = (await sb.auth.getSession())?.data?.session?.access_token;
+    const r = await fetch("/api/push?action=credit", body ? { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) } : { headers: { Authorization: `Bearer ${token}` } });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || j.error) throw new Error("x");
+    return j;
+  }
+  useEffect(() => { call().then(setD).catch(() => setD("error")); }, []);
+  async function save(e) {
+    e.preventDefault();
+    const usd = Number(String(val).replace(",", "."));
+    if (!(usd >= 0)) return;
+    setSaving(true);
+    try { setD(await call({ usd })); setVal(""); } catch { setD("error"); } finally { setSaving(false); }
+  }
+  const usd = (v) => `$${Number(v).toLocaleString(cz ? "cs-CZ" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const kc = (v) => `${Math.round(v * (d?.rate || 23)).toLocaleString(cz ? "cs-CZ" : "en-US")} Kč`;
+  return (
+    <div className="credit-box">
+      <h3 className="card-title" style={{ margin: 0 }}>💳 {cz ? "Kredit na AI (Anthropic)" : "AI credit (Anthropic)"}</h3>
+      {d === null && <p className="muted small">{cz ? "Načítám…" : "Loading…"}</p>}
+      {d === "error" && <p className="small an-err">{cz ? "Stav kreditu se nepodařilo načíst." : "Could not load the credit."}</p>}
+      {d && d !== "error" && d.base && (
+        <>
+          <div className={`credit-left ${d.left < 5 ? "low" : ""}`}>{cz ? "Zbývá asi" : "About"} <b>{usd(Math.max(0, d.left))}</b> <span className="muted">(≈ {kc(Math.max(0, d.left))})</span>{cz ? "" : " left"}</div>
+          {d.left < 5 && <p className="small an-err">⚠️ {cz ? "Kredit dochází – dobijte ho v konzoli Anthropic (Billing), jinak AI funkce přestanou fungovat." : "Credit is running low – top up in the Anthropic console (Billing)."}</p>}
+          <div className="muted tiny">
+            {cz ? `Zadáno ${usd(d.base.usd)} dne ${fmtDate(d.base.at, lang)}, od té doby utraceno ${usd(d.spent)}.` : `Set to ${usd(d.base.usd)} on ${fmtDate(d.base.at, lang)}, spent since: ${usd(d.spent)}.`}{" "}
+            {d.source === "anthropic"
+              ? (cz ? "Útrata je skutečná podle Anthropic (údaje mají zpoždění až několik hodin)." : "Real spend from Anthropic (delayed up to a few hours).")
+              : (cz ? "Útrata je jen odhad podle počtu analýz a dotazů. Pro přesná čísla přidejte ve Vercelu ANTHROPIC_ADMIN_KEY." : "Spend is an estimate from the number of uses. Add ANTHROPIC_ADMIN_KEY in Vercel for exact numbers.")}
+          </div>
+          {d.error && <div className="muted tiny">{cz ? "Přesná útrata z Anthropic se nenačetla, ukazuji odhad." : "Real spend could not be loaded, showing an estimate."}</div>}
+        </>
+      )}
+      {d && d !== "error" && !d.base && <p className="small">{cz ? "Zadejte, kolik máte teď kreditu (najdete to v konzoli Anthropic v části Billing). Aplikace pak bude sama odečítat, co se utratí." : "Type your current credit balance (Anthropic console → Billing); the app then subtracts what is spent."}</p>}
+      <form className="credit-form" onSubmit={save}>
+        <input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder={cz ? "zůstatek v USD, např. 25" : "balance in USD, e.g. 25"} aria-label={cz ? "Zůstatek v USD" : "Balance in USD"} />
+        <button className="btn small" disabled={saving || !String(val).trim()}>{saving ? "…" : (cz ? "Uložit zůstatek" : "Save balance")}</button>
+      </form>
+      <div className="muted tiny">{cz ? "Po každém dobití sem napište nový zůstatek." : "After each top-up, enter the new balance here."}</div>
+    </div>
+  );
+}
+
 export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const cz = lang !== "en";
   const [stats, setStats] = useState(null);
@@ -191,6 +242,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             </ul>
           </div>
         )}
+        <CreditBox cz={cz} lang={lang} />
         <div className="section-head" style={{ marginTop: 16 }}>
           <h3 className="card-title" style={{ margin: 0 }}>📊 {cz ? "Co lidé používají" : "What people use"} <span className="muted small">({cz ? "posledních 7 dní, bez vás" : "last 7 days, without you"})</span></h3>
         </div>

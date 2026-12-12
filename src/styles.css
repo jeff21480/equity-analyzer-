@@ -2448,3 +2448,9 @@ b, strong { font-weight: 600; }
 .au-ai-log { margin: 4px 0; }
 .au-ai-log summary { cursor: pointer; }
 .au-ai-log ul { margin: 4px 0; padding-left: 18px; }
+.credit-box { margin-top: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 6px; }
+.credit-left { font-size: 18px; }
+.credit-left b { color: #22c55e; }
+.credit-left.low b { color: #ef4444; }
+.credit-form { display: flex; gap: 8px; }
+.credit-form input { flex: 1; min-width: 0; }

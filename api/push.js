@@ -13,7 +13,7 @@
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
 import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
-import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits } from "./_lib/push.js";
+import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits, creditStatus, setCreditBase } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 
 let lastRun = 0;
@@ -404,8 +404,24 @@ async function deepCreditsSet(req, res) {
   res.status(200).json({ ok: true, id, deep });
 }
 
+// /api/push?action=credit – administrator only: GET = remaining Anthropic credit, POST {usd} = balance after a top-up
+async function credit(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const me = await userFromToken(token);
+  if (!me) return res.status(401).json({ error: "login" });
+  if (!(await isAdminToken(token))) return res.status(403).json({ error: "not_admin" });
+  if (req.method === "POST") {
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    await setCreditBase(me.id, body.usd);
+  }
+  res.status(200).json(await creditStatus(me.id));
+}
+
 export default async function handler(req, res) {
   const a = String(req.query.action || "check");
+  if (a === "credit") return credit(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "deep-credits") return deepCreditsSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "ai-access") return aiAccessSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "key") return key(req, res);
