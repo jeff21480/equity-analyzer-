@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { fmtMoney, fmtNum, fmtQty } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
@@ -27,7 +28,7 @@ function isoWeek(d) {
 
 // trades: closed trades (pl already in ccy); openings: [{date, ticker}]
 export default function TradeCalendar({ trades, openings = [], ccy, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const byDay = useMemo(() => {
     const m = {};
     const get = (k) => (m[k] ||= { pl: 0, closed: [], opened: [] });
@@ -58,7 +59,7 @@ export default function TradeCalendar({ trades, openings = [], ccy, lang }) {
   const worst = plDays.reduce((a, b) => (!a || b[1].pl < a[1].pl ? b : a), null);
   const maxAbs = Math.max(1, ...plDays.map(([, v]) => Math.abs(v.pl)));
   const todayK = iso(new Date());
-  const monthName = month.toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { month: "long", year: "numeric" });
+  const monthName = month.toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { month: "long", year: "numeric" });
   const sm = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtMoney(Math.abs(v), "", lang, 0)}`;
   const short = (v) => { const a = Math.abs(v); const s = v > 0 ? "+" : v < 0 ? "−" : ""; return a >= 1e6 ? `${s}${fmtNum(a / 1e6, lang, 1)}M` : a >= 1e4 ? `${s}${fmtNum(a / 1e3, lang, 0)}k` : `${s}${fmtNum(a, lang, 0)}`; };
   const selD = sel ? byDay[sel] : null;
@@ -112,14 +113,14 @@ export default function TradeCalendar({ trades, openings = [], ccy, lang }) {
       </div>
 
       <div className="cal-foot">
-        {best && best[1].pl > 0 && <span>🏆 {T.best}: <b className="up">{new Date(best[0] + "T00:00:00").toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ")} {sm(best[1].pl)} {ccy}</b></span>}
-        {worst && worst[1].pl < 0 && <span>📉 {T.worst}: <b className="down">{new Date(worst[0] + "T00:00:00").toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ")} {sm(worst[1].pl)} {ccy}</b></span>}
+        {best && best[1].pl > 0 && <span>🏆 {T.best}: <b className="up">{new Date(best[0] + "T00:00:00").toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"))} {sm(best[1].pl)} {ccy}</b></span>}
+        {worst && worst[1].pl < 0 && <span>📉 {T.worst}: <b className="down">{new Date(worst[0] + "T00:00:00").toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"))} {sm(worst[1].pl)} {ccy}</b></span>}
       </div>
 
       <div className="cal-detail">
         {!sel ? <p className="muted small">{T.noDay}</p> : !selD ? <p className="muted small">{T.none}</p> : (
           <>
-            <h4 className="mini-title">{new Date(sel + "T00:00:00").toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { weekday: "long", day: "numeric", month: "long" })}</h4>
+            <h4 className="mini-title">{new Date(sel + "T00:00:00").toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { weekday: "long", day: "numeric", month: "long" })}</h4>
             <ul className="cal-list">
               {selD.closed.map((t, i) => (
                 <li key={"c" + i}><span className="cl-tag c">{T.closed}</span><b>{t.ticker}</b>{t.brokerName && <span className="muted small">{t.brokerName}</span>}<span className={`cl-pl ${t.pl >= 0 ? "up" : "down"}`}>{Number.isFinite(t.pl) ? `${sm(t.pl)} ${ccy}` : "?"}</span></li>

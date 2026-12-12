@@ -1,4 +1,5 @@
 import { sectorOf, sectorLabel } from "./sectors.js";
+import { sk } from "./tr.js";
 
 const PAYMENTS = new Set(["V", "MA", "PYPL", "AXP", "SQ", "XYZ", "COIN", "HOOD", "SOFI", "NU", "AFRM", "UPST", "KSPI", "ICE", "CME", "SPGI", "MCO", "MELI"]);
 // well-known companies with an obvious best model (used before any numbers)
@@ -20,7 +21,7 @@ const AUTOS = new Set(["TSLA", "F", "GM", "STLA", "VOW3", "BMW", "MBG", "P911", 
  * Returns { model | null, type, reasons: [text], sector, demo }.
  */
 export function recommendModel(ticker, { name = "", category = "", stats = null, fund = null, lang = "cz" } = {}) {
-  const T = lang === "en" ? EN : CZ;
+  const T = lang === "en" ? EN : sk(CZ);
   const base = String(ticker || "").toUpperCase().replace(/\.[A-Z]+$/, "");
   const sector = sectorOf(ticker, {}, category, name);
   const sl = sectorLabel(sector, lang);
@@ -55,12 +56,12 @@ export function recommendModel(ticker, { name = "", category = "", stats = null,
 }
 
 const CZ = {
-  sector: (s) => `Sektor: ${s}`,
+  sector: (s) => sk`Sektor: ${s}`,
   unknownSector: "Sektor firmy neznáme – doporučení je jen orientační.",
-  margin: (v) => `ziskovost (čistá marže) ${v} %`,
-  loss: (v) => `firma je ve ztrátě (marže ${v} %)`,
-  growth: (v) => `růst tržeb ${v} % ročně`,
-  yieldTxt: (v) => `dividenda ${v.replace(".", ",")} %`,
+  margin: (v) => sk`ziskovost (čistá marže) ${v} %`,
+  loss: (v) => sk`firma je ve ztrátě (marže ${v} %)`,
+  growth: (v) => sk`růst tržeb ${v} % ročně`,
+  yieldTxt: (v) => sk`dividenda ${v.replace(".", ",")} %`,
   bySector: "Podle typu odvětví (přesná čísla firmy se načtou po připojení dat).",
   known: {
     dcf: "Ziskově rostoucí firma se silným volným cash flow – nejvhodnější je DCF.",

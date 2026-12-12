@@ -3,6 +3,7 @@ import { getSupabase } from "../lib/supabase.js";
 import { fmtDate } from "../lib/format.js";
 import { Avatar } from "./AvatarPicker.jsx";
 import { brokerById } from "../brokers/index.js";
+import { sk } from "../lib/tr.js";
 
 // 🛡️ Administrator only (checked in the database by public.is_admin()):
 // how many people use the app + messages sent to support.
@@ -36,32 +37,32 @@ function CreditBox({ cz, lang }) {
     setSaving(true);
     try { setD(await call({ usd })); setVal(""); } catch { setD("error"); } finally { setSaving(false); }
   }
-  const usd = (v) => `$${Number(v).toLocaleString(cz ? "cs-CZ" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const kc = (v) => `${Math.round(v * (d?.rate || 23)).toLocaleString(cz ? "cs-CZ" : "en-US")} Kč`;
+  const usd = (v) => `$${Number(v).toLocaleString(cz ? sk("cs-CZ") : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const kc = (v) => `${Math.round(v * (d?.rate || 23)).toLocaleString(cz ? sk("cs-CZ") : "en-US")} Kč`;
   return (
     <div className="credit-box">
-      <h3 className="card-title" style={{ margin: 0 }}>💳 {cz ? "Kredit na AI (Anthropic)" : "AI credit (Anthropic)"}</h3>
-      {d === null && <p className="muted small">{cz ? "Načítám…" : "Loading…"}</p>}
-      {d === "error" && <p className="small an-err">{cz ? "Stav kreditu se nepodařilo načíst." : "Could not load the credit."}</p>}
+      <h3 className="card-title" style={{ margin: 0 }}>💳 {cz ? sk("Kredit na AI (Anthropic)") : "AI credit (Anthropic)"}</h3>
+      {d === null && <p className="muted small">{cz ? sk("Načítám…") : "Loading…"}</p>}
+      {d === "error" && <p className="small an-err">{cz ? sk("Stav kreditu se nepodařilo načíst.") : "Could not load the credit."}</p>}
       {d && d !== "error" && d.base && (
         <>
-          <div className={`credit-left ${d.left < 5 ? "low" : ""}`}>{cz ? "Zbývá asi" : "About"} <b>{usd(Math.max(0, d.left))}</b> <span className="muted">(≈ {kc(Math.max(0, d.left))})</span>{cz ? "" : " left"}</div>
-          {d.left < 5 && <p className="small an-err">⚠️ {cz ? "Kredit dochází – dobijte ho v konzoli Anthropic (Billing), jinak AI funkce přestanou fungovat." : "Credit is running low – top up in the Anthropic console (Billing)."}</p>}
+          <div className={`credit-left ${d.left < 5 ? "low" : ""}`}>{cz ? sk("Zbývá asi") : "About"} <b>{usd(Math.max(0, d.left))}</b> <span className="muted">(≈ {kc(Math.max(0, d.left))})</span>{cz ? "" : " left"}</div>
+          {d.left < 5 && <p className="small an-err">⚠️ {cz ? sk("Kredit dochází – dobijte ho v konzoli Anthropic (Billing), jinak AI funkce přestanou fungovat.") : "Credit is running low – top up in the Anthropic console (Billing)."}</p>}
           <div className="muted tiny">
-            {cz ? `Zadáno ${usd(d.base.usd)} dne ${fmtDate(d.base.at, lang)}, od té doby utraceno ${usd(d.spent)}.` : `Set to ${usd(d.base.usd)} on ${fmtDate(d.base.at, lang)}, spent since: ${usd(d.spent)}.`}{" "}
+            {cz ? sk`Zadáno ${usd(d.base.usd)} dne ${fmtDate(d.base.at, lang)}, od té doby utraceno ${usd(d.spent)}.` : `Set to ${usd(d.base.usd)} on ${fmtDate(d.base.at, lang)}, spent since: ${usd(d.spent)}.`}{" "}
             {d.source === "anthropic"
-              ? (cz ? "Útrata je skutečná podle Anthropic (údaje mají zpoždění až několik hodin)." : "Real spend from Anthropic (delayed up to a few hours).")
-              : (cz ? "Útrata je jen odhad podle počtu analýz a dotazů. Pro přesná čísla přidejte ve Vercelu ANTHROPIC_ADMIN_KEY." : "Spend is an estimate from the number of uses. Add ANTHROPIC_ADMIN_KEY in Vercel for exact numbers.")}
+              ? (cz ? sk("Útrata je skutečná podle Anthropic (údaje mají zpoždění až několik hodin).") : "Real spend from Anthropic (delayed up to a few hours).")
+              : (cz ? sk("Útrata je jen odhad podle počtu analýz a dotazů. Pro přesná čísla přidejte ve Vercelu ANTHROPIC_ADMIN_KEY.") : "Spend is an estimate from the number of uses. Add ANTHROPIC_ADMIN_KEY in Vercel for exact numbers.")}
           </div>
-          {d.error && <div className="muted tiny">{cz ? "Přesná útrata z Anthropic se nenačetla, ukazuji odhad." : "Real spend could not be loaded, showing an estimate."}</div>}
+          {d.error && <div className="muted tiny">{cz ? sk("Přesná útrata z Anthropic se nenačetla, ukazuji odhad.") : "Real spend could not be loaded, showing an estimate."}</div>}
         </>
       )}
-      {d && d !== "error" && !d.base && <p className="small">{cz ? "Zadejte, kolik máte teď kreditu (najdete to v konzoli Anthropic v části Billing). Aplikace pak bude sama odečítat, co se utratí." : "Type your current credit balance (Anthropic console → Billing); the app then subtracts what is spent."}</p>}
+      {d && d !== "error" && !d.base && <p className="small">{cz ? sk("Zadejte, kolik máte teď kreditu (najdete to v konzoli Anthropic v části Billing). Aplikace pak bude sama odečítat, co se utratí.") : "Type your current credit balance (Anthropic console → Billing); the app then subtracts what is spent."}</p>}
       <form className="credit-form" onSubmit={save}>
-        <input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder={cz ? "zůstatek v USD, např. 25" : "balance in USD, e.g. 25"} aria-label={cz ? "Zůstatek v USD" : "Balance in USD"} />
-        <button className="btn small" disabled={saving || !String(val).trim()}>{saving ? "…" : (cz ? "Uložit zůstatek" : "Save balance")}</button>
+        <input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder={cz ? sk("zůstatek v USD, např. 25") : "balance in USD, e.g. 25"} aria-label={cz ? sk("Zůstatek v USD") : "Balance in USD"} />
+        <button className="btn small" disabled={saving || !String(val).trim()}>{saving ? "…" : (cz ? sk("Uložit zůstatek") : "Save balance")}</button>
       </form>
-      <div className="muted tiny">{cz ? "Po každém dobití sem napište nový zůstatek." : "After each top-up, enter the new balance here."}</div>
+      <div className="muted tiny">{cz ? sk("Po každém dobití sem napište nový zůstatek.") : "After each top-up, enter the new balance here."}</div>
     </div>
   );
 }
@@ -134,13 +135,13 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
       setMsgs(m.data || []);
       onOpenCount?.((m.data || []).filter((x) => !x.done).length);
     } catch {
-      setErr(cz ? "Statistiky se nepodařilo načíst." : "Could not load statistics.");
+      setErr(cz ? sk("Statistiky se nepodařilo načíst.") : "Could not load statistics.");
     }
   }
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function clearErrors() {
-    if (!errs?.length || !window.confirm(cz ? "Smazat všechny zobrazené chyby?" : "Delete all listed errors?")) return;
+    if (!errs?.length || !window.confirm(cz ? sk("Smazat všechny zobrazené chyby?") : "Delete all listed errors?")) return;
     const sb = await getSupabase();
     await sb.from("app_errors").delete().in("id", errs.map((x) => x.id));
     load();
@@ -152,18 +153,18 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     load();
   }
   async function remove(id) {
-    if (!window.confirm(cz ? "Smazat zprávu?" : "Delete this message?")) return;
+    if (!window.confirm(cz ? sk("Smazat zprávu?") : "Delete this message?")) return;
     const sb = await getSupabase();
     await sb.from("support_messages").delete().eq("id", id);
     load();
   }
 
   const tiles = stats ? [
-    [cz ? "Registrovaní uživatelé" : "Registered users", stats.users],
-    [cz ? "Aktivní právě teď" : "Active right now", stats.now, cz ? "posledních 15 min" : "last 15 min"],
-    [cz ? "Aktivní dnes" : "Active today", stats.active1, cz ? "posledních 24 h" : "last 24 h"],
-    [cz ? "Aktivní za 7 dní" : "Active in 7 days", stats.active7],
-    [cz ? "Noví za 7 dní" : "New in 7 days", stats.new7],
+    [cz ? sk("Registrovaní uživatelé") : "Registered users", stats.users],
+    [cz ? sk("Aktivní právě teď") : "Active right now", stats.now, cz ? sk("posledních 15 min") : "last 15 min"],
+    [cz ? sk("Aktivní dnes") : "Active today", stats.active1, cz ? sk("posledních 24 h") : "last 24 h"],
+    [cz ? sk("Aktivní za 7 dní") : "Active in 7 days", stats.active7],
+    [cz ? sk("Noví za 7 dní") : "New in 7 days", stats.new7],
   ] : [];
   const list = msgs.filter((m) => showDone || !m.done);
 
@@ -171,18 +172,18 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal card admin-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="section-head">
-          <h2 style={{ fontSize: 18 }}>🛡️ {cz ? "Správa aplikace" : "Admin"}</h2>
+          <h2 style={{ fontSize: 18 }}>🛡️ {cz ? sk("Správa aplikace") : "Admin"}</h2>
           <button className="wl-x" onClick={onClose} aria-label="×">×</button>
         </div>
         {err && <div className="hint-box">{err}</div>}
-        {!stats && !err && <p className="muted">{cz ? "Načítám…" : "Loading…"}</p>}
+        {!stats && !err && <p className="muted">{cz ? sk("Načítám…") : "Loading…"}</p>}
         {stats && (
           <div className="admin-tiles">
             {tiles.map(([l, v, sub], i) => i === 0 ? (
               <button key={l} className={`admin-tile admin-tile-btn ${people && people !== "error" ? "on" : ""}`} onClick={togglePeople} aria-expanded={Boolean(people && people !== "error")}>
                 <div className="muted tiny">{l}</div>
                 <div className="admin-num">{v ?? "—"}</div>
-                <div className="muted tiny">{people && people !== "error" ? (cz ? "▲ skrýt seznam" : "▲ hide list") : (cz ? "▼ zobrazit seznam" : "▼ show list")}</div>
+                <div className="muted tiny">{people && people !== "error" ? (cz ? sk("▲ skrýt seznam") : "▲ hide list") : (cz ? sk("▼ zobrazit seznam") : "▼ show list")}</div>
               </button>
             ) : (
               <div key={l} className="admin-tile">
@@ -193,14 +194,14 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             ))}
           </div>
         )}
-        {people === "loading" && <p className="muted small">{cz ? "Načítám uživatele…" : "Loading users…"}</p>}
-        {people === "error" && <div className="hint-box">{cz ? "Seznam uživatelů se nepodařilo načíst." : "Could not load users."}{peopleErr && <div className="tiny" style={{ marginTop: 4, opacity: .8 }}>{cz ? "Důvod" : "Reason"}: {peopleErr}</div>}</div>}
+        {people === "loading" && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
+        {people === "error" && <div className="hint-box">{cz ? sk("Seznam uživatelů se nepodařilo načíst.") : "Could not load users."}{peopleErr && <div className="tiny" style={{ marginTop: 4, opacity: .8 }}>{cz ? sk("Důvod") : "Reason"}: {peopleErr}</div>}</div>}
         {Array.isArray(people) && (
           <div className="admin-users">
-            <div className="muted tiny">{cz ? `${people.length} uživatelů · nejnovější nahoře` : `${people.length} users · newest first`}</div>
+            <div className="muted tiny">{cz ? sk`${people.length} uživatelů · nejnovější nahoře` : `${people.length} users · newest first`}</div>
             {people.some((u) => aiUses(u.aiCount) > 0) && (
               <div className="au-ai-sum">
-                <b>🤖 {cz ? "Kdo čerpal AI" : "AI usage"}</b> <span className="muted tiny">({cz ? "odhad nákladů" : "estimated cost"} ≈ {people.reduce((a, u) => a + aiTotal(u.aiCount), 0)} Kč)</span>
+                <b>🤖 {cz ? sk("Kdo čerpal AI") : "AI usage"}</b> <span className="muted tiny">({cz ? sk("odhad nákladů") : "estimated cost"} ≈ {people.reduce((a, u) => a + aiTotal(u.aiCount), 0)} Kč)</span>
                 <ul>
                   {[...people].filter((u) => aiUses(u.aiCount) > 0).sort((a, b) => aiTotal(b.aiCount) - aiTotal(a.aiCount)).map((u) => (
                     <li key={u.id || u.email} className="small"><b>{u.email}</b> – {aiSummary(u.aiCount, cz)} <span className="muted">(≈ {aiTotal(u.aiCount)} Kč)</span></li>
@@ -211,14 +212,14 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             <ul>
               {people.map((u, i) => (
                 <li key={i}>
-                  <div className="au-mail"><b>{u.email}</b>{!u.confirmed && <span className="au-tag">{cz ? "nepotvrzený e-mail" : "unconfirmed"}</span>}</div>
+                  <div className="au-mail"><b>{u.email}</b>{!u.confirmed && <span className="au-tag">{cz ? sk("nepotvrzený e-mail") : "unconfirmed"}</span>}</div>
                   <div className="muted tiny">
-                    {cz ? "registrace" : "joined"} {fmtDate(u.created, lang)} · {cz ? "naposledy" : "last seen"} {fmtDate(u.lastSync > (u.lastSignIn || "") ? u.lastSync : u.lastSignIn, lang)}
+                    {cz ? sk("registrace") : "joined"} {fmtDate(u.created, lang)} · {cz ? sk("naposledy") : "last seen"} {fmtDate(u.lastSync > (u.lastSignIn || "") ? u.lastSync : u.lastSignIn, lang)}
                   </div>
-                  {(u.invitedBy || u.invited > 0) && <div className="tiny au-ref">{u.invitedBy && <>🎁 {cz ? "přišel na pozvánku od" : "invited by"} <b>{u.invitedBy}</b></>}{u.invitedBy && u.invited > 0 && " · "}{u.invited > 0 && <>👥 {cz ? `pozval ${u.invited}×` : `invited ${u.invited}`}</>}</div>}
+                  {(u.invitedBy || u.invited > 0) && <div className="tiny au-ref">{u.invitedBy && <>🎁 {cz ? sk("přišel na pozvánku od") : "invited by"} <b>{u.invitedBy}</b></>}{u.invitedBy && u.invited > 0 && " · "}{u.invited > 0 && <>👥 {cz ? sk`pozval ${u.invited}×` : `invited ${u.invited}`}</>}</div>}
                   {u.id && (
                     <button className={`btn small secondary au-ai ${u.ai ? "on" : ""}`} disabled={u.aiBusy} onClick={() => setAi(u, !u.ai)}>
-                      {u.aiBusy ? "…" : u.ai ? (cz ? "🔓 AI analýzy povoleny – zakázat" : "🔓 AI allowed – revoke") : (cz ? "🔒 Povolit AI analýzy" : "🔒 Allow AI analyses")}
+                      {u.aiBusy ? "…" : u.ai ? (cz ? sk("🔓 AI analýzy povoleny – zakázat") : "🔓 AI allowed – revoke") : (cz ? sk("🔒 Povolit AI analýzy") : "🔒 Allow AI analyses")}
                     </button>
                   )}
                   {u.id && (() => {
@@ -227,32 +228,32 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                     return (
                       <div className="au-line tiny">
                         <span className={`au-st ${u.ai ? "ok" : left === 0 ? "no" : left <= 2 ? "low" : "ok"}`}>{u.ai ? "✅" : left === 0 ? "🔒" : left <= 2 ? "⚠️" : "✅"}</span>
-                        🧮 <b>{cz ? "Odhady férové ceny:" : "Fair-value estimates:"}</b>{" "}
+                        🧮 <b>{cz ? sk("Odhady férové ceny:") : "Fair-value estimates:"}</b>{" "}
                         {u.ai
-                          ? (cz ? `uloženo ${u.dcfSaved || 0} · bez omezení (má povolené AI analýzy)` : `${u.dcfSaved || 0} saved · unlimited (AI allowed)`)
-                          : (cz ? `uloženo ${u.dcfSaved || 0} z ${max}, zbývá ${left}` : `${u.dcfSaved || 0} of ${max} saved, ${left} left`)}
-                        {!u.ai && u.invited > 0 && <span className="muted"> {cz ? `(5 zdarma + ${5 * u.invited} za ${u.invited} ${u.invited === 1 ? "pozvaného" : "pozvané"})` : `(5 free + ${5 * u.invited} for invites)`}</span>}
+                          ? (cz ? sk`uloženo ${u.dcfSaved || 0} · bez omezení (má povolené AI analýzy)` : `${u.dcfSaved || 0} saved · unlimited (AI allowed)`)
+                          : (cz ? sk`uloženo ${u.dcfSaved || 0} z ${max}, zbývá ${left}` : `${u.dcfSaved || 0} of ${max} saved, ${left} left`)}
+                        {!u.ai && u.invited > 0 && <span className="muted"> {cz ? sk`(5 zdarma + ${5 * u.invited} za ${u.invited} ${u.invited === 1 ? sk("pozvaného") : sk("pozvané")})` : `(5 free + ${5 * u.invited} for invites)`}</span>}
                       </div>
                     );
                   })()}
                   {u.id && (
                     <div className="au-line tiny">
                       <span className={`au-st ${u.ai ? "ok" : u.trialUsed ? "no" : "gift"}`}>{u.ai ? "✅" : u.trialUsed ? "🔒" : "🎁"}</span>
-                      🔬 <b>{cz ? "Běžná AI analýza:" : "Normal AI analysis:"}</b>{" "}
+                      🔬 <b>{cz ? sk("Běžná AI analýza:") : "Normal AI analysis:"}</b>{" "}
                       {u.ai
-                        ? (cz ? "povolena, bez omezení" : "allowed, unlimited")
+                        ? (cz ? sk("povolena, bez omezení") : "allowed, unlimited")
                         : u.trialUsed
-                          ? (cz ? "zkušební analýzu zdarma už využil, další jen po povolení" : "free trial used, more only if you allow it")
-                          : (cz ? "zbývá 1 zkušební analýza zdarma" : "1 free trial analysis left")}
-                      {(u.aiCount?.analysis || 0) > 0 && <span className="muted"> · {cz ? `celkem použil ${u.aiCount.analysis}×` : `used ${u.aiCount.analysis}×`}</span>}
+                          ? (cz ? sk("zkušební analýzu zdarma už využil, další jen po povolení") : "free trial used, more only if you allow it")
+                          : (cz ? sk("zbývá 1 zkušební analýza zdarma") : "1 free trial analysis left")}
+                      {(u.aiCount?.analysis || 0) > 0 && <span className="muted"> · {cz ? sk`celkem použil ${u.aiCount.analysis}×` : `used ${u.aiCount.analysis}×`}</span>}
                     </div>
                   )}
                   {u.id && (
                     <div className="au-deep tiny">
-                      <span><span className={`au-st ${u.deep > 0 ? "ok" : "no"}`}>{u.deep > 0 ? "✅" : "🔒"}</span>📑 <b>{cz ? "Hloubkové analýzy (placené):" : "Deep analyses (paid):"}</b> {cz ? "může spustit ještě" : "left"} <b>{u.deep || 0}×</b></span>
-                      <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)}>➕ {cz ? "Přidat 1" : "Add 1"}</button>
-                      <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)}>➖ {cz ? "Ubrat 1" : "Remove 1"}</button>
-                      {u.code && <div className="muted au-code">{cz ? "Kód ve zprávě k platbě:" : "Payment message code:"} EA {u.code}</div>}
+                      <span><span className={`au-st ${u.deep > 0 ? "ok" : "no"}`}>{u.deep > 0 ? "✅" : "🔒"}</span>📑 <b>{cz ? sk("Hloubkové analýzy (placené):") : "Deep analyses (paid):"}</b> {cz ? sk("může spustit ještě") : "left"} <b>{u.deep || 0}×</b></span>
+                      <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)}>➕ {cz ? sk("Přidat 1") : "Add 1"}</button>
+                      <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)}>➖ {cz ? sk("Ubrat 1") : "Remove 1"}</button>
+                      {u.code && <div className="muted au-code">{cz ? sk("Kód ve zprávě k platbě:") : "Payment message code:"} EA {u.code}</div>}
                     </div>
                   )}
                   {aiUses(u.aiCount) > 0 ? (
@@ -260,9 +261,9 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                       <summary>🤖 AI: {aiSummary(u.aiCount, cz)} (≈ {aiTotal(u.aiCount)} Kč)</summary>
                       <ul>{(u.aiLog || []).map((x, j) => <li key={j}>{fmtDate(x.t, lang)} · {(AI_NAME[x.k] || [x.k, x.k])[cz ? 0 : 1]}{x.s && x.s !== "-" ? ` · ${x.s}` : ""}</li>)}</ul>
                     </details>
-                  ) : u.id && <div className="tiny muted">🤖 {cz ? "AI zatím nepoužil" : "No AI use yet"}{u.ai || u.trialUsed ? "" : (cz ? " · může si zdarma vyzkoušet 1 analýzu" : " · free trial available")}</div>}
-                  {u.aiErr && <span className="tiny an-err"> {cz ? "Nepodařilo se uložit." : "Could not save."}</span>}
-                  <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>
+                  ) : u.id && <div className="tiny muted">🤖 {cz ? sk("AI zatím nepoužil") : "No AI use yet"}{u.ai || u.trialUsed ? "" : (cz ? sk(" · může si zdarma vyzkoušet 1 analýzu") : " · free trial available")}</div>}
+                  {u.aiErr && <span className="tiny an-err"> {cz ? sk("Nepodařilo se uložit.") : "Could not save."}</span>}
+                  <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? sk("ručně") : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? sk("pozic") : "positions"}` : <span className="muted">{cz ? sk("zatím bez výpisu") : "no statement yet"}</span>}</div>
                 </li>
               ))}
             </ul>
@@ -270,12 +271,12 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
         )}
         <CreditBox cz={cz} lang={lang} />
         <div className="section-head" style={{ marginTop: 16 }}>
-          <h3 className="card-title" style={{ margin: 0 }}>📊 {cz ? "Co lidé používají" : "What people use"} <span className="muted small">({cz ? "posledních 7 dní, bez vás" : "last 7 days, without you"})</span></h3>
+          <h3 className="card-title" style={{ margin: 0 }}>📊 {cz ? sk("Co lidé používají") : "What people use"} <span className="muted small">({cz ? sk("posledních 7 dní, bez vás") : "last 7 days, without you"})</span></h3>
         </div>
-        {usage === null ? <p className="muted small">{cz ? "Statistika ještě není zapnutá – spusťte v Supabase skript supabase/usage.sql." : "Usage stats are not set up yet (run supabase/usage.sql)."}</p>
-          : !usage.length ? <p className="muted">{cz ? "Zatím žádná data – sbírají se od teď." : "No data yet."}</p> : (() => {
-            const TAB = { home: "Watchlist", heat: cz ? "Mapa trhu" : "Market map", crypto: cz ? "Krypto" : "Crypto", dashboard: cz ? "Moje portfolio" : "My portfolio", trades: cz ? "Obchody" : "Trades", community: cz ? "Komunita" : "Community", smart: cz ? "Chytré peníze" : "Smart money", news: cz ? "Novinky" : "News", dcf: cz ? "Odhad hodnoty" : "Fair value", calc: cz ? "Kalkulačka" : "Calculator", about: cz ? "O aplikaci" : "About" };
-            const label = (n) => n.startsWith("tab:") ? `📑 ${TAB[n.slice(4)] || n.slice(4)}` : n === "detail" ? `🔎 ${cz ? "Detail akcie" : "Stock detail"}` : n === "invite" ? `🎁 ${cz ? "Pozvat kamaráda" : "Invite"}` : n === "pwa-install" ? `📲 ${cz ? "Přidáno na plochu" : "Installed"}` : n.startsWith("import:") ? `📄 ${cz ? "Nahrán výpis" : "Statement"} ${brokerById(n.slice(7))?.name || n.slice(7)}` : n;
+        {usage === null ? <p className="muted small">{cz ? sk("Statistika ještě není zapnutá – spusťte v Supabase skript supabase/usage.sql.") : "Usage stats are not set up yet (run supabase/usage.sql)."}</p>
+          : !usage.length ? <p className="muted">{cz ? sk("Zatím žádná data – sbírají se od teď.") : "No data yet."}</p> : (() => {
+            const TAB = { home: "Watchlist", heat: cz ? sk("Mapa trhu") : "Market map", crypto: cz ? sk("Krypto") : "Crypto", dashboard: cz ? sk("Moje portfolio") : "My portfolio", trades: cz ? sk("Obchody") : "Trades", community: cz ? sk("Komunita") : "Community", smart: cz ? sk("Chytré peníze") : "Smart money", news: cz ? sk("Novinky") : "News", dcf: cz ? sk("Odhad hodnoty") : "Fair value", calc: cz ? sk("Kalkulačka") : "Calculator", about: cz ? sk("O aplikaci") : "About" };
+            const label = (n) => n.startsWith("tab:") ? `📑 ${TAB[n.slice(4)] || n.slice(4)}` : n === "detail" ? `🔎 ${cz ? sk("Detail akcie") : "Stock detail"}` : n === "invite" ? `🎁 ${cz ? sk("Pozvat kamaráda") : "Invite"}` : n === "pwa-install" ? `📲 ${cz ? sk("Přidáno na plochu") : "Installed"}` : n.startsWith("import:") ? `📄 ${cz ? sk("Nahrán výpis") : "Statement"} ${brokerById(n.slice(7))?.name || n.slice(7)}` : n;
             const people = new Map();
             const all = new Set(), logged = new Set();
             for (const r of usage) { if (!people.has(r.name)) people.set(r.name, new Set()); people.get(r.name).add(r.uid); all.add(r.uid); if (r.uid.startsWith("u:")) logged.add(r.uid); }
@@ -283,20 +284,20 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             const max = rows[0]?.[1] || 1;
             return (
               <div className="admin-usage">
-                <div className="muted tiny">{cz ? `${all.size} lidí celkem · ${logged.size} přihlášených · ${all.size - logged.size} hostů` : `${all.size} people · ${logged.size} signed in`}</div>
+                <div className="muted tiny">{cz ? sk`${all.size} lidí celkem · ${logged.size} přihlášených · ${all.size - logged.size} hostů` : `${all.size} people · ${logged.size} signed in`}</div>
                 <ul>{rows.map(([n, c]) => (
                   <li key={n}><span className="au-name">{label(n)}</span><span className="au-bar"><i style={{ width: `${(c / max) * 100}%` }} /></span><b>{c}</b></li>
                 ))}</ul>
-                <div className="muted tiny">{cz ? "Číslo = kolik různých lidí danou část otevřelo (každý se počítá jednou za den a část)." : "Number = different people who opened it."}</div>
+                <div className="muted tiny">{cz ? sk("Číslo = kolik různých lidí danou část otevřelo (každý se počítá jednou za den a část).") : "Number = different people who opened it."}</div>
               </div>
             );
           })()}
         <div className="section-head" style={{ marginTop: 16 }}>
-          <h3 className="card-title" style={{ margin: 0 }}>⚠️ {cz ? "Chyby v aplikaci" : "App errors"} <span className="muted small">({cz ? "posledních 14 dní" : "last 14 days"})</span></h3>
-          {errs?.length > 0 && <button className="link-btn danger" onClick={clearErrors}>{cz ? "Smazat vše" : "Clear all"}</button>}
+          <h3 className="card-title" style={{ margin: 0 }}>⚠️ {cz ? sk("Chyby v aplikaci") : "App errors"} <span className="muted small">({cz ? sk("posledních 14 dní") : "last 14 days"})</span></h3>
+          {errs?.length > 0 && <button className="link-btn danger" onClick={clearErrors}>{cz ? sk("Smazat vše") : "Clear all"}</button>}
         </div>
-        {errs === null ? <p className="muted small">{cz ? "Hlášení chyb ještě není zapnuté – spusťte v Supabase skript supabase/admin-notify.sql." : "Error reports are not set up yet (run supabase/admin-notify.sql)."}</p>
-          : !errs.length ? <p className="muted">✅ {cz ? "Žádné chyby." : "No errors."}</p> : (
+        {errs === null ? <p className="muted small">{cz ? sk("Hlášení chyb ještě není zapnuté – spusťte v Supabase skript supabase/admin-notify.sql.") : "Error reports are not set up yet (run supabase/admin-notify.sql)."}</p>
+          : !errs.length ? <p className="muted">✅ {cz ? sk("Žádné chyby.") : "No errors."}</p> : (
           <ul className="admin-errs">
             {(() => {
               const g = new Map();
@@ -306,12 +307,12 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                 cur.n++; if (x.user_id) cur.users.add(x.user_id); if (x.created_at > cur.last) cur.last = x.created_at;
                 g.set(k, cur);
               }
-              const KIND = { import: cz ? "nahrání výpisu" : "statement import", ui: cz ? "obrazovka" : "screen", js: "script", promise: "script" };
+              const KIND = { import: cz ? sk("nahrání výpisu") : "statement import", ui: cz ? sk("obrazovka") : "screen", js: "script", promise: "script" };
               return [...g.values()].sort((a, b) => String(b.last).localeCompare(String(a.last))).map((x) => (
                 <li key={x.id}>
                   <div><span className={`ae-kind ae-${x.kind}`}>{KIND[x.kind] || x.kind}</span> <b>{x.message}</b></div>
                   <div className="muted tiny">
-                    {x.n}× · {x.users.size} {cz ? (x.users.size === 1 ? "uživatel" : x.users.size >= 2 && x.users.size <= 4 ? "uživatelé" : "uživatelů") : "users"} · {cz ? "naposledy" : "last"} {fmtDate(x.last, lang)} {new Date(x.last).toLocaleTimeString(cz ? "cs-CZ" : "en-US", { hour: "2-digit", minute: "2-digit" })}
+                    {x.n}× · {x.users.size} {cz ? (x.users.size === 1 ? sk("uživatel") : x.users.size >= 2 && x.users.size <= 4 ? sk("uživatelé") : sk("uživatelů")) : "users"} · {cz ? sk("naposledy") : "last"} {fmtDate(x.last, lang)} {new Date(x.last).toLocaleTimeString(cz ? sk("cs-CZ") : "en-US", { hour: "2-digit", minute: "2-digit" })}
                     {x.place ? ` · ${x.place}` : ""}{/Mobi|Android|iPhone/i.test(x.ua || "") ? " · 📱" : " · 💻"}
                   </div>
                 </li>
@@ -320,20 +321,20 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
           </ul>
         )}
         <div className="section-head" style={{ marginTop: 16 }}>
-          <h3 className="card-title" style={{ margin: 0 }}>💬 {cz ? "Zprávy od uživatelů" : "Messages"} {stats ? `(${stats.openMsgs} ${cz ? "nevyřízených" : "open"})` : ""}</h3>
-          <label className="check"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> {cz ? "i vyřízené" : "show done"}</label>
+          <h3 className="card-title" style={{ margin: 0 }}>💬 {cz ? sk("Zprávy od uživatelů") : "Messages"} {stats ? `(${stats.openMsgs} ${cz ? sk("nevyřízených") : "open"})` : ""}</h3>
+          <label className="check"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> {cz ? sk("i vyřízené") : "show done"}</label>
         </div>
-        {!list.length ? <p className="muted">{cz ? "Žádné zprávy." : "No messages."}</p> : (
+        {!list.length ? <p className="muted">{cz ? sk("Žádné zprávy.") : "No messages."}</p> : (
           <ul className="admin-msgs">
             {list.map((m) => (
               <li key={m.id} className={`admin-msg ${m.done ? "done" : ""}`}>
                 <Avatar avatar={(() => { try { return m.avatar ? JSON.parse(m.avatar) : null; } catch { return null; } })()} fallback={(m.reply_to || "?")[0].toUpperCase()} size={36} />
                 <div className="admin-msg-body">
-                <div className="muted tiny">{fmtDate(m.created_at, lang)} · {new Date(m.created_at).toLocaleTimeString(cz ? "cs-CZ" : "en-US", { hour: "2-digit", minute: "2-digit" })}{m.reply_to ? <> · <a href={`mailto:${m.reply_to}`}>{m.reply_to}</a></> : (cz ? " · bez e-mailu" : " · no e-mail")}</div>
+                <div className="muted tiny">{fmtDate(m.created_at, lang)} · {new Date(m.created_at).toLocaleTimeString(cz ? sk("cs-CZ") : "en-US", { hour: "2-digit", minute: "2-digit" })}{m.reply_to ? <> · <a href={`mailto:${m.reply_to}`}>{m.reply_to}</a></> : (cz ? sk(" · bez e-mailu") : " · no e-mail")}</div>
                 <div className="admin-msg-text">{m.message}</div>
                 <div className="admin-msg-acts">
-                  <button className="link-btn" onClick={() => setDone(m.id, !m.done)}>{m.done ? (cz ? "Vrátit mezi nevyřízené" : "Reopen") : (cz ? "✓ Vyřízeno" : "✓ Done")}</button>
-                  <button className="link-btn danger" onClick={() => remove(m.id)}>{cz ? "Smazat" : "Delete"}</button>
+                  <button className="link-btn" onClick={() => setDone(m.id, !m.done)}>{m.done ? (cz ? sk("Vrátit mezi nevyřízené") : "Reopen") : (cz ? sk("✓ Vyřízeno") : "✓ Done")}</button>
+                  <button className="link-btn danger" onClick={() => remove(m.id)}>{cz ? sk("Smazat") : "Delete"}</button>
                 </div>
                 </div>
               </li>

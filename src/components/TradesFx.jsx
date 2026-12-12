@@ -1,10 +1,11 @@
 import { fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
     title: "Vliv měny na výsledek", sub: "Kolik ze zisku udělal pohyb ceny akcií a kolik posílení nebo oslabení měny (např. dolaru vůči koruně).",
     gross: "Hrubý zisk", price: "Pohyb cen akcií", fx: "Vliv měny", fees: "Poplatky", net: "Čistý výsledek",
-    rate: (c, a, o, b) => `${c}: průměrný kurz při nákupu ${o}, při prodeji ${b}`, stronger: (c, p) => `${c} během držení v průměru posílil o ${p} – to vám přidalo.`, weaker: (c, p) => `${c} během držení v průměru oslabil o ${p} – to vám ubralo.`,
+    rate: (c, a, o, b) => sk`${c}: průměrný kurz při nákupu ${o}, při prodeji ${b}`, stronger: (c, p) => sk`${c} během držení v průměru posílil o ${p} – to vám přidalo.`, weaker: (c, p) => sk`${c} během držení v průměru oslabil o ${p} – to vám ubralo.`,
     month: "Měsíc", year: "Rok", byMonth: "Vliv měny po měsících", byYear: "Vliv měny po letech", missing: "U některých obchodů výpis neobsahuje kurzy měn – nahrajte výpis znovu, ať je rozpad úplný.",
     same: "Obchody jsou ve stejné měně jako účet – kurz měny výsledek neovlivňuje.",
   },
@@ -18,7 +19,7 @@ const L = {
 };
 
 export default function TradesFx({ trades, ccy, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const known = trades.filter((t) => Number.isFinite(t.priceEffect) && Number.isFinite(t.fxEffect));
   if (!known.length) return trades.some((t) => Number.isFinite(t.pl)) ? <div className="tfx"><h4 className="mini-title">{T.title}</h4><p className="muted small">{T.missing}</p></div> : null;
   const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
@@ -41,7 +42,7 @@ export default function TradesFx({ trades, ccy, lang }) {
   };
   const months = group((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   const years = group((d) => String(d.getFullYear()));
-  const mLabel = (k) => { const [y, m] = k.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { month: "long", year: "numeric" }); };
+  const mLabel = (k) => { const [y, m] = k.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { month: "long", year: "numeric" }); };
   const sm = (v) => fmtSignedMoney(v, ccy, lang, 0);
   const total = Math.abs(price) + Math.abs(fx) || 1;
   const table = (rows, label, fmt) => (

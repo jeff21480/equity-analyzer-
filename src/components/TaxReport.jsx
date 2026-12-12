@@ -4,6 +4,7 @@ import { taxReport, taxYears, YEAR_LIMIT_CZK } from "../lib/tax.js";
 import { BROKERS } from "../brokers/index.js";
 import { COUNTRY_NAMES } from "../lib/divTax.js";
 import { fmtDate, fmtMoney, fmtNum, fmtSignedMoney, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // "Podklady k daňovému přiznání": one year of sales (příloha č. 2) and foreign dividends by country (příloha č. 4, § 16a), with PDF and CSV export.
 // archive: saved reports [{ id, year, savedAt, r }] (synced with the account), setArchive: updater
@@ -71,50 +72,50 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
   return (
     <section className="card an-taxrep">
       <div className="section-head" style={{ marginBottom: 6 }}>
-        <h3 className="card-title" style={{ margin: 0 }}>📄 {cz ? "Podklady k daňovému přiznání" : "Tax return summary (CZ)"}</h3>
+        <h3 className="card-title" style={{ margin: 0 }}>📄 {cz ? sk("Podklady k daňovému přiznání") : "Tax return summary (CZ)"}</h3>
         <div className="tr-dl">
-          <button className="btn small" onClick={() => (printing ? window.print() : setPrinting({ r, year }))}>📄 {cz ? "Stáhnout PDF" : "Download PDF"}</button>
-          <button className="btn secondary small" onClick={exportCsv}>⬇ {cz ? "Excel" : "CSV"}</button>
+          <button className="btn small" onClick={() => (printing ? window.print() : setPrinting({ r, year }))}>📄 {cz ? sk("Stáhnout PDF") : "Download PDF"}</button>
+          <button className="btn secondary small" onClick={exportCsv}>⬇ {cz ? sk("Excel") : "CSV"}</button>
         </div>
       </div>
-      {Object.keys(portfolio.brokers || {}).length > 1 && <p className="muted small" style={{ margin: "0 0 6px" }}>{cz ? "Za všechny vaše brokery dohromady – limity i daň se počítají ze součtu." : "All your brokers together."}</p>}
+      {Object.keys(portfolio.brokers || {}).length > 1 && <p className="muted small" style={{ margin: "0 0 6px" }}>{cz ? sk("Za všechny vaše brokery dohromady – limity i daň se počítají ze součtu.") : "All your brokers together."}</p>}
       <div className="tr-years">
         {years.map((y) => <button key={y} className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>)}
       </div>
 
       <div className={`tr-verdict ${!taxable.length || r.underLimit ? "ok" : "todo"}`}>
         {!r.sales.length ? (
-          <p>{cz ? `V roce ${year} jste podle nahraných výpisů nic neprodal – za prodeje akcií nic nepřiznáváte.` : `No sales in ${year}.`}</p>
+          <p>{cz ? sk`V roce ${year} jste podle nahraných výpisů nic neprodal – za prodeje akcií nic nepřiznáváte.` : `No sales in ${year}.`}</p>
         ) : !taxable.length ? (
-          <p>✅ {cz ? `Všechny prodeje v roce ${year} splnily časový test (držba přes 3 roky) – jsou osvobozené a do přiznání je neuvádíte.` : "All sales passed the 3-year test."}</p>
+          <p>✅ {cz ? sk`Všechny prodeje v roce ${year} splnily časový test (držba přes 3 roky) – jsou osvobozené a do přiznání je neuvádíte.` : "All sales passed the 3-year test."}</p>
         ) : r.underLimit ? (
-          <p>✅ {cz ? `Příjmy z prodejů mimo časový test jsou ${czk(r.proceedsTaxable)} – to je do limitu ${czk(YEAR_LIMIT_CZK)}, takže jsou osvobozené a do přiznání je neuvádíte. Pozor: limit platí za všechny vaše prodeje cenných papírů dohromady, i u brokerů, které tu nemáte.` : "Under the 100,000 CZK limit – exempt."}</p>
+          <p>✅ {cz ? sk`Příjmy z prodejů mimo časový test jsou ${czk(r.proceedsTaxable)} – to je do limitu ${czk(YEAR_LIMIT_CZK)}, takže jsou osvobozené a do přiznání je neuvádíte. Pozor: limit platí za všechny vaše prodeje cenných papírů dohromady, i u brokerů, které tu nemáte.` : "Under the 100,000 CZK limit – exempt."}</p>
         ) : (
           <>
-            <p>📝 {cz ? `Příjmy z prodejů mimo časový test (${czk(r.proceedsTaxable)}) přesáhly limit ${czk(YEAR_LIMIT_CZK)} – prodeje uvedete v příloze č. 2 přiznání (ostatní příjmy podle § 10, prodej cenných papírů):` : "Over the limit – declare in příloha č. 2:"}</p>
+            <p>📝 {cz ? sk`Příjmy z prodejů mimo časový test (${czk(r.proceedsTaxable)}) přesáhly limit ${czk(YEAR_LIMIT_CZK)} – prodeje uvedete v příloze č. 2 přiznání (ostatní příjmy podle § 10, prodej cenných papírů):` : "Over the limit – declare in příloha č. 2:"}</p>
             <div className="tr-boxes">
-              <div><span>{cz ? "Příjmy" : "Income"}</span><b>{czk(r.proceedsTaxable)}</b></div>
-              <div><span>{cz ? "Výdaje" : "Expenses"}</span><b>{czk(r.costTaxable)}</b></div>
-              <div><span>{cz ? "Rozdíl" : "Difference"}</span><b className={tone(r.resultTaxable)}>{fmtSignedMoney(r.resultTaxable, "CZK", lang, 0)}</b></div>
+              <div><span>{cz ? sk("Příjmy") : "Income"}</span><b>{czk(r.proceedsTaxable)}</b></div>
+              <div><span>{cz ? sk("Výdaje") : "Expenses"}</span><b>{czk(r.costTaxable)}</b></div>
+              <div><span>{cz ? sk("Rozdíl") : "Difference"}</span><b className={tone(r.resultTaxable)}>{fmtSignedMoney(r.resultTaxable, "CZK", lang, 0)}</b></div>
             </div>
-            {r.resultTaxable < 0 && <p className="muted small">{cz ? "Celkově jste na prodejích prodělal – ztrátu lze započíst jen proti ziskům z jiných prodejů ve stejném roce, ne proti mzdě. Daň z prodejů tedy neplatíte." : "Overall loss – no tax on sales."}</p>}
+            {r.resultTaxable < 0 && <p className="muted small">{cz ? sk("Celkově jste na prodejích prodělal – ztrátu lze započíst jen proti ziskům z jiných prodejů ve stejném roce, ne proti mzdě. Daň z prodejů tedy neplatíte.") : "Overall loss – no tax on sales."}</p>}
           </>
         )}
-        {r.proceedsExempt > 0 && taxable.length > 0 && <p className="muted small">{cz ? `Prodeje osvobozené časovým testem (${czk(r.proceedsExempt)}) se do limitu ani do přiznání nepočítají.` : ""}</p>}
+        {r.proceedsExempt > 0 && taxable.length > 0 && <p className="muted small">{cz ? sk`Prodeje osvobozené časovým testem (${czk(r.proceedsExempt)}) se do limitu ani do přiznání nepočítají.` : ""}</p>}
       </div>
 
       {r.sales.length > 0 && String(r.sales[0].close).slice(5, 10) > "02-15" && (
-        <p className="tr-warn">⚠️ {cz ? `Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud jste prodával i dřív, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>
+        <p className="tr-warn">⚠️ {cz ? sk`Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud jste prodával i dřív, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>
       )}
 
       <div className="tr-div">
-        <b>💸 {cz ? `Dividendy ${year}` : `Dividends ${year}`}</b>
+        <b>💸 {cz ? sk`Dividendy ${year}` : `Dividends ${year}`}</b>
         {r.dividends.known && !(r.dividends.gross > 0) ? (
-          <span className="muted">{cz ? "podle nahraných výpisů jste v tomto roce žádné dividendy nedostal (pokud výpis pokrývá celý rok)." : "no dividends in the uploaded statements."}</span>
+          <span className="muted">{cz ? sk("podle nahraných výpisů jste v tomto roce žádné dividendy nedostal (pokud výpis pokrývá celý rok).") : "no dividends in the uploaded statements."}</span>
         ) : r.dividends.known ? (
-          <span>{cz ? `hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
+          <span>{cz ? sk`hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
         ) : (
-          <span className="muted">{cz ? "Rozpis dividend uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro a CSV z Revolutu)." : "Re-upload the statement to see dividends."}</span>
+          <span className="muted">{cz ? sk("Rozpis dividend uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro a CSV z Revolutu).") : "Re-upload the statement to see dividends."}</span>
         )}
       </div>
       {r.dividends.gross > 0 && <DivCountries d={r.dividends} lang={lang} czk={czk} />}
@@ -123,8 +124,8 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
         <div className="table-wrap">
           <table className="positions tr-table">
             <thead><tr>
-              <th>{cz ? "Prodej" : "Sold"}</th><th>{cz ? "Akcie" : "Stock"}</th><th className="num">{cz ? "Držba" : "Held"}</th>
-              <th className="num">{cz ? "Příjem" : "Proceeds"}</th><th className="num">{cz ? "Výdaj" : "Cost"}</th><th className="num">{cz ? "Výsledek" : "Result"}</th><th>{cz ? "Daň" : "Tax"}</th>
+              <th>{cz ? sk("Prodej") : "Sold"}</th><th>{cz ? sk("Akcie") : "Stock"}</th><th className="num">{cz ? sk("Držba") : "Held"}</th>
+              <th className="num">{cz ? sk("Příjem") : "Proceeds"}</th><th className="num">{cz ? sk("Výdaj") : "Cost"}</th><th className="num">{cz ? sk("Výsledek") : "Result"}</th><th>{cz ? sk("Daň") : "Tax"}</th>
             </tr></thead>
             <tbody>
               {shown.map((s, i) => (
@@ -135,17 +136,17 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
                   <td className="num">{czk(s.proceeds)}</td>
                   <td className="num">{czk(s.cost)}</td>
                   <td className={`num ${tone(s.result)}`}>{fmtSignedMoney(s.result, "CZK", lang, 0)}</td>
-                  <td>{s.exempt ? <span className="up small">✓ {cz ? "3 roky" : "3 yrs"}</span> : <span className="muted small">{cz ? "počítá se" : "counts"}</span>}</td>
+                  <td>{s.exempt ? <span className="up small">✓ {cz ? sk("3 roky") : "3 yrs"}</span> : <span className="muted small">{cz ? sk("počítá se") : "counts"}</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {r.sales.length > 8 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? "Zobrazit méně" : "Show less") : (cz ? `Zobrazit všech ${r.sales.length} prodejů` : `Show all ${r.sales.length}`)}</button>}
+      {r.sales.length > 8 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? sk("Zobrazit méně") : "Show less") : (cz ? sk`Zobrazit všech ${r.sales.length} prodejů` : `Show all ${r.sales.length}`)}</button>}
       <p className="muted tiny" style={{ marginTop: 8 }}>
         {cz
-          ? `Orientační podklad z nahraných výpisů. ${rateNote(r, cz)} Údaje si ověřte s daňovým výpisem od brokera; nejde o daňové poradenství.`
+          ? sk`Orientační podklad z nahraných výpisů. ${rateNote(r, cz)} Údaje si ověřte s daňovým výpisem od brokera; nejde o daňové poradenství.`
           : "Informational only, not tax advice."}
       </p>
       {setArchive && <TaxArchive archive={archive} lang={lang} czk={czk}
@@ -153,10 +154,10 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
           // a frozen copy of this year's numbers: it does not change when statements change later
           const item = { id: `${year}-${Date.now()}`, year, savedAt: new Date().toISOString(), r: JSON.parse(JSON.stringify(r)) };
           setArchive((a) => [item, ...(Array.isArray(a) ? a : [])].slice(0, 30));
-          toast?.(cz ? `Podklady za rok ${year} uložené do archivu` : "Saved to the archive");
+          toast?.(cz ? sk`Podklady za rok ${year} uložené do archivu` : "Saved to the archive");
         }}
         onPdf={(x) => setPrinting({ r: x.r, year: x.year, savedAt: x.savedAt })}
-        onDelete={(x) => { if (window.confirm(cz ? `Smazat z archivu podklady za rok ${x.year} uložené ${fmtDate(x.savedAt, lang)}?` : "Delete?")) setArchive((a) => a.filter((y) => y.id !== x.id)); }}
+        onDelete={(x) => { if (window.confirm(cz ? sk`Smazat z archivu podklady za rok ${x.year} uložené ${fmtDate(x.savedAt, lang)}?` : "Delete?")) setArchive((a) => a.filter((y) => y.id !== x.id)); }}
         canSave={hasTrades} year={year} />}
       {printing && createPortal(<TaxPrint r={printing.r} year={printing.year} savedAt={printing.savedAt} lang={lang} />, document.body)}
     </section>
@@ -166,11 +167,11 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
 function rateNote(r, cz) {
   const list = Object.entries(r.rates || {});
   if (!cz) return "";
-  const base = "Obchody na účtech v korunách jsou přepočtené kurzem brokera v den obchodu (jak je uvádí výpis).";
+  const base = sk("Obchody na účtech v korunách jsou přepočtené kurzem brokera v den obchodu (jak je uvádí výpis).");
   if (!list.length) return base;
   const uni = list.filter(([, x]) => x.unified).map(([c, x]) => `${c} ${String(x.k).replace(".", ",")} Kč`);
   const cur = list.filter(([, x]) => !x.unified).map(([c]) => c);
-  return `${base} Účty vedené v cizí měně jsou přepočtené ${uni.length ? `jednotným kurzem za rok ${r.year} (${uni.join(", ")})` : ""}${uni.length && cur.length ? " a " : ""}${cur.length ? `dnešním kurzem ČNB (${cur.join(", ")}) – jednotný kurz za rok ${r.year} zatím nebyl vyhlášen, finanční správa ho zveřejní v lednu` : ""}.`;
+  return sk`${base} Účty vedené v cizí měně jsou přepočtené ${uni.length ? sk`jednotným kurzem za rok ${r.year} (${uni.join(", ")})` : ""}${uni.length && cur.length ? sk(" a ") : ""}${cur.length ? sk`dnešním kurzem ČNB (${cur.join(", ")}) – jednotný kurz za rok ${r.year} zatím nebyl vyhlášen, finanční správa ho zveřejní v lednu` : ""}.`;
 }
 
 // The printable / PDF version of the report (only visible while printing).
@@ -182,57 +183,57 @@ function TaxPrint({ r, year, lang, savedAt }) {
   const d = (x) => (x ? fmtDate(x, lang) : "—");
   return (
     <div className="tax-print">
-      <h1>{cz ? `Podklady k daňovému přiznání za rok ${year}` : `Tax return summary ${year}`}</h1>
-      <p className="tp-sub">{cz ? "Prodej akcií (§ 10 – příloha č. 2) a dividendy ze zahraničí (§ 8, samostatný základ daně § 16a – příloha č. 4)" : ""} · Equity Analyzer · {savedAt ? (cz ? `uloženo do archivu ${fmtDate(savedAt, lang)}` : `archived ${fmtDate(savedAt, lang)}`) : `${cz ? "vytvořeno" : "created"} ${fmtDate(new Date().toISOString(), lang)}`}</p>
+      <h1>{cz ? sk`Podklady k daňovému přiznání za rok ${year}` : `Tax return summary ${year}`}</h1>
+      <p className="tp-sub">{cz ? sk("Prodej akcií (§ 10 – příloha č. 2) a dividendy ze zahraničí (§ 8, samostatný základ daně § 16a – příloha č. 4)") : ""} · Equity Analyzer · {savedAt ? (cz ? sk`uloženo do archivu ${fmtDate(savedAt, lang)}` : `archived ${fmtDate(savedAt, lang)}`) : `${cz ? sk("vytvořeno") : "created"} ${fmtDate(new Date().toISOString(), lang)}`}</p>
 
-      <h2>1. {cz ? "Prodeje akcií" : "Sales"}</h2>
-      {!r.sales.length ? <p>{cz ? `V roce ${year} podle nahraných výpisů žádné prodeje – nic se nepřiznává.` : "No sales."}</p>
-        : !taxable.length ? <p>✅ {cz ? "Všechny prodeje splnily časový test (držba přes 3 roky) – jsou osvobozené a do přiznání se neuvádějí." : "All exempt."}</p>
-        : r.underLimit ? <p>✅ {cz ? `Příjmy z prodejů mimo časový test jsou ${czk(r.proceedsTaxable)}, tedy do limitu ${czk(YEAR_LIMIT_CZK)} – jsou osvobozené a do přiznání se neuvádějí (limit platí za všechny prodeje cenných papírů dohromady, i u jiných brokerů).` : "Under the limit."}</p>
+      <h2>1. {cz ? sk("Prodeje akcií") : "Sales"}</h2>
+      {!r.sales.length ? <p>{cz ? sk`V roce ${year} podle nahraných výpisů žádné prodeje – nic se nepřiznává.` : "No sales."}</p>
+        : !taxable.length ? <p>✅ {cz ? sk("Všechny prodeje splnily časový test (držba přes 3 roky) – jsou osvobozené a do přiznání se neuvádějí.") : "All exempt."}</p>
+        : r.underLimit ? <p>✅ {cz ? sk`Příjmy z prodejů mimo časový test jsou ${czk(r.proceedsTaxable)}, tedy do limitu ${czk(YEAR_LIMIT_CZK)} – jsou osvobozené a do přiznání se neuvádějí (limit platí za všechny prodeje cenných papírů dohromady, i u jiných brokerů).` : "Under the limit."}</p>
         : <>
-          <p>📝 {cz ? `Příjmy z prodejů mimo časový test přesáhly limit ${czk(YEAR_LIMIT_CZK)} – uveďte je v příloze č. 2, oddíl 2 (ostatní příjmy podle § 10, druh příjmu: prodej cenných papírů):` : ""}</p>
+          <p>📝 {cz ? sk`Příjmy z prodejů mimo časový test přesáhly limit ${czk(YEAR_LIMIT_CZK)} – uveďte je v příloze č. 2, oddíl 2 (ostatní příjmy podle § 10, druh příjmu: prodej cenných papírů):` : ""}</p>
           <table className="tp-sum"><tbody>
-            <tr><td>{cz ? "Příjmy" : "Income"}</td><td>{czk(r.proceedsTaxable)}</td></tr>
-            <tr><td>{cz ? "Výdaje (nákupní cena a poplatky)" : "Expenses"}</td><td>{czk(r.costTaxable)}</td></tr>
-            <tr><td><b>{cz ? "Rozdíl" : "Difference"}</b></td><td><b>{czk(r.resultTaxable)}</b></td></tr>
+            <tr><td>{cz ? sk("Příjmy") : "Income"}</td><td>{czk(r.proceedsTaxable)}</td></tr>
+            <tr><td>{cz ? sk("Výdaje (nákupní cena a poplatky)") : "Expenses"}</td><td>{czk(r.costTaxable)}</td></tr>
+            <tr><td><b>{cz ? sk("Rozdíl") : "Difference"}</b></td><td><b>{czk(r.resultTaxable)}</b></td></tr>
           </tbody></table>
-          {r.resultTaxable < 0 && <p>{cz ? "Celkově ztráta – daň z prodejů neplatíte (ztrátu nelze odečíst od mzdy)." : ""}</p>}
+          {r.resultTaxable < 0 && <p>{cz ? sk("Celkově ztráta – daň z prodejů neplatíte (ztrátu nelze odečíst od mzdy).") : ""}</p>}
         </>}
-      {r.proceedsExempt > 0 && <p>{cz ? `Prodeje osvobozené časovým testem: ${czk(r.proceedsExempt)} (neuvádějí se).` : ""}</p>}
+      {r.proceedsExempt > 0 && <p>{cz ? sk`Prodeje osvobozené časovým testem: ${czk(r.proceedsExempt)} (neuvádějí se).` : ""}</p>}
 
-      <h2>2. {cz ? "Dividendy ze zahraničí" : "Foreign dividends"}</h2>
+      <h2>2. {cz ? sk("Dividendy ze zahraničí") : "Foreign dividends"}</h2>
       {r.dividends.known
         ? (r.dividends.gross > 0
           ? <>
             <table className="tp-sum"><tbody>
-              <tr><td>{cz ? "Dividendy hrubě" : "Gross"}</td><td>{czk(r.dividends.gross)}</td></tr>
-              <tr><td>{cz ? "Daň sražená v zahraničí" : "Withheld"}</td><td>{czk(r.dividends.tax)}</td></tr>
-              {r.dividends.countries.length > 0 && <tr><td><b>{cz ? "Odhad daně k doplacení v ČR" : "Czech tax to pay (est.)"}</b></td><td><b>{czk(r.dividends.toPay)}</b></td></tr>}
+              <tr><td>{cz ? sk("Dividendy hrubě") : "Gross"}</td><td>{czk(r.dividends.gross)}</td></tr>
+              <tr><td>{cz ? sk("Daň sražená v zahraničí") : "Withheld"}</td><td>{czk(r.dividends.tax)}</td></tr>
+              {r.dividends.countries.length > 0 && <tr><td><b>{cz ? sk("Odhad daně k doplacení v ČR") : "Czech tax to pay (est.)"}</b></td><td><b>{czk(r.dividends.toPay)}</b></td></tr>}
             </tbody></table>
             {r.dividends.countries.length > 0 && <DivCountries d={r.dividends} lang={lang} czk={czk} print />}
           </>
-          : <p>{cz ? "Podle nahraných výpisů žádné dividendy." : "None."}</p>)
-        : <p>{cz ? "Rozpis dividend není k dispozici – nahrajte výpis znovu." : "Not available."}</p>}
+          : <p>{cz ? sk("Podle nahraných výpisů žádné dividendy.") : "None."}</p>)
+        : <p>{cz ? sk("Rozpis dividend není k dispozici – nahrajte výpis znovu.") : "Not available."}</p>}
       {r.dividends.list.length > 0 && <>
-        <h2>{cz ? "Seznam dividend" : "All dividends"}</h2>
+        <h2>{cz ? sk("Seznam dividend") : "All dividends"}</h2>
         <table className="tp-list">
-          <thead><tr><th>{cz ? "Datum" : "Date"}</th><th>{cz ? "Akcie" : "Stock"}</th><th>{cz ? "Stát" : "Country"}</th><th>Broker</th><th className="n">{cz ? "Hrubě" : "Gross"}</th><th className="n">{cz ? "Sraženo" : "Withheld"}</th></tr></thead>
+          <thead><tr><th>{cz ? sk("Datum") : "Date"}</th><th>{cz ? sk("Akcie") : "Stock"}</th><th>{cz ? sk("Stát") : "Country"}</th><th>Broker</th><th className="n">{cz ? sk("Hrubě") : "Gross"}</th><th className="n">{cz ? sk("Sraženo") : "Withheld"}</th></tr></thead>
           <tbody>{r.dividends.list.map((x, i) => (
-            <tr key={i}><td>{d(x.date)}</td><td><b>{x.ticker}</b></td><td>{COUNTRY_NAMES[x.country] || x.country}</td><td>{bname(x.brokerId)}</td><td className="n">{czk(x.gross)}{x.est ? " *" : ""}</td><td className="n">{czk(x.tax)}</td></tr>
+            <tr key={i}><td>{d(x.date)}</td><td><b>{x.ticker}</b></td><td>{sk(COUNTRY_NAMES[x.country] || x.country)}</td><td>{bname(x.brokerId)}</td><td className="n">{czk(x.gross)}{x.est ? " *" : ""}</td><td className="n">{czk(x.tax)}</td></tr>
           ))}</tbody>
         </table>
       </>}
 
       {r.sales.length > 0 && <>
-        <h2>{cz ? "Seznam prodejů" : "All sales"}</h2>
+        <h2>{cz ? sk("Seznam prodejů") : "All sales"}</h2>
         <table className="tp-list">
-          <thead><tr><th>{cz ? "Nákup" : "Bought"}</th><th>{cz ? "Prodej" : "Sold"}</th><th>{cz ? "Akcie" : "Stock"}</th><th>Broker</th><th className="n">{cz ? "Ks" : "Qty"}</th><th className="n">{cz ? "Příjem" : "Proceeds"}</th><th className="n">{cz ? "Výdaj" : "Cost"}</th><th className="n">{cz ? "Výsledek" : "Result"}</th><th>{cz ? "3 roky" : "3 yrs"}</th></tr></thead>
+          <thead><tr><th>{cz ? sk("Nákup") : "Bought"}</th><th>{cz ? sk("Prodej") : "Sold"}</th><th>{cz ? sk("Akcie") : "Stock"}</th><th>Broker</th><th className="n">{cz ? sk("Ks") : "Qty"}</th><th className="n">{cz ? sk("Příjem") : "Proceeds"}</th><th className="n">{cz ? sk("Výdaj") : "Cost"}</th><th className="n">{cz ? sk("Výsledek") : "Result"}</th><th>{cz ? sk("3 roky") : "3 yrs"}</th></tr></thead>
           <tbody>{r.sales.map((s, i) => (
-            <tr key={i}><td>{d(s.open)}</td><td>{d(s.close)}</td><td><b>{s.ticker}</b></td><td>{bname(s.brokerId)}</td><td className="n">{fmtNum(s.qty, lang, 4)}</td><td className="n">{czk(s.proceeds)}</td><td className="n">{czk(s.cost)}</td><td className="n">{czk(s.result)}</td><td>{s.exempt ? (cz ? "ano" : "yes") : (cz ? "ne" : "no")}</td></tr>
+            <tr key={i}><td>{d(s.open)}</td><td>{d(s.close)}</td><td><b>{s.ticker}</b></td><td>{bname(s.brokerId)}</td><td className="n">{fmtNum(s.qty, lang, 4)}</td><td className="n">{czk(s.proceeds)}</td><td className="n">{czk(s.cost)}</td><td className="n">{czk(s.result)}</td><td>{s.exempt ? (cz ? sk("ano") : "yes") : (cz ? sk("ne") : "no")}</td></tr>
           ))}</tbody>
         </table>
       </>}
-      <p className="tp-note">{rateNote(r, cz)} {cz ? "Orientační podklad sestavený z nahraných výpisů brokerů – nejde o daňové poradenství. Údaje si ověřte s ročním daňovým výpisem od brokera, případně s daňovým poradcem." : "Informational only, not tax advice."}</p>
+      <p className="tp-note">{rateNote(r, cz)} {cz ? sk("Orientační podklad sestavený z nahraných výpisů brokerů – nejde o daňové poradenství. Údaje si ověřte s ročním daňovým výpisem od brokera, případně s daňovým poradcem.") : "Informational only, not tax advice."}</p>
     </div>
   );
 }
@@ -241,24 +242,24 @@ function TaxPrint({ r, year, lang, savedAt }) {
 function DivCountries({ d, lang, czk, print = false }) {
   const cz = lang !== "en";
   const foreign = d.countries.filter((c) => !c.domestic), home = d.countries.find((c) => c.domestic);
-  if (!d.countries.length) return d.listKnown ? null : <p className={print ? "tp-note" : "muted small tr-dnote"}>{cz ? "Rozpis po státech a výpočet daně uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro, CSV z Revolutu)." : "Re-upload statements for a breakdown by country."}</p>;
-  const name = (c) => COUNTRY_NAMES[c] || c;
+  if (!d.countries.length) return d.listKnown ? null : <p className={print ? "tp-note" : "muted small tr-dnote"}>{cz ? sk("Rozpis po státech a výpočet daně uvidíte po novém nahrání výpisu (XTB, Trading 212, eToro, CSV z Revolutu).") : "Re-upload statements for a breakdown by country."}</p>;
+  const name = (c) => sk(COUNTRY_NAMES[c] || c);
   const top = (c) => Object.entries(c.tickers).sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 6).join(", ");
   return (
     <div className={print ? "" : "tr-dc"}>
       {!print && (
         <p className={`tr-dverdict ${d.toPay > 0.5 ? "todo" : "ok"}`}>
           {d.toPay > 0.5
-            ? `📝 ${cz ? `Odhad daně k doplacení v ČR: ${czk(d.toPay)}` : `Czech tax to pay: ${czk(d.toPay)}`}`
-            : `✅ ${cz ? "V zahraničí už vám srazili 15 % nebo víc – v ČR by se nemělo nic doplácet. Dividendy ale do přiznání uvést musíte." : "Enough tax withheld abroad – nothing more to pay in CZ."}`}
+            ? `📝 ${cz ? sk`Odhad daně k doplacení v ČR: ${czk(d.toPay)}` : `Czech tax to pay: ${czk(d.toPay)}`}`
+            : `✅ ${cz ? sk("V zahraničí už vám srazili 15 % nebo víc – v ČR by se nemělo nic doplácet. Dividendy ale do přiznání uvést musíte.") : "Enough tax withheld abroad – nothing more to pay in CZ."}`}
         </p>
       )}
       {foreign.length > 0 && (
         <div className="table-wrap">
           <table className={print ? "tp-list" : "positions tr-table"}>
             <thead><tr>
-              <th>{cz ? "Stát" : "Country"}</th><th className={print ? "n" : "num"}>{cz ? "Hrubě" : "Gross"}</th><th className={print ? "n" : "num"}>{cz ? "Sraženo" : "Withheld"}</th>
-              <th className={print ? "n" : "num"}>{cz ? "Lze započíst" : "Credit"}</th><th className={print ? "n" : "num"}>{cz ? "Daň ČR 15 %" : "CZ tax 15 %"}</th><th className={print ? "n" : "num"}>{cz ? "Doplatit" : "To pay"}</th>
+              <th>{cz ? sk("Stát") : "Country"}</th><th className={print ? "n" : "num"}>{cz ? sk("Hrubě") : "Gross"}</th><th className={print ? "n" : "num"}>{cz ? sk("Sraženo") : "Withheld"}</th>
+              <th className={print ? "n" : "num"}>{cz ? sk("Lze započíst") : "Credit"}</th><th className={print ? "n" : "num"}>{cz ? sk("Daň ČR 15 %") : "CZ tax 15 %"}</th><th className={print ? "n" : "num"}>{cz ? sk("Doplatit") : "To pay"}</th>
             </tr></thead>
             <tbody>{foreign.map((c) => (
               <tr key={c.country}>
@@ -274,13 +275,10 @@ function DivCountries({ d, lang, czk, print = false }) {
         </div>
       )}
       <p className={print ? "tp-note" : "muted small tr-dnote"}>
-        {cz ? <>
-          Zahraniční dividendy se uvádějí v <b>hrubé výši</b>, <b>za každý stát zvlášť</b>, v příloze č. 4 (samostatný základ daně podle § 16a, sazba 15 %) – i když se nic nedoplácí. Zahraniční daň si lze započíst nejvýše do 15 % z hrubé dividendy (u USA platí 15 % při podepsaném formuláři W-8BEN).
-          {foreign.some((c) => c.overWithheld) && <> ⚠️ Někde vám srazili víc než 15 % (např. Německo, Švýcarsko, Irsko) – rozdíl se v ČR nezapočte, lze o něj případně požádat přímo v dané zemi.</>}
-          {foreign.some((c) => c.est) && <> * Revolut uvádí jen čistou částku – hrubá dividenda a daň jsou dopočtené (u USA 15 %).</>}
-          {home && <> České dividendy ({czk(home.gross)}) už jsou zdaněné srážkou v ČR a do přiznání se neuvádějí.</>}
-          {" "}Některé smlouvy o zamezení dvojího zdanění dovolují započíst méně než 15 % – v případě pochybností se poraďte s daňovým poradcem.
-        </> : "Informational only."}
+        {cz ? <>{sk("Zahraniční dividendy se uvádějí v ")}<b>{sk("hrubé výši")}</b>, <b>{sk("za každý stát zvlášť")}</b>{sk(", v příloze č. 4 (samostatný základ daně podle § 16a, sazba 15 %) – i když se nic nedoplácí. Zahraniční daň si lze započíst nejvýše do 15 % z hrubé dividendy (u USA platí 15 % při podepsaném formuláři W-8BEN).")}{foreign.some((c) => c.overWithheld) && <>{sk(" ⚠️ Někde vám srazili víc než 15 % (např. Německo, Švýcarsko, Irsko) – rozdíl se v ČR nezapočte, lze o něj případně požádat přímo v dané zemi.")}</>}
+          {foreign.some((c) => c.est) && <>{sk(" * Revolut uvádí jen čistou částku – hrubá dividenda a daň jsou dopočtené (u USA 15 %).")}</>}
+          {home && <>{sk(" České dividendy (")}{czk(home.gross)}{sk(") už jsou zdaněné srážkou v ČR a do přiznání se neuvádějí.")}</>}
+          {" "}{sk("Některé smlouvy o zamezení dvojího zdanění dovolují započíst méně než 15 % – v případě pochybností se poraďte s daňovým poradcem.")}</> : "Informational only."}
       </p>
     </div>
   );
@@ -292,24 +290,24 @@ function TaxArchive({ archive, lang, czk, onSave, onPdf, onDelete, canSave, year
   const list = [...archive].sort((a, b) => b.year - a.year || String(b.savedAt).localeCompare(String(a.savedAt)));
   const sum = (x) => {
     const r = x.r || {}, parts = [];
-    if (r.sales?.length) parts.push(r.underLimit || !r.sales.some((s) => !s.exempt) ? (cz ? "prodeje osvobozené" : "sales exempt") : `${cz ? "prodeje: rozdíl" : "sales"} ${czk(r.resultTaxable)}`);
-    if (r.dividends?.gross > 0) parts.push(`${cz ? "dividendy" : "dividends"} ${czk(r.dividends.gross)}${r.dividends.toPay > 0.5 ? ` · ${cz ? "doplatit" : "to pay"} ${czk(r.dividends.toPay)}` : ""}`);
-    return parts.join(" · ") || (cz ? "bez prodejů a dividend" : "no sales or dividends");
+    if (r.sales?.length) parts.push(r.underLimit || !r.sales.some((s) => !s.exempt) ? (cz ? sk("prodeje osvobozené") : "sales exempt") : `${cz ? sk("prodeje: rozdíl") : "sales"} ${czk(r.resultTaxable)}`);
+    if (r.dividends?.gross > 0) parts.push(`${cz ? sk("dividendy") : "dividends"} ${czk(r.dividends.gross)}${r.dividends.toPay > 0.5 ? ` · ${cz ? sk("doplatit") : "to pay"} ${czk(r.dividends.toPay)}` : ""}`);
+    return parts.join(" · ") || (cz ? sk("bez prodejů a dividend") : "no sales or dividends");
   };
   return (
     <div className="tr-arch">
       <div className="tr-arch-head">
-        <b>🗂️ {cz ? "Daňový archiv" : "Tax archive"}</b>
-        {canSave && <button className="btn small secondary" onClick={onSave}>💾 {cz ? `Uložit rok ${year} do archivu` : `Save ${year}`}</button>}
+        <b>🗂️ {cz ? sk("Daňový archiv") : "Tax archive"}</b>
+        {canSave && <button className="btn small secondary" onClick={onSave}>💾 {cz ? sk`Uložit rok ${year} do archivu` : `Save ${year}`}</button>}
       </div>
       {!list.length
-        ? <p className="muted small" style={{ margin: "4px 0 0" }}>{cz ? "Zatím prázdný. Až budete podávat přiznání, uložte si podklady – zůstanou přesně tak, jak byly, i když později nahrajete nové výpisy. PDF si z nich vytvoříte kdykoli, i na jiném zařízení." : "Empty so far."}</p>
+        ? <p className="muted small" style={{ margin: "4px 0 0" }}>{cz ? sk("Zatím prázdný. Až budete podávat přiznání, uložte si podklady – zůstanou přesně tak, jak byly, i když později nahrajete nové výpisy. PDF si z nich vytvoříte kdykoli, i na jiném zařízení.") : "Empty so far."}</p>
         : <ul className="tr-arch-list">{list.map((x) => (
           <li key={x.id}>
-            <div><b>{cz ? `Rok ${x.year}` : x.year}</b> <span className="muted small">· {cz ? "uloženo" : "saved"} {fmtDate(x.savedAt, lang)}</span><div className="muted small">{sum(x)}</div></div>
+            <div><b>{cz ? sk`Rok ${x.year}` : x.year}</b> <span className="muted small">· {cz ? sk("uloženo") : "saved"} {fmtDate(x.savedAt, lang)}</span><div className="muted small">{sum(x)}</div></div>
             <div className="tr-arch-btns">
               <button className="btn small" onClick={() => onPdf(x)}>📄 PDF</button>
-              <button className="btn small secondary" onClick={() => onDelete(x)} aria-label={cz ? "Smazat" : "Delete"}>🗑️</button>
+              <button className="btn small secondary" onClick={() => onDelete(x)} aria-label={cz ? sk("Smazat") : "Delete"}>🗑️</button>
             </div>
           </li>
         ))}</ul>}

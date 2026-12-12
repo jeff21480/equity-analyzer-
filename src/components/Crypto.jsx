@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { fmtNum, fmtPct, tone } from "../lib/format.js";
 import MiniArea from "./MiniArea.jsx";
+import { sk } from "../lib/tr.js";
 
 const usd = (v, lang, d) => (Number.isFinite(v) ? `${fmtNum(v, lang, d ?? (v >= 1000 ? 0 : v >= 1 ? 2 : 4))} $` : "—");
 function big(v, lang) {
   if (!Number.isFinite(v)) return "—";
   const cz = lang !== "en";
-  if (v >= 1e12) return `${fmtNum(v / 1e12, lang, 2)} ${cz ? "bil." : "T"} $`;
-  if (v >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${cz ? "mld." : "B"} $`;
-  if (v >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${cz ? "mil." : "M"} $`;
+  if (v >= 1e12) return `${fmtNum(v / 1e12, lang, 2)} ${cz ? sk("bil.") : "T"} $`;
+  if (v >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${cz ? sk("mld.") : "B"} $`;
+  if (v >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${cz ? sk("mil.") : "M"} $`;
   return usd(v, lang, 0);
 }
 const pill = (v, lang) => (
@@ -35,12 +36,12 @@ export default function Crypto({ lang }) {
     <section className="card crypto">
       <div className="section-head">
         <div>
-          <h2>{cz ? "Kryptoměny" : "Crypto"}</h2>
-          <div className="muted small">{cz ? "10 největších podle tržní kapitalizace · změna za 24 h · obnovuje se každou minutu" : "Top 10 coins by market cap · refreshed every minute"}</div>
+          <h2>{cz ? sk("Kryptoměny") : "Crypto"}</h2>
+          <div className="muted small">{cz ? sk("10 největších podle tržní kapitalizace · změna za 24 h · obnovuje se každou minutu") : "Top 10 coins by market cap · refreshed every minute"}</div>
         </div>
       </div>
-      {err && !coins.length && <div className="hint-box">{cz ? "Ceny kryptoměn se teď nepodařilo načíst. Zkusím to znovu za minutu." : "Could not load crypto prices. Retrying in a minute."}</div>}
-      {!coins.length && !err && <p className="muted">{cz ? "Načítám…" : "Loading…"}</p>}
+      {err && !coins.length && <div className="hint-box">{cz ? sk("Ceny kryptoměn se teď nepodařilo načíst. Zkusím to znovu za minutu.") : "Could not load crypto prices. Retrying in a minute."}</div>}
+      {!coins.length && !err && <p className="muted">{cz ? sk("Načítám…") : "Loading…"}</p>}
       {coins.length > 0 && (
         <ul className="wl3-list cr-list">
           {coins.map((c) => (
@@ -52,7 +53,7 @@ export default function Crypto({ lang }) {
                 <div className="wl3-name"><b>{c.name}</b><span className="wl3-pill">{c.symbol}</span></div>
                 <div className="wl3-sub">
                   <span className={`wl3-chg ${tone(c.change24h)}`}>{Number.isFinite(c.change24h) ? `${c.change24h > 0 ? "+" : ""}${fmtPct(c.change24h, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
-                  {Number.isFinite(c.change7d) && <span className={`cr-7dtag ${tone(c.change7d)}`}>7 {cz ? "dní" : "d"} {c.change7d > 0 ? "+" : ""}{fmtPct(c.change7d, lang, 1, false).replace(/\s/g, "")}</span>}
+                  {Number.isFinite(c.change7d) && <span className={`cr-7dtag ${tone(c.change7d)}`}>7 {cz ? sk("dní") : "d"} {c.change7d > 0 ? "+" : ""}{fmtPct(c.change7d, lang, 1, false).replace(/\s/g, "")}</span>}
                 </div>
               </div>
               <div className="wl3-spark"><MiniArea values={c.spark} width={110} height={34} /></div>
@@ -68,7 +69,7 @@ export default function Crypto({ lang }) {
         </ul>
       )}
       {sel && <CoinDetail coin={sel} lang={lang} onClose={() => setOpen(null)} />}
-      <p className="muted tiny" style={{ marginTop: 10 }}>{cz ? "Data: CoinGecko. Kryptoměny jsou velmi kolísavé – nejde o investiční doporučení." : "Data: CoinGecko. Crypto is highly volatile – not investment advice."}</p>
+      <p className="muted tiny" style={{ marginTop: 10 }}>{cz ? sk("Data: CoinGecko. Kryptoměny jsou velmi kolísavé – nejde o investiční doporučení.") : "Data: CoinGecko. Crypto is highly volatile – not investment advice."}</p>
     </section>
   );
 }
@@ -104,16 +105,16 @@ function CoinDetail({ coin, lang, onClose }) {
           {RANGES.map(([d, l]) => <button key={d} className={days === d ? "active" : ""} onClick={() => setDays(d)}>{l}</button>)}
         </div>
         <div className="cr-chart">
-          {hist == null ? <p className="muted">…</p> : vals.length < 2 ? <p className="muted small">{cz ? "Graf teď není k dispozici, zkuste to za chvíli." : "Chart not available right now."}</p> : <MiniArea values={vals} width={640} height={220} />}
+          {hist == null ? <p className="muted">…</p> : vals.length < 2 ? <p className="muted small">{cz ? sk("Graf teď není k dispozici, zkuste to za chvíli.") : "Chart not available right now."}</p> : <MiniArea values={vals} width={640} height={220} />}
         </div>
-        {Number.isFinite(ch) && <div className="small" style={{ margin: "6px 0 10px" }}>{cz ? "Za zvolené období" : "Over the period"}: <b className={tone(ch)}>{fmtPct(ch, lang, 1)}</b> · {cz ? "rozpětí" : "range"} {usd(lo, lang)} – {usd(hi, lang)}</div>}
+        {Number.isFinite(ch) && <div className="small" style={{ margin: "6px 0 10px" }}>{cz ? sk("Za zvolené období") : "Over the period"}: <b className={tone(ch)}>{fmtPct(ch, lang, 1)}</b> · {cz ? sk("rozpětí") : "range"} {usd(lo, lang)} – {usd(hi, lang)}</div>}
         <div className="pc-stats">
-          {stat(cz ? "Tržní kapitalizace" : "Market cap", big(coin.marketCap, lang))}
-          {stat(cz ? "Objem za 24 h" : "24h volume", big(coin.volume, lang))}
-          {stat(cz ? "Rozpětí 24 h" : "24h range", `${usd(coin.low24h, lang)} – ${usd(coin.high24h, lang)}`)}
-          {stat(cz ? "Změna 1 h / 7 dní" : "1h / 7d change", `${fmtPct(coin.change1h, lang, 1)} / ${fmtPct(coin.change7d, lang, 1)}`)}
-          {stat(cz ? "Historické maximum" : "All-time high", `${usd(coin.ath, lang)} (${fmtPct(coin.athChange, lang, 0)})`)}
-          {stat(cz ? "V oběhu" : "Circulating", `${fmtNum(coin.supply, lang, 0)} ${coin.symbol}`)}
+          {stat(cz ? sk("Tržní kapitalizace") : "Market cap", big(coin.marketCap, lang))}
+          {stat(cz ? sk("Objem za 24 h") : "24h volume", big(coin.volume, lang))}
+          {stat(cz ? sk("Rozpětí 24 h") : "24h range", `${usd(coin.low24h, lang)} – ${usd(coin.high24h, lang)}`)}
+          {stat(cz ? sk("Změna 1 h / 7 dní") : "1h / 7d change", `${fmtPct(coin.change1h, lang, 1)} / ${fmtPct(coin.change7d, lang, 1)}`)}
+          {stat(cz ? sk("Historické maximum") : "All-time high", `${usd(coin.ath, lang)} (${fmtPct(coin.athChange, lang, 0)})`)}
+          {stat(cz ? sk("V oběhu") : "Circulating", `${fmtNum(coin.supply, lang, 0)} ${coin.symbol}`)}
         </div>
       </div>
     </div>

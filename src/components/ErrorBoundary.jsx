@@ -1,5 +1,6 @@
 import { reportError } from "../lib/errlog.js";
 import { Component } from "react";
+import { sk } from "../lib/tr.js";
 
 // Catches a crash in one part of the app so the whole screen does not go black.
 // Shows a short message with "Try again"; the rest of the app keeps working.
@@ -24,11 +25,11 @@ export default class ErrorBoundary extends Component {
     const cz = this.props.lang !== "en";
     const box = (
       <section className="card" role="alert" style={{ textAlign: "center", padding: 28 }}>
-        <h2 style={{ fontSize: 18 }}>{cz ? "Tuhle část se nepodařilo zobrazit" : "This part could not be displayed"}</h2>
-        <p className="muted">{cz ? "Něco se pokazilo při načítání dat. Ostatní části aplikace fungují dál." : "Something went wrong while loading data. The rest of the app keeps working."}</p>
+        <h2 style={{ fontSize: 18 }}>{cz ? sk("Tuhle část se nepodařilo zobrazit") : "This part could not be displayed"}</h2>
+        <p className="muted">{cz ? sk("Něco se pokazilo při načítání dat. Ostatní části aplikace fungují dál.") : "Something went wrong while loading data. The rest of the app keeps working."}</p>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          <button className="btn" onClick={() => this.setState({ error: null })}>{cz ? "Zkusit znovu" : "Try again"}</button>
-          {this.props.onBack && <button className="btn secondary" onClick={() => { this.setState({ error: null }); this.props.onBack(); }}>{cz ? "Zpět" : "Back"}</button>}
+          <button className="btn" onClick={() => this.setState({ error: null })}>{cz ? sk("Zkusit znovu") : "Try again"}</button>
+          {this.props.onBack && <button className="btn secondary" onClick={() => { this.setState({ error: null }); this.props.onBack(); }}>{cz ? sk("Zpět") : "Back"}</button>}
         </div>
       </section>
     );

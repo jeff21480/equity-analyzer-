@@ -59,9 +59,9 @@ export default async function handler(req, res) {
         const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
         let d;
         if (req.query.deep === "data") d = await deepData(sym);
-        else if (req.query.deep === "part" && req.method === "POST") d = await deepPart(String(b.part || ""), sym, b.data || {});
+        else if (req.query.deep === "part" && req.method === "POST") d = await deepPart(String(b.part || ""), sym, b.data || {}, req.query.lang);
         else if (req.query.deep === "final" && req.method === "POST") {
-          d = await deepFinal(sym, String(b.name || "").slice(0, 80), (Array.isArray(b.parts) ? b.parts : []).slice(0, 3).map(String));
+          d = await deepFinal(sym, String(b.name || "").slice(0, 80), (Array.isArray(b.parts) ? b.parts : []).slice(0, 3).map(String), req.query.lang);
           // one credit is used when the analysis is finished
           if (!d.error && !acc.admin) d.left = await addDeepCredits(acc.user.id, -1).catch(() => Math.max(0, acc.deep - 1));
           if (!d.error) await logAiUse(acc.user.id, "deep", sym);
@@ -81,7 +81,7 @@ export default async function handler(req, res) {
         const q = String(b.question || "").trim().slice(0, 500);
         if (req.method !== "POST" || q.length < 3) { res.status(400).json({ error: "bad_question" }); return; }
         const prev = (Array.isArray(b.prev) ? b.prev : []).slice(-4).map((x) => ({ q: String(x?.q || "").slice(0, 500), a: String(x?.a || "").slice(0, 2500) }));
-        const d = await askAboutCompany(symbol.toUpperCase().slice(0, 20), String(b.name || "").slice(0, 80), String(b.context || "").slice(0, 30000), q, prev);
+        const d = await askAboutCompany(symbol.toUpperCase().slice(0, 20), String(b.name || "").slice(0, 80), String(b.context || "").slice(0, 30000), q, prev, req.query.lang);
         if (d?.a) await logAiUse(acc.user.id, "ask", symbol.toUpperCase());
         res.status(200).json(d);
       } catch (e) {
@@ -91,7 +91,7 @@ export default async function handler(req, res) {
     }
     try {
       const nm = String(req.query.name || "").slice(0, 80);
-      const d = req.query.analysis ? await companyAnalysis(symbol.toUpperCase().slice(0, 20), nm) : await companyAbout(symbol, nm);
+      const d = req.query.analysis ? await companyAnalysis(symbol.toUpperCase().slice(0, 20), nm, req.query.lang) : await companyAbout(symbol, nm, req.query.lang);
       if (d && !d.error && d.text) {
         await logAiUse(acc.user.id, req.query.analysis ? "analysis" : "about", symbol.toUpperCase(), trialRun ? { ai_trial_used: true } : {});
         if (trialRun) d.trialUsed = true;

@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import Donut from "./Donut.jsx";
 import { fmtDate, fmtMoney, fmtPct } from "../lib/format.js";
 import { quoteSymbol } from "../data/provider.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
     title: "Dividendy z mých akcí", year: "Ročně", month: "Měsíčně (průměr)", yield: "Dividendový výnos portfolia",
-    payers: (n, m) => `${n} z ${m} akcií vyplácí dividendu`, byStock: "Odkud dividendy jdou", byMonth: "Kdy přijdou (příštích 12 měsíců)",
+    payers: (n, m) => sk`${n} z ${m} akcií vyplácí dividendu`, byStock: "Odkud dividendy jdou", byMonth: "Kdy přijdou (příštích 12 měsíců)",
     perYear: "za rok", perMonth: "za měsíc", upcoming: "Nejbližší výplaty", none: "Žádná z vašich akcií zatím nevyplácí dividendu.",
     other: "Ostatní", total: "Ročně celkem", demo: "Dividendy jsou zatím ukázkové – skutečné se zobrazí po připojení dat.",
     note: "Odhad podle aktuální dividendy a počtu kusů, před zdaněním.",
@@ -85,7 +86,7 @@ export function useDivHistory(symbols) {
 }
 
 export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen, received }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [per, setPer] = useState("year");
   const hist = useDivHistory(stocks.filter((r) => r.sector !== "crypto").map((r) => quoteSymbol(r)));
   const rows = dividendRows(stocks, fundamentals, hist);
@@ -124,7 +125,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
             <div className="div-kpi main"><span>{T.year}</span><b>{fmtMoney(totalYear, baseCcy, lang, 0)}</b></div>
             <div className="div-kpi"><span>{T.month}</span><b>{fmtMoney(totalYear / 12, baseCcy, lang, 0)}</b></div>
             <div className="div-kpi"><span>{T.yield}</span><b>{fmtPct(totalValue ? (totalYear / totalValue) * 100 : NaN, lang, 2, false)}</b></div>
-            {Number.isFinite(received) && received > 0 && <div className="div-kpi"><span>{lang === "en" ? "Received, last 12 months" : "Skutečně přijato za 12 měs."}</span><b className="up">{fmtMoney(received, baseCcy, lang, 0)}</b></div>}
+            {Number.isFinite(received) && received > 0 && <div className="div-kpi"><span>{lang === "en" ? "Received, last 12 months" : sk("Skutečně přijato za 12 měs.")}</span><b className="up">{fmtMoney(received, baseCcy, lang, 0)}</b></div>}
           </div>
           <div className="muted small">{T.payers(payers.length, rows.length)}</div>
 
@@ -158,7 +159,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
               <li key={u.ticker}><b>{u.ticker}</b><span className="muted">{fmtDate(isoLocal(u.date), lang)}</span><span className="up">+{fmtMoney(u.amount, baseCcy, lang, 0)}</span></li>
             ))}
           </ul>
-          <p className="muted tiny">{T.note}{anyReal ? (lang === "en" ? " Dates and amounts follow the company's payments in the last two years." : " Termíny a částky vycházejí ze skutečných výplat firmy za poslední 2 roky (výplata zhruba 3 týdny po rozhodném dni).") : ""}{isDemo ? " " + T.demo : ""}</p>
+          <p className="muted tiny">{T.note}{anyReal ? (lang === "en" ? " Dates and amounts follow the company's payments in the last two years." : sk(" Termíny a částky vycházejí ze skutečných výplat firmy za poslední 2 roky (výplata zhruba 3 týdny po rozhodném dni).")) : ""}{isDemo ? " " + T.demo : ""}</p>
         </>
       )}
     </div>
@@ -198,15 +199,15 @@ export function DivToday({ stocks, baseCcy, lang }) {
   if (!news.length) return null;
   const pay = news.filter((n) => n.kind === "pay"), ex = news.filter((n) => n.kind === "ex");
   const m = (v) => `≈ ${fmtMoney(v, baseCcy, lang, 0)}`;
-  const when = (n) => (n.days === 0 ? (cz ? "dnes" : "today") : n.days === 1 ? (cz ? "včera" : "yesterday") : fmtDate(n.date, lang));
+  const when = (n) => (n.days === 0 ? (cz ? sk("dnes") : "today") : n.days === 1 ? (cz ? sk("včera") : "yesterday") : fmtDate(n.date, lang));
   return (
     <div className="div-today" role="status">
       <span className="div-today-ic" aria-hidden="true">💰</span>
       <div>
-        {pay.length > 0 && <div><b>{cz ? "Dividenda na cestě:" : "Dividend on its way:"}</b> {pay.map((n) => <span key={n.ticker} className="div-today-it"><b>{n.ticker}</b> {m(n.value)}</span>)}
-          <span className="muted small"> · {cz ? "kolem těchto dnů ji broker obvykle připisuje (odhad, přesný den potvrdí výpis)" : "usually credited around now (estimate)"}</span></div>}
-        {ex.length > 0 && <div><b>{cz ? "Máte nárok na dividendu:" : "You've earned a dividend:"}</b> {ex.map((n) => <span key={n.ticker} className="div-today-it"><b>{n.ticker}</b> {m(n.value)} <span className="muted small">({cz ? "rozhodný den" : "ex-date"} {when(n)})</span></span>)}
-          <span className="muted small"> · {cz ? "peníze přijdou obvykle za 2–4 týdny" : "money usually arrives in 2–4 weeks"}</span></div>}
+        {pay.length > 0 && <div><b>{cz ? sk("Dividenda na cestě:") : "Dividend on its way:"}</b> {pay.map((n) => <span key={n.ticker} className="div-today-it"><b>{n.ticker}</b> {m(n.value)}</span>)}
+          <span className="muted small"> · {cz ? sk("kolem těchto dnů ji broker obvykle připisuje (odhad, přesný den potvrdí výpis)") : "usually credited around now (estimate)"}</span></div>}
+        {ex.length > 0 && <div><b>{cz ? sk("Máte nárok na dividendu:") : "You've earned a dividend:"}</b> {ex.map((n) => <span key={n.ticker} className="div-today-it"><b>{n.ticker}</b> {m(n.value)} <span className="muted small">({cz ? sk("rozhodný den") : "ex-date"} {when(n)})</span></span>)}
+          <span className="muted small"> · {cz ? sk("peníze přijdou obvykle za 2–4 týdny") : "money usually arrives in 2–4 weeks"}</span></div>}
       </div>
     </div>
   );

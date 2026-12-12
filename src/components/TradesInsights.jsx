@@ -4,6 +4,7 @@ import { sectorLabel } from "../lib/sectors.js";
 import { fxRate } from "../data/provider.js";
 import { twr } from "./PortfolioHistory.jsx";
 import { fmtDate, fmtMoney, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // "Analýza" in the Obchody tab: month map of realised results, what helped / hurt,
 // sectors with their result and how the weights moved since purchase.
@@ -33,7 +34,7 @@ function MonthMap({ trades, ccy, lang }) {
   const worst = vals.reduce((w, x) => (!w || x[1] < w[1] ? x : w), null);
   const avg = vals.reduce((s, x) => s + x[1], 0) / vals.length;
   const pos = vals.filter((x) => x[1] > 0).length;
-  const names = cz ? MONTHS_CZ : MONTHS_EN;
+  const names = cz ? sk(MONTHS_CZ) : MONTHS_EN;
   const lbl = (k) => `${names[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}`;
   const short = (v) => {
     const a = Math.abs(v);
@@ -42,18 +43,18 @@ function MonthMap({ trades, ccy, lang }) {
   };
   return (
     <section className="ti-card">
-      <h3 className="ti-h">🗓️ {cz ? "Mapa měsíců" : "Month map"} <span className="muted small">{cz ? "· uzavřené obchody, výsledek v penězích" : "· closed trades, result in money"}</span></h3>
+      <h3 className="ti-h">🗓️ {cz ? sk("Mapa měsíců") : "Month map"} <span className="muted small">{cz ? sk("· uzavřené obchody, výsledek v penězích") : "· closed trades, result in money"}</span></h3>
       <div className="ti-kpis">
-        <div><span>{cz ? "Nejlepší měsíc" : "Best month"}</span><b className="up">{fmtSignedMoney(best[1], ccy, lang, 0)}</b><em>{lbl(best[0])}</em></div>
-        <div><span>{cz ? "Nejhorší měsíc" : "Worst month"}</span><b className={tone(worst[1])}>{fmtSignedMoney(worst[1], ccy, lang, 0)}</b><em>{lbl(worst[0])}</em></div>
-        <div><span>{cz ? "Průměr na měsíc" : "Monthly average"}</span><b className={tone(avg)}>{fmtSignedMoney(avg, ccy, lang, 0)}</b><em>{cz ? `z ${vals.length} měsíců s obchody` : `${vals.length} months traded`}</em></div>
-        <div><span>{cz ? "V plusu" : "Positive"}</span><b>{pos} / {vals.length}</b><div className="ti-ratio"><i style={{ width: `${(pos / vals.length) * 100}%` }} /></div></div>
+        <div><span>{cz ? sk("Nejlepší měsíc") : "Best month"}</span><b className="up">{fmtSignedMoney(best[1], ccy, lang, 0)}</b><em>{lbl(best[0])}</em></div>
+        <div><span>{cz ? sk("Nejhorší měsíc") : "Worst month"}</span><b className={tone(worst[1])}>{fmtSignedMoney(worst[1], ccy, lang, 0)}</b><em>{lbl(worst[0])}</em></div>
+        <div><span>{cz ? sk("Průměr na měsíc") : "Monthly average"}</span><b className={tone(avg)}>{fmtSignedMoney(avg, ccy, lang, 0)}</b><em>{cz ? sk`z ${vals.length} měsíců s obchody` : `${vals.length} months traded`}</em></div>
+        <div><span>{cz ? sk("V plusu") : "Positive"}</span><b>{pos} / {vals.length}</b><div className="ti-ratio"><i style={{ width: `${(pos / vals.length) * 100}%` }} /></div></div>
       </div>
       <div className="ti-map-wrap">
         <div className="ti-map">
           <div className="ti-mh" />
           {names.map((n) => <div key={n} className="ti-mh">{n}</div>)}
-          <div className="ti-mh">{cz ? "Rok" : "Year"}</div>
+          <div className="ti-mh">{cz ? sk("Rok") : "Year"}</div>
           {years.map((y) => {
             const sum = names.reduce((s, _, i) => s + num(m.get(`${y}-${String(i + 1).padStart(2, "0")}`)), 0);
             return [
@@ -97,26 +98,26 @@ function Movers({ rows, trades, ccy, lang }) {
   const max = Math.max(1, ...[...ups, ...downs].map((x) => Math.abs(x.v)));
   const col = (items, kind) => (
     <div className={`ti-mv ${kind}`}>
-      <div className="ti-mv-head">{kind === "up" ? (cz ? "🚀 Tahouni" : "🚀 Lifted") : (cz ? "⚓ Brzdy" : "⚓ Dragged")}</div>
+      <div className="ti-mv-head">{kind === "up" ? (cz ? sk("🚀 Tahouni") : "🚀 Lifted") : (cz ? sk("⚓ Brzdy") : "⚓ Dragged")}</div>
       {items.length ? items.map((x) => (
         <div key={x.tk} className="ti-mv-row">
           <b>{x.tk}</b>
           <div className="ti-mv-bar"><i style={{ width: `${Math.max(4, (Math.abs(x.v) / max) * 100)}%` }} /></div>
           <span className={tone(x.v)}>{fmtSignedMoney(x.v, ccy, lang, 0)}</span>
         </div>
-      )) : <p className="muted small">{cz ? "Nic tu není." : "Nothing here."}</p>}
+      )) : <p className="muted small">{cz ? sk("Nic tu není.") : "Nothing here."}</p>}
     </div>
   );
   return (
     <section className="ti-card">
       <div className="ti-h-row">
-        <h3 className="ti-h">⚖️ {cz ? "Tahouni a brzdy" : "Lifted & dragged"}</h3>
+        <h3 className="ti-h">⚖️ {cz ? sk("Tahouni a brzdy") : "Lifted & dragged"}</h3>
         <div className="ti-seg">
-          <button className={mode === "all" ? "on" : ""} onClick={() => setMode("all")}>{cz ? "Celkem" : "Total"}</button>
-          <button className={mode === "day" ? "on" : ""} onClick={() => setMode("day")}>{cz ? "Dnes" : "Today"}</button>
+          <button className={mode === "all" ? "on" : ""} onClick={() => setMode("all")}>{cz ? sk("Celkem") : "Total"}</button>
+          <button className={mode === "day" ? "on" : ""} onClick={() => setMode("day")}>{cz ? sk("Dnes") : "Today"}</button>
         </div>
       </div>
-      <p className="muted small ti-note">{mode === "all" ? (cz ? "Otevřené pozice (nerealizovaný zisk) + už uzavřené obchody dohromady, podle akcie." : "Open positions plus closed trades, per stock.") : (cz ? "Dnešní pohyb otevřených pozic." : "Today's move of open positions.")}</p>
+      <p className="muted small ti-note">{mode === "all" ? (cz ? sk("Otevřené pozice (nerealizovaný zisk) + už uzavřené obchody dohromady, podle akcie.") : "Open positions plus closed trades, per stock.") : (cz ? sk("Dnešní pohyb otevřených pozic.") : "Today's move of open positions.")}</p>
       <div className="ti-mv-grid">{col(ups, "up")}{col(downs, "down")}</div>
     </section>
   );
@@ -136,7 +137,7 @@ function Sectors({ rows, total, ccy, lang }) {
   if (!list.length || !(total.value > 0)) return null;
   return (
     <section className="ti-card">
-      <h3 className="ti-h">🧩 {cz ? "Sektory a jejich výsledek" : "Sectors and their result"}</h3>
+      <h3 className="ti-h">🧩 {cz ? sk("Sektory a jejich výsledek") : "Sectors and their result"}</h3>
       <div className="ti-stack">
         {list.map((x, i) => <i key={x.key} style={{ width: `${(x.value / total.value) * 100}%`, background: SECTOR_COLORS[i % SECTOR_COLORS.length] }} title={`${sectorLabel(x.key, lang)} ${fmtPct((x.value / total.value) * 100, lang, 1, false)}`} />)}
       </div>
@@ -179,15 +180,15 @@ function Weights({ rows, total, ccy, lang }) {
   const shown = all ? list : list.slice(0, 10);
   return (
     <section className="ti-card">
-      <h3 className="ti-h">⏳ {cz ? "Při nákupu × dnes" : "At purchase × today"}</h3>
-      <p className="muted small ti-note">{cz ? "Jakou váhu měla akcie, když jste ji koupil (podle zaplacené částky), a jakou má dnes. Příspěvek = o kolik procent pohnula celým portfoliem." : "Weight by amount paid vs weight today; contribution = effect on the whole portfolio."}</p>
+      <h3 className="ti-h">⏳ {cz ? sk("Při nákupu × dnes") : "At purchase × today"}</h3>
+      <p className="muted small ti-note">{cz ? sk("Jakou váhu měla akcie, když jste ji koupil (podle zaplacené částky), a jakou má dnes. Příspěvek = o kolik procent pohnula celým portfoliem.") : "Weight by amount paid vs weight today; contribution = effect on the whole portfolio."}</p>
       <div className="table-wrap">
         <table className="positions ti-w">
           <thead><tr>
-            <th>{cz ? "Akcie" : "Stock"}</th>
-            <th>{cz ? "Váha: nákup → dnes" : "Weight: buy → now"}</th>
-            <th className="num">{cz ? "Příspěvek" : "Contribution"}</th>
-            <th className="num">{cz ? "z toho měna" : "of which FX"}</th>
+            <th>{cz ? sk("Akcie") : "Stock"}</th>
+            <th>{cz ? sk("Váha: nákup → dnes") : "Weight: buy → now"}</th>
+            <th className="num">{cz ? sk("Příspěvek") : "Contribution"}</th>
+            <th className="num">{cz ? sk("z toho měna") : "of which FX"}</th>
           </tr></thead>
           <tbody>
             {shown.map((r) => {
@@ -211,7 +212,7 @@ function Weights({ rows, total, ccy, lang }) {
           </tbody>
         </table>
       </div>
-      {list.length > 10 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? "Zobrazit méně" : "Show less") : (cz ? `Zobrazit všech ${list.length}` : `Show all ${list.length}`)}</button>}
+      {list.length > 10 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? sk("Zobrazit méně") : "Show less") : (cz ? sk`Zobrazit všech ${list.length}` : `Show all ${list.length}`)}</button>}
     </section>
   );
 }
@@ -219,7 +220,7 @@ function Weights({ rows, total, ccy, lang }) {
 // ---------- "Cesta portfolia": value vs money put in, plus key moments ----------
 function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
   const cz = lang !== "en";
-  const names = cz ? MONTHS_CZ : MONTHS_EN;
+  const names = cz ? sk(MONTHS_CZ) : MONTHS_EN;
   const lbl = (k) => `${names[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`;
   const [hover, setHover] = useState(null);
 
@@ -246,24 +247,24 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
   const moments = [];
   const sold = trades.filter((t) => Number.isFinite(t.costAcc) && Number.isFinite(t.pl));
   const big = sold.reduce((b, t) => (!b || t.costAcc + t.pl > b.costAcc + b.pl ? t : b), null);
-  if (big) moments.push({ ic: "💼", when: String(big.closeTime).slice(0, 7), title: cz ? "Největší prodej" : "Largest sale", main: `${big.ticker} ${cz ? "za" : "for"} ${fmtMoney(big.costAcc + big.pl, ccy, lang, 0)}`, sub: `${cz ? "výsledek" : "result"} ${fmtSignedMoney(big.pl, ccy, lang, 0)}`, t: tone(big.pl) });
+  if (big) moments.push({ ic: "💼", when: String(big.closeTime).slice(0, 7), title: cz ? sk("Největší prodej") : "Largest sale", main: `${big.ticker} ${cz ? sk("za") : "for"} ${fmtMoney(big.costAcc + big.pl, ccy, lang, 0)}`, sub: `${cz ? sk("výsledek") : "result"} ${fmtSignedMoney(big.pl, ccy, lang, 0)}`, t: tone(big.pl) });
   const bestT = sold.reduce((b, t) => (!b || t.pl > b.pl ? t : b), null);
-  if (bestT && bestT !== big && bestT.pl > 0) moments.push({ ic: "🎯", when: String(bestT.closeTime).slice(0, 7), title: cz ? "Nejlepší obchod" : "Best trade", main: bestT.ticker, sub: fmtSignedMoney(bestT.pl, ccy, lang, 0), t: "up" });
+  if (bestT && bestT !== big && bestT.pl > 0) moments.push({ ic: "🎯", when: String(bestT.closeTime).slice(0, 7), title: cz ? sk("Nejlepší obchod") : "Best trade", main: bestT.ticker, sub: fmtSignedMoney(bestT.pl, ccy, lang, 0), t: "up" });
   const mm = new Map();
   for (const t of trades) { const k = String(t.closeTime || "").slice(0, 7); if (k.length === 7 && Number.isFinite(t.pl)) mm.set(k, (mm.get(k) || 0) + t.pl); }
   const bestM = [...mm].reduce((b, x) => (!b || x[1] > b[1] ? x : b), null);
-  if (bestM && bestM[1] > 0) moments.push({ ic: "🏆", when: bestM[0], title: cz ? "Nejlepší měsíc (prodeje)" : "Best month (sales)", main: fmtSignedMoney(bestM[1], ccy, lang, 0), t: "up" });
+  if (bestM && bestM[1] > 0) moments.push({ ic: "🏆", when: bestM[0], title: cz ? sk("Nejlepší měsíc (prodeje)") : "Best month (sales)", main: fmtSignedMoney(bestM[1], ccy, lang, 0), t: "up" });
   const divM = flowMonths.reduce((b, m) => (flows[m].div > 0 && (!b || flows[m].div > flows[b].div) ? m : b), null);
-  if (divM) moments.push({ ic: "💸", when: divM, title: cz ? "Nejvyšší dividendy" : "Top dividend month", main: fmtMoney(flows[divM].div, ccy, lang, 0), t: "up" });
+  if (divM) moments.push({ ic: "💸", when: divM, title: cz ? sk("Nejvyšší dividendy") : "Top dividend month", main: fmtMoney(flows[divM].div, ccy, lang, 0), t: "up" });
   const depM = flowMonths.reduce((b, m) => (flows[m].dep > 0 && (!b || flows[m].dep > flows[b].dep) ? m : b), null);
-  if (depM) moments.push({ ic: "🏦", when: depM, title: cz ? "Největší vklad" : "Largest deposit", main: fmtMoney(flows[depM].dep, ccy, lang, 0) });
+  if (depM) moments.push({ ic: "🏦", when: depM, title: cz ? sk("Největší vklad") : "Largest deposit", main: fmtMoney(flows[depM].dep, ccy, lang, 0) });
   if (vals.length >= 5) {
     // deepest fall without the effect of deposits (time-weighted)
     const r = twr(vals.map((x) => ({ v: x.v, inv: x.inv, rl: x.rl, cf: x.cf })));
     let peak = 0, peakI = 0, dd = 0, ddI = 0, ddPeak = 0;
     r.forEach((x, i) => { const lvl = 100 + x; if (lvl > peak) { peak = lvl; peakI = i; } const d = (lvl / peak - 1) * 100; if (d < dd) { dd = d; ddI = i; ddPeak = peakI; } });
     const lastLvl = 100 + r[r.length - 1];
-    if (dd < -0.5) moments.push({ ic: "📉", when: vals[ddI].d.slice(0, 7), title: cz ? "Nejhlubší propad" : "Deepest fall", main: fmtPct(dd, lang, 1), sub: lastLvl >= (100 + r[ddPeak]) ? (cz ? "už se vrátilo nad maximum" : "recovered") : (cz ? "zatím pod předchozím maximem" : "still below the peak"), t: "down" });
+    if (dd < -0.5) moments.push({ ic: "📉", when: vals[ddI].d.slice(0, 7), title: cz ? sk("Nejhlubší propad") : "Deepest fall", main: fmtPct(dd, lang, 1), sub: lastLvl >= (100 + r[ddPeak]) ? (cz ? sk("už se vrátilo nad maximum") : "recovered") : (cz ? sk("zatím pod předchozím maximem") : "still below the peak"), t: "down" });
   }
   moments.sort((a, b) => b.when.localeCompare(a.when));
 
@@ -301,11 +302,11 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
 
   return (
     <section className="ti-card ti-tm">
-      <h3 className="ti-h">🧭 {cz ? "Cesta portfolia" : "Portfolio journey"} {t0s && <span className="muted small">· {lbl(t0s)} – {cz ? "dnes" : "today"}</span>}</h3>
+      <h3 className="ti-h">🧭 {cz ? sk("Cesta portfolia") : "Portfolio journey"} {t0s && <span className="muted small">· {lbl(t0s)} – {cz ? sk("dnes") : "today"}</span>}</h3>
       <div className="ti-tm-top">
-        {last && <div><span>{cz ? "Hodnota dnes" : "Value today"}</span><b>{fmtMoney(last.v, ccy, lang, 0)}</b></div>}
-        {Number.isFinite(depNow) && <div><span>{useInv ? (cz ? "Zaplaceno za držené akcie" : "Cost of holdings") : (cz ? "Vloženo (vklady − výběry)" : "Net deposits")}</span><b>{fmtMoney(depNow, ccy, lang, 0)}</b></div>}
-        {last && Number.isFinite(depNow) && <div><span>{cz ? "Rozdíl" : "Difference"}</span><b className={tone(last.v - depNow)}>{fmtSignedMoney(last.v - depNow, ccy, lang, 0)}</b></div>}
+        {last && <div><span>{cz ? sk("Hodnota dnes") : "Value today"}</span><b>{fmtMoney(last.v, ccy, lang, 0)}</b></div>}
+        {Number.isFinite(depNow) && <div><span>{useInv ? (cz ? sk("Zaplaceno za držené akcie") : "Cost of holdings") : (cz ? sk("Vloženo (vklady − výběry)") : "Net deposits")}</span><b>{fmtMoney(depNow, ccy, lang, 0)}</b></div>}
+        {last && Number.isFinite(depNow) && <div><span>{cz ? sk("Rozdíl") : "Difference"}</span><b className={tone(last.v - depNow)}>{fmtSignedMoney(last.v - depNow, ccy, lang, 0)}</b></div>}
       </div>
       {hasChart && (
         <div className="ti-tm-chart">
@@ -320,17 +321,17 @@ function TimeMachine({ accounts, history, showValue, trades, ccy, lang }) {
           <div className="ti-ticks">{ticks.map((m, i) => i % every === 0 && <span key={m} style={{ left: `${(X(`${m}-01`) / W) * 100}%` }}>{names[Number(m.slice(5)) - 1]}{m.endsWith("-01") ? ` ${m.slice(2, 4)}` : ""}</span>)}</div>
           {hover && <div className="ti-tip">{fmtDate(hover.d, lang)} · <b>{fmtMoney(hover.v, ccy, lang, 0)}</b></div>}
           <div className="ti-legend">
-            {vals.length >= 2 && <span><i className="val" />{cz ? "Hodnota portfolia" : "Portfolio value"}</span>}
-            {step && <span><i className="dep" />{useInv ? (cz ? "Zaplaceno (nákupní cena)" : "Cost") : (cz ? "Vložené peníze" : "Money put in")}</span>}
+            {vals.length >= 2 && <span><i className="val" />{cz ? sk("Hodnota portfolia") : "Portfolio value"}</span>}
+            {step && <span><i className="dep" />{useInv ? (cz ? sk("Zaplaceno (nákupní cena)") : "Cost") : (cz ? sk("Vložené peníze") : "Money put in")}</span>}
           </div>
         </div>
       )}
-      {vals.some((x) => x.bf) && <p className="muted tiny ti-note">{cz ? "Starší hodnoty jsou dopočítané z nákupů a prodejů ve výpisu a historických cen akcií a měn (orientačně, bez hotovosti a poplatků). Od začátku používání aplikace jde o skutečně zaznamenané hodnoty." : "Older values are rebuilt from the statement and historical prices (approximate)."}</p>}
-      {showValue && vals.length < 30 && !vals.some((x) => x.bf) && <p className="muted tiny ti-note">{cz ? `Hodnotu portfolia si aplikace zapisuje každý den${vals[0] ? ` (od ${fmtDate(vals[0].d, lang)})` : ""} – čára se bude prodlužovat.` : "Value is recorded daily from now on."}</p>}
-      {!flowMonths.length && <p className="muted tiny ti-note">{cz ? "Vklady a dividendy po měsících se ukážou po novém nahrání výpisu z XTB." : "Re-upload the statement to see deposits and dividends by month."}</p>}
+      {vals.some((x) => x.bf) && <p className="muted tiny ti-note">{cz ? sk("Starší hodnoty jsou dopočítané z nákupů a prodejů ve výpisu a historických cen akcií a měn (orientačně, bez hotovosti a poplatků). Od začátku používání aplikace jde o skutečně zaznamenané hodnoty.") : "Older values are rebuilt from the statement and historical prices (approximate)."}</p>}
+      {showValue && vals.length < 30 && !vals.some((x) => x.bf) && <p className="muted tiny ti-note">{cz ? sk`Hodnotu portfolia si aplikace zapisuje každý den${vals[0] ? sk` (od ${fmtDate(vals[0].d, lang)})` : ""} – čára se bude prodlužovat.` : "Value is recorded daily from now on."}</p>}
+      {!flowMonths.length && <p className="muted tiny ti-note">{cz ? sk("Vklady a dividendy po měsících se ukážou po novém nahrání výpisu z XTB.") : "Re-upload the statement to see deposits and dividends by month."}</p>}
       {moments.length > 0 && (
         <>
-          <h4 className="mini-title" style={{ marginTop: 12 }}>{cz ? "Klíčové okamžiky" : "Key moments"}</h4>
+          <h4 className="mini-title" style={{ marginTop: 12 }}>{cz ? sk("Klíčové okamžiky") : "Key moments"}</h4>
           <ol className="ti-tl">
             {moments.map((m) => (
               <li key={m.title}>
@@ -353,7 +354,7 @@ export default function TradesInsights({ portfolio, broker, quotes, sectorOverri
   const accounts = portfolio.brokers || {};
   const sub = { brokers: broker === "all" ? accounts : accounts[broker] ? { [broker]: accounts[broker] } : {} };
   const { rows, total } = buildOverview(sub, quotes, ccy, sectorOverrides);
-  if (!rows.length && !trades.length) return <p className="muted">{cz ? "Zatím tu nejsou žádná data – nahrajte výpis od brokera." : "No data yet."}</p>;
+  if (!rows.length && !trades.length) return <p className="muted">{cz ? sk("Zatím tu nejsou žádná data – nahrajte výpis od brokera.") : "No data yet."}</p>;
   return (
     <div className="ti">
       <TimeMachine accounts={sub.brokers} history={pfHistory} showValue={broker === "all" || Object.keys(accounts).length === 1} trades={trades} ccy={ccy} lang={lang} />

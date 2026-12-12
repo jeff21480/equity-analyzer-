@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { getFinancials } from "../data/provider.js";
 import { fmtNum, fmtPct } from "../lib/format.js";
 import Donut from "./Donut.jsx";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
     title: "Kam tečou peníze z tržeb", years: "Roky", quarters: "Čtvrtletí",
-    per100: (cur, p) => `Z každých 100 ${cur} tržeb zůstalo ${p} ${cur} čistého zisku.`,
-    per100Loss: (cur, p) => `Z každých 100 ${cur} tržeb firma ${p} ${cur} prodělala.`,
+    per100: (cur, p) => sk`Z každých 100 ${cur} tržeb zůstalo ${p} ${cur} čistého zisku.`,
+    per100Loss: (cur, p) => sk`Z každých 100 ${cur} tržeb firma ${p} ${cur} prodělala.`,
     segments: "Odkud tržby přicházejí", history: "Tržby a čistý zisk v čase",
     revenue: "Tržby", cogs: "Náklady na tržby", gross: "Hrubý zisk", opex: "Provozní náklady", op: "Provozní zisk", opLoss: "Provozní ztráta",
     net: "Čistý zisk", netLoss: "Čistá ztráta", taxOther: "Daně a ostatní", rnd: "Výzkum a vývoj", sga: "Prodej a správa", otherOpex: "Ostatní provozní",
@@ -91,7 +92,7 @@ function Flow({ nodes, links, cur, lang, T }) {
 }
 
 export default function FinancialFlow({ symbol, price, currency, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [period, setPeriod] = useState("annual");
   const [data, setData] = useState(null);
   const [idx, setIdx] = useState(-1);

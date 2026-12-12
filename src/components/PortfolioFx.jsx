@@ -1,12 +1,13 @@
 import { fxPrevRate, fxRate } from "../data/provider.js";
 import { fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
     title: "Vliv měny na portfolio", sub: "Jak kurzy měn (dolar, euro…) mění hodnotu vašich akcií v korunách.",
     today: "Dnes", todayFx: "z toho vliv měny", todayStock: "z toho pohyb akcií", since: "Od nákupu", sinceFx: "vliv měny", sinceStock: "pohyb cen akcií",
     exposure: "V jakých měnách máte peníze", rate: "Kurz dnes", change: "Změna dnes", effect: "Vliv dnes", share: "Podíl",
-    up: (c) => `${c} dnes posiluje – vašemu portfoliu v korunách to přidává.`, down: (c) => `${c} dnes oslabuje – vašemu portfoliu v korunách to ubírá.`,
+    up: (c) => sk`${c} dnes posiluje – vašemu portfoliu v korunách to přidává.`, down: (c) => sk`${c} dnes oslabuje – vašemu portfoliu v korunách to ubírá.`,
     note: "Vliv od nákupu se počítá z kurzu při nákupu, který vychází z výpisu. U akcií ve stejné měně jako účet ho výpis neuvádí.", demo: "Kurzy jsou zatím ukázkové.",
   },
   en: {
@@ -20,7 +21,7 @@ const L = {
 
 // rows: positions converted to `ccy` (valueAcc, investedAcc, plAcc, dayChangeAcc, qty, price, avgPrice, currency)
 export default function PortfolioFx({ rows, total, ccy, lang, demo }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const by = {};
   let dayFx = 0, sinceFx = 0, sincePrice = 0, sinceKnown = false;
   for (const r of rows) {
@@ -65,7 +66,7 @@ export default function PortfolioFx({ rows, total, ccy, lang, demo }) {
       </div>
       <h4 className="mini-title">{T.exposure}</h4>
       <table className="tbw-table">
-        <thead><tr><th>{lang === "en" ? "Currency" : "Měna"}</th><th className="num">{T.share}</th><th className="num">{T.rate}</th><th className="num">{T.change}</th><th className="num">{T.effect}</th></tr></thead>
+        <thead><tr><th>{lang === "en" ? "Currency" : sk("Měna")}</th><th className="num">{T.share}</th><th className="num">{T.rate}</th><th className="num">{T.change}</th><th className="num">{T.effect}</th></tr></thead>
         <tbody>
           {list.map(([c, g]) => {
             const now = fxRate(c, ccy), prev = fxPrevRate(c, ccy), ch = c === ccy ? 0 : (now / prev - 1) * 100;

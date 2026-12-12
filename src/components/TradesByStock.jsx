@@ -3,15 +3,16 @@ import { tradeStats } from "../lib/trades.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, fmtQty, fmtSignedMoney, tone } from "../lib/format.js";
 import { useLogos } from "../lib/useLogos.js";
 import TickerLogo from "./TickerLogo.jsx";
+import { sk } from "../lib/tr.js";
 
 const L = {
-  cz: { pAll: "Vše", pDay: "Den", pMonth: "Měsíc", pYear: "Rok", none: "V tomto období žádné uzavřené obchody.", open: "Kliknutím na akcii zobrazíte všechny její obchody", trades2: "Obchody", close: "Zavřít", date: "Otevřeno → zavřeno", qty: "Kusy", entry: "Vstup", exit: "Výstup", ret: "Zhodnocení", dur: "Doba", d: "d", title: "Výsledek podle akcií", sub: "Od nejziskovějších po nejztrátovější", symbol: "Akcie", all: "Celkem", long: "Long", short: "Short", trades: "obch.", pl: "zisk", win: "Úspěšnost", fees: "Poplatky", chart: "Graf", table: "Tabulka", more: (n) => `Zobrazit všech ${n}`, less: "Zobrazit méně", unknown: "bez nákupní ceny" },
+  cz: { pAll: "Vše", pDay: "Den", pMonth: "Měsíc", pYear: "Rok", none: "V tomto období žádné uzavřené obchody.", open: "Kliknutím na akcii zobrazíte všechny její obchody", trades2: "Obchody", close: "Zavřít", date: "Otevřeno → zavřeno", qty: "Kusy", entry: "Vstup", exit: "Výstup", ret: "Zhodnocení", dur: "Doba", d: "d", title: "Výsledek podle akcií", sub: "Od nejziskovějších po nejztrátovější", symbol: "Akcie", all: "Celkem", long: "Long", short: "Short", trades: "obch.", pl: "zisk", win: "Úspěšnost", fees: "Poplatky", chart: "Graf", table: "Tabulka", more: (n) => sk`Zobrazit všech ${n}`, less: "Zobrazit méně", unknown: "bez nákupní ceny" },
   en: { pAll: "All", pDay: "Day", pMonth: "Month", pYear: "Year", none: "No closed trades in this period.", open: "Click a stock to see all its trades", trades2: "Trades", close: "Close", date: "Opened → closed", qty: "Qty", entry: "Entry", exit: "Exit", ret: "Return", dur: "Duration", d: "d", title: "Result by stock", sub: "From most profitable to biggest loss", symbol: "Stock", all: "Total", long: "Long", short: "Short", trades: "trades", pl: "P/L", win: "Win rate", fees: "Fees", chart: "Chart", table: "Table", more: (n) => `Show all ${n}`, less: "Show less", unknown: "no buy price" },
 };
 export const tradeDir = (t) => t.dir || (/sell|short/i.test(t.side || "") && t.brokerId !== "revolut" ? "short" : "long");
 
 export default function TradesByStock({ trades, ccy, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [all, setAll] = useState(false);
   const [sel, setSel] = useState(null);
   const [per, setPer] = useState("all"); // all | day | month | year
@@ -23,8 +24,8 @@ export default function TradesByStock({ trades, ccy, lang }) {
     if (!k) return "";
     const [y, mo, da] = k.split("-").map(Number);
     if (per === "year") return String(y);
-    if (per === "month") return new Date(y, mo - 1, 1).toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { month: "long", year: "numeric" });
-    return new Date(y, mo - 1, da).toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
+    if (per === "month") return new Date(y, mo - 1, 1).toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { month: "long", year: "numeric" });
+    return new Date(y, mo - 1, da).toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
   };
   const periodTrades = per === "all" ? trades : trades.filter((t) => keyOf(t, per) === cur);
   const step = (dir) => { const i = options.indexOf(cur) + dir; if (i >= 0 && i < options.length) { setPick(options[i]); setSel(null); } };
@@ -117,7 +118,7 @@ export default function TradesByStock({ trades, ccy, lang }) {
             </div>
             <div className="table-wrap tbs-dscroll">
               <table className="positions">
-                <thead><tr><th>{T.date}</th><th>{T.long}/{T.short}</th><th className="num">{T.qty}</th><th className="num">{T.entry}</th><th className="num">{T.exit}</th><th className="num">{T.ret}</th><th className="num">{lang === "en" ? "P/L" : "Zisk"}</th><th className="num">{T.fees}</th><th className="num">{T.dur}</th></tr></thead>
+                <thead><tr><th>{T.date}</th><th>{T.long}/{T.short}</th><th className="num">{T.qty}</th><th className="num">{T.entry}</th><th className="num">{T.exit}</th><th className="num">{T.ret}</th><th className="num">{lang === "en" ? "P/L" : sk("Zisk")}</th><th className="num">{T.fees}</th><th className="num">{T.dur}</th></tr></thead>
                 <tbody>
                   {list.map((x, i) => {
                     const dir = tradeDir(x);

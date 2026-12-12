@@ -1,6 +1,7 @@
 import { portfolioHealth, RISK_LABELS } from "../lib/risk.js";
 import { fmtNum, fmtPct } from "../lib/format.js";
 import { sectorLabel } from "../lib/sectors.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
@@ -8,12 +9,12 @@ const L = {
     pRisk: "Riziko akcií", pSingle: "Největší pozice", pSector: "Rozložení do sektorů", pCount: "Počet akcií", pHigh: "Podíl rizikových akcií",
     mCount: "Počet akcií", mTop1: "Největší pozice", mTop3: "Top 3 pozice", mTop5: "Top 5 pozic", mSector: "Největší sektor", mSectors: "Počet sektorů",
     mProfit: "Akcie v zisku", mPl: "Celkový zisk/ztráta", mBrokers: "Počet brokerů", mCcy: "Měny", mYield: "Dividendový výnos",
-    tSingle: (tk, p) => `${tk} tvoří ${p} portfolia – zvažte, jestli nepřikupovat spíš jiné tituly.`,
-    tSector: (s, p) => `Sektor ${s} má ${p} – přidejte akcie z jiných odvětví (zdravotnictví, spotřeba, průmysl…).`,
-    tCount: (n) => n < 10 ? `Máte jen ${n} akcií. Kolem 10–30 titulů nebo ETF snižuje dopad jedné špatné firmy.` : `Máte ${n} pozic – hlídejte, ať se v nich vyznáte.`,
+    tSingle: (tk, p) => sk`${tk} tvoří ${p} portfolia – zvažte, jestli nepřikupovat spíš jiné tituly.`,
+    tSector: (s, p) => sk`Sektor ${s} má ${p} – přidejte akcie z jiných odvětví (zdravotnictví, spotřeba, průmysl…).`,
+    tCount: (n) => n < 10 ? sk`Máte jen ${n} akcií. Kolem 10–30 titulů nebo ETF snižuje dopad jedné špatné firmy.` : sk`Máte ${n} pozic – hlídejte, ať se v nich vyznáte.`,
     tRisk: "Hodně rizikových titulů. Stabilní firmy nebo široké ETF (např. na S&P 500) portfolio uklidní.",
-    tCcy: (c, p) => `${p} je v ${c}. Kurz měny ovlivní výsledek – to je dobré vědět.`,
-    sCount: "Dostatek titulů – dobrá diverzifikace.", sSingle: "Žádná akcie nemá přehnaně velkou váhu.", sSector: "Sektory jsou rozumně rozložené.", sRisk: "Převažují stabilnější akcie.", sDiv: (p) => `Portfolio vynáší dividendy (${p} ročně).`,
+    tCcy: (c, p) => sk`${p} je v ${c}. Kurz měny ovlivní výsledek – to je dobré vědět.`,
+    sCount: "Dostatek titulů – dobrá diverzifikace.", sSingle: "Žádná akcie nemá přehnaně velkou váhu.", sSector: "Sektory jsou rozumně rozložené.", sRisk: "Převažují stabilnější akcie.", sDiv: (p) => sk`Portfolio vynáší dividendy (${p} ročně).`,
   },
   en: {
     parts: "What the score is made of", metrics: "Key numbers", tips: "What would help", strengths: "What is good",
@@ -39,7 +40,7 @@ function scoreColor(s) {
 export default function HealthCard({ rows, sectors, stocks = rows, brokers = 1, divYield, lang, t }) {
   const h = portfolioHealth(rows, sectors);
   if (!h) return null;
-  const R = t.risk, T = L[lang] || L.cz;
+  const R = t.risk, T = sk(L[lang] || L.cz);
   const risky = [...stocks].filter((r) => r.risk >= 4).sort((a, b) => b.valueAcc - a.valueAcc);
   const total = stocks.reduce((s, r) => s + (Number.isFinite(r.valueAcc) ? r.valueAcc : 0), 0) || 1;
   const sorted = [...stocks].sort((a, b) => b.valueAcc - a.valueAcc);
@@ -82,7 +83,7 @@ export default function HealthCard({ rows, sectors, stocks = rows, brokers = 1, 
             <text x="65" y="90" textAnchor="middle" className="h2-of">/ 10</text>
           </svg>
           <div className="h2-label" style={{ color: scoreColor(h.score) }}>{h.score >= 7.5 ? R.good : h.score >= 5 ? R.ok : R.bad}</div>
-          <div className="muted small">{R.avgRisk}: <b>{fmtNum(h.weightedRisk, lang, 1)} / 5</b><br />({RISK_LABELS[lang][Math.round(h.weightedRisk)]})</div>
+          <div className="muted small">{R.avgRisk}: <b>{fmtNum(h.weightedRisk, lang, 1)} / 5</b><br />({sk(RISK_LABELS[lang] || RISK_LABELS.cz)[Math.round(h.weightedRisk)]})</div>
         </div>
         <div className="h2-parts">
           <h4 className="mini-title">{T.parts}</h4>

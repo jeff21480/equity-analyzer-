@@ -3,6 +3,7 @@
 // Claude researches it with web search. Needs the Vercel env var ANTHROPIC_API_KEY.
 // Only for signed-in users (each report costs money); responses are cached by the CDN.
 import Anthropic from "@anthropic-ai/sdk";
+import { langNote } from "./analysis.js";
 
 const SYSTEM = `Jsi analytik akcií, který píše pro začínající české investory.
 Píšeš česky, srozumitelně a věcně, bez žargonu (odborný pojem vždy krátce vysvětli).
@@ -26,7 +27,7 @@ Odrážky: co staví, rozšiřuje, uvádí na trh nebo plánuje v nejbližší d
 
 let client = null;
 
-export async function companyAbout(symbol, name) {
+export async function companyAbout(symbol, name, lang) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { error: "not_configured" };
   client ||= new Anthropic({ apiKey: key, maxRetries: 1, timeout: 55_000 });
@@ -39,7 +40,7 @@ export async function companyAbout(symbol, name) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: SYSTEM,
+    system: SYSTEM + langNote(lang),
     tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 }],
     messages: [{ role: "user", content: `Dnes je ${today}. Připrav rozbor firmy ${who}.` }],
   });

@@ -1,5 +1,6 @@
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtMoney } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // Coloured header that makes it obvious which broker's statement is shown.
 export default function BrokerBanner({ id, name, acc, kicker, lang, t, children, extra }) {
@@ -11,8 +12,8 @@ export default function BrokerBanner({ id, name, acc, kicker, lang, t, children,
         <h2 className="bk-name">{name}</h2>
         <div className="bk-meta">
           {extra}
-          {periodOf(acc.fileName) && <span>📅 {lang === "en" ? "Period" : "Období"}: <b>{periodOf(acc.fileName)}</b></span>}
-          {acc.reportDate && <span>🕒 {t.reportDate}: <b>{new Date(acc.reportDate).toLocaleDateString(lang === "en" ? "en-US" : "cs-CZ")}</b></span>}
+          {periodOf(acc.fileName) && <span>📅 {lang === "en" ? "Period" : sk("Období")}: <b>{periodOf(acc.fileName)}</b></span>}
+          {acc.reportDate && <span>🕒 {t.reportDate}: <b>{new Date(acc.reportDate).toLocaleDateString(lang === "en" ? "en-US" : sk("cs-CZ"))}</b></span>}
           <span>💱 {t.accountCcy}: <b>{acc.accountCurrency}</b></span>
           {acc.cash && Object.entries(acc.cash).filter(([, v]) => v > 0).map(([c, v]) => (
             <span key={c}>💵 {t.cash}: <b>{fmtMoney(v, c, lang, 0)}</b></span>

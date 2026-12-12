@@ -4,6 +4,7 @@
 // (in this browser and on the server), so it is not generated again on every open.
 import { useEffect, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
+import { sk } from "../lib/tr.js";
 
 const CACHE = "ea_about_v1";
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { return {}; } };
@@ -37,7 +38,7 @@ export function Md({ text }) {
     if (!line) { flush(); continue; }
     if (/^\|.*\|$/.test(line)) { if (list.length) flush(); rows.push(line); continue; }
     flushTable();
-    if (/^#{2,4}\s/.test(line)) { flush(); out.push(<h4 key={`h${out.length}`}>{line.replace(/^#+\s*/, "")}</h4>); continue; }
+    if (/^#{2,4}\s/.test(line)) { flush(); out.push(<h4 key={`h${out.length}`}>{sk(line.replace(/^#+\s*/, ""))}</h4>); continue; }
     if (/^[-*•]\s/.test(line)) { list.push(line.replace(/^[-*•]\s+/, "")); continue; }
     flush();
     out.push(<p key={`p${out.length}`}>{inline(line)}</p>);
@@ -61,7 +62,7 @@ export default function CompanyAbout({ symbol, name, nextEarnings, auto, lang })
       const sb = await getSupabase();
       const token = sb ? (await sb.auth.getSession())?.data?.session?.access_token : null;
       if (!token) { setState("login"); return; }
-      const r = await fetch(`/api/stats?about=1&symbol=${encodeURIComponent(symbol)}&name=${encodeURIComponent(name || "")}&v=${encodeURIComponent(version)}`, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await fetch(`/api/stats?about=1&symbol=${encodeURIComponent(symbol)}&name=${encodeURIComponent(name || "")}&v=${encodeURIComponent(version)}${lang === "sk" ? "&lang=sk" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: "failed" };
       if (d.error === "not_configured") { setState("off"); return; }
       if (d.error === "login") { setState("login"); return; }
@@ -84,32 +85,32 @@ export default function CompanyAbout({ symbol, name, nextEarnings, auto, lang })
   return (
     <div className="panel about-panel">
       <div className="about-head">
-        <h3 className="card-title">🏢 {cz ? "O firmě a výhled" : "Company & outlook"}</h3>
-        {data && <button className="about-toggle" onClick={() => setOpen((v) => !v)}>{open ? (cz ? "Skrýt" : "Hide") : (cz ? "Zobrazit" : "Show")}</button>}
+        <h3 className="card-title">🏢 {cz ? sk("O firmě a výhled") : "Company & outlook"}</h3>
+        {data && <button className="about-toggle" onClick={() => setOpen((v) => !v)}>{open ? (cz ? sk("Skrýt") : "Hide") : (cz ? sk("Zobrazit") : "Show")}</button>}
       </div>
       {data && open && (
         <>
           <Md text={data.text} />
           {data.sources?.length > 0 && (
             <details className="about-src">
-              <summary>{cz ? "Zdroje" : "Sources"} ({data.sources.length})</summary>
+              <summary>{cz ? sk("Zdroje") : "Sources"} ({data.sources.length})</summary>
               <ul>{data.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>)}</ul>
             </details>
           )}
-          <p className="muted tiny">{cz ? `Rozbor připravila AI z veřejných zdrojů k ${new Date(data.date).toLocaleDateString("cs-CZ")}. Může obsahovat chyby – není to investiční doporučení. Obnoví se po dalších výsledcích firmy.` : `AI write-up from public sources as of ${data.date}. May contain errors – not investment advice.`}</p>
+          <p className="muted tiny">{cz ? sk`Rozbor připravila AI z veřejných zdrojů k ${new Date(data.date).toLocaleDateString("cs-CZ")}. Může obsahovat chyby – není to investiční doporučení. Obnoví se po dalších výsledcích firmy.` : `AI write-up from public sources as of ${data.date}. May contain errors – not investment advice.`}</p>
         </>
       )}
       {!data && state === "idle" && (
         <div className="about-cta">
-          <span className="muted small">{cz ? "Čím se firma zabývá, aktuální zakázky a smlouvy, co chystá a jak by se jí mělo dařit v dalším kvartálu." : "What the company does, latest deals, plans and next-quarter outlook."}</span>
-          <button className="btn small" onClick={load}>✨ {cz ? "Připravit rozbor" : "Prepare write-up"}</button>
+          <span className="muted small">{cz ? sk("Čím se firma zabývá, aktuální zakázky a smlouvy, co chystá a jak by se jí mělo dařit v dalším kvartálu.") : "What the company does, latest deals, plans and next-quarter outlook."}</span>
+          <button className="btn small" onClick={load}>✨ {cz ? sk("Připravit rozbor") : "Prepare write-up"}</button>
         </div>
       )}
-      {state === "loading" && <p className="muted small about-wait">⏳ {cz ? "AI hledá nejnovější zprávy a připravuje rozbor… může to trvat až minutu." : "Researching… up to a minute."}</p>}
-      {state === "error" && <p className="muted small">{cz ? "Rozbor se teď nepodařilo připravit." : "Could not prepare the write-up."} <button className="linkish" onClick={load}>{cz ? "Zkusit znovu" : "Retry"}</button></p>}
-      {state === "login" && <p className="muted small">{cz ? "Rozbor je dostupný po přihlášení." : "Sign in to see the write-up."}</p>}
-      {state === "locked" && <p className="muted small">🔒 {cz ? "Rozbory firem jsou zatím jen pro pozvané – o přístup požádejte správce aplikace." : "Invite-only for now – ask the app administrator for access."} <button className="linkish" onClick={() => window.dispatchEvent(new Event("ea-support"))}>{cz ? "Napsat správci" : "Contact"}</button></p>}
-      {state === "off" && <p className="muted small">{cz ? "Rozbory firem zatím nejsou zapnuté (chybí klíč k AI na serveru)." : "Not enabled yet (no AI key on the server)."}</p>}
+      {state === "loading" && <p className="muted small about-wait">⏳ {cz ? sk("AI hledá nejnovější zprávy a připravuje rozbor… může to trvat až minutu.") : "Researching… up to a minute."}</p>}
+      {state === "error" && <p className="muted small">{cz ? sk("Rozbor se teď nepodařilo připravit.") : "Could not prepare the write-up."} <button className="linkish" onClick={load}>{cz ? sk("Zkusit znovu") : "Retry"}</button></p>}
+      {state === "login" && <p className="muted small">{cz ? sk("Rozbor je dostupný po přihlášení.") : "Sign in to see the write-up."}</p>}
+      {state === "locked" && <p className="muted small">🔒 {cz ? sk("Rozbory firem jsou zatím jen pro pozvané – o přístup požádejte správce aplikace.") : "Invite-only for now – ask the app administrator for access."} <button className="linkish" onClick={() => window.dispatchEvent(new Event("ea-support"))}>{cz ? sk("Napsat správci") : "Contact"}</button></p>}
+      {state === "off" && <p className="muted small">{cz ? sk("Rozbory firem zatím nejsou zapnuté (chybí klíč k AI na serveru).") : "Not enabled yet (no AI key on the server)."}</p>}
     </div>
   );
 }

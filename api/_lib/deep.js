@@ -10,7 +10,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { secHeaders, secJson, secText, pad10, archiveBase } from "./sec.js";
 import { fh, finnhubKey, isUsSymbol, usBase, fhStats } from "./finnhub.js";
-import { parseScores } from "./analysis.js";
+import { parseScores, langNote } from "./analysis.js";
 
 // ---------- 1. data ----------
 let tickers = null;
@@ -271,7 +271,7 @@ function srcs(content) {
   return out;
 }
 
-export async function deepPart(part, symbol, d) {
+export async function deepPart(part, symbol, d, lang) {
   const P = PARTS[part];
   if (!P) return { error: "bad_part" };
   const c = getClient();
@@ -290,7 +290,7 @@ export async function deepPart(part, symbol, d) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: `${BASE}\n\n${P.task}`,
+    system: `${BASE}\n\n${P.task}${langNote(lang)}`,
     ...(P.search || noDocs ? { tools: [{ type: "web_search_20260318", name: "web_search", max_uses: P.search + (noDocs ? 2 : 0) }] } : {}),
     messages: [{ role: "user", content: `Dnes je ${today}. Firma: ${nm}.${noDocs ? " Dokumenty z SEC nejsou k dispozici – vycházej z webu." : ""}\n\n${ctx}` }],
   });
@@ -323,7 +323,7 @@ Přesně těchto 5 řádků, každý ve tvaru "- Název: X/10 – krátké zdův
 - Rizika: X/10 – … (10 = nízká rizika, 1 = vysoká rizika)
 Vycházej jen z dodaných částí. Nedávej doporučení koupit ani prodat. Nic dalšího nepiš.`;
 
-export async function deepFinal(symbol, name, parts) {
+export async function deepFinal(symbol, name, parts, lang) {
   const c = getClient();
   if (!c) return { error: "not_configured" };
   const nm = name && name !== symbol ? `${name} (ticker ${symbol})` : `ticker ${symbol}`;
@@ -333,7 +333,7 @@ export async function deepFinal(symbol, name, parts) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: FINAL,
+    system: FINAL + langNote(lang),
     messages: [{ role: "user", content: `Firma: ${nm}.\n\n${parts.map((p, i) => `<cast cislo="${i + 1}">\n${cut(p, 12000)}\n</cast>`).join("\n\n")}` }],
   });
   if (response.stop_reason === "refusal") return { error: "refused" };

@@ -10,6 +10,7 @@ import { WATCH_MARKETS, MAG7, EXCHANGES, exchangeForSymbol, exchangeStatus } fro
 import { buildOverview } from "../lib/portfolio.js";
 import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
+import { sk } from "../lib/tr.js";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
 // own icons for the list chips (crown / flame / rising chart)
@@ -38,7 +39,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const [editing, setEditing] = useState(null);
   const [list, setList] = useState("fav"); // fav | hot | mine
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
-  const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
+  const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : sk("cs-CZ"), { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
   const [sortOpen, setSortOpen] = useState(false);
 
   // holdings across brokers, one tile per ticker
@@ -222,7 +223,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const compact = (v) => {
     const a = Math.abs(v), sign = v > 0 ? "+" : v < 0 ? "−" : "";
     const [n, u] = a >= 1e6 ? [a / 1e6, "M"] : a >= 1e3 ? [a / 1e3, "K"] : [a, ""];
-    return sign + n.toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { maximumFractionDigits: n >= 100 || !u ? 0 : 1 }) + u;
+    return sign + n.toLocaleString(lang === "en" ? "en-US" : sk("cs-CZ"), { maximumFractionDigits: n >= 100 || !u ? 0 : 1 }) + u;
   };
 
   // enrich, filter, sort
@@ -269,7 +270,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
 
   const closures = upcomingClosures(EXCHANGES, 3);
   const when = (c) => {
-    const d = new Date(c.date + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
+    const d = new Date(c.date + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
     return c.inDays === 0 ? `${H.todayCap} (${d})` : c.inDays === 1 ? `${H.tomorrowCap} (${d})` : d;
   };
 
@@ -283,7 +284,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
             <span>
               <b>{when(c)}</b>{" "}
               {c.closed ? H.exClosed(c.ex.label) : H.exEarly(c.ex.label, c.early)}
-              {" – "}{c.name[lang] || c.name.cz}
+              {" – "}{sk(c.name[lang] || c.name.cz)}
             </span>
           </div>
         ))}
@@ -297,48 +298,48 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
         return (
           <div className="wl3-total">
             <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-            <span>{lang === "en" ? "Gain:" : "Zisk:"} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}{Number.isFinite(total.plPct) ? ` (${fmtPct(total.plPct, lang)})` : ""}</em></span>
-            <span className={`wl3-today ${tone(total.day)}`}>{lang === "en" ? "Today" : "Dnes"} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
+            <span>{lang === "en" ? "Gain:" : sk("Zisk:")} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}{Number.isFinite(total.plPct) ? ` (${fmtPct(total.plPct, lang)})` : ""}</em></span>
+            <span className={`wl3-today ${tone(total.day)}`}>{lang === "en" ? "Today" : sk("Dnes")} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
           </div>
         );
       })()}
       {(extraSectors || extraEvents) && (
         <div className="wl3-extra-tabs">
-          {extraSectors && <button className={extra === "sectors" ? "on" : ""} onClick={() => setExtra((v) => (v === "sectors" ? null : "sectors"))}>📊 {lang === "en" ? "Sectors today" : "Sektory dnes"} <i>{extra === "sectors" ? "▴" : "▾"}</i></button>}
-          {extraEvents && <button className={extra === "events" ? "on" : ""} onClick={() => setExtra((v) => (v === "events" ? null : "events"))}>📅 {lang === "en" ? "Upcoming events" : "Události"} <i>{extra === "events" ? "▴" : "▾"}</i></button>}
+          {extraSectors && <button className={extra === "sectors" ? "on" : ""} onClick={() => setExtra((v) => (v === "sectors" ? null : "sectors"))}>📊 {lang === "en" ? "Sectors today" : sk("Sektory dnes")} <i>{extra === "sectors" ? "▴" : "▾"}</i></button>}
+          {extraEvents && <button className={extra === "events" ? "on" : ""} onClick={() => setExtra((v) => (v === "events" ? null : "events"))}>📅 {lang === "en" ? "Upcoming events" : sk("Události")} <i>{extra === "events" ? "▴" : "▾"}</i></button>}
         </div>
       )}
       {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
       {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
       <div className="wl3-chips">
-        {[["fav", ICON_CROWN, lang === "en" ? "Favourites" : "Oblíbené"], ["hot", ICON_FLAME, "Hot"], ["mine", ICON_CHART, lang === "en" ? "My stocks" : "Moje akcie"]].map(([k, ic, l]) => (
+        {[["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené")], ["hot", ICON_FLAME, "Hot"], ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie")]].map(([k, ic, l]) => (
           <button key={k} className={list === k ? "on" : ""} onClick={() => setList(k)}><span className="wl3-ic" aria-hidden="true">{ic}</span> {l}</button>
         ))}
       </div>
       <div className="wl3-tools">
         <div className="wl3-sort">
-          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : "Seřadit"}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Estimate" : "Odhad", size: lang === "en" ? "Position size" : "Velikost pozice" }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
+          <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : sk("Seřadit")}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Estimate" : sk("Odhad"), size: lang === "en" ? "Position size" : sk("Velikost pozice") }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
           {sortOpen && (
             <div className="wl3-sort-pop card">
-              {[[null, lang === "en" ? "Default" : "Výchozí"], ["size", lang === "en" ? "Position size" : "Velikost pozice"], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Value estimate" : "Odhad hodnoty"], ["month", H.colMonth]].map(([k, l]) => (
+              {[[null, lang === "en" ? "Default" : sk("Výchozí")], ["size", lang === "en" ? "Position size" : sk("Velikost pozice")], ["name", H.colTitle], ["day", H.colDay], ["price", H.colPrice], ["fv", lang === "en" ? "Value estimate" : sk("Odhad hodnoty")], ["month", H.colMonth]].map(([k, l]) => (
                 <button key={l} className={sort.key === k ? "on" : ""} onClick={() => { setSort((x) => ({ key: k, dir: x.key === k && k ? -x.dir : -1 })); setSortOpen(false); }}>{l}{sort.key === k && k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</button>
               ))}
             </div>
           )}
         </div>
         {editing2 ? (
-          <button className="wl3-add on" onClick={finishEdit}>✓ {lang === "en" ? "Done" : "Hotovo"}</button>
+          <button className="wl3-add on" onClick={finishEdit}>✓ {lang === "en" ? "Done" : sk("Hotovo")}</button>
         ) : (
           <div className="wl3-tools-r">
-            <button onClick={startEdit}>✎ {lang === "en" ? "Reorder" : "Upravit pořadí"}</button>
-            <button className={`wl3-add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : "Přidat"}</button>
+            <button onClick={startEdit}>✎ {lang === "en" ? "Reorder" : sk("Upravit pořadí")}</button>
+            <button className={`wl3-add ${openAdd ? "on" : ""}`} onClick={() => setOpenAdd((v) => !v)}>＋ {lang === "en" ? "Add" : sk("Přidat")}</button>
           </div>
         )}
       </div>
       {openAdd && (
         <form className="wl-add wl-pop" onSubmit={add}>
           <input autoFocus value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={t.tickerPh} aria-label={t.addTicker} />
-          <button className="btn" type="submit" disabled={!input.trim()}>{lang === "en" ? "Add" : "Přidat"}</button>
+          <button className="btn" type="submit" disabled={!input.trim()}>{lang === "en" ? "Add" : sk("Přidat")}</button>
         </form>
       )}
 
@@ -346,7 +347,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
         <p className="muted">{H.emptyWatch}</p>
       ) : (
         <div className="wl3">
-          {editing2 && <p className="wl3-hint">{lang === "en" ? "Drag ≡ to move a stock, or use the arrows." : "Chyť ≡ a přetáhni akcii, kam chceš. Nebo použij šipky."}</p>}
+          {editing2 && <p className="wl3-hint">{lang === "en" ? "Drag ≡ to move a stock, or use the arrows." : sk("Chyť ≡ a přetáhni akcii, kam chceš. Nebo použij šipky.")}</p>}
           <ul className={`wl3-list ${editing2 ? "editing" : ""}`} ref={listRef}>
             {rowsView.map((it) => {
               const lvl = buyLevels[it.ticker];
@@ -368,7 +369,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                       const exId = /\//.test(it.symbol) ? null : exchangeForSymbol(it.symbol);
                       const ex = EXCHANGES.find((e) => e.id === exId);
                       const open = /\//.test(it.symbol) ? true : ex ? exchangeStatus(ex).open : false;
-                      return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : "Burza otevřená") : (lang === "en" ? "Market closed" : "Burza zavřená")} />;
+                      return <span className={`wl3-dot ${open ? "on" : ""}`} title={open ? (lang === "en" ? "Market open" : sk("Burza otevřená")) : (lang === "en" ? "Market closed" : sk("Burza zavřená"))} />;
                     })()}
                   </div>
                   <div className="wl3-main clickable" role="button" tabIndex={0} onClick={() => !it.market && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)} onKeyDown={(e) => !it.market && e.key === "Enter" && onOpen({ ticker: it.ticker, symbol: it.symbol, name: it.name, currency: it.currency }, it.q)}>
@@ -378,11 +379,11 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     </div>
                     <div className="wl3-sub">
                       <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
-                      {list === "mine" && it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : `Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
-                      {it.fv && Number.isFinite(it.fv.base) && !(list === "mine" && it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "est." : "odh."} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
+                      {list === "mine" && it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : sk`Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
+                      {it.fv && Number.isFinite(it.fv.base) && !(list === "mine" && it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "est." : sk("odh.")} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
-                    {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : "Blízko nákupní ceny"}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
+                    {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : sk("Blízko nákupní ceny")}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {it.earnSoon && <div className="wl-earn soon">📣 <b>{t.earningsShort} {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b> · {fmtDate(it.f.nextEarnings, lang)}</div>}
                   </div>
                   <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>
@@ -395,14 +396,14 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                   {editing2 ? (
                     <div className="wl3-grip-cell">
                       <button className="wl3-arrow" aria-label="↑" onClick={() => move(it.ticker, -1)}>▲</button>
-                      <span className="wl3-grip" role="button" aria-label={lang === "en" ? "Drag" : "Přetáhnout"} onPointerDown={(e) => onGrip(e, it.ticker)} onPointerMove={onGripMove} onPointerUp={onGripUp} onPointerCancel={onGripUp}>≡</span>
+                      <span className="wl3-grip" role="button" aria-label={lang === "en" ? "Drag" : sk("Přetáhnout")} onPointerDown={(e) => onGrip(e, it.ticker)} onPointerMove={onGripMove} onPointerUp={onGripUp} onPointerCancel={onGripUp}>≡</span>
                       <button className="wl3-arrow" aria-label="↓" onClick={() => move(it.ticker, 1)}>▼</button>
                     </div>
                   ) : (
                   it.market ? <div className="wl-act" /> : <div className="wl-act">
                     {it.mover && !it.held && (watchTickers.includes(it.ticker)
-                      ? <span className="wl3-added" title={lang === "en" ? "In favourites" : "V oblíbených"}>✓</span>
-                      : <button className="wl3-plus" title={lang === "en" ? "Add to favourites" : "Přidat do oblíbených"} aria-label={lang === "en" ? `Add ${it.ticker} to favourites` : `Přidat ${it.ticker} do oblíbených`}
+                      ? <span className="wl3-added" title={lang === "en" ? "In favourites" : sk("V oblíbených")}>✓</span>
+                      : <button className="wl3-plus" title={lang === "en" ? "Add to favourites" : sk("Přidat do oblíbených")} aria-label={lang === "en" ? `Add ${it.ticker} to favourites` : sk`Přidat ${it.ticker} do oblíbených`}
                           onClick={(e) => { e.stopPropagation(); setWatchTickers([...watchTickers, it.ticker]); }}>＋</button>)}
                     {(notes[it.ticker]?.thesis || notes[it.ticker]?.note) && <span className="row-ico" title={notes[it.ticker].thesis || notes[it.ticker].note}>📝</span>}
                     {alerts[it.ticker] && <span className="row-ico" title={H.alertSet}>🔔</span>}

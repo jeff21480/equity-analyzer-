@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, tone } from "../lib/format.js";
 import { fxRate } from "../data/provider.js";
+import { sk } from "../lib/tr.js";
 
 // Portfolio value over time from daily snapshots { "YYYY-MM-DD": { v, inv, spy } } (CZK),
 // and time-weighted performance vs the S&P 500 (SPY).
@@ -60,11 +61,11 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
   return (
     <>
       <div className="section-head" style={{ marginBottom: 6, flexWrap: "wrap", gap: 8 }}>
-        <h3 className="card-title" style={{ margin: 0 }}>📈 {cz ? "Vývoj portfolia" : "Portfolio over time"}</h3>
+        <h3 className="card-title" style={{ margin: 0 }}>📈 {cz ? sk("Vývoj portfolia") : "Portfolio over time"}</h3>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <div className="seg">
-            <button className={mode === "value" ? "active" : ""} onClick={() => setMode("value")}>{cz ? "Hodnota" : "Value"}</button>
-            <button className={mode === "perf" ? "active" : ""} onClick={() => setMode("perf")}>{cz ? "vs S&P 500" : "vs S&P 500"}</button>
+            <button className={mode === "value" ? "active" : ""} onClick={() => setMode("value")}>{cz ? sk("Hodnota") : "Value"}</button>
+            <button className={mode === "perf" ? "active" : ""} onClick={() => setMode("perf")}>{cz ? sk("vs S&P 500") : "vs S&P 500"}</button>
           </div>
           <div className="seg">{RANGES.map(([l]) => <button key={l} className={range === l ? "active" : ""} onClick={() => setRange(l)}>{cz ? l : l === "Vše" ? "All" : l.replace("R", "Y")}</button>)}</div>
         </div>
@@ -72,7 +73,7 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
       {pts.length < 2 ? (
         <div className="hint-box">
           {cz
-            ? `Graf se plní postupně: aplikace si každý den, kdy ji otevřete, uloží hodnotu portfolia. ${all.length ? `Zatím uloženo dní: ${all.length} (od ${fmtDate(all[0].d, lang)}).` : "První záznam se uloží, jakmile se načtou ceny."} Za pár dní tu uvidíte křivku a srovnání s indexem S&P 500.`
+            ? sk`Graf se plní postupně: aplikace si každý den, kdy ji otevřete, uloží hodnotu portfolia. ${all.length ? sk`Zatím uloženo dní: ${all.length} (od ${fmtDate(all[0].d, lang)}).` : sk("První záznam se uloží, jakmile se načtou ceny.")} Za pár dní tu uvidíte křivku a srovnání s indexem S&P 500.`
             : "The chart fills up day by day as you open the app. Come back in a few days."}
         </div>
       ) : (
@@ -88,7 +89,7 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
             if (!Number.isFinite(diff) || pts.length < 5) return null;
             const pb = Math.abs(diff).toFixed(1).replace(".", cz ? "," : ".");
             return <p className={`ph-verdict ${diff >= 0 ? "up" : "down"}`}>{diff >= 0 ? "🏆 " : "📉 "}{cz
-              ? (diff >= 0 ? `Za zvolené období jste index S&P 500 porazil o ${pb} procentního bodu.` : `Za zvolené období jste za indexem S&P 500 o ${pb} procentního bodu – stejně by vydělal levný ETF fond na S&P 500.`)
+              ? (diff >= 0 ? sk`Za zvolené období jste index S&P 500 porazil o ${pb} procentního bodu.` : sk`Za zvolené období jste za indexem S&P 500 o ${pb} procentního bodu – stejně by vydělal levný ETF fond na S&P 500.`)
               : (diff >= 0 ? `You beat the S&P 500 by ${pb} pp.` : `You trail the S&P 500 by ${pb} pp.`)}</p>;
           })()}
           <svg className="ph-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onMouseLeave={() => setHover(null)}
@@ -102,9 +103,9 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
           </svg>
           <div className="ph-legend muted small">
             {mode === "value"
-              ? <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? "hodnota" : "value"}</span><span><i className="dash" />{cz ? "investováno" : "invested"}</span></>
-              : <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? "moje portfolio (bez vkladů)" : "my portfolio"}</span><span><i style={{ background: "#f2a600" }} />{cz ? "S&P 500 (v Kč)" : "S&P 500 (in CZK)"}</span></>}
-            <span>{cz ? `${fmtNum(pts.length, lang, 0)} dní` : `${pts.length} days`}</span>
+              ? <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? sk("hodnota") : "value"}</span><span><i className="dash" />{cz ? sk("investováno") : "invested"}</span></>
+              : <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? sk("moje portfolio (bez vkladů)") : "my portfolio"}</span><span><i style={{ background: "#f2a600" }} />{cz ? sk("S&P 500 (v Kč)") : "S&P 500 (in CZK)"}</span></>}
+            <span>{cz ? sk`${fmtNum(pts.length, lang, 0)} dní` : `${pts.length} days`}</span>
           </div>
         </>
       )}

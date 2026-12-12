@@ -1,3 +1,4 @@
+import { sk } from "./tr.js";
 // Sector classification. A built-in table covers common tickers; the user can
 // override / fill in any ticker manually (stored in localStorage).
 
@@ -169,5 +170,5 @@ export function sectorOf(ticker, overrides = {}, category = "", name = "") {
 
 export function sectorLabel(key, lang) {
   const s = SECTORS[key] || SECTORS.unknown;
-  return s[lang] || s.cz;
+  return sk(s[lang] || s.cz);
 }

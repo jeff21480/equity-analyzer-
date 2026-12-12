@@ -4,6 +4,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { Avatar } from "./AvatarPicker.jsx";
 import { ytdVsSpx, loadYearHistory } from "../lib/benchmark.js";
 import { quoteSymbol } from "../data/provider.js";
+import { sk } from "../lib/tr.js";
 
 // "Komunita": one common chat for logged-in users + portfolios that people chose to share.
 // A shared portfolio shows only stocks and their weight in % – never amounts or prices.
@@ -37,7 +38,7 @@ const daysAgo = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00")) / 864
 function timeLabel(iso, lang) {
   const d = new Date(iso), now = new Date();
   const same = d.toDateString() === now.toDateString();
-  const loc = lang === "en" ? "en-GB" : "cs-CZ";
+  const loc = lang === "en" ? "en-GB" : sk("cs-CZ");
   return same ? d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) : d.toLocaleString(loc, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
@@ -136,10 +137,10 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     e?.preventDefault();
     setErr("");
     const n = nick.trim();
-    if (n.length < 2 || n.length > 24) { setErr(cz ? "Přezdívka musí mít 2–24 znaků." : "Nickname must be 2–24 characters."); return; }
+    if (n.length < 2 || n.length > 24) { setErr(cz ? sk("Přezdívka musí mít 2–24 znaků.") : "Nickname must be 2–24 characters."); return; }
     const row = { user_id: user.id, nickname: n, avatar: avJson(avatar), share: shareNew, holdings: shareNew ? holdings : null, perf_pct: shareNew ? round1(perf?.mine) : null, spx_pct: shareNew ? round1(perf?.spx) : null, updated_at: new Date().toISOString() };
     const { error } = await sb.from("community_profiles").upsert(row);
-    if (error) { setErr(/duplicate|unique/i.test(error.message) ? (cz ? "Tuhle přezdívku už někdo má." : "This nickname is taken.") : error.message); return; }
+    if (error) { setErr(/duplicate|unique/i.test(error.message) ? (cz ? sk("Tuhle přezdívku už někdo má.") : "This nickname is taken.") : error.message); return; }
     setMe(row); setProfiles((p) => ({ ...p, [user.id]: row })); setNick("");
   }
 
@@ -149,7 +150,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     const { error } = await sb.from("community_profiles").update(row).eq("user_id", user.id);
     if (error) { toast?.(error.message); return; }
     setMe((m) => ({ ...m, ...row })); setProfiles((p) => ({ ...p, [user.id]: { ...p[user.id], ...row } }));
-    toast?.(share ? (cz ? "Portfolio sdílíš (jen akcie a podíl v %)" : "Portfolio shared (stocks and % only)") : (cz ? "Portfolio už nesdílíš" : "Portfolio no longer shared"));
+    toast?.(share ? (cz ? sk("Portfolio sdílíš (jen akcie a podíl v %)") : "Portfolio shared (stocks and % only)") : (cz ? sk("Portfolio už nesdílíš") : "Portfolio no longer shared"));
   }
 
   async function send(e) {
@@ -158,39 +159,39 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     if (!body || !sb) return;
     setText("");
     const { data, error } = await sb.from("chat_messages").insert({ user_id: user.id, body: body.slice(0, 1000) }).select().single();
-    if (error) { setText(body); toast?.(/Moc zpráv/.test(error.message) ? error.message : (cz ? "Zprávu se nepodařilo odeslat" : "Message not sent")); return; }
+    if (error) { setText(body); toast?.(/Moc zpráv/.test(error.message) ? error.message : (cz ? sk("Zprávu se nepodařilo odeslat") : "Message not sent")); return; }
     setMsgs((x) => (x.some((y) => y.id === data.id) ? x : [...x, data]));
   }
 
   async function remove(m) {
-    if (!window.confirm(cz ? "Smazat zprávu?" : "Delete message?")) return;
+    if (!window.confirm(cz ? sk("Smazat zprávu?") : "Delete message?")) return;
     const { error } = await sb.from("chat_messages").delete().eq("id", m.id);
     if (!error) setMsgs((x) => x.filter((y) => y.id !== m.id));
   }
 
-  const pct = (v) => { const n = Number(v); return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} %`; };
+  const pct = (v) => { const n = Number(v); return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString(cz ? sk("cs-CZ") : "en-US", { maximumFractionDigits: 1 })} %`; };
   const openTicker = (t) => onOpen?.({ ticker: t, symbol: t, name: t });
 
   // ---------- states before the community ----------
-  if (!authConfigured()) return <section className="card"><h2>{cz ? "Komunita" : "Community"}</h2><p className="muted">{cz ? "Přihlašování není v této instalaci zapnuté." : "Login is not configured."}</p></section>;
+  if (!authConfigured()) return <section className="card"><h2>{cz ? sk("Komunita") : "Community"}</h2><p className="muted">{cz ? sk("Přihlašování není v této instalaci zapnuté.") : "Login is not configured."}</p></section>;
   if (!user) return (
     <section className="card cm-intro">
-      <h2>💬 {cz ? "Komunita" : "Community"}</h2>
-      <p>{cz ? "Společný chat investorů a portfolia, která se rozhodli sdílet (jen akcie a podíl v %, žádné částky)." : "A common chat and portfolios people chose to share (stocks and % only, no amounts)."}</p>
-      <button className="btn primary" onClick={onLogin}>{cz ? "Přihlásit se" : "Log in"}</button>
+      <h2>💬 {cz ? sk("Komunita") : "Community"}</h2>
+      <p>{cz ? sk("Společný chat investorů a portfolia, která se rozhodli sdílet (jen akcie a podíl v %, žádné částky).") : "A common chat and portfolios people chose to share (stocks and % only, no amounts)."}</p>
+      <button className="btn primary" onClick={onLogin}>{cz ? sk("Přihlásit se") : "Log in"}</button>
     </section>
   );
-  if (missingDb) return <section className="card"><h2>💬 {cz ? "Komunita" : "Community"}</h2><p className="muted">{cz ? "Komunita ještě není zapnutá v databázi (správce musí spustit supabase/community.sql)." : "Community is not set up in the database yet (run supabase/community.sql)."}</p></section>;
-  if (me === undefined) return <section className="card"><h2>💬 {cz ? "Komunita" : "Community"}</h2><p className="muted">{cz ? "Načítám…" : "Loading…"}</p></section>;
+  if (missingDb) return <section className="card"><h2>💬 {cz ? sk("Komunita") : "Community"}</h2><p className="muted">{cz ? sk("Komunita ještě není zapnutá v databázi (správce musí spustit supabase/community.sql).") : "Community is not set up in the database yet (run supabase/community.sql)."}</p></section>;
+  if (me === undefined) return <section className="card"><h2>💬 {cz ? sk("Komunita") : "Community"}</h2><p className="muted">{cz ? sk("Načítám…") : "Loading…"}</p></section>;
   if (me === null) return (
     <section className="card cm-intro">
-      <h2>💬 {cz ? "Vítej v komunitě" : "Welcome to the community"}</h2>
-      <p>{cz ? "Vyber si přezdívku – pod ní tě ostatní uvidí v chatu. Tvůj e-mail zůstane skrytý." : "Pick a nickname – others will see you under it. Your e-mail stays hidden."}</p>
+      <h2>💬 {cz ? sk("Vítej v komunitě") : "Welcome to the community"}</h2>
+      <p>{cz ? sk("Vyber si přezdívku – pod ní tě ostatní uvidí v chatu. Tvůj e-mail zůstane skrytý.") : "Pick a nickname – others will see you under it. Your e-mail stays hidden."}</p>
       <form className="cm-setup" onSubmit={saveProfile}>
-        <div className="cm-setup-row"><Avatar avatar={avatar} fallback="?" size={40} /><input value={nick} onChange={(e) => setNick(e.target.value)} placeholder={cz ? "Přezdívka" : "Nickname"} maxLength={24} autoFocus /></div>
-        <label className="cm-check"><input type="checkbox" checked={shareNew} onChange={(e) => setShareNew(e.target.checked)} /> {cz ? "Sdílet moje portfolio – ostatní uvidí jen akcie, jejich podíl v % a datum posledního nákupu, nikdy částky ani ceny." : "Share my portfolio – others see only stocks and their % weight, never amounts or prices."}</label>
+        <div className="cm-setup-row"><Avatar avatar={avatar} fallback="?" size={40} /><input value={nick} onChange={(e) => setNick(e.target.value)} placeholder={cz ? sk("Přezdívka") : "Nickname"} maxLength={24} autoFocus /></div>
+        <label className="cm-check"><input type="checkbox" checked={shareNew} onChange={(e) => setShareNew(e.target.checked)} /> {cz ? sk("Sdílet moje portfolio – ostatní uvidí jen akcie, jejich podíl v % a datum posledního nákupu, nikdy částky ani ceny.") : "Share my portfolio – others see only stocks and their % weight, never amounts or prices."}</label>
         {err && <p className="cm-err">{err}</p>}
-        <button className="btn primary" type="submit">{cz ? "Vstoupit" : "Join"}</button>
+        <button className="btn primary" type="submit">{cz ? sk("Vstoupit") : "Join"}</button>
       </form>
     </section>
   );
@@ -201,19 +202,19 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   return (
     <section className="card cm">
       <div className="cm-top">
-        <h2>💬 {cz ? "Komunita" : "Community"}</h2>
+        <h2>💬 {cz ? sk("Komunita") : "Community"}</h2>
         <div className="cm-me"><Avatar avatar={avatar} fallback={me.nickname[0]} size={26} /><b>{me.nickname}</b></div>
       </div>
-      <label className="cm-check cm-share"><input type="checkbox" checked={!!me.share} onChange={toggleShare} /> {cz ? "Sdílet moje portfolio (jen akcie, podíl v % a datum nákupu)" : "Share my portfolio (stocks and % only)"}</label>
+      <label className="cm-check cm-share"><input type="checkbox" checked={!!me.share} onChange={toggleShare} /> {cz ? sk("Sdílet moje portfolio (jen akcie, podíl v % a datum nákupu)") : "Share my portfolio (stocks and % only)"}</label>
       <div className="seg cm-seg">
-        <button className={view === "chat" ? "active" : ""} onClick={() => setView("chat")}>{cz ? "Chat" : "Chat"}</button>
-        <button className={view === "pf" ? "active" : ""} onClick={() => setView("pf")}>{cz ? "Portfolia" : "Portfolios"} <span className="cm-n">{shared.length}</span></button>
+        <button className={view === "chat" ? "active" : ""} onClick={() => setView("chat")}>{cz ? sk("Chat") : "Chat"}</button>
+        <button className={view === "pf" ? "active" : ""} onClick={() => setView("pf")}>{cz ? sk("Portfolia") : "Portfolios"} <span className="cm-n">{shared.length}</span></button>
       </div>
 
       {view === "chat" ? (
         <>
           <div className="cm-chat">
-            {!msgs.length && <p className="muted cm-empty">{cz ? "Zatím tu nic není – napiš první zprávu. Tip: $NVDA udělá z tickeru odkaz." : "Nothing here yet – write the first message. Tip: $NVDA links a stock."}</p>}
+            {!msgs.length && <p className="muted cm-empty">{cz ? sk("Zatím tu nic není – napiš první zprávu. Tip: $NVDA udělá z tickeru odkaz.") : "Nothing here yet – write the first message. Tip: $NVDA links a stock."}</p>}
             {msgs.map((m, i) => {
               const p = profiles[m.user_id] || {};
               const mine = m.user_id === user.id;
@@ -224,7 +225,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                   <div className="cm-bubble">
                     {!cont && !mine && <div className="cm-who">{p.nickname || "…"}</div>}
                     <div className="cm-text"><Body text={m.body} onTicker={openTicker} /></div>
-                    <div className="cm-meta">{timeLabel(m.created_at, lang)}{(mine || isAdmin) && <button className="cm-del" onClick={() => remove(m)} aria-label={cz ? "Smazat" : "Delete"}>✕</button>}</div>
+                    <div className="cm-meta">{timeLabel(m.created_at, lang)}{(mine || isAdmin) && <button className="cm-del" onClick={() => remove(m)} aria-label={cz ? sk("Smazat") : "Delete"}>✕</button>}</div>
                   </div>
                 </div>
               );
@@ -232,13 +233,13 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
             <div ref={endRef} />
           </div>
           <form className="cm-send" onSubmit={send}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={cz ? "Napiš zprávu… ($TICKER = odkaz)" : "Write a message… ($TICKER = link)"} maxLength={1000} />
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={cz ? sk("Napiš zprávu… ($TICKER = odkaz)") : "Write a message… ($TICKER = link)"} maxLength={1000} />
             <button className="btn primary" type="submit" disabled={!text.trim()}>➤</button>
           </form>
         </>
       ) : (
         <div className="cm-pfs">
-          {!shared.length && <p className="muted cm-empty">{cz ? "Zatím nikdo své portfolio nesdílí." : "Nobody shares a portfolio yet."}</p>}
+          {!shared.length && <p className="muted cm-empty">{cz ? sk("Zatím nikdo své portfolio nesdílí.") : "Nobody shares a portfolio yet."}</p>}
           {(() => {
             // newest buys of everyone who shares (last 30 days)
             const feed = shared.flatMap((p) => p.holdings.filter((h) => h.b && daysAgo(h.b) <= 30).map((h) => ({ ...h, p })))
@@ -246,15 +247,15 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
             if (!feed.length) return null;
             return (
               <div className="cm-feed">
-                <h3 className="card-title" style={{ margin: "0 0 6px" }}>🛒 {cz ? "Nejnovější nákupy" : "Latest buys"}</h3>
+                <h3 className="card-title" style={{ margin: "0 0 6px" }}>🛒 {cz ? sk("Nejnovější nákupy") : "Latest buys"}</h3>
                 <ul>
                   {feed.map((x, i) => {
                     const n = daysAgo(x.b);
                     return (
                       <li key={i} onClick={() => openTicker(x.t)}>
                         <Avatar avatar={parseAv(x.p.avatar)} fallback={(x.p.nickname || "?")[0]} size={30} />
-                        <span className="cm-feed-txt"><b>{x.p.nickname}</b> {cz ? "koupil" : "bought"} <b className="cm-feed-t">{x.t}</b> <small>{x.n}</small></span>
-                        <span className="cm-feed-when">{n <= 0 ? (cz ? "dnes" : "today") : n === 1 ? (cz ? "včera" : "yesterday") : cz ? `před ${n} dny` : `${n} days ago`}<small>{x.w.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} % {cz ? "portf." : "of pf"}</small></span>
+                        <span className="cm-feed-txt"><b>{x.p.nickname}</b> {cz ? sk("koupil") : "bought"} <b className="cm-feed-t">{x.t}</b> <small>{x.n}</small></span>
+                        <span className="cm-feed-when">{n <= 0 ? (cz ? sk("dnes") : "today") : n === 1 ? (cz ? sk("včera") : "yesterday") : cz ? sk`před ${n} dny` : `${n} days ago`}<small>{x.w.toLocaleString(cz ? sk("cs-CZ") : "en-US", { maximumFractionDigits: 1 })} % {cz ? sk("portf.") : "of pf"}</small></span>
                       </li>
                     );
                   })}
@@ -270,13 +271,13 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                 <button className="cm-pf-head" onClick={() => setOpenPf(open ? null : p.user_id)}>
                   <Avatar avatar={parseAv(p.avatar)} fallback={(p.nickname || "?")[0]} size={40} />
                   <div className="cm-pf-name">
-                    <b>{p.nickname}{p.user_id === user.id ? (cz ? " (ty)" : " (you)") : ""}</b>
+                    <b>{p.nickname}{p.user_id === user.id ? (cz ? sk(" (ty)") : " (you)") : ""}</b>
                     <span>{p.holdings.slice(0, 4).map((h) => h.t).join(" · ")}{p.holdings.length > 4 ? ` +${p.holdings.length - 4}` : ""}</span>
                   </div>
                   {Number.isFinite(Number(p.perf_pct)) && p.perf_pct !== null && (
                     <div className="cm-perf">
                       <b className={Number(p.perf_pct) >= 0 ? "up" : "down"}>{pct(p.perf_pct)}</b>
-                      <small>{cz ? "letos" : "YTD"}{p.spx_pct !== null && Number.isFinite(Number(p.spx_pct)) ? ` · S&P ${pct(p.spx_pct)}` : ""}</small>
+                      <small>{cz ? sk("letos") : "YTD"}{p.spx_pct !== null && Number.isFinite(Number(p.spx_pct)) ? ` · S&P ${pct(p.spx_pct)}` : ""}</small>
                     </div>
                   )}
                   <span className="cm-chev">{open ? "▴" : "▾"}</span>
@@ -285,16 +286,16 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                   <ul className="cm-hold">
                     {p.holdings.map((h) => (
                       <li key={h.t} onClick={() => openTicker(h.t)}>
-                        <span className="cm-hold-t"><b>{h.t}{h.b && daysAgo(h.b) <= 30 && <em className="cm-new" title={cz ? `Naposledy koupeno ${h.b.split("-").reverse().join(". ")}` : `Last bought ${h.b}`}>🛒 {h.b.slice(8, 10).replace(/^0/, "")}. {h.b.slice(5, 7).replace(/^0/, "")}.</em>}</b><small>{h.n}</small></span>
+                        <span className="cm-hold-t"><b>{h.t}{h.b && daysAgo(h.b) <= 30 && <em className="cm-new" title={cz ? sk`Naposledy koupeno ${h.b.split("-").reverse().join(". ")}` : `Last bought ${h.b}`}>🛒 {h.b.slice(8, 10).replace(/^0/, "")}. {h.b.slice(5, 7).replace(/^0/, "")}.</em>}</b><small>{h.n}</small></span>
                         <span className="cm-bar"><i style={{ width: `${(h.w / max) * 100}%` }} /></span>
-                        <span className="cm-w">{h.w.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 1 })} %</span>
+                        <span className="cm-w">{h.w.toLocaleString(cz ? sk("cs-CZ") : "en-US", { maximumFractionDigits: 1 })} %</span>
                       </li>
                     ))}
                     {p.perf_pct !== null && p.spx_pct !== null && Number.isFinite(Number(p.perf_pct)) && Number.isFinite(Number(p.spx_pct)) && (() => {
                       const d = Number(p.perf_pct) - Number(p.spx_pct);
-                      return <li className={`cm-vs ${d >= 0 ? "up" : "down"}`}>{cz ? `Letos (od 1. 1.): portfolio ${pct(p.perf_pct)}, S&P 500 ${pct(p.spx_pct)} → o ${Math.abs(d).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} p. b. ${d >= 0 ? "lépe 🏆" : "hůře"}` : `This year (since 1 Jan): portfolio ${pct(p.perf_pct)}, S&P 500 ${pct(p.spx_pct)} → ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pp`}</li>;
+                      return <li className={`cm-vs ${d >= 0 ? "up" : "down"}`}>{cz ? sk`Letos (od 1. 1.): portfolio ${pct(p.perf_pct)}, S&P 500 ${pct(p.spx_pct)} → o ${Math.abs(d).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} p. b. ${d >= 0 ? sk("lépe 🏆") : sk("hůře")}` : `This year (since 1 Jan): portfolio ${pct(p.perf_pct)}, S&P 500 ${pct(p.spx_pct)} → ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pp`}</li>;
                     })()}
-                    <li className="cm-upd">{cz ? "Aktualizováno" : "Updated"} {timeLabel(p.updated_at, lang)}</li>
+                    <li className="cm-upd">{cz ? sk("Aktualizováno") : "Updated"} {timeLabel(p.updated_at, lang)}</li>
                   </ul>
                 )}
               </div>

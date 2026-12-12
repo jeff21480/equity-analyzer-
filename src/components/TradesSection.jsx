@@ -8,10 +8,11 @@ import TradesLongShort from "./TradesLongShort.jsx";
 import TradesByWeekday from "./TradesByWeekday.jsx";
 import { byTicker, filterTrades, monthOf, monthlyBreakdown, tradeStats, yearOf } from "../lib/trades.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const monthLabel = (ym, lang) => {
   const [y, m] = ym.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString(lang === "en" ? "en-US" : "cs-CZ", { month: "long", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(lang === "en" ? "en-US" : sk("cs-CZ"), { month: "long", year: "numeric" });
 };
 
 /**
@@ -106,10 +107,10 @@ export default function TradesSection({ trades, positions = [], ccy, cashSummary
         {Number.isFinite(s.profitFactor) && <span title={T.pfTip}>{T.profitFactor}: <b>{fmtNum(s.profitFactor, lang, 2)}</b></span>}
         {Number.isFinite(s.payoff) && <span title={T.payoffTip}>{T.payoff}: <b>{fmtNum(s.payoff, lang, 2)}</b></span>}
         {Number.isFinite(s.avgHoldDays) && <span>{T.hold}: <b>{T.days(Math.round(s.avgHoldDays))}</b></span>}
-        {(Number.isFinite(s.holdWin) || Number.isFinite(s.holdLoss)) && <span title={cz ? "Jak dlouho v průměru držíte ziskové a ztrátové obchody. Když ztráty držíte déle než zisky, je to častá chyba – ztrátu necháváte běžet a zisk vybíráte brzy." : "Average holding time of winners vs losers"}>{cz ? "Držba zisk / ztráta" : "Hold win / loss"}: <b className="up">{Number.isFinite(s.holdWin) ? T.days(Math.round(s.holdWin)) : "—"}</b> / <b className="down">{Number.isFinite(s.holdLoss) ? T.days(Math.round(s.holdLoss)) : "—"}</b></span>}
-        {s.winStreak > 1 && <span>{cz ? "Nejvíc výher za sebou" : "Longest win streak"}: <b className="up">{s.winStreak}</b></span>}
-        {s.lossStreak > 1 && <span>{cz ? "Nejvíc proher za sebou" : "Longest loss streak"}: <b className="down">{s.lossStreak}</b></span>}
-        {s.maxDrawdown < 0 && <span title={cz ? "Největší pokles součtu uzavřených obchodů od jeho předchozího maxima" : "Deepest fall of the cumulative realised result from its peak"}>{cz ? "Max. pokles" : "Max drawdown"}: <b className="down">{fmtSignedMoney(s.maxDrawdown, ccy, lang, 0)}</b></span>}
+        {(Number.isFinite(s.holdWin) || Number.isFinite(s.holdLoss)) && <span title={cz ? sk("Jak dlouho v průměru držíte ziskové a ztrátové obchody. Když ztráty držíte déle než zisky, je to častá chyba – ztrátu necháváte běžet a zisk vybíráte brzy.") : "Average holding time of winners vs losers"}>{cz ? sk("Držba zisk / ztráta") : "Hold win / loss"}: <b className="up">{Number.isFinite(s.holdWin) ? T.days(Math.round(s.holdWin)) : "—"}</b> / <b className="down">{Number.isFinite(s.holdLoss) ? T.days(Math.round(s.holdLoss)) : "—"}</b></span>}
+        {s.winStreak > 1 && <span>{cz ? sk("Nejvíc výher za sebou") : "Longest win streak"}: <b className="up">{s.winStreak}</b></span>}
+        {s.lossStreak > 1 && <span>{cz ? sk("Nejvíc proher za sebou") : "Longest loss streak"}: <b className="down">{s.lossStreak}</b></span>}
+        {s.maxDrawdown < 0 && <span title={cz ? sk("Největší pokles součtu uzavřených obchodů od jeho předchozího maxima") : "Deepest fall of the cumulative realised result from its peak"}>{cz ? sk("Max. pokles") : "Max drawdown"}: <b className="down">{fmtSignedMoney(s.maxDrawdown, ccy, lang, 0)}</b></span>}
       </div>
 
       <TradeEquity trades={trades} ccy={ccy} lang={lang} />

@@ -3,6 +3,7 @@ import { SP500, SP_SECTORS } from "../data/sp500.js";
 import { squarify } from "../lib/treemap.js";
 import { getQuotes } from "../data/provider.js";
 import { fmtPct } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // Diverging scale: vivid red ← dark neutral → vivid green, interpolated smoothly.
 const NEUTRAL = "#2a2d36";
@@ -102,7 +103,7 @@ export default function Heatmap({ lang, t, onOpen }) {
               <g key={"s" + n.key} className="heat-sector" onClick={() => setZoom(zoom ? null : n.key)}>
                 <rect x={n.x} y={n.y} width={n.w} height={n.h} fill="#050508" />
                 <text x={n.x + 5} y={n.y + 13} className="heat-sec-label">
-                  {n.w > 90 ? (SP_SECTORS[n.key][lang] || SP_SECTORS[n.key].cz) : ""}{n.w > 170 && Number.isFinite(n.change) ? `  ${fmtPct(n.change, lang, 2)}` : ""}
+                  {n.w > 90 ? (sk(SP_SECTORS[n.key][lang] || SP_SECTORS[n.key].cz)) : ""}{n.w > 170 && Number.isFinite(n.change) ? `  ${fmtPct(n.change, lang, 2)}` : ""}
                 </text>
               </g>
             ) : (
@@ -120,7 +121,7 @@ export default function Heatmap({ lang, t, onOpen }) {
         </svg>
         {hover && h && (
           <div className="heat-tip" style={{ left: Math.min(size.w - 190, Math.max(0, hover.x + hover.w / 2 - 90)), top: Math.max(0, hover.y - 64) }}>
-            <b>{hover.ticker}</b> · {SP_SECTORS[hover.sector][lang] || SP_SECTORS[hover.sector].cz}
+            <b>{hover.ticker}</b> · {sk(SP_SECTORS[hover.sector][lang] || SP_SECTORS[hover.sector].cz)}
             <div>{h.price?.toFixed(2)} $ <span className={h.changePct > 0 ? "up" : h.changePct < 0 ? "down" : ""}>{fmtPct(h.changePct, lang, 2)}</span></div>
           </div>
         )}

@@ -3,6 +3,7 @@ import { fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import { fxRate } from "../data/provider.js";
 import { tradeCurrency } from "../lib/brokerUi.js";
 import { tradeDir } from "./TradesByStock.jsx";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
@@ -24,7 +25,7 @@ const L = {
 };
 
 export default function TradesByWeekday({ trades, ccy, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [mode, setMode] = useState("wd");
   const known = trades.filter((t) => Number.isFinite(t.pl));
   // buckets: [{ key, label, short, all, long, short, n }]
@@ -53,7 +54,7 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
       const d = new Date(t.closeTime);
       const key = mode === "m" ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : String(d.getFullYear());
       if (!m.has(key)) {
-        const label = mode === "m" ? d.toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { month: "long", year: "numeric" }) : key;
+        const label = mode === "m" ? d.toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { month: "long", year: "numeric" }) : key;
         const sh = mode === "m" ? `${T.mon[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : key;
         m.set(key, empty(key, label, sh));
       }
@@ -103,7 +104,7 @@ export default function TradesByWeekday({ trades, ccy, lang }) {
         <div className="panel">
           <div className="tbw-chead">
             <span className="muted small">{anyShort ? T.chart : T.pl}</span>
-            <span className="tbw-legend">{anyShort && <>L = {T.long} · S = {T.short}</>}<i className="lg" />{lang === "en" ? "Profit" : "Zisk"}<i className="sg" />{lang === "en" ? "Loss" : "Ztráta"}</span>
+            <span className="tbw-legend">{anyShort && <>L = {T.long} · S = {T.short}</>}<i className="lg" />{lang === "en" ? "Profit" : sk("Zisk")}<i className="sg" />{lang === "en" ? "Loss" : sk("Ztráta")}</span>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} className="tbw-svg">
             <line x1="10" x2={W - 10} y1={mid} y2={mid} className="tbw-axis" />

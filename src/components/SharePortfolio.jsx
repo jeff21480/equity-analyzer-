@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sectorLabel } from "../lib/sectors.js";
 import { fmtPct } from "../lib/format.js";
 import { DONUT_COLORS } from "./Donut.jsx";
+import { sk } from "../lib/tr.js";
 const EXTRA = [...DONUT_COLORS, "#2ec4d6", "#c96bd8", "#8aa83a", "#d65a4a", "#4a7bd6"];
 
 const L = {
@@ -67,7 +68,7 @@ function draw(canvas, slices, title, subtitle, footer, lang) {
 }
 
 export default function SharePortfolio({ sectors, stocks, lang, toast, compact }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState("sectors");
   const cv = useRef(null);
@@ -75,7 +76,7 @@ export default function SharePortfolio({ sectors, stocks, lang, toast, compact }
     ? sectors.map((s) => ({ label: sectorLabel(s.key, lang), value: s.value, cash: s.key === "cash" }))
     : [...stocks.map((s) => ({ label: s.ticker, value: s.valueAcc })), ...sectors.filter((s) => s.key === "cash").map((s) => ({ label: sectorLabel("cash", lang), value: s.value, cash: true }))];
   const slices = slicesOf(items, T.other);
-  const date = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ");
+  const date = new Date().toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"));
   const sub = `${mode === "sectors" ? T.headS : T.headA} · ${date}`;
   const text = `📊 ${T.head} – ${mode === "sectors" ? T.headS.toLowerCase() : T.headA.toLowerCase()}\n` + slices.map((s, i) => `${i + 1}. ${s.label} ${fmtPct(s.pct, lang, 1, false)}`).join("\n") + `\n\n(${T.footer})`;
   useEffect(() => { if (open && cv.current) draw(cv.current, slices, T.head, sub, T.footer, lang); });

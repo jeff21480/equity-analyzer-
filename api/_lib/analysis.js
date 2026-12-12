@@ -41,6 +41,12 @@ Přesně těchto 5 řádků, každý ve tvaru "- Název: X/10 – krátké zdův
 - Ocenění: X/10 – … (10 = velmi levné, 1 = velmi drahé)
 - Rizika: X/10 – … (10 = nízká rizika, 1 = vysoká rizika)`;
 
+// Slovak users: the text in Slovak, but the section headings and score names stay exactly as given
+// (the app parses them and translates them itself).
+export const langNote = (lang) => (lang === "sk"
+  ? "\n\nJAZYK: Celý text odpovědi piš SLOVENSKY (spisovná slovenčina), ne česky. Výjimka: nadpisy sekcí (řádky začínající ##) a názvy v sekci Hodnocení (např. „Kvalita byznysu“) napiš přesně česky tak, jak jsou v zadání – aplikace si je přeloží sama."
+  : "");
+
 const r1 = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10);
 
 function metricsText(st) {
@@ -70,7 +76,7 @@ export function parseScores(text) {
 
 let client = null;
 
-export async function companyAnalysis(symbol, name) {
+export async function companyAnalysis(symbol, name, lang) {
   const key = String(process.env.ANTHROPIC_API_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
   if (!key) return { error: "not_configured" };
   client ||= new Anthropic({ apiKey: key, maxRetries: 0, timeout: 56_000 });
@@ -87,7 +93,7 @@ export async function companyAnalysis(symbol, name) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: SYSTEM,
+    system: SYSTEM + langNote(lang),
     tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 2 }],
     messages: [{ role: "user", content: `Dnes je ${today}. Připrav podrobnou analýzu firmy ${who}.${metricsText(st)}` }],
   });
@@ -122,7 +128,7 @@ Nic si nevymýšlej; když něco nevíš, řekni to. Nedávej doporučení koupi
 Když se otázka netýká investování, firmy nebo trhů, zdvořile odpověz, že tady pomáháš jen s otázkami k firmě.
 Odpovídej obyčejným textem, případně s odrážkami (- ), bez nadpisů.`;
 
-export async function askAboutCompany(symbol, name, context, question, prev = []) {
+export async function askAboutCompany(symbol, name, context, question, prev = [], lang) {
   const key = String(process.env.ANTHROPIC_API_KEY || "").trim().replace(/^["']|["']$/g, "").trim();
   if (!key) return { error: "not_configured" };
   client ||= new Anthropic({ apiKey: key, maxRetries: 0, timeout: 56_000 });
@@ -135,7 +141,7 @@ export async function askAboutCompany(symbol, name, context, question, prev = []
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: ASK_SYSTEM,
+    system: ASK_SYSTEM + langNote(lang),
     tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 }],
     messages: [{
       role: "user",

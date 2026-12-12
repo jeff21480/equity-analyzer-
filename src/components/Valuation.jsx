@@ -4,6 +4,7 @@ import { getStats, getQuotes, getFundamentals } from "../data/provider.js";
 import { VT } from "../valuationText.js";
 import { MODELS, TYPE_TO_MODEL, dcfFcf, dcfRevenue, ddm, peMultiple, graham, bookValue } from "../lib/valuation.js";
 import { fmtMoney, fmtPct, parseNum, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // Field kinds: money = scaled by units (DCF models), pct = percent, num = plain number, int = whole number
 const FIELDS = {
@@ -82,7 +83,7 @@ function autoInputs(model, st, f, price) {
 }
 
 export default function Valuation({ lang, toast, saveLimit = null, onSave, onBack, backLabel, preset, quotes = {}, fundamentals = {} }) {
-  const V = VT[lang] || VT.cz;
+  const V = sk(VT[lang] || VT.cz);
   const [model, setModel] = useState("dcf");
   const [common, setCommon] = useState({ ticker: "", currency: "USD", price: "", mos: "0", units: "raw" });
   const [vals, setVals] = useState({ ...DEFAULTS.dcf });
@@ -221,7 +222,7 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
 
   return (
     <section className="card">
-      {onBack && <button className="val-back" onClick={onBack}>← {lang === "en" ? `Back to ${backLabel}` : `Zpět do: ${backLabel}`}</button>}
+      {onBack && <button className="val-back" onClick={onBack}>← {lang === "en" ? `Back to ${backLabel}` : sk`Zpět do: ${backLabel}`}</button>}
       <div className="section-head">
         <div>
           <h2>{V.title}</h2>
@@ -234,37 +235,37 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
         return (
           <div className={`dcf-left ${left === 0 ? "none" : left <= 2 ? "low" : ""}`}>
             <span>🧮 {left > 0
-              ? (en ? <>You can save <b>{left}</b> more fair-value {left === 1 ? "estimate" : "estimates"} for free <span className="muted">(of {saveLimit.max})</span></> : <>Můžete si uložit ještě <b>{left}</b> {left === 1 ? "odhad" : left < 5 ? "odhady" : "odhadů"} férové ceny zdarma <span className="muted">(z {saveLimit.max})</span></>)
-              : (en ? <>You have used all <b>{saveLimit.max}</b> free saved estimates</> : <>Využili jste všech <b>{saveLimit.max}</b> uložení odhadu zdarma</>)}</span>
+              ? (en ? <>You can save <b>{left}</b> more fair-value {left === 1 ? "estimate" : "estimates"} for free <span className="muted">(of {saveLimit.max})</span></> : <>{sk("Můžete si uložit ještě ")}<b>{left}</b> {left === 1 ? sk("odhad") : left < 5 ? sk("odhady") : sk("odhadů")}{sk(" férové ceny zdarma ")}<span className="muted">{sk("(z ")}{saveLimit.max})</span></>)
+              : (en ? <>You have used all <b>{saveLimit.max}</b> free saved estimates</> : <>{sk("Využili jste všech ")}<b>{saveLimit.max}</b>{sk(" uložení odhadu zdarma")}</>)}</span>
             <div className="dcf-left-btns">
-              <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {en ? "+5 for an invite" : "+5 za pozvánku"}</button>
-              {left <= 2 && <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {en ? "Contact the administrator" : "Napsat správci"}</button>}
+              <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {en ? "+5 for an invite" : sk("+5 za pozvánku")}</button>
+              {left <= 2 && <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {en ? "Contact the administrator" : sk("Napsat správci")}</button>}
             </div>
-            {left <= 2 && <div className="dcf-left-info small">ℹ️ {en ? "Calculating still works. Only saving is limited – to save more, invite a friend or contact the administrator." : "Počítat můžete dál bez omezení. Omezené je jen ukládání – pro další uložení pozvěte kamaráda nebo napište správci."}</div>}
+            {left <= 2 && <div className="dcf-left-info small">ℹ️ {en ? "Calculating still works. Only saving is limited – to save more, invite a friend or contact the administrator." : sk("Počítat můžete dál bez omezení. Omezené je jen ukládání – pro další uložení pozvěte kamaráda nebo napište správci.")}</div>}
           </div>
         );
       })()}
 
       <form className="adv-box" onSubmit={advise}>
-        <div className="adv-title">🔎 {lang === "en" ? "Enter a ticker – we will recommend a suitable model and fill in the data" : "Zadejte ticker – doporučíme vhodný model a doplníme data"}</div>
+        <div className="adv-title">🔎 {lang === "en" ? "Enter a ticker – we will recommend a suitable model and fill in the data" : sk("Zadejte ticker – doporučíme vhodný model a doplníme data")}</div>
         <div className="adv-row">
-          <input value={tkInput} onChange={(e) => setTkInput(e.target.value.toUpperCase())} placeholder={lang === "en" ? "e.g. KO, MSFT, JPM" : "např. KO, MSFT, JPM"} aria-label="Ticker" />
-          <button className="btn" type="submit" disabled={!tkInput.trim() || busyAdv}>{busyAdv ? "…" : lang === "en" ? "Recommend model" : "Doporučit model"}</button>
+          <input value={tkInput} onChange={(e) => setTkInput(e.target.value.toUpperCase())} placeholder={lang === "en" ? "e.g. KO, MSFT, JPM" : sk("např. KO, MSFT, JPM")} aria-label="Ticker" />
+          <button className="btn" type="submit" disabled={!tkInput.trim() || busyAdv}>{busyAdv ? "…" : lang === "en" ? "Recommend model" : sk("Doporučit model")}</button>
         </div>
         {advice && (
           <div className={`adv-res ${advice.model ? "" : "none"}`}>
             {advice.model
-              ? <div className="adv-head">{lang === "en" ? "For" : "Pro"} <b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""} {lang === "en" ? "we recommend:" : "doporučujeme:"} <b className="adv-model">{V.models[advice.model].name}</b></div>
+              ? <div className="adv-head">{lang === "en" ? "For" : sk("Pro")} <b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""} {lang === "en" ? "we recommend:" : sk("doporučujeme:")} <b className="adv-model">{V.models[advice.model].name}</b></div>
               : <div className="adv-head"><b>{advice.ticker}</b>{advice.name ? ` (${advice.name})` : ""}</div>}
             <ul>{advice.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
             {advice.model && autoInfo && !autoInfo.missing && (
-              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : "Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat odhad hodnoty."}</div>
+              <div className="adv-ok">✅ {lang === "en" ? "All inputs below were filled in from the company's data – just press Calculate." : sk("Všechny údaje níže jsme doplnili z dat firmy – stačí kliknout na Spočítat odhad hodnoty.")}</div>
             )}
             {advice.model && autoInfo?.missing && (
-              <div className="muted tiny">{lang === "en" ? "We could not find all data for this company – please complete the empty fields." : "Pro tuto firmu jsme nenašli všechna data – doplňte prosím prázdná pole."}</div>
+              <div className="muted tiny">{lang === "en" ? "We could not find all data for this company – please complete the empty fields." : sk("Pro tuto firmu jsme nenašli všechna data – doplňte prosím prázdná pole.")}</div>
             )}
             {advice.model && autoInfo?.demo && (
-              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : "Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – odhad hodnoty je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy."}</div>
+              <div className="adv-demo">⚠️ {lang === "en" ? "The company figures are DEMO values for now (made up) – the fair value is only illustrative. Real figures load once a data plan with company fundamentals is connected." : sk("Čísla firmy jsou zatím UKÁZKOVÁ (vymyšlená) – odhad hodnoty je jen orientační ukázka. Skutečná čísla se načtou po připojení datového tarifu s finančními výkazy.")}</div>
             )}
           </div>
         )}
@@ -366,21 +367,21 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
           <div className="tile-sub">{res?.warns?.length ? res.warns.join(" • ") : "—"}</div>
         </div>
       </div>
-      {res && <p className="muted small" style={{ margin: "8px 0 0" }}>ℹ️ {lang === "en" ? "This is the result of your own model based on the assumptions entered – not investment advice and not a forecast of the future price." : "Jde o výsledek vašeho vlastního modelu podle zadaných předpokladů – není to investiční doporučení ani předpověď budoucí ceny."}</p>}
+      {res && <p className="muted small" style={{ margin: "8px 0 0" }}>ℹ️ {lang === "en" ? "This is the result of your own model based on the assumptions entered – not investment advice and not a forecast of the future price." : sk("Jde o výsledek vašeho vlastního modelu podle zadaných předpokladů – není to investiční doporučení ani předpověď budoucí ceny.")}</p>}
 
       {(limitHit || (saveLimit && saveLimit.used >= saveLimit.max)) && res && (
         <div className="an-locked">
-          <b>🔒 {lang === "en" ? `You have ${saveLimit?.used ?? saveLimit?.max} of ${saveLimit?.max} free saved valuations` : `Máte uloženo ${saveLimit?.used} z ${saveLimit?.max} odhadů zdarma`}</b>
-          <p className="small">{lang === "en" ? "A new valuation of a stock you already saved replaces the old one. To save more stocks, delete an older valuation or ask the app administrator for full access." : "Nový odhad akcie, kterou už máte uloženou, ten starý jen nahradí. Pro uložení další akcie smažte některý starší odhad, nebo požádejte správce aplikace o plný přístup."}</p>
-          <p className="small">🎁 {lang === "en" ? "Tip: for every new member who joins through your invitation you get +5 more free valuations." : "Tip: za každého nového člena, který se přidá na vaši pozvánku, získáte +5 dalších odhadů zdarma."}</p>
+          <b>🔒 {lang === "en" ? `You have ${saveLimit?.used ?? saveLimit?.max} of ${saveLimit?.max} free saved valuations` : sk`Máte uloženo ${saveLimit?.used} z ${saveLimit?.max} odhadů zdarma`}</b>
+          <p className="small">{lang === "en" ? "A new valuation of a stock you already saved replaces the old one. To save more stocks, delete an older valuation or ask the app administrator for full access." : sk("Nový odhad akcie, kterou už máte uloženou, ten starý jen nahradí. Pro uložení další akcie smažte některý starší odhad, nebo požádejte správce aplikace o plný přístup.")}</p>
+          <p className="small">🎁 {lang === "en" ? "Tip: for every new member who joins through your invitation you get +5 more free valuations." : sk("Tip: za každého nového člena, který se přidá na vaši pozvánku, získáte +5 dalších odhadů zdarma.")}</p>
           <div className="an-pay-actions">
-            <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {lang === "en" ? "Invite a friend" : "Pozvat kamaráda"}</button>
-            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {lang === "en" ? "Contact the administrator" : "Napsat správci"}</button>
+            <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {lang === "en" ? "Invite a friend" : sk("Pozvat kamaráda")}</button>
+            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {lang === "en" ? "Contact the administrator" : sk("Napsat správci")}</button>
           </div>
         </div>
       )}
-      {res && saveLimit && saveLimit.used < saveLimit.max && <p className="muted tiny">{lang === "en" ? `Saved valuations: ${saveLimit.used} of ${saveLimit.max} free` : `Uložené odhady: ${saveLimit.used} z ${saveLimit.max} zdarma`}</p>}
-      {res && <button className="btn save-big" onClick={save}>⭐ {onBack ? (lang === "en" ? `Save and back to ${backLabel}` : `Uložit a vrátit se do: ${backLabel}`) : V.save}</button>}
+      {res && saveLimit && saveLimit.used < saveLimit.max && <p className="muted tiny">{lang === "en" ? `Saved valuations: ${saveLimit.used} of ${saveLimit.max} free` : sk`Uložené odhady: ${saveLimit.used} z ${saveLimit.max} zdarma`}</p>}
+      {res && <button className="btn save-big" onClick={save}>⭐ {onBack ? (lang === "en" ? `Save and back to ${backLabel}` : sk`Uložit a vrátit se do: ${backLabel}`) : V.save}</button>}
 
       <p className="warn-box disclaimer">{V.disclaimer}</p>
     </section>

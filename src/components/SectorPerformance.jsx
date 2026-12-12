@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SECTOR_ETFS, THEME_ETFS } from "../data/baskets.js";
 import { fmtPct } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: { title: "Jak se dnes daří sektorům", sectors: "Sektory", themes: "Témata", best: "Nejlépe", worst: "Nejhůř", note: "Měřeno denní změnou sektorových a tematických ETF fondů (USA).", demo: "Zatím ukázková data." },
@@ -8,7 +9,7 @@ const L = {
 };
 
 export default function SectorPerformance({ quotes, lang, onOpen }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [tab, setTab] = useState("sectors");
   const list = (tab === "sectors" ? SECTOR_ETFS : THEME_ETFS)
     .map((x) => ({ ...x, q: quotes[x.symbol], chg: quotes[x.symbol]?.changePct }))
@@ -18,7 +19,7 @@ export default function SectorPerformance({ quotes, lang, onOpen }) {
   const max = Math.max(0.5, ...list.map((x) => Math.abs(x.chg)));
   const best = list[0], worst = list[list.length - 1];
   const demo = list.some((x) => x.q?.demo);
-  const name = (x) => x[lang] || x.cz;
+  const name = (x) => sk(x[lang] || x.cz);
 
   return (
     <section className="card secperf">

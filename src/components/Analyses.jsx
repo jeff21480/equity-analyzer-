@@ -6,6 +6,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { quoteSymbol } from "../data/provider.js";
 import { Md } from "./CompanyAbout.jsx";
 import { spayd } from "../lib/spayd.js";
+import { sk } from "../lib/tr.js";
 
 const MAX = 40;
 const base = (s) => String(s || "").replace(/\.US$/, ""); // the list lives in App (saved in this browser + synced to the account)
@@ -19,12 +20,12 @@ function Scorecard({ scores, cz }) {
     <div className="an-scores">
       <div className="an-avg" style={{ borderColor: scoreColor(avg) }}>
         <b style={{ color: scoreColor(avg) }}>{avg.toFixed(1)}</b><span>/10</span>
-        <small>{cz ? "celkem" : "overall"}</small>
+        <small>{cz ? sk("celkem") : "overall"}</small>
       </div>
       <div className="an-bars">
         {scores.map((s) => (
           <div key={s.label} className="an-bar" title={s.note}>
-            <span className="an-lbl">{s.label}</span>
+            <span className="an-lbl">{sk(s.label)}</span>
             <span className="an-track"><span style={{ width: `${s.score * 10}%`, background: scoreColor(s.score) }} /></span>
             <b>{s.score}</b>
           </div>
@@ -35,7 +36,7 @@ function Scorecard({ scores, cz }) {
 }
 
 const avgOf = (scores) => (scores?.length ? scores.reduce((a, x) => a + x.score, 0) / scores.length : null);
-const fmtD = (d, cz) => new Date(d).toLocaleDateString(cz ? "cs-CZ" : "en-US", { day: "numeric", month: "numeric", year: "2-digit" });
+const fmtD = (d, cz) => new Date(d).toLocaleDateString(cz ? sk("cs-CZ") : "en-US", { day: "numeric", month: "numeric", year: "2-digit" });
 const arrow = (d) => (d > 0 ? <span className="an-up">▲ +{d % 1 ? d.toFixed(1) : d}</span> : d < 0 ? <span className="an-down">▼ {d % 1 ? d.toFixed(1) : d}</span> : <span className="muted">=</span>);
 
 // how the scores changed between the earlier analyses of the same company and now
@@ -48,16 +49,16 @@ function History({ item, cz }) {
   const val = (c, l) => c.scores.find((x) => x.label === l)?.score;
   return (
     <details className="an-hist" open>
-      <summary>📈 {cz ? "Vývoj hodnocení" : "Score history"}</summary>
+      <summary>📈 {cz ? sk("Vývoj hodnocení") : "Score history"}</summary>
       <div className="an-table-wrap">
         <table className="an-table">
-          <thead><tr><th></th>{cols.map((c, i) => <th key={i}>{c.now ? (cz ? "Teď" : "Now") : fmtD(c.date, cz)}</th>)}<th>{cz ? "Změna" : "Change"}</th></tr></thead>
+          <thead><tr><th></th>{cols.map((c, i) => <th key={i}>{c.now ? (cz ? sk("Teď") : "Now") : fmtD(c.date, cz)}</th>)}<th>{cz ? sk("Změna") : "Change"}</th></tr></thead>
           <tbody>
             {labels.map((l) => {
               const a = val(last, l), b = val(cols[cols.length - 1], l);
-              return <tr key={l}><td>{l}</td>{cols.map((c, i) => <td key={i}>{val(c, l) ?? "–"}</td>)}<td>{a != null && b != null ? arrow(b - a) : ""}</td></tr>;
+              return <tr key={l}><td>{sk(l)}</td>{cols.map((c, i) => <td key={i}>{val(c, l) ?? "–"}</td>)}<td>{a != null && b != null ? arrow(b - a) : ""}</td></tr>;
             })}
-            <tr className="an-total"><td>{cz ? "Celkem" : "Overall"}</td>{cols.map((c, i) => <td key={i}>{avgOf(c.scores)?.toFixed(1)}</td>)}<td>{arrow(Math.round((avgOf(item.scores) - avgOf(last.scores)) * 10) / 10)}</td></tr>
+            <tr className="an-total"><td>{cz ? sk("Celkem") : "Overall"}</td>{cols.map((c, i) => <td key={i}>{avgOf(c.scores)?.toFixed(1)}</td>)}<td>{arrow(Math.round((avgOf(item.scores) - avgOf(last.scores)) * 10) / 10)}</td></tr>
           </tbody>
         </table>
       </div>
@@ -85,8 +86,8 @@ function Compare({ list, a, b, setA, setB, cz }) {
           <table className="an-table">
             <thead><tr><th></th><th>{base(A.symbol)}</th><th>{base(B.symbol)}</th></tr></thead>
             <tbody>
-              {labels.map((l) => <tr key={l}><td>{l}</td>{cell(v(A, l), v(B, l))}{cell(v(B, l), v(A, l))}</tr>)}
-              <tr className="an-total"><td>{cz ? "Celkem" : "Overall"}</td>{cell(ta != null ? Math.round(ta * 10) / 10 : null, tb)}{cell(tb != null ? Math.round(tb * 10) / 10 : null, ta)}</tr>
+              {labels.map((l) => <tr key={l}><td>{sk(l)}</td>{cell(v(A, l), v(B, l))}{cell(v(B, l), v(A, l))}</tr>)}
+              <tr className="an-total"><td>{cz ? sk("Celkem") : "Overall"}</td>{cell(ta != null ? Math.round(ta * 10) / 10 : null, tb)}{cell(tb != null ? Math.round(tb * 10) / 10 : null, ta)}</tr>
             </tbody>
           </table>
         </div>
@@ -95,9 +96,9 @@ function Compare({ list, a, b, setA, setB, cz }) {
         <div className="an-cmp-notes">
           {labels.map((l) => {
             const na = A.scores?.find((x) => x.label === l)?.note, nb = B.scores?.find((x) => x.label === l)?.note;
-            return (na || nb) ? <div key={l} className="small"><b>{l}:</b> <span className="muted">{base(A.symbol)}</span> {na || "–"} · <span className="muted">{base(B.symbol)}</span> {nb || "–"}</div> : null;
+            return (na || nb) ? <div key={l} className="small"><b>{sk(l)}:</b> <span className="muted">{base(A.symbol)}</span> {na || "–"} · <span className="muted">{base(B.symbol)}</span> {nb || "–"}</div> : null;
           })}
-          <p className="muted tiny">{cz ? `Porovnání vychází z analýz ze dne ${fmtD(A.date, cz)} a ${fmtD(B.date, cz)}. Zelené je lepší hodnocení.` : "Green = better score."}</p>
+          <p className="muted tiny">{cz ? sk`Porovnání vychází z analýz ze dne ${fmtD(A.date, cz)} a ${fmtD(B.date, cz)}. Zelené je lepší hodnocení.` : "Green = better score."}</p>
         </div>
       )}
     </div>
@@ -113,10 +114,10 @@ function splitText(text) {
 // big USD numbers → "12,3 mld." / "850 mil."
 function money(v, cz) {
   if (v == null) return "–";
-  const a = Math.abs(v), loc = cz ? "cs-CZ" : "en-US";
+  const a = Math.abs(v), loc = cz ? sk("cs-CZ") : "en-US";
   const f = (x) => x.toLocaleString(loc, { maximumFractionDigits: 1 });
-  if (a >= 1e9) return `${f(v / 1e9)} ${cz ? "mld." : "B"}`;
-  if (a >= 1e6) return `${f(v / 1e6)} ${cz ? "mil." : "M"}`;
+  if (a >= 1e9) return `${f(v / 1e9)} ${cz ? sk("mld.") : "B"}`;
+  if (a >= 1e6) return `${f(v / 1e6)} ${cz ? sk("mil.") : "M"}`;
   return f(v);
 }
 
@@ -125,30 +126,30 @@ function Facts({ item, cz }) {
   const a = item.facts?.annual || [];
   if (!a.length) return null;
   const rows = [
-    [cz ? "Tržby" : "Revenue", (y) => money(y.revenue, cz)],
-    [cz ? "Čistý zisk" : "Net income", (y) => money(y.netIncome, cz)],
-    [cz ? "Volné cash flow" : "Free cash flow", (y) => money(y.fcf, cz)],
-    ["EPS", (y) => (y.eps == null ? "–" : y.eps.toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: 2 }))],
-    [cz ? "Počet akcií" : "Shares", (y) => money(y.shares, cz)],
-    [cz ? "Hotovost" : "Cash", (y) => money(y.cash, cz)],
-    [cz ? "Dluh" : "Debt", (y) => money(y.debt, cz)],
+    [cz ? sk("Tržby") : "Revenue", (y) => money(y.revenue, cz)],
+    [cz ? sk("Čistý zisk") : "Net income", (y) => money(y.netIncome, cz)],
+    [cz ? sk("Volné cash flow") : "Free cash flow", (y) => money(y.fcf, cz)],
+    ["EPS", (y) => (y.eps == null ? "–" : y.eps.toLocaleString(cz ? sk("cs-CZ") : "en-US", { maximumFractionDigits: 2 }))],
+    [cz ? sk("Počet akcií") : "Shares", (y) => money(y.shares, cz)],
+    [cz ? sk("Hotovost") : "Cash", (y) => money(y.cash, cz)],
+    [cz ? sk("Dluh") : "Debt", (y) => money(y.debt, cz)],
   ].filter(([, f]) => a.some((y) => f(y) !== "–"));
   const L = item.links || {};
   const links = [
-    L.k10 && [cz ? "Výroční zpráva 10-K" : "Annual report 10-K", L.k10],
-    L.q10 && [cz ? "Čtvrtletní zpráva 10-Q" : "Quarterly report 10-Q", L.q10],
-    L.release && [cz ? "Tisková zpráva k výsledkům" : "Earnings release", L.release],
+    L.k10 && [cz ? sk("Výroční zpráva 10-K") : "Annual report 10-K", L.k10],
+    L.q10 && [cz ? sk("Čtvrtletní zpráva 10-Q") : "Quarterly report 10-Q", L.q10],
+    L.release && [cz ? sk("Tisková zpráva k výsledkům") : "Earnings release", L.release],
   ].filter(Boolean);
   return (
     <details className="an-facts" open>
-      <summary>📊 {cz ? "Čísla z oficiálních výkazů (SEC), v USD" : "Numbers from official SEC filings (USD)"}</summary>
+      <summary>📊 {cz ? sk("Čísla z oficiálních výkazů (SEC), v USD") : "Numbers from official SEC filings (USD)"}</summary>
       <div className="an-table-wrap">
         <table className="an-table">
           <thead><tr><th></th>{a.map((y) => <th key={y.end}>{y.end.slice(0, 4)}</th>)}</tr></thead>
           <tbody>{rows.map(([label, f]) => <tr key={label}><td>{label}</td>{a.map((y) => <td key={y.end}>{f(y)}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      {links.length > 0 && <div className="an-links small">{links.map(([t, l]) => <a key={t} href={l.url} target="_blank" rel="noopener noreferrer">📄 {t}{l.date ? ` (${new Date(l.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")})` : ""}</a>)}</div>}
+      {links.length > 0 && <div className="an-links small">{links.map(([t, l]) => <a key={t} href={l.url} target="_blank" rel="noopener noreferrer">📄 {t}{l.date ? ` (${new Date(l.date).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")})` : ""}</a>)}</div>}
     </details>
   );
 }
@@ -208,28 +209,28 @@ function DeepSample({ cz, onClose }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal card deep-sample" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="section-head">
-          <h2 style={{ fontSize: 18 }}>👀 {cz ? "Co obsahuje hloubková analýza" : "What the deep analysis contains"}</h2>
-          <button className="wl-x" onClick={onClose} aria-label={cz ? "Zavřít" : "Close"}>×</button>
+          <h2 style={{ fontSize: 18 }}>👀 {cz ? sk("Co obsahuje hloubková analýza") : "What the deep analysis contains"}</h2>
+          <button className="wl-x" onClick={onClose} aria-label={cz ? sk("Zavřít") : "Close"}>×</button>
         </div>
-        <p className="small">{cz ? "Hloubková analýza není obyčejné shrnutí. AI si přečte oficiální výkazy, které firma odevzdává americkému úřadu SEC, spočítá čísla za 5 let a připraví podrobný report, jaký jinde dostanete jen od placených analytiků." : "The deep analysis is not a simple summary: AI reads the official SEC filings, computes 5 years of numbers and writes a detailed report."}</p>
+        <p className="small">{cz ? sk("Hloubková analýza není obyčejné shrnutí. AI si přečte oficiální výkazy, které firma odevzdává americkému úřadu SEC, spočítá čísla za 5 let a připraví podrobný report, jaký jinde dostanete jen od placených analytiků.") : "The deep analysis is not a simple summary: AI reads the official SEC filings, computes 5 years of numbers and writes a detailed report."}</p>
         <div className="an-table-wrap">
           <table className="an-table deep-cmp">
-            <thead><tr><th></th><th>🔬 {cz ? "Běžná" : "Normal"}</th><th>📑 {cz ? "Hloubková" : "Deep"}</th></tr></thead>
+            <thead><tr><th></th><th>🔬 {cz ? sk("Běžná") : "Normal"}</th><th>📑 {cz ? sk("Hloubková") : "Deep"}</th></tr></thead>
             <tbody>{rows.map(([t, a, b]) => <tr key={t}><td>{t}</td><td>{cell(a)}</td><td>{cell(b)}</td></tr>)}</tbody>
           </table>
         </div>
-        <h3 className="deep-sample-h">📄 {cz ? "Ukázka reportu" : "Sample report"}</h3>
-        <div className="deep-sample-badge">⚠️ {cz ? "Ilustrační ukázka – smyšlená firma a vymyšlená čísla, jen aby bylo vidět, jak report vypadá." : "Illustrative sample – fictional company and made-up numbers."}</div>
+        <h3 className="deep-sample-h">📄 {cz ? sk("Ukázka reportu") : "Sample report"}</h3>
+        <div className="deep-sample-badge">⚠️ {cz ? sk("Ilustrační ukázka – smyšlená firma a vymyšlená čísla, jen aby bylo vidět, jak report vypadá.") : "Illustrative sample – fictional company and made-up numbers."}</div>
         <article className="an-doc">
-          <div className="an-doc-head"><div><h3>{SAMPLE.name} ({SAMPLE.symbol})</h3><span className="muted tiny">📑 {cz ? "Hloubková analýza" : "Deep analysis"}</span></div></div>
-          <Scorecard scores={SAMPLE.scores} cz={cz} />
-          <Facts item={SAMPLE} cz={cz} />
-          <Md text={SAMPLE.text} />
+          <div className="an-doc-head"><div><h3>{sk(SAMPLE).name} ({sk(SAMPLE).symbol})</h3><span className="muted tiny">📑 {cz ? sk("Hloubková analýza") : "Deep analysis"}</span></div></div>
+          <Scorecard scores={sk(SAMPLE).scores} cz={cz} />
+          <Facts item={sk(SAMPLE)} cz={cz} />
+          <Md text={sk(SAMPLE).text} />
         </article>
-        <p className="muted tiny">{cz ? "Skutečný report je delší – obsahuje i byznys a segmenty, konkurenční výhodu, vedení firmy, poslední výsledky, konkurenty a scénáře vývoje." : "The real report is longer."}</p>
+        <p className="muted tiny">{cz ? sk("Skutečný report je delší – obsahuje i byznys a segmenty, konkurenční výhodu, vedení firmy, poslední výsledky, konkurenty a scénáře vývoje.") : "The real report is longer."}</p>
         <div className="an-pay-actions">
-          <button className="btn small" onClick={() => { onClose(); window.dispatchEvent(new Event("ea-support")); }}>💬 {cz ? "Chci hloubkovou analýzu – napsat správci" : "I want a deep analysis – contact the administrator"}</button>
-          <button className="btn small secondary" onClick={onClose}>{cz ? "Zavřít" : "Close"}</button>
+          <button className="btn small" onClick={() => { onClose(); window.dispatchEvent(new Event("ea-support")); }}>💬 {cz ? sk("Chci hloubkovou analýzu – napsat správci") : "I want a deep analysis – contact the administrator"}</button>
+          <button className="btn small secondary" onClick={onClose}>{cz ? sk("Zavřít") : "Close"}</button>
         </div>
       </div>
     </div>
@@ -262,32 +263,32 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
   }, [code]);
   return (
     <div className="an-locked an-pay" ref={box}>
-      <b>🔒 {cz ? "Hloubková analýza je placená" : "The deep analysis is paid"}</b>
+      <b>🔒 {cz ? sk("Hloubková analýza je placená") : "The deep analysis is paid"}</b>
       <p className="small">{cz
-        ? `Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor, což stojí hodně výpočtu AI. Proto není zdarma.${code ? (pay?.auto ? " Po zaplacení přes QR kód se vám odemkne automaticky." : " Po přijetí platby vám ji správce odemkne.") : " Pokud o ni máte zájem, napište správci a domluvíte se."}`
+        ? sk`Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor, což stojí hodně výpočtu AI. Proto není zdarma.${code ? (pay?.auto ? sk(" Po zaplacení přes QR kód se vám odemkne automaticky.") : sk(" Po přijetí platby vám ji správce odemkne.")) : sk(" Pokud o ni máte zájem, napište správci a domluvíte se.")}`
         : `The deep analysis reads the official filings and needs a lot of AI computing, so it is not free.${code ? " It is unlocked after your payment." : " If you are interested, contact the administrator."}`}</p>
       {code && (
         <div className="an-pay-box">
-          {qr ? <img src={qr} alt={cz ? "QR platba" : "QR payment"} width="180" height="180" /> : <div className="an-pay-qr muted tiny">QR…</div>}
+          {qr ? <img src={qr} alt={cz ? sk("QR platba") : "QR payment"} width="180" height="180" /> : <div className="an-pay-qr muted tiny">QR…</div>}
           <div className="small">
-            <div>{cz ? "Číslo účtu" : "Account"}: <b>{pay.account}</b></div>
-            <div>{cz ? "Zpráva pro příjemce" : "Message"}: <b>{msg}</b></div>
-            <p className="muted tiny">{cz ? `QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? " Po zaplacení klepněte na „Zaplatil jsem – ověřit platbu“ a analýza se odemkne sama." : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
+            <div>{cz ? sk("Číslo účtu") : "Account"}: <b>{pay.account}</b></div>
+            <div>{cz ? sk("Zpráva pro příjemce") : "Message"}: <b>{msg}</b></div>
+            <p className="muted tiny">{cz ? sk`QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? sk(" Po zaplacení klepněte na „Zaplatil jsem – ověřit platbu“ a analýza se odemkne sama.") : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
           </div>
         </div>
       )}
       {code && pay?.auto && (
         <>
-          <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? "Zaplatil jsem – ověřit platbu" : "I paid – check my payment"}</button>
-          {check === "none" && <p className="small an-err">{cz ? "Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód." : "Payment not found yet. Instant payments take minutes, normal transfers up to the next business day. Please try later and check the message contains your code."}</p>}
-          {check === "wait" && <p className="small an-err">{cz ? "Banka dovoluje ověření jen jednou za 30 sekund. Zkuste to prosím za chvilku." : "The bank allows one check per 30 seconds. Please retry shortly."}</p>}
-          {check === "failed" && <p className="small an-err">{cz ? "Ověření se teď nepovedlo. Zkuste to později nebo napište správci." : "The check failed. Try later or contact the administrator."}</p>}
+          <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Zaplatil jsem – ověřit platbu") : "I paid – check my payment"}</button>
+          {check === "none" && <p className="small an-err">{cz ? sk("Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód.") : "Payment not found yet. Instant payments take minutes, normal transfers up to the next business day. Please try later and check the message contains your code."}</p>}
+          {check === "wait" && <p className="small an-err">{cz ? sk("Banka dovoluje ověření jen jednou za 30 sekund. Zkuste to prosím za chvilku.") : "The bank allows one check per 30 seconds. Please retry shortly."}</p>}
+          {check === "failed" && <p className="small an-err">{cz ? sk("Ověření se teď nepovedlo. Zkuste to později nebo napište správci.") : "The check failed. Try later or contact the administrator."}</p>}
         </>
       )}
       <div className="an-pay-actions">
-        {onSample && <button className="btn small secondary" onClick={onSample}>👀 {cz ? "Ukázka – co dostanu" : "Sample – what I get"}</button>}
-        <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
-        <button className="btn small secondary" onClick={onClose}>{cz ? "Zavřít" : "Close"}</button>
+        {onSample && <button className="btn small secondary" onClick={onSample}>👀 {cz ? sk("Ukázka – co dostanu") : "Sample – what I get"}</button>}
+        <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
+        <button className="btn small secondary" onClick={onClose}>{cz ? sk("Zavřít") : "Close"}</button>
       </div>
     </div>
   );
@@ -363,7 +364,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     try {
       const token = await getToken();
       if (!token) { setAskErr("login"); return; }
-      const r = await fetch(`/api/stats?ask=1&symbol=${encodeURIComponent(base(cur.symbol))}`, {
+      const r = await fetch(`/api/stats?ask=1&symbol=${encodeURIComponent(base(cur.symbol))}${lang === "sk" ? "&lang=sk" : ""}`, {
         method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ question: q, name: cur.name || "", context: cur.text, prev: (cur.qa || []).slice(-4) }),
       });
@@ -387,7 +388,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       if (!token && sb) token = (await sb.auth.refreshSession().catch(() => null))?.data?.session?.access_token || null;
       if (!token) { setErr("login"); return; }
       const day = new Date().toISOString().slice(0, 10);
-      const r = await fetch(`/api/stats?analysis=1&symbol=${encodeURIComponent(sym)}&name=${encodeURIComponent(name || "")}&v=${day}`, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await fetch(`/api/stats?analysis=1&symbol=${encodeURIComponent(sym)}&name=${encodeURIComponent(name || "")}&v=${day}${lang === "sk" ? "&lang=sk" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
       if (d.error === "not_allowed") setAccess(false);
       if (d.error || !d.text) { setErr(d.error === "not_allowed" ? "not_allowed" : d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
@@ -411,7 +412,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     setPayOpen(false); setBusy(sym); setStage(1);
     const code = (d, r) => (d?.error === "no_credit" ? "no_credit" : d?.error === "not_allowed" ? "not_allowed" : d?.error === "not_configured" ? "off" : d?.error === "login" ? "server_login" : r?.status === 504 || d?.error === "timeout" ? "timeout" : "failed");
     const call = async (step, token, body) => {
-      const r = await fetch(`/api/stats?deep=${step}&symbol=${encodeURIComponent(sym)}`, body
+      const r = await fetch(`/api/stats?deep=${step}&symbol=${encodeURIComponent(sym)}${lang === "sk" ? "&lang=sk" : ""}`, body
         ? { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }
         : { headers: { Authorization: `Bearer ${token}` } });
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : null;
@@ -462,69 +463,69 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   const parts = cur ? splitText(cur.text) : null;
   const errText = {
     not_allowed: "",
-    login: cz ? "Analýzy jsou dostupné po přihlášení." : "Sign in to use analyses.",
-    off: cz ? "Analýzy zatím nejsou zapnuté (chybí klíč k AI na serveru)." : "Not enabled (no AI key on the server).",
-    server_login: cz ? "Server vaše přihlášení neověřil. Zkuste se odhlásit a znovu přihlásit." : "The server could not verify your sign-in. Please sign out and in again.",
-    timeout: cz ? "Analýza trvala moc dlouho. Zkuste to prosím znovu." : "Took too long – please try again.",
-    deep_failed: cz ? "Hloubkovou analýzu se teď nepodařilo dokončit. Zkuste to prosím znovu, nebo použijte běžnou analýzu." : "The deep analysis could not be finished. Please retry or use the normal analysis.",
-    failed: cz ? "Analýzu se teď nepodařilo připravit. Zkontrolujte zkratku akcie a zkuste to znovu." : "Could not prepare the analysis. Check the ticker and retry.",
+    login: cz ? sk("Analýzy jsou dostupné po přihlášení.") : "Sign in to use analyses.",
+    off: cz ? sk("Analýzy zatím nejsou zapnuté (chybí klíč k AI na serveru).") : "Not enabled (no AI key on the server).",
+    server_login: cz ? sk("Server vaše přihlášení neověřil. Zkuste se odhlásit a znovu přihlásit.") : "The server could not verify your sign-in. Please sign out and in again.",
+    timeout: cz ? sk("Analýza trvala moc dlouho. Zkuste to prosím znovu.") : "Took too long – please try again.",
+    deep_failed: cz ? sk("Hloubkovou analýzu se teď nepodařilo dokončit. Zkuste to prosím znovu, nebo použijte běžnou analýzu.") : "The deep analysis could not be finished. Please retry or use the normal analysis.",
+    failed: cz ? sk("Analýzu se teď nepodařilo připravit. Zkontrolujte zkratku akcie a zkuste to znovu.") : "Could not prepare the analysis. Check the ticker and retry.",
   };
 
   return (
     <section className="card analyses">
-      <h2 className="card-title">🔬 {cz ? "Analýza firmy" : "Company analysis"}</h2>
-      <p className="muted small">{cz ? "Napište zkratku akcie (ticker) a AI připraví podrobný rozbor: byznys, růst, finanční zdraví, ocenění, konkurenci, scénáře, rizika a celkové hodnocení." : "Type a ticker and AI prepares an in-depth analysis with a scorecard."}</p>
+      <h2 className="card-title">🔬 {cz ? sk("Analýza firmy") : "Company analysis"}</h2>
+      <p className="muted small">{cz ? sk("Napište zkratku akcie (ticker) a AI připraví podrobný rozbor: byznys, růst, finanční zdraví, ocenění, konkurenci, scénáře, rizika a celkové hodnocení.") : "Type a ticker and AI prepares an in-depth analysis with a scorecard."}</p>
       {locked && (
         <div className="an-locked">
-          <b>🔒 {cz ? "Analýzy jsou zatím jen pro pozvané" : "Analyses are invite-only for now"}</b>
-          <p className="small">{info && info.trial === false && (cz ? "Analýzu zdarma na vyzkoušení jste už využili. " : "You have used your free trial analysis. ")}{cz ? "Každá analýza stojí peníze za výpočet AI, proto je tato funkce zatím dostupná jen lidem, kterým ji povolí správce aplikace. Pokud ji chcete používat, napište správci." : "Each analysis costs money, so this feature is only available to people the app administrator allows. Write to the administrator to ask for access."}</p>
-          <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
+          <b>🔒 {cz ? sk("Analýzy jsou zatím jen pro pozvané") : "Analyses are invite-only for now"}</b>
+          <p className="small">{info && info.trial === false && (cz ? sk("Analýzu zdarma na vyzkoušení jste už využili. ") : "You have used your free trial analysis. ")}{cz ? sk("Každá analýza stojí peníze za výpočet AI, proto je tato funkce zatím dostupná jen lidem, kterým ji povolí správce aplikace. Pokud ji chcete používat, napište správci.") : "Each analysis costs money, so this feature is only available to people the app administrator allows. Write to the administrator to ask for access."}</p>
+          <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
         </div>
       )}
       {info && (() => {
-        const normal = info.admin || access === true ? ["ok", "✅", cz ? "bez omezení" : "unlimited"]
-          : info.trial ? ["gift", "🎁", cz ? "1 analýza zdarma na vyzkoušení" : "1 free trial analysis"]
-          : ["no", "🔒", cz ? "vyčerpáno" : "used up"];
-        const deep = info.admin || info.deep < 0 ? ["ok", "✅", cz ? "bez omezení" : "unlimited"]
-          : info.deep > 0 ? ["ok", "✅", cz ? `zbývá ${info.deep}` : `${info.deep} left`]
-          : ["no", "🔒", cz ? "zamčeno" : "locked"];
+        const normal = info.admin || access === true ? ["ok", "✅", cz ? sk("bez omezení") : "unlimited"]
+          : info.trial ? ["gift", "🎁", cz ? sk("1 analýza zdarma na vyzkoušení") : "1 free trial analysis"]
+          : ["no", "🔒", cz ? sk("vyčerpáno") : "used up"];
+        const deep = info.admin || info.deep < 0 ? ["ok", "✅", cz ? sk("bez omezení") : "unlimited"]
+          : info.deep > 0 ? ["ok", "✅", cz ? sk`zbývá ${info.deep}` : `${info.deep} left`]
+          : ["no", "🔒", cz ? sk("zamčeno") : "locked"];
         const askMore = normal[0] === "no" || deep[0] === "no";
         return (
           <div className="an-quota">
-            <QuotaRow st={normal} icon="🔬" label={cz ? "Běžná analýza:" : "Normal analysis:"}
-              info={cz ? "Rychlý přehled firmy za ~1 minutu: čím se zabývá, růst, finanční zdraví, ocenění, konkurence, rizika a hodnocení 1–10. Vychází z ukazatelů a nejnovějších zpráv z webu. Rozsah 1–2 strany." : "A quick overview in ~1 minute from key metrics and the latest news, with a 1–10 scorecard. 1–2 pages."} />
-            <QuotaRow st={deep} icon="📑" label={cz ? "Hloubková analýza:" : "Deep analysis:"}
-              info={<>{cz ? "Důkladný report za 2–3 minuty: AI přečte oficiální výkazy firmy (výroční a čtvrtletní zprávu), připraví tabulku čísel za 5 let, rizika a soudní spory z výkazů, výhled vedení, ředění akcií a dluh, nákupy a prodeje vedení, vnitřní hodnotu ve 3 scénářích a závěr. Rozsah 4–6 stran. Nejlépe funguje u amerických firem." : "A thorough report in 2–3 minutes from the official filings: 5 years of numbers, risks and lawsuits, guidance, dilution and debt, insider trades, 3 value scenarios and a conclusion. 4–6 pages."} <button className="link-btn" onClick={() => setSampleOpen(true)}>👀 {cz ? "Ukázka a srovnání" : "Sample and comparison"}</button></>} />
+            <QuotaRow st={normal} icon="🔬" label={cz ? sk("Běžná analýza:") : "Normal analysis:"}
+              info={cz ? sk("Rychlý přehled firmy za ~1 minutu: čím se zabývá, růst, finanční zdraví, ocenění, konkurence, rizika a hodnocení 1–10. Vychází z ukazatelů a nejnovějších zpráv z webu. Rozsah 1–2 strany.") : "A quick overview in ~1 minute from key metrics and the latest news, with a 1–10 scorecard. 1–2 pages."} />
+            <QuotaRow st={deep} icon="📑" label={cz ? sk("Hloubková analýza:") : "Deep analysis:"}
+              info={<>{cz ? sk("Důkladný report za 2–3 minuty: AI přečte oficiální výkazy firmy (výroční a čtvrtletní zprávu), připraví tabulku čísel za 5 let, rizika a soudní spory z výkazů, výhled vedení, ředění akcií a dluh, nákupy a prodeje vedení, vnitřní hodnotu ve 3 scénářích a závěr. Rozsah 4–6 stran. Nejlépe funguje u amerických firem.") : "A thorough report in 2–3 minutes from the official filings: 5 years of numbers, risks and lawsuits, guidance, dilution and debt, insider trades, 3 value scenarios and a conclusion. 4–6 pages."} <button className="link-btn" onClick={() => setSampleOpen(true)}>👀 {cz ? sk("Ukázka a srovnání") : "Sample and comparison"}</button></>} />
             {askMore && !locked && (
               <div className="an-quota-more">
-                <span className="small">ℹ️ {cz ? "Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci." : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
-                <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
+                <span className="small">ℹ️ {cz ? sk("Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci.") : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
+                <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
               </div>
             )}
           </div>
         );
       })()}
       {!locked && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
-        <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? "např. AAPL, NVDA, MSFT" : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
-        <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? "Analyzovat" : "Analyse"}</button>
-        <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
+        <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? sk("např. AAPL, NVDA, MSFT") : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
+        <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? sk("Analyzovat") : "Analyse"}</button>
+        <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? sk("Hloubková") : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
       </form>
       {sampleOpen && <DeepSample cz={cz} onClose={() => setSampleOpen(false)} />}
       {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onSample={() => setSampleOpen(true)} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
       {mine.length > 0 && (
         <div className="an-chips">
-          <span className="muted tiny">{cz ? "Moje akcie:" : "My stocks:"}</span>
+          <span className="muted tiny">{cz ? sk("Moje akcie:") : "My stocks:"}</span>
           {mine.map((m) => <button key={m.ticker} className={`chip ${busy && busy === String(m.symbol || m.ticker).toUpperCase().replace(/\.US$/, "") ? "on" : ""}`} disabled={!!busy} onClick={() => { setInput(String(m.ticker).toUpperCase()); analyse(m.symbol || m.ticker, m.name); }}>{m.ticker}</button>)}
         </div>
       )}</>}
-      {busy && !stage && <p className="muted small about-wait">⏳ {cz ? `AI analyzuje ${busy}… hledá nejnovější informace, může to trvat až minutu.` : `Analysing ${busy}… up to a minute.`}</p>}
+      {busy && !stage && <p className="muted small about-wait">⏳ {cz ? sk`AI analyzuje ${busy}… hledá nejnovější informace, může to trvat až minutu.` : `Analysing ${busy}… up to a minute.`}</p>}
       {busy && stage > 0 && (
         <div className="an-steps small">
-          <b>📑 {cz ? `Hloubková analýza ${busy}` : `Deep analysis of ${busy}`}</b>
-          {[cz ? "Stahuji oficiální výkazy a čísla" : "Downloading filings and numbers", cz ? "AI čte dokumenty a píše 3 části rozboru" : "AI reads the documents and writes 3 parts", cz ? "Shrnutí a hodnocení" : "Summary and scores"].map((t, i) => (
+          <b>📑 {cz ? sk`Hloubková analýza ${busy}` : `Deep analysis of ${busy}`}</b>
+          {[cz ? sk("Stahuji oficiální výkazy a čísla") : "Downloading filings and numbers", cz ? sk("AI čte dokumenty a píše 3 části rozboru") : "AI reads the documents and writes 3 parts", cz ? sk("Shrnutí a hodnocení") : "Summary and scores"].map((t, i) => (
             <div key={i} className={i + 1 < stage ? "done" : i + 1 === stage ? "now" : ""}>{i + 1 < stage ? "✅" : i + 1 === stage ? "⏳" : "▫️"} {i + 1}/3 {t}</div>
           ))}
-          <span className="muted tiny">{cz ? "Celé to trvá 2–3 minuty. Nechte prosím aplikaci otevřenou." : "Takes 2–3 minutes. Please keep the app open."}</span>
+          <span className="muted tiny">{cz ? sk("Celé to trvá 2–3 minuty. Nechte prosím aplikaci otevřenou.") : "Takes 2–3 minutes. Please keep the app open."}</span>
         </div>
       )}
       {err && errText[err] && <p className="an-err small">{errText[err]}</p>}
@@ -532,8 +533,8 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       {list.length > 0 && (
         <>
           <div className="an-sub-row">
-            <h3 className="an-sub">{cz ? "Moje analýzy" : "My analyses"}</h3>
-            {list.length >= 2 && <button className={`btn small secondary ${cmp ? "on" : ""}`} onClick={() => setCmp(cmp ? null : [list[0].symbol, list[1].symbol])}>⚖️ {cmp ? (cz ? "Zavřít porovnání" : "Close") : (cz ? "Porovnat firmy" : "Compare")}</button>}
+            <h3 className="an-sub">{cz ? sk("Moje analýzy") : "My analyses"}</h3>
+            {list.length >= 2 && <button className={`btn small secondary ${cmp ? "on" : ""}`} onClick={() => setCmp(cmp ? null : [list[0].symbol, list[1].symbol])}>⚖️ {cmp ? (cz ? sk("Zavřít porovnání") : "Close") : (cz ? sk("Porovnat firmy") : "Compare")}</button>}
           </div>
           <div className="an-list">
             {list.map((x) => {
@@ -542,7 +543,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
                 <button key={x.symbol} className={`an-item ${x.symbol === openSym ? "active" : ""}`} onClick={() => setOpenSym(x.symbol)}>
                   <b>{x.deep ? "📑 " : ""}{base(x.symbol)}</b>
                   {avg != null && <span className="an-mini" style={{ color: scoreColor(avg) }}>{avg.toFixed(1)}</span>}
-                  <small>{new Date(x.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</small>
+                  <small>{new Date(x.date).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</small>
                 </button>
               );
             })}
@@ -556,50 +557,50 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
           <div className="an-doc-head">
             <div>
               <h3>{cur.name ? `${cur.name} (${base(cur.symbol)})` : base(cur.symbol)}</h3>
-              <span className="muted tiny">{cur.deep ? (cz ? "📑 Hloubková analýza ze dne" : "📑 Deep analysis from") : (cz ? "Analýza ze dne" : "Analysis from")} {new Date(cur.date).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span>
+              <span className="muted tiny">{cur.deep ? (cz ? sk("📑 Hloubková analýza ze dne") : "📑 Deep analysis from") : (cz ? sk("Analýza ze dne") : "Analysis from")} {new Date(cur.date).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</span>
             </div>
             <div className="an-actions">
-              <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? "Aktualizovat" : "Refresh"}</button>
-              {!locked && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? "Znovu hloubkově" : "Deep again") : (cz ? "Hloubková" : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
-              <button className="btn small secondary" onClick={() => { if (confirm(cz ? `Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
+              <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? sk("Aktualizovat") : "Refresh"}</button>
+              {!locked && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? sk("Znovu hloubkově") : "Deep again") : (cz ? sk("Hloubková") : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
+              <button className="btn small secondary" onClick={() => { if (confirm(cz ? sk`Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
             </div>
           </div>
           <Scorecard scores={cur.scores} cz={cz} />
           <History item={cur} cz={cz} />
-          {cur.deep && cur.us === false && <p className="muted tiny">{cz ? "Firma není z USA, proto nebyly k dispozici oficiální výkazy SEC – rozbor vychází z ukazatelů a webu." : "Not a US company – no SEC filings, the analysis uses metrics and the web."}</p>}
-          {parts.rest && <details className="an-why"><summary>{cz ? "Proč takové hodnocení" : "Why these scores"}</summary><Md text={parts.rest} /></details>}
+          {cur.deep && cur.us === false && <p className="muted tiny">{cz ? sk("Firma není z USA, proto nebyly k dispozici oficiální výkazy SEC – rozbor vychází z ukazatelů a webu.") : "Not a US company – no SEC filings, the analysis uses metrics and the web."}</p>}
+          {parts.rest && <details className="an-why"><summary>{cz ? sk("Proč takové hodnocení") : "Why these scores"}</summary><Md text={parts.rest} /></details>}
           {cur.deep && <Facts item={cur} cz={cz} />}
           <Md text={parts.main} />
           {cur.sources?.length > 0 && (
             <details className="about-src">
-              <summary>{cz ? "Zdroje" : "Sources"} ({cur.sources.length})</summary>
+              <summary>{cz ? sk("Zdroje") : "Sources"} ({cur.sources.length})</summary>
               <ul>{cur.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>)}</ul>
             </details>
           )}
           <div className="an-ask">
-            <h4>💬 {cz ? "Zeptat se na tuto firmu" : "Ask about this company"}</h4>
+            <h4>💬 {cz ? sk("Zeptat se na tuto firmu") : "Ask about this company"}</h4>
             {(cur.qa || []).map((x, i) => (
               <div key={i} className="an-qa">
                 <div className="an-q">
                   <span>❓ {x.q}</span>
-                  <button className="an-qdel" title={cz ? "Smazat otázku" : "Delete question"} aria-label={cz ? "Smazat otázku" : "Delete question"}
-                    onClick={() => { if (confirm(cz ? "Smazat tuto otázku a odpověď?" : "Delete this question and answer?")) { const sym = cur.symbol; setList((l) => (l || []).map((y) => (y.symbol === sym ? { ...y, qa: (y.qa || []).filter((_, j) => j !== i) } : y))); } }}>🗑️</button>
+                  <button className="an-qdel" title={cz ? sk("Smazat otázku") : "Delete question"} aria-label={cz ? sk("Smazat otázku") : "Delete question"}
+                    onClick={() => { if (confirm(cz ? sk("Smazat tuto otázku a odpověď?") : "Delete this question and answer?")) { const sym = cur.symbol; setList((l) => (l || []).map((y) => (y.symbol === sym ? { ...y, qa: (y.qa || []).filter((_, j) => j !== i) } : y))); } }}>🗑️</button>
                 </div>
                 <Md text={x.a} />
-                {x.searchErr?.length > 0 && <div className="muted tiny">{cz ? "Hledání na webu selhalo" : "Web search failed"}: {x.searchErr.join(", ")}</div>}
+                {x.searchErr?.length > 0 && <div className="muted tiny">{cz ? sk("Hledání na webu selhalo") : "Web search failed"}: {x.searchErr.join(", ")}</div>}
               </div>
             ))}
             {access !== false && (
               <form className="an-form" onSubmit={ask}>
                 <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500} disabled={asking}
-                  placeholder={cz ? "např. Jak je na tom proti konkurenci? Co čekat od dalších výsledků?" : "e.g. How does it compare to competitors?"} aria-label={cz ? "Otázka" : "Question"} />
-                <button className="btn" type="submit" disabled={asking || question.trim().length < 3}>{asking ? "⏳" : (cz ? "Zeptat se" : "Ask")}</button>
+                  placeholder={cz ? sk("např. Jak je na tom proti konkurenci? Co čekat od dalších výsledků?") : "e.g. How does it compare to competitors?"} aria-label={cz ? sk("Otázka") : "Question"} />
+                <button className="btn" type="submit" disabled={asking || question.trim().length < 3}>{asking ? "⏳" : (cz ? sk("Zeptat se") : "Ask")}</button>
               </form>
             )}
-            {asking && <p className="muted small about-wait">⏳ {cz ? "AI připravuje odpověď…" : "Thinking…"}</p>}
-            {askErr && <p className="an-err small">{askErr === "login" ? errText.login : askErr === "timeout" ? errText.timeout : (cz ? "Odpověď se teď nepodařilo připravit. Zkuste to prosím znovu." : "Could not answer – please retry.")}</p>}
+            {asking && <p className="muted small about-wait">⏳ {cz ? sk("AI připravuje odpověď…") : "Thinking…"}</p>}
+            {askErr && <p className="an-err small">{askErr === "login" ? errText.login : askErr === "timeout" ? errText.timeout : (cz ? sk("Odpověď se teď nepodařilo připravit. Zkuste to prosím znovu.") : "Could not answer – please retry.")}</p>}
           </div>
-          <p className="muted tiny">{cz ? "Analýzu připravila AI z veřejných zdrojů. Může obsahovat chyby a není to investiční doporučení." : "AI analysis from public sources. May contain errors – not investment advice."}</p>
+          <p className="muted tiny">{cz ? sk("Analýzu připravila AI z veřejných zdrojů. Může obsahovat chyby a není to investiční doporučení.") : "AI analysis from public sources. May contain errors – not investment advice."}</p>
         </article>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { sk } from "./tr.js";
 // Number parsing and formatting helpers.
 
 // Accepts "1 234,56" | "1,234.56" | "1234.56" | "1234,56" | numbers.
@@ -19,7 +20,7 @@ export function parseNum(v) {
 }
 
 function locale(lang) {
-  return lang === "en" ? "en-US" : "cs-CZ";
+  return lang === "en" ? "en-US" : sk("cs-CZ");
 }
 
 export function fmtNum(n, lang, digits = 2) {
@@ -72,7 +73,7 @@ export function fmtDate(iso, lang) {
   if (!iso) return "—";
   const d = new Date(iso + (String(iso).length === 10 ? "T00:00:00" : ""));
   if (isNaN(d)) return String(iso);
-  return d.toLocaleDateString(lang === "en" ? "en-US" : "cs-CZ", { day: "numeric", month: "numeric", year: "numeric" });
+  return d.toLocaleDateString(lang === "en" ? "en-US" : sk("cs-CZ"), { day: "numeric", month: "numeric", year: "numeric" });
 }
 
 // whole days from today (local) to an ISO date

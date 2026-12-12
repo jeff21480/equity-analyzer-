@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
+import { sk } from "../lib/tr.js";
 
 // Login / registration / password reset (e-mail + password, Supabase Auth).
 export default function AuthModal({ mode: initialMode = "signin", onClose, lang, t, note, intro }) {
@@ -106,10 +107,10 @@ export default function AuthModal({ mode: initialMode = "signin", onClose, lang,
           {(mode === "signup" || mode === "newpass") && <div className="muted tiny">{A.passRule}</div>}
           {mode === "signup" && (
             <div className="muted tiny">
-              {lang === "en" ? "By signing up you agree to the " : "Registrací souhlasíte s "}
-              <button type="button" className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "terms" }))}>{lang === "en" ? "terms of use" : "podmínkami použití"}</button>
-              {lang === "en" ? " and acknowledge the " : " a berete na vědomí "}
-              <button type="button" className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "privacy" }))}>{lang === "en" ? "privacy policy" : "zásady ochrany osobních údajů"}</button>.
+              {lang === "en" ? "By signing up you agree to the " : sk("Registrací souhlasíte s ")}
+              <button type="button" className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "terms" }))}>{lang === "en" ? "terms of use" : sk("podmínkami použití")}</button>
+              {lang === "en" ? " and acknowledge the " : sk(" a berete na vědomí ")}
+              <button type="button" className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "privacy" }))}>{lang === "en" ? "privacy policy" : sk("zásady ochrany osobních údajů")}</button>.
             </div>
           )}
 

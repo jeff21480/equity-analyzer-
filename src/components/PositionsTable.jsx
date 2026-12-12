@@ -5,6 +5,7 @@ import { RISK_LABELS } from "../lib/risk.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import TickerLogo from "./TickerLogo.jsx";
+import { sk } from "../lib/tr.js";
 
 const NUM_COLS = ["risk", "qty", "avgPrice", "price", "dayChangePct", "investedAcc", "valueAcc", "plAcc", "plPct", "weight"];
 
@@ -106,10 +107,10 @@ export default function PositionsTable({ rows, accCcy, lang, t, onSectorChange, 
                   <select
                     className={`risk-select r${r.risk}`}
                     value={r.risk}
-                    title={RISK_LABELS[lang][r.risk]}
+                    title={sk(RISK_LABELS[lang] || RISK_LABELS.cz)[r.risk]}
                     onChange={(e) => onRiskChange(r.brokerSymbol || r.ticker, e.target.value)}
                   >
-                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} – {RISK_LABELS[lang][n]}</option>)}
+                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} – {sk(RISK_LABELS[lang] || RISK_LABELS.cz)[n]}</option>)}
                   </select>
                 ) : (
                   <span className={`risk-chip r${r.risk}`}>{r.risk}/5</span>

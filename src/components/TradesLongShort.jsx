@@ -1,6 +1,7 @@
 import { tradeStats } from "../lib/trades.js";
 import { fmtNum, fmtPct, fmtSignedMoney, tone } from "../lib/format.js";
 import { tradeDir } from "./TradesByStock.jsx";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: { title: "Long / Short statistiky", count: "Počet obchodů", pl: "Zisk / ztráta", win: "Úspěšnost", avgW: "Průměrný zisk", avgL: "Průměrná ztráta", maxW: "Největší zisk", maxL: "Největší ztráta", payoff: "Poměr zisk / ztráta", donut: "Long oproti short", total: "obchodů celkem", onlyLong: "Všechny obchody jsou long (nákup a pozdější prodej)." },
@@ -8,7 +9,7 @@ const L = {
 };
 
 export default function TradesLongShort({ trades, ccy, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const lo = trades.filter((t) => tradeDir(t) === "long"), sh = trades.filter((t) => tradeDir(t) === "short");
   if (!trades.length) return null;
   const S = [tradeStats(lo), tradeStats(sh)];

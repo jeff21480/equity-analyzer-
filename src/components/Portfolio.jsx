@@ -12,6 +12,7 @@ import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.
 import PositionsTable from "./PositionsTable.jsx";
 import SectorDonut from "./SectorDonut.jsx";
 import StatTiles from "./StatTiles.jsx";
+import { sk } from "../lib/tr.js";
 
 const brokerName = (b, lang) => (lang === "en" && b.nameEn) || b.name;
 
@@ -92,7 +93,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           )}
         </div>
 
-        <BrokerBanner id={b.id} name={brokerName(b, lang)} acc={acc} kicker={lang === "en" ? "Statement from broker" : "Výpis od brokera"} lang={lang} t={t}>
+        <BrokerBanner id={b.id} name={brokerName(b, lang)} acc={acc} kicker={lang === "en" ? "Statement from broker" : sk("Výpis od brokera")} lang={lang} t={t}>
           <button className="btn secondary danger" onClick={() => removeBroker(b.id)}>{t.removeBroker}</button>
         </BrokerBanner>
         <StatementsBar b={b} acc={acc} lang={lang} onAdd={() => pickFile(b.id)} />
@@ -170,7 +171,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           const { total, rows } = view(acc, id);
           return (
             <div key={id} className="broker-card-wrap">
-            {onRemoveBroker && <button className="bk-del" title={lang === "en" ? "Remove broker" : "Odebrat brokera"} onClick={() => onRemoveBroker(id, brokerName(b, lang))}>✕</button>}
+            {onRemoveBroker && <button className="bk-del" title={lang === "en" ? "Remove broker" : sk("Odebrat brokera")} onClick={() => onRemoveBroker(id, brokerName(b, lang))}>✕</button>}
             <button className="broker-card" onClick={() => setOpenBroker(id)}>
               <div className="bc-head">
                 <span className="bc-name">{brokerName(b, lang)}</span>
@@ -195,16 +196,16 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
         <div className="panel" style={{ marginTop: 16 }}>
           {!connected.length && (
             <div className="onb">
-              <h3 className="card-title">{lang === "en" ? "How to load your portfolio" : "Jak nahrát své portfolio"}</h3>
+              <h3 className="card-title">{lang === "en" ? "How to load your portfolio" : sk("Jak nahrát své portfolio")}</h3>
               <ol className="onb-steps">
-                <li>{lang === "en" ? "In your broker, download a statement of your account (Excel, CSV or PDF) – step-by-step guide below." : "U svého brokera si stáhněte výpis z účtu (Excel, CSV nebo PDF) – návod krok za krokem je níže."}</li>
-                <li>{lang === "en" ? "Tap “Upload statement” next to your broker and choose the file." : "Klepněte na „Nahrát výpis“ u svého brokera a vyberte soubor."}</li>
-                <li>{lang === "en" ? "Done – your stocks, ETFs and crypto appear under “My stocks”." : "Hotovo – akcie, ETF i krypto se zobrazí v záložce „Moje akcie“."}</li>
+                <li>{lang === "en" ? "In your broker, download a statement of your account (Excel, CSV or PDF) – step-by-step guide below." : sk("U svého brokera si stáhněte výpis z účtu (Excel, CSV nebo PDF) – návod krok za krokem je níže.")}</li>
+                <li>{lang === "en" ? "Tap “Upload statement” next to your broker and choose the file." : sk("Klepněte na „Nahrát výpis“ u svého brokera a vyberte soubor.")}</li>
+                <li>{lang === "en" ? "Done – your stocks, ETFs and crypto appear under “My stocks”." : sk("Hotovo – akcie, ETF i krypto se zobrazí v záložce „Moje akcie“.")}</li>
               </ol>
               {onDemo && (
                 <div className="demo-cta">
-                  <span>{lang === "en" ? "Want to see what you'll get first?" : "Chcete nejdřív vidět, co aplikace umí?"}</span>
-                  <button className="btn secondary small" onClick={onDemo}>👀 {lang === "en" ? "Show a sample portfolio" : "Ukázat ukázkové portfolio"}</button>
+                  <span>{lang === "en" ? "Want to see what you'll get first?" : sk("Chcete nejdřív vidět, co aplikace umí?")}</span>
+                  <button className="btn secondary small" onClick={onDemo}>👀 {lang === "en" ? "Show a sample portfolio" : sk("Ukázat ukázkové portfolio")}</button>
                 </div>
               )}
             </div>
@@ -222,16 +223,16 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                     <button className="btn small" onClick={() => pickFile(b.id)}>{t.uploadFile}</button>
                     {b.steps ? (
                       <details className="howto-acc">
-                        <summary>{lang === "en" ? "How to download the statement" : "Jak stáhnout výpis"}</summary>
-                        <ol>{(b.steps[lang] || b.steps.cz).map((st, i) => <li key={i}>{st}</li>)}</ol>
+                        <summary>{lang === "en" ? "How to download the statement" : sk("Jak stáhnout výpis")}</summary>
+                        <ol>{(sk(b.steps[lang] || b.steps.cz)).map((st, i) => <li key={i}>{st}</li>)}</ol>
                       </details>
-                    ) : b.howto && <div className="muted tiny">{t.howto}: {b.howto[lang] || b.howto.cz}</div>}
+                    ) : b.howto && <div className="muted tiny">{t.howto}: {sk(b.howto[lang] || b.howto.cz)}</div>}
                   </>
                 )}
                 {b.id === "manual" && (
                   <>
                     <button className="btn small" onClick={() => ensureManual(setPortfolio, setOpenBroker)}>{t.add}</button>
-                    <div className="muted tiny">{lang === "en" ? "Type in positions by hand (stocks, ETFs, crypto) – for brokers we can't read yet." : "Zadejte pozice ručně (akcie, ETF, krypto) – pro brokery, které zatím neumíme načíst."}</div>
+                    <div className="muted tiny">{lang === "en" ? "Type in positions by hand (stocks, ETFs, crypto) – for brokers we can't read yet." : sk("Zadejte pozice ručně (akcie, ETF, krypto) – pro brokery, které zatím neumíme načíst.")}</div>
                   </>
                 )}
                 {b.status === "soon" && <div className="muted tiny">{t.soonNote}</div>}

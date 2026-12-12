@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import FaceAvatar, { PRESETS, BGS, SKINS, EYES, MOUTHS, ACCS, EYE_NAMES, MOUTH_NAMES, ACC_NAMES, randomFace } from "./FaceAvatar.jsx";
+import { sk } from "../lib/tr.js";
 
 const EMOJIS = ["😀", "😎", "🤓", "🧐", "🤠", "🥷", "🦊", "🐻", "🐼", "🦁", "🐯", "🐺", "🦅", "🐂", "🐻‍❄️", "🐳", "🚀", "💎", "📈", "💰", "🏆", "🔥", "⚡", "🎯", "🍀", "☕", "⚽", "🎸"];
 
@@ -38,30 +39,30 @@ export default function AvatarPicker({ avatar, setAvatar, fallback, lang, onClos
   const [showEmoji, setShowEmoji] = useState(avatar?.type === "emoji");
   const step = (k, n, d) => setFace((f) => ({ ...f, [k]: ((f[k] ?? 0) + d + n) % n }));
   const parts = [
-    ["bg", cz ? "Pozadí" : "Background", BGS.length, () => `${(face.bg % BGS.length) + 1}/${BGS.length}`],
-    ["skin", cz ? "Barva" : "Colour", SKINS.length, () => `${(face.skin % SKINS.length) + 1}/${SKINS.length}`],
-    ["eyes", cz ? "Oči" : "Eyes", EYES.length, () => EYE_NAMES[EYES[face.eyes % EYES.length]]],
-    ["mouth", cz ? "Pusa" : "Mouth", MOUTHS.length, () => MOUTH_NAMES[MOUTHS[face.mouth % MOUTHS.length]]],
-    ["acc", cz ? "Doplněk" : "Extra", ACCS.length, () => ACC_NAMES[ACCS[face.acc % ACCS.length]]],
+    ["bg", cz ? sk("Pozadí") : "Background", BGS.length, () => `${(face.bg % BGS.length) + 1}/${BGS.length}`],
+    ["skin", cz ? sk("Barva") : "Colour", SKINS.length, () => `${(face.skin % SKINS.length) + 1}/${SKINS.length}`],
+    ["eyes", cz ? sk("Oči") : "Eyes", EYES.length, () => EYE_NAMES[EYES[face.eyes % EYES.length]]],
+    ["mouth", cz ? sk("Pusa") : "Mouth", MOUTHS.length, () => MOUTH_NAMES[MOUTHS[face.mouth % MOUTHS.length]]],
+    ["acc", cz ? sk("Doplněk") : "Extra", ACCS.length, () => ACC_NAMES[ACCS[face.acc % ACCS.length]]],
   ];
   async function onFile(e) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (!/^image\//.test(f.type)) return setErr(cz ? "Vyberte prosím obrázek (JPG, PNG…)." : "Please choose an image (JPG, PNG…).");
-    try { setAvatar({ type: "img", value: await toThumb(f) }); onClose(); } catch { setErr(cz ? "Obrázek se nepodařilo načíst." : "Could not read the image."); }
+    if (!/^image\//.test(f.type)) return setErr(cz ? sk("Vyberte prosím obrázek (JPG, PNG…).") : "Please choose an image (JPG, PNG…).");
+    try { setAvatar({ type: "img", value: await toThumb(f) }); onClose(); } catch { setErr(cz ? sk("Obrázek se nepodařilo načíst.") : "Could not read the image."); }
   }
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal card avatar-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="section-head">
-          <h2 style={{ fontSize: 18 }}>{cz ? "Vaše ikona" : "Your icon"}</h2>
+          <h2 style={{ fontSize: 18 }}>{cz ? sk("Vaše ikona") : "Your icon"}</h2>
           <button className="wl-x" onClick={onClose} aria-label="×">×</button>
         </div>
         <div className="avatar-now"><Avatar avatar={avatar} fallback={fallback} size={64} /></div>
         <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
-        <button className="btn" style={{ width: "100%" }} onClick={() => file.current?.click()}>📷 {cz ? "Nahrát fotku" : "Upload a photo"}</button>
-        <div className="av-sec">{cz ? "Hotové postavičky" : "Characters"}</div>
+        <button className="btn" style={{ width: "100%" }} onClick={() => file.current?.click()}>📷 {cz ? sk("Nahrát fotku") : "Upload a photo"}</button>
+        <div className="av-sec">{cz ? sk("Hotové postavičky") : "Characters"}</div>
         <div className="face-grid">
           {PRESETS.map((p) => (
             <button key={p.name} onClick={() => setFace(p.f)} title={p.name}>
@@ -69,7 +70,7 @@ export default function AvatarPicker({ avatar, setAvatar, fallback, lang, onClos
             </button>
           ))}
         </div>
-        <div className="av-sec">{cz ? "Vlastní postavička" : "Build your own"}</div>
+        <div className="av-sec">{cz ? sk("Vlastní postavička") : "Build your own"}</div>
         <div className="face-builder">
           <FaceAvatar face={face} size={96} />
           <div className="fb-rows">
@@ -84,18 +85,18 @@ export default function AvatarPicker({ avatar, setAvatar, fallback, lang, onClos
           </div>
         </div>
         <div className="fb-acts">
-          <button className="btn secondary" onClick={() => setFace(randomFace())}>🎲 {cz ? "Zamíchat" : "Shuffle"}</button>
-          <button className="btn" onClick={() => { setAvatar({ type: "face", value: face }); onClose(); }}>✓ {cz ? "Použít postavičku" : "Use character"}</button>
+          <button className="btn secondary" onClick={() => setFace(randomFace())}>🎲 {cz ? sk("Zamíchat") : "Shuffle"}</button>
+          <button className="btn" onClick={() => { setAvatar({ type: "face", value: face }); onClose(); }}>✓ {cz ? sk("Použít postavičku") : "Use character"}</button>
         </div>
-        <button className="link-btn" style={{ marginTop: 12, padding: 0 }} onClick={() => setShowEmoji((v) => !v)}>{showEmoji ? "▾" : "▸"} {cz ? "Nebo obyčejné emoji" : "Or a plain emoji"}</button>
+        <button className="link-btn" style={{ marginTop: 12, padding: 0 }} onClick={() => setShowEmoji((v) => !v)}>{showEmoji ? "▾" : "▸"} {cz ? sk("Nebo obyčejné emoji") : "Or a plain emoji"}</button>
         {showEmoji && <div className="emoji-grid">
           {EMOJIS.map((e) => (
             <button key={e} className={avatar?.type === "emoji" && avatar.value === e ? "on" : ""} onClick={() => { setAvatar({ type: "emoji", value: e }); onClose(); }} aria-label={e}>{e}</button>
           ))}
         </div>}
         {err && <div className="err-box" style={{ marginTop: 10 }}>{err}</div>}
-        {avatar && <button className="link-btn danger" style={{ marginTop: 12 }} onClick={() => { setAvatar(null); onClose(); }}>{cz ? "Odebrat ikonu" : "Remove icon"}</button>}
-        <div className="muted tiny" style={{ marginTop: 8 }}>{cz ? "Ikona se uloží do vašeho účtu a uvidí ji správce aplikace u zpráv, které mu pošlete přes 💬. Fotka se zmenší na malý čtverec." : "The icon is saved to your account and the app admin sees it next to messages you send via 💬. Photos are shrunk to a small square."}</div>
+        {avatar && <button className="link-btn danger" style={{ marginTop: 12 }} onClick={() => { setAvatar(null); onClose(); }}>{cz ? sk("Odebrat ikonu") : "Remove icon"}</button>}
+        <div className="muted tiny" style={{ marginTop: 8 }}>{cz ? sk("Ikona se uloží do vašeho účtu a uvidí ji správce aplikace u zpráv, které mu pošlete přes 💬. Fotka se zmenší na malý čtverec.") : "The icon is saved to your account and the app admin sees it next to messages you send via 💬. Photos are shrunk to a small square."}</div>
       </div>
     </div>
   );

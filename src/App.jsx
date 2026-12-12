@@ -49,6 +49,7 @@ const AdminPanel = later(() => import("./components/AdminPanel.jsx"));
 const LegalModal = later(() => import("./components/Legal.jsx"));
 import { authConfigured, getSupabase } from "./lib/supabase.js";
 import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
+import { sk, setTrLang, loadSk } from "./lib/tr.js";
 
 // pages that are not on the first screen load only when opened → faster start
 function later(load) {
@@ -83,7 +84,10 @@ export default function App() {
   const [lang, setLang] = usePersisted(KEYS.lang, "cz");
   const [privacy, setPrivacyState] = usePersisted(KEYS.privacy, false);
   setPrivacy(privacy); // applied before children format any amount
-  const t = T[lang] || T.cz;
+  setTrLang(lang); // Slovak layer: sk() reads the current language
+  const [, setSkReady] = useState(0);
+  useEffect(() => { if (lang === "sk") loadSk().then(() => setSkReady((n) => n + 1)); }, [lang]);
+  const t = sk(T[lang] || T.cz);
   const [tab, setTab] = useState("home");
   const [openBroker, setOpenBroker] = useState(null);
   const [pfView, setPfView] = useState("stocks");
@@ -101,7 +105,7 @@ export default function App() {
     // in the sample only a statement upload counts (it adds a broker to the real, empty portfolio)
     const next = typeof v === "function" ? v(realPortfolio) : v;
     if (Object.keys(next?.brokers || {}).length) return setRealPortfolio(next);
-    toastRef.current?.(lang === "en" ? "This is a sample portfolio – upload your statement to edit." : "Toto je jen ukázka – změny se neukládají. Nahrajte svůj výpis.");
+    toastRef.current?.(lang === "en" ? "This is a sample portfolio – upload your statement to edit." : sk("Toto je jen ukázka – změny se neukládají. Nahrajte svůj výpis."));
   }, [demo, setRealPortfolio, realPortfolio, lang]);
   const [saved, setSaved] = usePersisted(KEYS.watch, []);
   const [watchTickers, setWatchTickers] = usePersisted(KEYS.watchTickers, []);
@@ -439,12 +443,12 @@ export default function App() {
   // invitation bonus notice (one per new member count, so it shows once)
   const inviteNotes = useMemo(() => (invited > 0 ? [{
     key: `live:ref:${invited}`,
-    title: lang === "en" ? "🎉 A new member joined through your invitation" : "🎉 Na vaši pozvánku se přidal nový člen",
-    body: lang === "en" ? `You get +5 free fair-value estimates (now ${5 + 5 * invited} in total). Thank you!` : `Získáváte +5 výpočtů férové ceny zdarma (teď celkem ${5 + 5 * invited}). Děkujeme!`,
+    title: lang === "en" ? "🎉 A new member joined through your invitation" : sk("🎉 Na vaši pozvánku se přidal nový člen"),
+    body: lang === "en" ? `You get +5 free fair-value estimates (now ${5 + 5 * invited} in total). Thank you!` : sk`Získáváte +5 výpočtů férové ceny zdarma (teď celkem ${5 + 5 * invited}). Děkujeme!`,
   }] : []), [invited, lang]);
   useEffect(() => {
     if (invited > (invitedSeen ?? 0)) {
-      toast(lang === "en" ? `🎉 A new member joined through your invitation – +5 fair-value estimates!` : `🎉 Na vaši pozvánku se přidal nový člen – máte +5 výpočtů férové ceny!`);
+      toast(lang === "en" ? `🎉 A new member joined through your invitation – +5 fair-value estimates!` : sk`🎉 Na vaši pozvánku se přidal nový člen – máte +5 výpočtů férové ceny!`);
       setInvitedSeen(invited);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -542,8 +546,8 @@ export default function App() {
       if (near && !buyFiredRef.current[tk]) {
         buyFiredRef.current[tk] = true;
         const msg = q.price <= lvl
-          ? (lang === "en" ? `🎯 ${tk} reached your buy price ${lvl} (now ${q.price.toFixed(2)})` : `🎯 ${tk} je na vaší nákupní ceně ${lvl} (teď ${q.price.toFixed(2)})`)
-          : (lang === "en" ? `🔔 ${tk} is within 1 % of your buy price ${lvl} (now ${q.price.toFixed(2)})` : `🔔 ${tk} je do 1 % od vaší nákupní ceny ${lvl} (teď ${q.price.toFixed(2)})`);
+          ? (lang === "en" ? `🎯 ${tk} reached your buy price ${lvl} (now ${q.price.toFixed(2)})` : sk`🎯 ${tk} je na vaší nákupní ceně ${lvl} (teď ${q.price.toFixed(2)})`)
+          : (lang === "en" ? `🔔 ${tk} is within 1 % of your buy price ${lvl} (now ${q.price.toFixed(2)})` : sk`🔔 ${tk} je do 1 % od vaší nákupní ceny ${lvl} (teď ${q.price.toFixed(2)})`);
         toast(msg);
         try { if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("Equity Analyzer", { body: msg, icon: "/icon-192-v2.png" }); } catch { /* ignore */ }
       }
@@ -678,10 +682,10 @@ export default function App() {
             <div className="pf-summary">
               {demo && (
                 <div className="demo-bar">
-                  <div><b>👀 {cz ? "Ukázkové portfolio" : "Sample portfolio"}</b> – {cz ? "vymyšlená data, abyste viděli, co aplikace umí. Nahrajte svůj výpis a uvidíte svoje čísla." : "made-up data. Upload your statement to see your own numbers."}</div>
+                  <div><b>👀 {cz ? sk("Ukázkové portfolio") : "Sample portfolio"}</b> – {cz ? sk("vymyšlená data, abyste viděli, co aplikace umí. Nahrajte svůj výpis a uvidíte svoje čísla.") : "made-up data. Upload your statement to see your own numbers."}</div>
                   <div className="demo-btns">
-                    {user && <button className="btn small" onClick={() => { setDemoOn(false); setObOpen(true); }}>📄 {cz ? "Nahrát můj výpis" : "Upload my statement"}</button>}
-                    <button className="btn secondary small" onClick={() => { setDemoOn(false); setPfView("brokers"); }}>{cz ? "Zavřít ukázku" : "Close sample"}</button>
+                    {user && <button className="btn small" onClick={() => { setDemoOn(false); setObOpen(true); }}>📄 {cz ? sk("Nahrát můj výpis") : "Upload my statement"}</button>}
+                    <button className="btn secondary small" onClick={() => { setDemoOn(false); setPfView("brokers"); }}>{cz ? sk("Zavřít ukázku") : "Close sample"}</button>
                   </div>
                 </div>
               )}
@@ -696,19 +700,19 @@ export default function App() {
                 if (!stale.length) return null;
                 return stale.map((x) => (
                   <div key={x.id} className="stale-bar">
-                    <div>📄 <b>{cz ? `Výpis z ${brokerById(x.id)?.name || x.id} je ${x.days} dní starý.` : `Your ${brokerById(x.id)?.name || x.id} statement is ${x.days} days old.`}</b> {cz ? "Nahrajte nový, ať máte aktuální pozice, hotovost i výsledky." : "Upload a new one to keep positions, cash and results current."}</div>
+                    <div>📄 <b>{cz ? sk`Výpis z ${brokerById(x.id)?.name || x.id} je ${x.days} dní starý.` : `Your ${brokerById(x.id)?.name || x.id} statement is ${x.days} days old.`}</b> {cz ? sk("Nahrajte nový, ať máte aktuální pozice, hotovost i výsledky.") : "Upload a new one to keep positions, cash and results current."}</div>
                     <div className="demo-btns">
-                      <button className="btn small" disabled={stmtBusy} onClick={() => pickStatement(x.id)}>📄 {cz ? "Nahrát nový výpis" : "Upload statement"}</button>
-                      <button className="btn secondary small" onClick={() => setStaleSnooze((s) => ({ ...s, [x.id]: x.d }))}>{cz ? "Teď ne" : "Not now"}</button>
+                      <button className="btn small" disabled={stmtBusy} onClick={() => pickStatement(x.id)}>📄 {cz ? sk("Nahrát nový výpis") : "Upload statement"}</button>
+                      <button className="btn secondary small" onClick={() => setStaleSnooze((s) => ({ ...s, [x.id]: x.d }))}>{cz ? sk("Teď ne") : "Not now"}</button>
                     </div>
                   </div>
                 ));
               })()}
               <div className="pfs-top">
-                <h2>{cz ? "Moje portfolio" : "My portfolio"}</h2>
+                <h2>{cz ? sk("Moje portfolio") : "My portfolio"}</h2>
                 <div className="pfs-tools">
                 {actions}
-                <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? "Zobrazit částky" : "Show amounts") : (cz ? "Skrýt částky" : "Hide amounts")}>
+                <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? sk("Zobrazit částky") : "Show amounts") : (cz ? sk("Skrýt částky") : "Hide amounts")}>
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
                   </svg>
@@ -716,35 +720,35 @@ export default function App() {
                 </div>
               </div>
               <div className="pfs-brokers">
-                <span className="muted small">{brokerIds.length > 1 ? (cz ? "Broker:" : "Broker:") : (cz ? "Z brokera:" : "From:")}</span>
+                <span className="muted small">{brokerIds.length > 1 ? (cz ? sk("Broker:") : "Broker:") : (cz ? sk("Z brokera:") : "From:")}</span>
                 {brokerIds.map((id) => (
                   <span key={id} className={`pfs-chip ${pfSel === id ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
                     <button onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker(id); }}><i /> {brokerById(id)?.name || id}</button>
-                    <button className="pfs-x" title={cz ? "Odebrat brokera" : "Remove broker"} aria-label={cz ? `Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
+                    <button className="pfs-x" title={cz ? sk("Odebrat brokera") : "Remove broker"} aria-label={cz ? sk`Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
                   </span>
                 ))}
-                {brokerIds.length > 1 && <button className={`pfs-all ${pfSel === "all" ? "on" : ""}`} onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker("all"); }} title={cz ? "Všichni brokeři dohromady – každý ve svém bloku" : "All brokers – each in its own block"}>Σ {cz ? "Dohromady" : "Together"}</button>}
+                {brokerIds.length > 1 && <button className={`pfs-all ${pfSel === "all" ? "on" : ""}`} onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker("all"); }} title={cz ? sk("Všichni brokeři dohromady – každý ve svém bloku") : "All brokers – each in its own block"}>Σ {cz ? sk("Dohromady") : "Together"}</button>}
                 <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
                 <span className="pfs-upload">
                 {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (
                   <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
-                    📄 {stmtBusy ? (cz ? "Nahrávám…" : "Uploading…") : brokerIds.length > 1 ? (cz ? `Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? "Nahrát nový výpis" : "Upload new statement")}
+                    📄 {stmtBusy ? (cz ? sk("Nahrávám…") : "Uploading…") : brokerIds.length > 1 ? (cz ? sk`Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? sk("Nahrát nový výpis") : "Upload new statement")}
                   </button>
                 ))}
-                {(() => { const a = portfolio.brokers?.[brokerIds[0]]; return brokerIds.length === 1 && a?.reportDate ? <span className="muted small">{cz ? "aktuální výpis k" : "statement as of"} {new Date(a.reportDate).toLocaleDateString(cz ? "cs-CZ" : "en-US")}</span> : null; })()}
+                {(() => { const a = portfolio.brokers?.[brokerIds[0]]; return brokerIds.length === 1 && a?.reportDate ? <span className="muted small">{cz ? sk("aktuální výpis k") : "statement as of"} {new Date(a.reportDate).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</span> : null; })()}
               </span>
               </div>
               {rmBroker && portfolio.brokers?.[rmBroker] && (
                 <div className="pfs-confirm">
-                  <span>{cz ? `Odebrat brokera ${brokerById(rmBroker)?.name || rmBroker} a všechna jeho data (pozice, obchody)?` : `Remove ${brokerById(rmBroker)?.name || rmBroker} and all its data?`}</span>
+                  <span>{cz ? sk`Odebrat brokera ${brokerById(rmBroker)?.name || rmBroker} a všechna jeho data (pozice, obchody)?` : `Remove ${brokerById(rmBroker)?.name || rmBroker} and all its data?`}</span>
                   <button className="btn small pf-confirm-yes" onClick={() => {
                     const id = rmBroker, name = brokerById(id)?.name || id;
                     setRmBroker(null);
                     if (pfBroker === id) setPfBroker(null);
                     setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
-                    toast(cz ? `${name} odebrán` : `${name} removed`);
-                  }}>{cz ? "Skutečně odebrat" : "Really remove"}</button>
-                  <button className="btn secondary small" onClick={() => setRmBroker(null)}>{cz ? "Zrušit" : "Cancel"}</button>
+                    toast(cz ? sk`${name} odebrán` : `${name} removed`);
+                  }}>{cz ? sk("Skutečně odebrat") : "Really remove"}</button>
+                  <button className="btn secondary small" onClick={() => setRmBroker(null)}>{cz ? sk("Zrušit") : "Cancel"}</button>
                 </div>
               )}
               {(() => {
@@ -759,26 +763,26 @@ export default function App() {
                 const cashNow = cashTotal(accs.map(([, acc]) => acc), baseCcy);
                 return (
                   <div className="pfs-grid pfs-grid6">
-                    <div><span>{cz ? "Hodnota" : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-                      <em>{kinds.length} {cz ? "pozic" : "positions"} · {[stocks && `${stocks} ${cz ? "akcií" : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? "krypto" : "crypto"}`].filter(Boolean).join(" · ")}</em>
-                      {rows.some((r) => r.fxFee > 0) && <em className="pfs-cash" title={cz ? "XTB převádí hodnotu akcií v cizí měně na koruny s poplatkem 0,5 % – hodnota i zisk jsou proto po jeho odečtení, stejně jako v XTB." : "After XTB's 0.5 % currency conversion fee"}>{cz ? "po měnovém poplatku XTB 0,5 %" : "after XTB 0.5 % FX fee"}</em>}
-                      {cashNow > 0 && <em className="pfs-cash" title={cz ? "Volná hotovost na účtech u brokerů podle posledního výpisu" : "Free cash at brokers (last statement)"}>💵 {cz ? "+ hotovost" : "+ cash"} {fmtMoney(cashNow, baseCcy, lang, 0)} = <b>{fmtMoney(total.value + cashNow, baseCcy, lang, 0)}</b> {cz ? "celkem" : "total"}</em>}</div>
-                    <div><span>{cz ? "Dnes" : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
-                      <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}{total.dayCount > 0 && total.dayCount < total.count && <span className="muted" title={cz ? "U ostatních pozic zatím nemáme dnešní cenu" : "No price for today yet for the rest"}> · {cz ? `z ${total.dayCount}/${total.count} pozic` : `${total.dayCount}/${total.count} pos.`}</span>}</em></div>
-                    <div><span>{cz ? "Otevřené pozice" : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>
-                      <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? "nerealizovaně" : "unrealised"}</em></div>
-                    {hasTrades && <div><span>{cz ? "Uzavřené obchody" : "Closed trades"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
-                      <em>{cz ? "realizovaný zisk po poplatcích" : "realised, after fees"}</em></div>}
-                    <div className="pfs-overall"><span>{cz ? "Celkový výsledek" : "Overall result"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
-                      <em>{hasTrades ? (cz ? "otevřené + uzavřené" : "open + closed") : (cz ? "zatím jen otevřené" : "open only")}</em></div>
-                    <div><span>{cz ? "Dividendy za rok" : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
-                      <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? "výnos" : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? "měs." : "mo"}${divDemo ? (cz ? " · odhad" : " · est.") : ""}` : (cz ? "žádné dividendové akcie" : "no dividend payers")}</em></div>
+                    <div><span>{cz ? sk("Hodnota") : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
+                      <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`].filter(Boolean).join(" · ")}</em>
+                      {rows.some((r) => r.fxFee > 0) && <em className="pfs-cash" title={cz ? sk("XTB převádí hodnotu akcií v cizí měně na koruny s poplatkem 0,5 % – hodnota i zisk jsou proto po jeho odečtení, stejně jako v XTB.") : "After XTB's 0.5 % currency conversion fee"}>{cz ? sk("po měnovém poplatku XTB 0,5 %") : "after XTB 0.5 % FX fee"}</em>}
+                      {cashNow > 0 && <em className="pfs-cash" title={cz ? sk("Volná hotovost na účtech u brokerů podle posledního výpisu") : "Free cash at brokers (last statement)"}>💵 {cz ? sk("+ hotovost") : "+ cash"} {fmtMoney(cashNow, baseCcy, lang, 0)} = <b>{fmtMoney(total.value + cashNow, baseCcy, lang, 0)}</b> {cz ? sk("celkem") : "total"}</em>}</div>
+                    <div><span>{cz ? sk("Dnes") : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>
+                      <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}{total.dayCount > 0 && total.dayCount < total.count && <span className="muted" title={cz ? sk("U ostatních pozic zatím nemáme dnešní cenu") : "No price for today yet for the rest"}> · {cz ? sk`z ${total.dayCount}/${total.count} pozic` : `${total.dayCount}/${total.count} pos.`}</span>}</em></div>
+                    <div><span>{cz ? sk("Otevřené pozice") : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>
+                      <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? sk("nerealizovaně") : "unrealised"}</em></div>
+                    {hasTrades && <div><span>{cz ? sk("Uzavřené obchody") : "Closed trades"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
+                      <em>{cz ? sk("realizovaný zisk po poplatcích") : "realised, after fees"}</em></div>}
+                    <div className="pfs-overall"><span>{cz ? sk("Celkový výsledek") : "Overall result"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
+                      <em>{hasTrades ? (cz ? sk("otevřené + uzavřené") : "open + closed") : (cz ? sk("zatím jen otevřené") : "open only")}</em></div>
+                    <div><span>{cz ? sk("Dividendy za rok") : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
+                      <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? sk("výnos") : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? sk("měs.") : "mo"}${divDemo ? (cz ? sk(" · odhad") : " · est.") : ""}` : (cz ? sk("žádné dividendové akcie") : "no dividend payers")}</em></div>
                   </div>
                 );
               })()}
               {!demoOn && <DivToday stocks={rows} baseCcy={baseCcy} lang={lang} />}
               {(pfView === "brokers" || openBroker) && (
-                <button className="pfs-back" onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>← {lang === "en" ? "Back to my stocks" : "Zpět na moje akcie"}</button>
+                <button className="pfs-back" onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>← {lang === "en" ? "Back to my stocks" : sk("Zpět na moje akcie")}</button>
               )}
               {extra}
             </div>
@@ -838,27 +842,28 @@ export default function App() {
             <span className="ta-label">{t.langLabel}</span>
             <div className="seg big" aria-label={t.langLabel}>
               <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
+              <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
               <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
             </div>
           </div>
           <div className="ta-group ta-eye">
-            <span className="ta-label">{lang === "en" ? "Amounts" : "Částky"}</span>
+            <span className="ta-label">{lang === "en" ? "Amounts" : sk("Částky")}</span>
             <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
-              title={privacy ? (lang === "en" ? "Show amounts" : "Zobrazit částky") : (lang === "en" ? "Hide amounts (for showing the app to others)" : "Skrýt částky (když aplikaci ukazujete ostatním)")}>
+              title={privacy ? (lang === "en" ? "Show amounts" : sk("Zobrazit částky")) : (lang === "en" ? "Hide amounts (for showing the app to others)" : sk("Skrýt částky (když aplikaci ukazujete ostatním)"))}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
                 {privacy && <line x1="3" y1="3" x2="21" y2="21" />}
               </svg>
-              <span>{privacy ? (lang === "en" ? "Hidden" : "Skryto") : (lang === "en" ? "Visible" : "Viditelné")}</span>
+              <span>{privacy ? (lang === "en" ? "Hidden" : sk("Skryto")) : (lang === "en" ? "Visible" : sk("Viditelné"))}</span>
             </button>
           </div>
           <div className="ta-group ta-data">
             <span className="ta-label">{t.dataLabel}</span>
             <div className="ta-row">
-              <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : "Část cen je živá, zbytek ukázkový (limit datového tarifu).") : ""}>
-                <span className="dot" /> {source === "live" ? t.dataLive : source === "partial" ? (lang === "en" ? "Partly live" : "Částečně živá") : t.dataDemo}
+              <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : sk("Část cen je živá, zbytek ukázkový (limit datového tarifu).")) : ""}>
+                <span className="dot" /> {source === "live" ? t.dataLive : source === "partial" ? (lang === "en" ? "Partly live" : sk("Částečně živá")) : t.dataDemo}
               </span>
-              <button className="btn secondary small ib-hbtn" onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={lang === "en" ? "Notifications" : "Upozornění"} title={lang === "en" ? "Notifications" : "Upozornění"}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
+              <button className="btn secondary small ib-hbtn" onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
               <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻</button>
             </div>
           </div>
@@ -866,11 +871,11 @@ export default function App() {
             <div className="ta-group ta-account">
               <span className="ta-label">{t.accountLabel}</span>
               {isAdmin && (
-                <button className="btn secondary small admin-btn" onClick={() => setAdminOpen(true)} title={lang === "en" ? "Admin" : "Správa aplikace"} aria-label={lang === "en" ? "Admin" : "Správa aplikace"}>
-                  🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : "Správa"}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
+                <button className="btn secondary small admin-btn" onClick={() => setAdminOpen(true)} title={lang === "en" ? "Admin" : sk("Správa aplikace")} aria-label={lang === "en" ? "Admin" : sk("Správa aplikace")}>
+                  🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : sk("Správa")}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
                 </button>
               )}
-              <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : "Napsat podpoře"} aria-label={lang === "en" ? "Contact support" : "Napsat podpoře"}>💬</button>
+              <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬</button>
               <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} />
             </div>
           )}
@@ -885,7 +890,7 @@ export default function App() {
 
       <nav className="tabs2" ref={navRef}>
         {tabs.map((k) => (
-          <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? "Po registraci zdarma" : "Free after sign-up") : undefined}>
+          <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? sk("Po registraci zdarma") : "Free after sign-up") : undefined}>
             {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}
           </button>
         ))}
@@ -901,8 +906,8 @@ export default function App() {
         {tab === "home" && guest && (
           <><WhyApp lang={lang} />
           <div className="guest-bar">
-            <span>👀 {cz ? "Prohlížíte si náhled. Pro otevření akcií, krypta, portfolia a dalších funkcí se přihlaste, nebo si založte účet – je to zdarma." : "This is a preview. Sign up for free to use the app."}</span>
-            <button className="btn small">{cz ? "Založit účet" : "Sign up"}</button>
+            <span>👀 {cz ? sk("Prohlížíte si náhled. Pro otevření akcií, krypta, portfolia a dalších funkcí se přihlaste, nebo si založte účet – je to zdarma.") : "This is a preview. Sign up for free to use the app."}</span>
+            <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
@@ -939,16 +944,16 @@ export default function App() {
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
           <Dashboard taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
-            if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
+            if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : sk`Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
-            toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
+            toast(lang === "en" ? `${name} removed` : sk`${name} odebrán`);
           }} onRemovePosition={(ticker) => {
             setPortfolio((p) => ({
               ...p,
               removedPositions: { ...(p.removedPositions || {}), [ticker]: new Date().toISOString() },
               brokers: Object.fromEntries(Object.entries(p.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).filter((x) => x.ticker !== ticker) }])),
             }));
-            toast(lang === "en" ? `${ticker} removed` : `${ticker} odebrána z portfolia`);
+            toast(lang === "en" ? `${ticker} removed` : sk`${ticker} odebrána z portfolia`);
           }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={pfPortfolio} quotes={quotes} sectorOverrides={sectorsAll} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (
@@ -970,9 +975,9 @@ export default function App() {
             openBroker={openBroker}
             setOpenBroker={(id) => { if (id) { setPfView("brokers"); openBrokerDetail(id); } else { setOpenBroker(null); setPfView("brokers"); } }}
             onRemoveBroker={(id, name) => {
-              if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : `Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
+              if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : sk`Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
               setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
-              toast(lang === "en" ? `${name} removed` : `${name} odebrán`);
+              toast(lang === "en" ? `${name} removed` : sk`${name} odebrán`);
             }}
           />
           </div>
@@ -980,7 +985,7 @@ export default function App() {
         {tab === "news" && (
           <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
-        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} saveLimit={dcfUnlimited ? null : { used: saved.length, max: FREE_DCF }} preset={dcfPreset} backLabel={dcfReturn ? ({ dashboard: cz ? "Moje portfolio" : "My portfolio", home: "Watchlist", crypto: cz ? "Krypto" : "Crypto", trades: cz ? "Obchody" : "Trades", smart: cz ? "Chytré peníze" : "Smart money" }[dcfReturn] || (cz ? "zpět" : "back")) : null} onBack={dcfReturn ? () => { const r = dcfReturn; setDcfReturn(null); goTab(r); } : null} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
+        {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} saveLimit={dcfUnlimited ? null : { used: saved.length, max: FREE_DCF }} preset={dcfPreset} backLabel={dcfReturn ? ({ dashboard: cz ? sk("Moje portfolio") : "My portfolio", home: "Watchlist", crypto: cz ? sk("Krypto") : "Crypto", trades: cz ? sk("Obchody") : "Trades", smart: cz ? sk("Chytré peníze") : "Smart money" }[dcfReturn] || (cz ? sk("zpět") : "back")) : null} onBack={dcfReturn ? () => { const r = dcfReturn; setDcfReturn(null); goTab(r); } : null} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
             onOpen={openDetail}
             watchTickers={watchTickers}
             setWatchTickers={setWatchTickers}
@@ -1023,19 +1028,19 @@ export default function App() {
       )}
       <footer className="app-footer">
         <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>
-        {authConfigured() && <button className="link-btn" onClick={() => setSupportOpen(true)}>💬 {lang === "en" ? "Contact support" : "Napsat podpoře"}</button>}
-        <button className="link-btn" onClick={() => setLegal("terms")}>{lang === "en" ? "Terms of use" : "Podmínky použití"}</button>
-        <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : "Ochrana osobních údajů"}</button>
+        {authConfigured() && <button className="link-btn" onClick={() => setSupportOpen(true)}>💬 {lang === "en" ? "Contact support" : sk("Napsat podpoře")}</button>}
+        <button className="link-btn" onClick={() => setLegal("terms")}>{lang === "en" ? "Terms of use" : sk("Podmínky použití")}</button>
+        <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : sk("Ochrana osobních údajů")}</button>
       </footer>
 
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {feedbackOpen && <SupportModal feedback user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => { setFeedbackOpen(false); setFbAsked(true); }} />}
       {fbAsk && <div className="card install-pop fb-pop" role="dialog">
         <span style={{ fontSize: 26 }}>💡</span>
-        <div style={{ flex: 1, minWidth: 180 }}><b>{lang === "en" ? "How do you like the app?" : "Jak se vám aplikace zatím líbí?"}</b>
-          <div className="muted small">{lang === "en" ? "Tell us in a few words what you like and what you don't." : "Napište nám pár slovy, co se vám líbí a co ne. Moc nám to pomůže."}</div></div>
-        <button className="btn small" onClick={() => { setFbAsked(true); setFeedbackOpen(true); }}>{lang === "en" ? "Write" : "Napsat"}</button>
-        <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : "Teď ne"}</button>
+        <div style={{ flex: 1, minWidth: 180 }}><b>{lang === "en" ? "How do you like the app?" : sk("Jak se vám aplikace zatím líbí?")}</b>
+          <div className="muted small">{lang === "en" ? "Tell us in a few words what you like and what you don't." : sk("Napište nám pár slovy, co se vám líbí a co ne. Moc nám to pomůže.")}</div></div>
+        <button className="btn small" onClick={() => { setFbAsked(true); setFeedbackOpen(true); }}>{lang === "en" ? "Write" : sk("Napsat")}</button>
+        <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : sk("Teď ne")}</button>
       </div>}
       <InstallPrompt user={user} lang={lang} />
       {user && !inviteOpen && <InviteTicker lang={lang} left={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
@@ -1049,7 +1054,7 @@ export default function App() {
       {obOpen && user && !showWelcome && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
         intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
-        note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? "Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“." : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
+        note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? sk("Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“.") : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
       {legal && <LegalModal doc={legal} lang={lang} onSwitch={setLegal} onClose={() => setLegal(null)} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>

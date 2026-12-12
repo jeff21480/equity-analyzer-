@@ -19,6 +19,7 @@ import { buildRows } from "../lib/portfolio.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
@@ -54,7 +55,7 @@ export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, h
         const pl = list.reduce((s, r) => s + (Number.isFinite(r.plAcc) ? r.plAcc : 0), 0);
         return { id, rows: list, head: list.length ? (
           <li className="pf-group" style={{ "--bk": brokerColor(id) }}>
-            <span className="pf-g-name"><i />{brokerById(id)?.name || id}<span className="muted small"> · {list.length} {lang === "en" ? "positions" : list.length >= 2 && list.length <= 4 ? "pozice" : list.length === 1 ? "pozice" : "pozic"}</span></span>
+            <span className="pf-g-name"><i />{brokerById(id)?.name || id}<span className="muted small"> · {list.length} {lang === "en" ? "positions" : list.length >= 2 && list.length <= 4 ? sk("pozice") : list.length === 1 ? sk("pozice") : sk("pozic")}</span></span>
             <span className="pf-g-sum"><b>{fmtMoney(v, baseCcy, lang, 0)}</b> <span className={tone(pl)}>{fmtSignedMoney(pl, baseCcy, lang, 0)}</span></span>
           </li>) : null };
       })
@@ -97,13 +98,13 @@ export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, h
       <section className={`card dash-main ${header ? "one-card" : ""}`}>
         {header ? header(<>
           {rows.length > 0 && <SharePortfolio compact sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
-          <button className="pfs-ico pfs-add" onClick={() => onAddBroker?.()} title={lang === "en" ? "Add broker" : "Přidat brokera"} aria-label={lang === "en" ? "Add broker" : "Přidat brokera"}>＋</button>
+          <button className="pfs-ico pfs-add" onClick={() => onAddBroker?.()} title={lang === "en" ? "Add broker" : sk("Přidat brokera")} aria-label={lang === "en" ? "Add broker" : sk("Přidat brokera")}>＋</button>
         </>) : (
           <div className="section-head">
             <h2>{t.myStocks}</h2>
             <div className="row-actions dash-acts">
               {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
-              <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : "Přidat brokera"}</button>
+              <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : sk("Přidat brokera")}</button>
             </div>
           </div>
         )}
@@ -115,13 +116,13 @@ export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, h
             <div className="pf-table">
               <div className="pf-head">
                 <span />
-                <span>{lang === "en" ? "Stock" : "Titul"}</span>
-                <span className="pf-c-buy">{lang === "en" ? "Buy price" : "Nákupní cena"}</span>
-                <span className="pf-c-num">{lang === "en" ? "Price" : "Cena"}</span>
-                <span className="pf-c-fv">{lang === "en" ? "Estimate" : "Odhad"}</span>
-                <span className="pf-c-mid">{lang === "en" ? "Today" : "Dnes"}</span>
-                <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : "Zisk / ztráta"}</span>
-                <span className="pf-c-num">{lang === "en" ? "Value" : "Hodnota"}</span>
+                <span>{lang === "en" ? "Stock" : sk("Titul")}</span>
+                <span className="pf-c-buy">{lang === "en" ? "Buy price" : sk("Nákupní cena")}</span>
+                <span className="pf-c-num">{lang === "en" ? "Price" : sk("Cena")}</span>
+                <span className="pf-c-fv">{lang === "en" ? "Estimate" : sk("Odhad")}</span>
+                <span className="pf-c-mid">{lang === "en" ? "Today" : sk("Dnes")}</span>
+                <span className="pf-c-pl">{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span>
+                <span className="pf-c-num">{lang === "en" ? "Value" : sk("Hodnota")}</span>
                 <span />
               </div>
               <ul className="pf-list">
@@ -136,7 +137,7 @@ export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, h
                           <span className={`wl3-chg ${tone(r.dayChangePct)}`}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "+" : ""}${fmtPct(r.dayChangePct, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
                           {Number.isFinite(r.dayChangeAcc) && <span className={`pf-m-day ${tone(r.dayChangeAcc)}`}>{fmtSignedMoney(r.dayChangeAcc, baseCcy, lang, 0)}</span>}
                         </div>
-                        <div className="pf-m-meta">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : "ks"} · {fmtMoney(r.price, r.currency, lang)} · {lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
+                        <div className="pf-m-meta">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")} · {fmtMoney(r.price, r.currency, lang)} · {lang === "en" ? "bought" : sk("nákup")} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
                       </div>
                       <div className="pf-m-right">
                         <b>{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</b>
@@ -148,15 +149,15 @@ export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, h
                     <div className="pf-id">
                       <div className="tk wl-company">{r.ticker}</div>
                       <div className="sub pf-name" title={r.name}>{cleanName(r.name, r.ticker)}</div>
-                      <div className="sub pf-qty">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : "ks"}</div>
+                      <div className="sub pf-qty">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")}</div>
                     </div>
                     <div className="pf-c-buy pf-num">{Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, r.currency, lang) : "—"}</div>
                     <div className="pf-c-num pf-num pf-cell-price">
                       <div>{fmtMoney(r.price, r.currency, lang)}</div>
-                      <div className="sub pf-buy-m">{lang === "en" ? "bought" : "nákup"} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
-                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "est." : "odh."} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
+                      <div className="sub pf-buy-m">{lang === "en" ? "bought" : sk("nákup")} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
+                      {r.fv && Number.isFinite(r.fv.base) && <div className={`sub pf-fv-m ${r.fvUp >= 0 ? "up" : "down"}`}>{lang === "en" ? "est." : sk("odh.")} {fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}{Number.isFinite(r.fvUp) ? ` ${r.fvUp >= 0 ? "▲" : "▼"}${fmtPct(Math.abs(r.fvUp), lang, 0, false).replace(" ", "")}` : ""}</div>}
                     </div>
-                    <div className="pf-c-fv" title={r.fvOdd ? (lang === "en" ? "More than 4× away from the price – check the inputs" : `Odhad se od ceny liší víc než 4× – zkontrolujte vstupní data (${r.fv.modelName || ""} · ${r.fv.date || ""})`) : r.fv ? `${r.fv.modelName || ""} · ${r.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : "Zatím neoceněno – spočítejte v záložce Odhad hodnoty")}>
+                    <div className="pf-c-fv" title={r.fvOdd ? (lang === "en" ? "More than 4× away from the price – check the inputs" : sk`Odhad se od ceny liší víc než 4× – zkontrolujte vstupní data (${r.fv.modelName || ""} · ${r.fv.date || ""})`) : r.fv ? `${r.fv.modelName || ""} · ${r.fv.date || ""}` : (lang === "en" ? "Not valued yet – use the Fair price tab" : sk("Zatím neoceněno – spočítejte v záložce Odhad hodnoty"))}>
                       {r.fv && Number.isFinite(r.fv.base) ? (
                         <>
                           <div className="wl-fv-v">{fmtMoney(r.fv.base, "", lang, r.fv.base < 100 ? 2 : 0)}</div>
@@ -177,13 +178,13 @@ export default function Dashboard({ taxArchive, setTaxArchive, onSectorChange, h
                       <div className={`sub pf-pl-m ${tone(r.plAcc)}`}>{Number.isFinite(r.plAcc) ? fmtSignedMoney(r.plAcc, baseCcy, lang, 0) : ""}</div>
                     </div>
                     <div className="pf-fullname">{cleanName(r.name, r.ticker)}</div>
-                    <button className="pf-x" title={lang === "en" ? "Remove from portfolio" : "Odebrat z portfolia"} aria-label={lang === "en" ? `Remove ${r.ticker}` : `Odebrat ${r.ticker}`}
+                    <button className="pf-x" title={lang === "en" ? "Remove from portfolio" : sk("Odebrat z portfolia")} aria-label={lang === "en" ? `Remove ${r.ticker}` : sk`Odebrat ${r.ticker}`}
                       onClick={(e) => { e.stopPropagation(); setConfirmRm(r.ticker); }}>✕</button>
                     {confirmRm === r.ticker && (
                       <div className="pf-confirm" onClick={(e) => e.stopPropagation()}>
-                        <span><span className="pf-cf-long">{lang === "en" ? `Remove ${r.ticker} from your portfolio?` : `Odebrat ${r.ticker} z portfolia?`}</span><span className="pf-cf-short">{lang === "en" ? `Remove ${r.ticker}?` : `Odebrat ${r.ticker}?`}</span></span>
-                        <button className="btn small pf-confirm-yes" onClick={() => { setConfirmRm(null); onRemovePosition?.(r.ticker); }}>{lang === "en" ? "Really remove" : "Skutečně odebrat"}</button>
-                        <button className="btn secondary small" onClick={() => setConfirmRm(null)}>{lang === "en" ? "Cancel" : "Zrušit"}</button>
+                        <span><span className="pf-cf-long">{lang === "en" ? `Remove ${r.ticker} from your portfolio?` : sk`Odebrat ${r.ticker} z portfolia?`}</span><span className="pf-cf-short">{lang === "en" ? `Remove ${r.ticker}?` : sk`Odebrat ${r.ticker}?`}</span></span>
+                        <button className="btn small pf-confirm-yes" onClick={() => { setConfirmRm(null); onRemovePosition?.(r.ticker); }}>{lang === "en" ? "Really remove" : sk("Skutečně odebrat")}</button>
+                        <button className="btn secondary small" onClick={() => setConfirmRm(null)}>{lang === "en" ? "Cancel" : sk("Zrušit")}</button>
                       </div>
                     )}
                   </li>

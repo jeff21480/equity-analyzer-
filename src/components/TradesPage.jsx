@@ -12,6 +12,7 @@ import TradesInsights from "./TradesInsights.jsx";
 import { buildOverview } from "../lib/portfolio.js";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // "Obchody" tab: closed trades of all brokers, with a broker filter.
 export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab, pfHistory }) {
@@ -67,15 +68,15 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
       </div>
 
       <div className="tp-switch">
-        <button className={view === "closed" ? "active" : ""} onClick={() => setView("closed")}>📒 {lang === "en" ? "Closed trades" : "Uzavřené obchody"}</button>
-        <button className={view === "an" ? "active" : ""} onClick={() => setView("an")}>📊 {lang === "en" ? "Analysis" : "Analýza"}</button>
-        <button className={view === "cal" ? "active" : ""} onClick={() => setView("cal")}>📅 {lang === "en" ? "Calendar" : "Kalendář"}</button>
-        <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : "Kalkulačka obchodu"}</button>
+        <button className={view === "closed" ? "active" : ""} onClick={() => setView("closed")}>📒 {lang === "en" ? "Closed trades" : sk("Uzavřené obchody")}</button>
+        <button className={view === "an" ? "active" : ""} onClick={() => setView("an")}>📊 {lang === "en" ? "Analysis" : sk("Analýza")}</button>
+        <button className={view === "cal" ? "active" : ""} onClick={() => setView("cal")}>📅 {lang === "en" ? "Calendar" : sk("Kalendář")}</button>
+        <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : sk("Kalkulačka obchodu")}</button>
       </div>
 
       {view !== "calc" && withTrades.length > 1 && (
         <div className="bk-sources">
-          <div className="bk-kicker">{lang === "en" ? "Pick a broker – each is evaluated separately" : "Vyberte brokera – každý se vyhodnocuje zvlášť"}</div>
+          <div className="bk-kicker">{lang === "en" ? "Pick a broker – each is evaluated separately" : sk("Vyberte brokera – každý se vyhodnocuje zvlášť")}</div>
           <div className="bk-src-list">
             {withTrades.map(([id, acc]) => {
               const k = fxRate(acc.accountCurrency, displayCcy);
@@ -85,7 +86,7 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
                   <span className="bk-mono sm">{(brokerById(id)?.name || id).charAt(0)}</span>
                   <span className="bk-src-main">
                     <b>{brokerById(id)?.name || id}</b>
-                    <span className="muted small">{acc.trades.length} {lang === "en" ? "trades" : "obchodů"}</span>
+                    <span className="muted small">{acc.trades.length} {lang === "en" ? "trades" : sk("obchodů")}</span>
                     {periodOf(acc.fileName) && <span className="muted small nowrap">📅 {periodOf(acc.fileName)}</span>}
                   </span>
                   <b className={tone(net)}>{fmtSignedMoney(net, displayCcy, lang, 0)}</b>
@@ -109,8 +110,8 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
 
       {broker !== "all" && pick[0] && (
         <BrokerBanner id={pick[0][0]} name={brokerById(pick[0][0])?.name || pick[0][0]} acc={pick[0][1]}
-          kicker={lang === "en" ? "Closed trades from broker" : "Uzavřené obchody od brokera"} lang={lang} t={t}
-          extra={<span>🔁 {lang === "en" ? "Trades" : "Obchodů"}: <b>{pick[0][1].trades.length}</b></span>} />
+          kicker={lang === "en" ? "Closed trades from broker" : sk("Uzavřené obchody od brokera")} lang={lang} t={t}
+          extra={<span>🔁 {lang === "en" ? "Trades" : sk("Obchodů")}: <b>{pick[0][1].trades.length}</b></span>} />
       )}
       {broker !== "all" && pick[0] && (
         <>

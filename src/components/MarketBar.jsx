@@ -3,6 +3,7 @@ import { MARKETS, EXCHANGES, exchangeStatus, exchangeForSymbol } from "../data/m
 import { daysUntil, fmtDate, fmtNum, fmtPct, tone } from "../lib/format.js";
 import { getHistory } from "../data/provider.js";
 import MiniArea from "./MiniArea.jsx";
+import { sk } from "../lib/tr.js";
 
 const SHOWN_EXCHANGES = ["nyse", "pse"]; // New York + Praha
 
@@ -22,7 +23,7 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
     return () => clearInterval(id);
   }, []);
 
-  const loc = lang === "en" ? "en-GB" : "cs-CZ";
+  const loc = lang === "en" ? "en-GB" : sk("cs-CZ");
   const local = now.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
   const weekday = now.toLocaleDateString(loc, { weekday: "long" });
   const date = now.toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" });
@@ -55,7 +56,7 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
       <div className="mbar-info">
         <span className="mbar-time" title={`${weekday} ${date}`}>{local}<small> · {date}</small></span>
         {exch.map(({ ex, s: st }) => (
-          <span key={ex.id} className={`mbar-ex ${st.open ? "open" : ""}`} title={st.holiday ? `${t.home.closed} – ${st.holiday[lang] || st.holiday.cz}` : ""}>
+          <span key={ex.id} className={`mbar-ex ${st.open ? "open" : ""}`} title={st.holiday ? `${t.home.closed} – ${sk(st.holiday[lang] || st.holiday.cz)}` : ""}>
             <i /><span className="mx-long">{(lang === "en" && ex.labelEn) || ex.label} {st.time}</span><span className="mx-short">{ex.short}</span> <em>{st.holiday ? t.home.closed : st.open ? t.home.openShort : t.home.closedShort}</em>
           </span>
         ))}

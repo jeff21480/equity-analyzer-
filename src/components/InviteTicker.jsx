@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sk } from "../lib/tr.js";
 
 // a scrolling strip at the bottom of the screen: "Invite a friend → +5 fair-value estimates"
 const KEY = "ea_ticker_hide_until";
@@ -17,16 +18,16 @@ export default function InviteTicker({ lang, onOpen, left = null }) {
     setHidden(true);
   };
   const msg = cz
-    ? ["🎁 Pozvěte kamaráda a získejte +5 výpočtů férové ceny zdarma", "👥 Za každého nového člena dalších +5 výpočtů", "👉 Klepněte sem a pošlete svůj odkaz"]
+    ? [sk("🎁 Pozvěte kamaráda a získejte +5 výpočtů férové ceny zdarma"), sk("👥 Za každého nového člena dalších +5 výpočtů"), sk("👉 Klepněte sem a pošlete svůj odkaz")]
     : ["🎁 Invite a friend and get +5 free fair-value estimates", "👥 +5 more for every new member", "👉 Tap here to share your link"];
-  if (left === 0) msg.unshift(cz ? "🧮 Odhady férové ceny zdarma jste vyčerpali – pozvěte kamaráda a máte dalších +5" : "🧮 You used all free fair-value estimates – invite a friend for +5 more");
-  else if (left != null) msg.unshift(cz ? `🧮 Můžete si uložit ještě ${left} ${left === 1 ? "odhad" : left < 5 ? "odhady" : "odhadů"} férové ceny zdarma` : `🧮 You can save ${left} more fair-value estimates for free`);
+  if (left === 0) msg.unshift(cz ? sk("🧮 Odhady férové ceny zdarma jste vyčerpali – pozvěte kamaráda a máte dalších +5") : "🧮 You used all free fair-value estimates – invite a friend for +5 more");
+  else if (left != null) msg.unshift(cz ? sk`🧮 Můžete si uložit ještě ${left} ${left === 1 ? sk("odhad") : left < 5 ? sk("odhady") : sk("odhadů")} férové ceny zdarma` : `🧮 You can save ${left} more fair-value estimates for free`);
   const line = msg.map((m, i) => <span key={i} className="itk-item">{m}</span>);
   return (
     <div className="invite-ticker" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onOpen(); }}
-      aria-label={cz ? "Pozvat kamaráda – získáte +5 výpočtů férové ceny" : "Invite a friend – get +5 fair-value estimates"}>
+      aria-label={cz ? sk("Pozvat kamaráda – získáte +5 výpočtů férové ceny") : "Invite a friend – get +5 fair-value estimates"}>
       <div className="itk-track" aria-hidden="true"><div className="itk-run">{line}{line}</div></div>
-      <button className="itk-x" onClick={hide} aria-label={cz ? "Skrýt na 7 dní" : "Hide for 7 days"} title={cz ? "Skrýt na 7 dní" : "Hide for 7 days"}>×</button>
+      <button className="itk-x" onClick={hide} aria-label={cz ? sk("Skrýt na 7 dní") : "Hide for 7 days"} title={cz ? sk("Skrýt na 7 dní") : "Hide for 7 days"}>×</button>
     </div>
   );
 }

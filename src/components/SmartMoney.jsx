@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { INVESTORS } from "../data/investors.js";
 import { getFresh, getInsiders, getSuperinvestor, quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtNum, fmtPct } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"];
 const OTHER = "#6b6880";
@@ -9,10 +10,10 @@ const OTHER = "#6b6880";
 function usd(v, lang) {
   const a = Math.abs(v);
   const cz = lang !== "en";
-  if (a >= 1e12) return `${fmtNum(v / 1e12, lang, 2)} ${cz ? "bil." : "T"} $`;
-  if (a >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${cz ? "mld." : "B"} $`;
-  if (a >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${cz ? "mil." : "M"} $`;
-  if (a >= 1e3) return `${fmtNum(v / 1e3, lang, 0)} ${cz ? "tis." : "K"} $`;
+  if (a >= 1e12) return `${fmtNum(v / 1e12, lang, 2)} ${cz ? sk("bil.") : "T"} $`;
+  if (a >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${cz ? sk("mld.") : "B"} $`;
+  if (a >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${cz ? sk("mil.") : "M"} $`;
+  if (a >= 1e3) return `${fmtNum(v / 1e3, lang, 0)} ${cz ? sk("tis.") : "K"} $`;
   return `${fmtNum(v, lang, 0)} $`;
 }
 const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -107,12 +108,12 @@ export default function SmartMoney({ portfolio, watchTickers, setWatchTickers, l
                   <span>
                     <b>{x.person}</b>
                     {recentBuys[x.cik.replace(/^0+/, "")] > 0 && (
-                      <span className="fresh-flag" role="link" tabIndex={0} title={lang === "en" ? "Large buy reported in the last 30 days – click for details" : "V posledních 30 dnech ohlásil velký nákup – klikněte pro detail"}
+                      <span className="fresh-flag" role="link" tabIndex={0} title={lang === "en" ? "Large buy reported in the last 30 days – click for details" : sk("V posledních 30 dnech ohlásil velký nákup – klikněte pro detail")}
                         onClick={(e) => { e.stopPropagation(); setFreshFor(x.cik); setView("fresh"); setOpen(null); }}>
-                        🔔 {lang === "en" ? "New buy" : "Nový nákup"}
+                        🔔 {lang === "en" ? "New buy" : sk("Nový nákup")}
                       </span>
                     )}
-                    <span className="sub">{x.fund} · {x.style[lang] || x.style.cz}</span>
+                    <span className="sub">{x.fund} · {sk(x.style[lang] || x.style.cz)}</span>
                   </span>
                 </span>
                 <span className="num strong">{x.d?.total ? usd(x.d.total, lang) : x.d?.error || notReady || status === "ready" ? "—" : <span className="skeleton" />}</span>
@@ -160,7 +161,7 @@ function InvestorDetail({ inv, d, onBack, onAdd, lang, S }) {
         <span className="si-av big" aria-hidden="true">{initials(inv.person)}</span>
         <div>
           <h2 style={{ margin: 0 }}>{inv.person}</h2>
-          <div className="muted small">{d.name} · {inv.style[lang] || inv.style.cz}</div>
+          <div className="muted small">{d.name} · {sk(inv.style[lang] || inv.style.cz)}</div>
           <div className="si-aum">{usd(d.total, lang)} <span className="muted small">{S.asOf(fmtDate(d.period, lang), fmtDate(d.filed, lang))}</span></div>
         </div>
         <div className="si-stats">
@@ -323,30 +324,30 @@ function Insiders({ portfolio, watchTickers, lang, S }) {
 // "Čerstvé nákupy": what the tracked investors filed in the last ~4 months between 13F reports
 function Fresh({ lang, state, only, onAll, onAdd }) {
   const cz = lang !== "en";
-  if (state.loading) return <p className="muted">{cz ? "Načítám čerstvá podání superinvestorů od SEC…" : "Loading recent investor filings from the SEC…"}</p>;
+  if (state.loading) return <p className="muted">{cz ? sk("Načítám čerstvá podání superinvestorů od SEC…") : "Loading recent investor filings from the SEC…"}</p>;
   if (state.error === "not_configured") return null;
-  if (state.error) return <p className="muted">{cz ? "Data od SEC se teď nepodařilo načíst. Zkuste to za chvíli." : "Could not load SEC data. Try again shortly."}</p>;
+  if (state.error) return <p className="muted">{cz ? sk("Data od SEC se teď nepodařilo načíst. Zkuste to za chvíli.") : "Could not load SEC data. Try again shortly."}</p>;
   const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i]));
   const rows = Object.entries(state.fresh || {})
     .filter(([cik]) => !only || cik.replace(/^0+/, "") === only.replace(/^0+/, ""))
     .flatMap(([cik, list]) => list.map((x) => ({ ...x, inv: who[cik.replace(/^0+/, "")] })))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const what = (x) => x.kind === "trade"
-    ? { cls: x.type === "buy" ? "new" : "sold", txt: x.type === "buy" ? (cz ? "Koupil" : "Bought") : (cz ? "Prodal" : "Sold") }
-    : { cls: x.amended ? "add" : "new", txt: x.amended ? (cz ? "Změna podílu > 5 %" : "Stake change > 5 %") : (cz ? "Nový podíl > 5 %" : "New stake > 5 %") };
+    ? { cls: x.type === "buy" ? "new" : "sold", txt: x.type === "buy" ? (cz ? sk("Koupil") : "Bought") : (cz ? sk("Prodal") : "Sold") }
+    : { cls: x.amended ? "add" : "new", txt: x.amended ? (cz ? sk("Změna podílu > 5 %") : "Stake change > 5 %") : (cz ? sk("Nový podíl > 5 %") : "New stake > 5 %") };
   return (
     <>
       <p className="muted small" style={{ marginTop: 0 }}>
         {cz
-          ? "Velké nákupy a prodeje superinvestorů za poslední 4 měsíce – dřív než ve čtvrtletní zprávě 13F. Podíl nad 5 % firmy musí ohlásit do pár dní (formulář 13D/13G), obchody vlastníka nad 10 % do 2 pracovních dnů (Form 4). Menší nákupy se objeví až ve čtvrtletní zprávě."
+          ? sk("Velké nákupy a prodeje superinvestorů za poslední 4 měsíce – dřív než ve čtvrtletní zprávě 13F. Podíl nad 5 % firmy musí ohlásit do pár dní (formulář 13D/13G), obchody vlastníka nad 10 % do 2 pracovních dnů (Form 4). Menší nákupy se objeví až ve čtvrtletní zprávě.")
           : "Large buys and sells by the investors in the last 4 months – before the quarterly 13F. A stake above 5 % must be reported within days (13D/13G), trades of a >10 % owner within 2 business days (Form 4). Smaller buys appear only in the quarterly 13F."}
       </p>
       {only && (
         <p className="small" style={{ margin: "0 0 10px" }}>
-          {cz ? "Jen " : "Only "}<b>{who[only.replace(/^0+/, "")]?.person}</b> · <button className="link-btn" style={{ padding: 0 }} onClick={onAll}>{cz ? "zobrazit všechny investory" : "show all investors"}</button>
+          {cz ? sk("Jen ") : "Only "}<b>{who[only.replace(/^0+/, "")]?.person}</b> · <button className="link-btn" style={{ padding: 0 }} onClick={onAll}>{cz ? sk("zobrazit všechny investory") : "show all investors"}</button>
         </p>
       )}
-      {!rows.length ? <p className="muted">{cz ? "Za poslední 4 měsíce žádné takové podání." : "No such filings in the last 4 months."}</p> : (
+      {!rows.length ? <p className="muted">{cz ? sk("Za poslední 4 měsíce žádné takové podání.") : "No such filings in the last 4 months."}</p> : (
         <ul className="fresh-list">
           {rows.map((x, i) => {
             const w = what(x);

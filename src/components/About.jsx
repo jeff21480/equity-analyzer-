@@ -1,4 +1,5 @@
 import { BROKERS } from "../brokers/index.js";
+import { sk } from "../lib/tr.js";
 
 export default function About({ lang, t }) {
   const a = t.about;
@@ -34,9 +35,9 @@ export default function About({ lang, t }) {
       <p className="muted">{a.dataNote}</p>
       <p className="warn-box">{a.notAdvice}</p>
       <p className="small">
-        <button className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "terms" }))}>{lang === "en" ? "Terms of use" : "Podmínky použití"}</button>
+        <button className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "terms" }))}>{lang === "en" ? "Terms of use" : sk("Podmínky použití")}</button>
         {" · "}
-        <button className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "privacy" }))}>{lang === "en" ? "Privacy policy" : "Zásady ochrany osobních údajů"}</button>
+        <button className="link-btn inline" onClick={() => window.dispatchEvent(new CustomEvent("ea-legal", { detail: "privacy" }))}>{lang === "en" ? "Privacy policy" : sk("Zásady ochrany osobních údajů")}</button>
       </p>
     </section>
   );

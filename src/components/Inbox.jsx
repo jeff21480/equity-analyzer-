@@ -2,6 +2,7 @@ import { tradeDay, tradedToday } from "../lib/tradeDay.js";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
 import { fmtPct } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // "Upozornění" on the main screen: what is happening right now with my stocks (computed in the app)
 // plus every notification that was sent to the phone in the last 30 days (stored by /api/push in push_subs.sent).
@@ -75,14 +76,14 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
       }
       // only a move from today's session (before the exchange opens it's still yesterday's close)
       const ch = q && !q.demo && tradedToday(q) && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
-      if (s.held && Number.isFinite(ch) && Math.abs(ch) >= MOVE_STOCK) out.push({ key: `live:move:${s.ticker}:${tradeDay(q) || today}`, title: `${ch > 0 ? "🚀" : "📉"} ${s.ticker} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Vaše akcie se dnes výrazně pohnula." : "Big move today.", stock });
+      if (s.held && Number.isFinite(ch) && Math.abs(ch) >= MOVE_STOCK) out.push({ key: `live:move:${s.ticker}:${tradeDay(q) || today}`, title: `${ch > 0 ? "🚀" : "📉"} ${s.ticker} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? sk("Vaše akcie se dnes výrazně pohnula.") : "Big move today.", stock });
       const ne = fundamentals[s.symbol]?.nextEarnings || fundamentals[s.ticker]?.nextEarnings;
       if (ne && ne >= today && ne <= in3) out.push({ key: `live:earn:${s.ticker}:${ne}`, title: `📣 ${s.ticker} ${ne === today ? "dnes" : "brzy"} zveřejní výsledky`, body: `Datum: ${ne.split("-").reverse().join(". ")}`, stock });
     }
     for (const [sym, name] of INDICES) {
       const q = quotes[sym];
       const ch = q && !q.demo && tradedToday(q) && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
-      if (Number.isFinite(ch) && Math.abs(ch) >= MOVE_INDEX) out.push({ key: `live:idx:${sym}:${tradeDay(q) || today}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? "Hlavní index se dnes výrazně pohnul." : "Big index move today.", stock: { ticker: sym, symbol: sym, name } });
+      if (Number.isFinite(ch) && Math.abs(ch) >= MOVE_INDEX) out.push({ key: `live:idx:${sym}:${tradeDay(q) || today}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? sk("Hlavní index se dnes výrazně pohnul.") : "Big index move today.", stock: { ticker: sym, symbol: sym, name } });
     }
     return [...extra, ...out];
   }, [stocks, quotes, buyLevels, alerts, fundamentals, lang, cz, extra]);
@@ -107,8 +108,8 @@ export default function InboxBar({ inbox, open, setOpen, onOpenStock, onHide, us
   const when = (iso) => {
     const d = new Date(iso);
     const days = Math.floor((Date.now() - d) / 864e5);
-    const time = d.toLocaleTimeString(cz ? "cs-CZ" : "en-GB", { hour: "2-digit", minute: "2-digit" });
-    return days <= 0 && new Date().toDateString() === d.toDateString() ? `${cz ? "dnes" : "today"} ${time}` : days <= 1 ? `${cz ? "včera" : "yesterday"} ${time}` : d.toLocaleDateString(cz ? "cs-CZ" : "en-GB", { day: "numeric", month: "numeric" });
+    const time = d.toLocaleTimeString(cz ? sk("cs-CZ") : "en-GB", { hour: "2-digit", minute: "2-digit" });
+    return days <= 0 && new Date().toDateString() === d.toDateString() ? `${cz ? sk("dnes") : "today"} ${time}` : days <= 1 ? `${cz ? sk("včera") : "yesterday"} ${time}` : d.toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { day: "numeric", month: "numeric" });
   };
   const shownSent = all ? sent : sent.slice(0, 8);
   const item = (x, isNew) => {
@@ -126,25 +127,25 @@ export default function InboxBar({ inbox, open, setOpen, onOpenStock, onHide, us
       <button className="ib-head" onClick={toggle} aria-expanded={open}>
         <span className="ib-bell">🔔{unread > 0 && <i>{unread > 9 ? "9+" : unread}</i>}</span>
         <span className="ib-title">
-          <b>{cz ? "Upozornění" : "Notifications"}</b>
-          <span className="muted small">{unread ? (cz ? `${unread} ${unread === 1 ? "nové" : unread < 5 ? "nová" : "nových"} – klepněte pro zobrazení` : `${unread} new`) : total ? (cz ? "nic nového · klepněte pro historii" : "nothing new") : (cz ? "zatím žádná" : "none yet")}</span>
+          <b>{cz ? sk("Upozornění") : "Notifications"}</b>
+          <span className="muted small">{unread ? (cz ? sk`${unread} ${unread === 1 ? sk("nové") : unread < 5 ? sk("nová") : sk("nových")} – klepněte pro zobrazení` : `${unread} new`) : total ? (cz ? sk("nic nového · klepněte pro historii") : "nothing new") : (cz ? sk("zatím žádná") : "none yet")}</span>
         </span>
         <span className="ib-caret">{open ? "▴" : "▾"}</span>
       </button>
-      {onHide && <button className="ib-x" onClick={onHide} aria-label={cz ? "Skrýt upozornění" : "Hide"} title={cz ? "Skrýt – ukáže se znovu, až přijde něco nového (nebo přes 🔔 nahoře)" : "Hide"}>✕</button>}
+      {onHide && <button className="ib-x" onClick={onHide} aria-label={cz ? sk("Skrýt upozornění") : "Hide"} title={cz ? sk("Skrýt – ukáže se znovu, až přijde něco nového (nebo přes 🔔 nahoře)") : "Hide"}>✕</button>}
       {open && (
         <div className="ib-body">
           {live.length > 0 && (<>
-            <div className="ib-kicker">{cz ? "Právě teď" : "Right now"}</div>
+            <div className="ib-kicker">{cz ? sk("Právě teď") : "Right now"}</div>
             <ul className="ib-list">{live.map((x) => item(x, !seen.keys.includes(x.key)))}</ul>
           </>)}
           {sent.length > 0 && (<>
-            <div className="ib-kicker">{cz ? "Poslané do telefonu (30 dní)" : "Sent to your phone (30 days)"}</div>
+            <div className="ib-kicker">{cz ? sk("Poslané do telefonu (30 dní)") : "Sent to your phone (30 days)"}</div>
             <ul className="ib-list">{shownSent.map((x) => item(x, x.at > seen.at))}</ul>
-            {sent.length > 8 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? "Zobrazit méně" : "Less") : (cz ? `Zobrazit všech ${sent.length}` : `Show all ${sent.length}`)}</button>}
+            {sent.length > 8 && <button className="link-btn" onClick={() => setAll((v) => !v)}>{all ? (cz ? sk("Zobrazit méně") : "Less") : (cz ? sk`Zobrazit všech ${sent.length}` : `Show all ${sent.length}`)}</button>}
           </>)}
-          {!total && <p className="muted small" style={{ margin: "4px 0" }}>{cz ? "Zatím tu nic není. Upozornění si nastavíte u akcie ve Watchlistu přes ⋯ (hranice ceny nebo nákupní cena)." : "Nothing yet."}</p>}
-          {!user && <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? "Historie upozornění poslaných do telefonu se ukáže po přihlášení." : "Sign in to see notifications sent to your phone."}</p>}
+          {!total && <p className="muted small" style={{ margin: "4px 0" }}>{cz ? sk("Zatím tu nic není. Upozornění si nastavíte u akcie ve Watchlistu přes ⋯ (hranice ceny nebo nákupní cena).") : "Nothing yet."}</p>}
+          {!user && <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk("Historie upozornění poslaných do telefonu se ukáže po přihlášení.") : "Sign in to see notifications sent to your phone."}</p>}
         </div>
       )}
     </section>

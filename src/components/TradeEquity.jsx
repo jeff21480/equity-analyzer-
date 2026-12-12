@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fmtMoney, fmtNum, fmtSignedMoney } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: { title: "Kumulativní zisk", all: "Vše", mtd: "Měsíc", qtd: "Čtvrtletí", ytd: "Rok", wins: "Zisky", losses: "Ztráty", none: "V tomto období žádné uzavřené obchody.", months: ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"], tip: "Součet zisků a ztrát uzavřených obchodů v čase (bez obchodů s neznámou nákupní cenou)." },
@@ -7,7 +8,7 @@ const L = {
 };
 
 export default function TradeEquity({ trades, ccy, lang }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [per, setPer] = useState("all");
   const [hover, setHover] = useState(null);
   const now = new Date();
@@ -38,7 +39,7 @@ export default function TradeEquity({ trades, ccy, lang }) {
   const total = last ? last.v : 0;
   const up = total >= 0;
   const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
-  const fd = (d) => d.toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ");
+  const fd = (d) => d.toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"));
   const maxM = Math.max(1, ...months.map((m) => Math.abs(m.v)));
   const area = pts.length ? `${path} H${x(last.d)} V${y(0)} H${pl} Z` : "";
 

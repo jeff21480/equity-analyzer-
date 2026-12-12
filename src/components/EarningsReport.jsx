@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { fmtDate, fmtNum, fmtPct, tone } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // "Kvartální výsledky" in the stock detail: a short written report in Czech generated from
 // the company's official filings (SEC) and analysts' EPS estimates (Finnhub), plus links to the originals.
 const big = (v, cz) => {
   if (!Number.isFinite(v)) return "—";
   const a = Math.abs(v), s = v < 0 ? "−" : "";
-  if (a >= 1e9) return `${s}${fmtNum(a / 1e9, cz ? "cz" : "en", 2)} ${cz ? "mld." : "B"} $`;
-  if (a >= 1e6) return `${s}${fmtNum(a / 1e6, cz ? "cz" : "en", 1)} ${cz ? "mil." : "M"} $`;
-  return `${s}${fmtNum(a, cz ? "cz" : "en", 0)} $`;
+  if (a >= 1e9) return `${s}${fmtNum(a / 1e9, cz ? sk("cz") : "en", 2)} ${cz ? sk("mld.") : "B"} $`;
+  if (a >= 1e6) return `${s}${fmtNum(a / 1e6, cz ? sk("cz") : "en", 1)} ${cz ? sk("mil.") : "M"} $`;
+  return `${s}${fmtNum(a, cz ? sk("cz") : "en", 0)} $`;
 };
 const qLabel = (q) => `${q.slice(4)} ${q.slice(0, 4)}`; // "2026Q3" → "Q3 2026"
 const growth = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? ((a - b) / Math.abs(b)) * 100 : NaN);
@@ -26,13 +27,13 @@ export default function EarningsReport({ symbol, lang }) {
     return () => { alive = false; };
   }, [symbol]);
 
-  const head = <h3 className="card-title">📑 {cz ? "Kvartální výsledky" : "Quarterly results"}</h3>;
-  if (!d) return <section className="card er">{head}<p className="muted small">{cz ? "Načítám výsledky z hlášení firmy…" : "Loading…"}</p></section>;
+  const head = <h3 className="card-title">📑 {cz ? sk("Kvartální výsledky") : "Quarterly results"}</h3>;
+  if (!d) return <section className="card er">{head}<p className="muted small">{cz ? sk("Načítám výsledky z hlášení firmy…") : "Loading…"}</p></section>;
   if (d.error) {
     const msg = d.error === "not_us"
-      ? (cz ? "Report z kvartálních výsledků zatím umíme jen u amerických firem (z hlášení pro SEC)." : "Available for US companies only.")
-      : d.error === "not_found" ? (cz ? "U této firmy jsme hlášení u SEC nenašli (např. ETF nebo zahraniční firma)." : "No SEC filings found.")
-      : (cz ? "Výsledky se teď nepodařilo načíst. Zkuste to za chvíli." : "Could not load results.");
+      ? (cz ? sk("Report z kvartálních výsledků zatím umíme jen u amerických firem (z hlášení pro SEC).") : "Available for US companies only.")
+      : d.error === "not_found" ? (cz ? sk("U této firmy jsme hlášení u SEC nenašli (např. ETF nebo zahraniční firma).") : "No SEC filings found.")
+      : (cz ? sk("Výsledky se teď nepodařilo načíst. Zkuste to za chvíli.") : "Could not load results.");
     return <section className="card er">{head}<p className="muted small">{msg}</p></section>;
   }
 
@@ -48,22 +49,22 @@ export default function EarningsReport({ symbol, lang }) {
   const lines = [];
   if (last) {
     lines.push(cz
-      ? `Za ${qLabel(last.q)} (do ${fmtDate(last.end, lang)}) měla ${d.name} tržby ${big(last.revenue, cz)}${Number.isFinite(revY) ? ` – to je ${revY >= 0 ? "o" : "o"} ${fmtPct(Math.abs(revY), lang, 1, false)} ${revY >= 0 ? "víc" : "méně"} než před rokem` : ""}${Number.isFinite(revQ) ? ` a ${revQ >= 0 ? "o" : "o"} ${fmtPct(Math.abs(revQ), lang, 1, false)} ${revQ >= 0 ? "víc" : "méně"} než v předchozím čtvrtletí` : ""}.`
+      ? sk`Za ${qLabel(last.q)} (do ${fmtDate(last.end, lang)}) měla ${d.name} tržby ${big(last.revenue, cz)}${Number.isFinite(revY) ? sk` – to je ${revY >= 0 ? sk("o") : sk("o")} ${fmtPct(Math.abs(revY), lang, 1, false)} ${revY >= 0 ? sk("víc") : sk("méně")} než před rokem` : ""}${Number.isFinite(revQ) ? sk` a ${revQ >= 0 ? sk("o") : sk("o")} ${fmtPct(Math.abs(revQ), lang, 1, false)} ${revQ >= 0 ? sk("víc") : sk("méně")} než v předchozím čtvrtletí` : ""}.`
       : `In ${qLabel(last.q)} ${d.name} had revenue of ${big(last.revenue, cz)}${Number.isFinite(revY) ? ` (${fmtPct(revY, lang, 1)} y/y)` : ""}.`);
     if (Number.isFinite(last.netIncome)) lines.push(cz
-      ? `${last.netIncome >= 0 ? "Čistý zisk" : "Čistá ztráta"} ${big(Math.abs(last.netIncome), cz)}${Number.isFinite(niY) ? ` (${niY >= 0 ? "+" : "−"}${fmtPct(Math.abs(niY), lang, 1, false)} meziročně)` : ""}${Number.isFinite(last.revenue) && last.revenue ? `, čistá marže ${fmtPct((last.netIncome / last.revenue) * 100, lang, 1, false)}` : ""}.`
+      ? `${last.netIncome >= 0 ? sk("Čistý zisk") : sk("Čistá ztráta")} ${big(Math.abs(last.netIncome), cz)}${Number.isFinite(niY) ? sk` (${niY >= 0 ? "+" : "−"}${fmtPct(Math.abs(niY), lang, 1, false)} meziročně)` : ""}${Number.isFinite(last.revenue) && last.revenue ? sk`, čistá marže ${fmtPct((last.netIncome / last.revenue) * 100, lang, 1, false)}` : ""}.`
       : `Net income ${big(last.netIncome, cz)}${Number.isFinite(niY) ? ` (${fmtPct(niY, lang, 1)} y/y)` : ""}.`);
   }
   if (s0 && Number.isFinite(s0.actual) && Number.isFinite(s0.estimate)) {
     const beat = s0.actual >= s0.estimate;
     lines.push(cz
-      ? `Zisk na akcii ${fmtNum(s0.actual, lang, 2)} $ – analytici čekali ${fmtNum(s0.estimate, lang, 2)} $, firma očekávání ${beat ? "překonala" : "nesplnila"}${Number.isFinite(s0.surprisePct) ? ` o ${fmtPct(Math.abs(s0.surprisePct), lang, 1, false)}` : ""}.`
+      ? sk`Zisk na akcii ${fmtNum(s0.actual, lang, 2)} $ – analytici čekali ${fmtNum(s0.estimate, lang, 2)} $, firma očekávání ${beat ? sk("překonala") : sk("nesplnila")}${Number.isFinite(s0.surprisePct) ? sk` o ${fmtPct(Math.abs(s0.surprisePct), lang, 1, false)}` : ""}.`
       : `EPS ${s0.actual} vs ${s0.estimate} expected – ${beat ? "beat" : "miss"}${Number.isFinite(s0.surprisePct) ? ` by ${fmtPct(Math.abs(s0.surprisePct), lang, 1, false)}` : ""}.`);
   }
   const beats = (d.surprises || []).filter((x) => Number.isFinite(x.actual) && Number.isFinite(x.estimate));
   if (beats.length >= 3) {
     const n = beats.filter((x) => x.actual >= x.estimate).length;
-    lines.push(cz ? `Za poslední ${beats.length} čtvrtletí překonala odhady analytiků ${n}×.` : `Beat estimates ${n} of the last ${beats.length} quarters.`);
+    lines.push(cz ? sk`Za poslední ${beats.length} čtvrtletí překonala odhady analytiků ${n}×.` : `Beat estimates ${n} of the last ${beats.length} quarters.`);
   }
   const shown = qs.slice(-5).reverse();
 
@@ -72,15 +73,15 @@ export default function EarningsReport({ symbol, lang }) {
       {head}
       {last && (
         <div className="er-fresh">
-          {d.links?.release && (Date.now() - new Date(d.links.release.date)) / 864e5 <= 14 && <span className="er-new">🆕 {cz ? "Nové výsledky" : "New results"}</span>}
-          <span className="muted small">{cz ? `Poslední čtvrtletí: ${qLabel(last.q)}` : `Latest quarter: ${qLabel(last.q)}`}{d.links?.release ? ` · ${cz ? "zveřejněno" : "published"} ${fmtDate(d.links.release.date, lang)}` : ""} · {cz ? "aktualizuje se samo po každých výsledcích" : "updates automatically"}</span>
+          {d.links?.release && (Date.now() - new Date(d.links.release.date)) / 864e5 <= 14 && <span className="er-new">🆕 {cz ? sk("Nové výsledky") : "New results"}</span>}
+          <span className="muted small">{cz ? sk`Poslední čtvrtletí: ${qLabel(last.q)}` : `Latest quarter: ${qLabel(last.q)}`}{d.links?.release ? ` · ${cz ? sk("zveřejněno") : "published"} ${fmtDate(d.links.release.date, lang)}` : ""} · {cz ? sk("aktualizuje se samo po každých výsledcích") : "updates automatically"}</span>
         </div>
       )}
-      {lines.length ? <div className="er-text">{lines.map((l, i) => <p key={i}>{l}</p>)}</div> : <p className="muted small">{cz ? "Firma zatím nezveřejnila čísla ve strojově čitelné podobě." : "No numbers available."}</p>}
+      {lines.length ? <div className="er-text">{lines.map((l, i) => <p key={i}>{l}</p>)}</div> : <p className="muted small">{cz ? sk("Firma zatím nezveřejnila čísla ve strojově čitelné podobě.") : "No numbers available."}</p>}
       {shown.length > 0 && (
         <div className="table-wrap">
           <table className="positions er-table">
-            <thead><tr><th>{cz ? "Čtvrtletí" : "Quarter"}</th><th className="num">{cz ? "Tržby" : "Revenue"}</th><th className="num">{cz ? "Meziročně" : "Y/Y"}</th><th className="num">{cz ? "Čistý zisk" : "Net income"}</th><th className="num">EPS</th></tr></thead>
+            <thead><tr><th>{cz ? sk("Čtvrtletí") : "Quarter"}</th><th className="num">{cz ? sk("Tržby") : "Revenue"}</th><th className="num">{cz ? sk("Meziročně") : "Y/Y"}</th><th className="num">{cz ? sk("Čistý zisk") : "Net income"}</th><th className="num">EPS</th></tr></thead>
             <tbody>
               {shown.map((x) => {
                 const ya = qs.find((y) => y.q === `${Number(x.q.slice(0, 4)) - 1}${x.q.slice(4)}`);
@@ -100,11 +101,11 @@ export default function EarningsReport({ symbol, lang }) {
         </div>
       )}
       <div className="er-links">
-        {d.links?.release && <a className="btn secondary small" href={d.links.release.url} target="_blank" rel="noopener noreferrer">📰 {cz ? "Tisková zpráva k výsledkům" : "Earnings release"} ({fmtDate(d.links.release.date, lang)}) ↗</a>}
-        {d.links?.q10 && <a className="btn secondary small" href={d.links.q10.url} target="_blank" rel="noopener noreferrer">📄 {cz ? "Kvartální zpráva 10-Q" : "10-Q"} ↗</a>}
-        {d.links?.k10 && <a className="btn secondary small" href={d.links.k10.url} target="_blank" rel="noopener noreferrer">📘 {cz ? "Výroční zpráva 10-K" : "10-K"} ↗</a>}
+        {d.links?.release && <a className="btn secondary small" href={d.links.release.url} target="_blank" rel="noopener noreferrer">📰 {cz ? sk("Tisková zpráva k výsledkům") : "Earnings release"} ({fmtDate(d.links.release.date, lang)}) ↗</a>}
+        {d.links?.q10 && <a className="btn secondary small" href={d.links.q10.url} target="_blank" rel="noopener noreferrer">📄 {cz ? sk("Kvartální zpráva 10-Q") : "10-Q"} ↗</a>}
+        {d.links?.k10 && <a className="btn secondary small" href={d.links.k10.url} target="_blank" rel="noopener noreferrer">📘 {cz ? sk("Výroční zpráva 10-K") : "10-K"} ↗</a>}
       </div>
-      <p className="muted tiny" style={{ marginTop: 8 }}>{cz ? "Čísla z oficiálních hlášení firmy pro americkou SEC a odhady analytiků (Finnhub). Originální dokumenty jsou v angličtině. Nejde o investiční doporučení." : "From SEC filings and Finnhub estimates. Not investment advice."}</p>
+      <p className="muted tiny" style={{ marginTop: 8 }}>{cz ? sk("Čísla z oficiálních hlášení firmy pro americkou SEC a odhady analytiků (Finnhub). Originální dokumenty jsou v angličtině. Nejde o investiční doporučení.") : "From SEC filings and Finnhub estimates. Not investment advice."}</p>
     </section>
   );
 }
@@ -118,13 +119,13 @@ export function MyResults({ stocks = [], lang }) {
   const cur = pick && us.find((s) => s.ticker === pick) ? pick : null;
   return (
     <section className="card an-results">
-      <h3 className="card-title">📑 {cz ? "Kvartální výsledky mých akcií" : "Quarterly results of my stocks"}</h3>
-      <p className="muted small" style={{ marginTop: 0 }}>{cz ? "Vyberte akcii – ukáže se krátký report z posledních výsledků firmy a odkazy na originální zprávy." : "Pick a stock to read a short report."}</p>
+      <h3 className="card-title">📑 {cz ? sk("Kvartální výsledky mých akcií") : "Quarterly results of my stocks"}</h3>
+      <p className="muted small" style={{ marginTop: 0 }}>{cz ? sk("Vyberte akcii – ukáže se krátký report z posledních výsledků firmy a odkazy na originální zprávy.") : "Pick a stock to read a short report."}</p>
       <div className="er-chips">
         {us.map((s) => <button key={s.ticker} className={cur === s.ticker ? "on" : ""} onClick={() => setPick(cur === s.ticker ? null : s.ticker)}>{s.ticker}</button>)}
       </div>
       {cur && <div className="er-inline"><EarningsReport symbol={cur} lang={lang} /></div>}
-      {us.length < stocks.length && <p className="muted tiny" style={{ marginTop: 8 }}>{cz ? "Evropské akcie, ETF a krypto zatím report nemají (čísla bereme z hlášení pro americkou SEC)." : "European stocks, ETFs and crypto are not covered yet."}</p>}
+      {us.length < stocks.length && <p className="muted tiny" style={{ marginTop: 8 }}>{cz ? sk("Evropské akcie, ETF a krypto zatím report nemají (čísla bereme z hlášení pro americkou SEC).") : "European stocks, ETFs and crypto are not covered yet."}</p>}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { compound, doublingYears } from "../lib/compound.js";
 import { fmtMoney, fmtNum, parseNum } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const DEPOSIT = "#338ced"; // categorical slot 1
 const GAIN = "#e76624"; // categorical slot 2
@@ -14,9 +15,9 @@ function niceMax(v) {
 
 function shortMoney(v, lang) {
   const a = Math.abs(v);
-  if (a >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${lang === "en" ? "bn" : "mld"}`;
-  if (a >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${lang === "en" ? "M" : "mil"}`;
-  if (a >= 1e3) return `${fmtNum(v / 1e3, lang, 0)} ${lang === "en" ? "k" : "tis"}`;
+  if (a >= 1e9) return `${fmtNum(v / 1e9, lang, 1)} ${lang === "en" ? "bn" : sk("mld")}`;
+  if (a >= 1e6) return `${fmtNum(v / 1e6, lang, 1)} ${lang === "en" ? "M" : sk("mil")}`;
+  if (a >= 1e3) return `${fmtNum(v / 1e3, lang, 0)} ${lang === "en" ? "k" : sk("tis")}`;
   return fmtNum(v, lang, 0);
 }
 

@@ -4,13 +4,14 @@ import { useLogos } from "../lib/useLogos.js";
 import TickerLogo from "./TickerLogo.jsx";
 import { tradeDir } from "./TradesByStock.jsx";
 import { brokerColor, tradeCurrency } from "../lib/brokerUi.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
     title: "Obchodní deník", sub: "Všechny obchody – uzavřené i stále otevřené.", sort: "Řadit:",
     sorts: { new: "Nejnovější", best: "Nejziskovější", worst: "Nejztrátovější", hiPct: "Nejvyšší %", loPct: "Nejnižší %", long: "Long první", short: "Short první", open: "Otevřené", az: "A–Z" },
     status: "Stav", symbol: "Akcie", when: "Otevřeno → zavřeno", dir: "Směr", entry: "Vstup", exit: "Výstup", vol: "Objem", ret: "Zhodnocení", pl: "Zisk", dur: "Doba", fees: "Poplatky",
-    win: "Zisk", loss: "Ztráta", open: "Otevřeno", unknown: "Neznámý", stillOpen: "otevřený", more: (n) => `Zobrazit všech ${n}`, less: "Zobrazit méně", d: "d", h: "h", noOpenDate: "datum nákupu neznámé",
+    win: "Zisk", loss: "Ztráta", open: "Otevřeno", unknown: "Neznámý", stillOpen: "otevřený", more: (n) => sk`Zobrazit všech ${n}`, less: "Zobrazit méně", d: "d", h: "h", noOpenDate: "datum nákupu neznámé",
   },
   en: {
     title: "Trade journal", sub: "All trades – closed and still open.", sort: "Sort:",
@@ -22,7 +23,7 @@ const L = {
 
 // trades: closed (pl in ccy); positions: open positions [{ticker,name,qty,avgPrice,currency,lots}]
 export default function TradeJournal({ trades, positions = [], ccy, lang, showBroker }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const [sort, setSort] = useState("new");
   const [all, setAll] = useState(false);
   const now = Date.now();

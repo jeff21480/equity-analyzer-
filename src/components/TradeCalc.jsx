@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fmtMoney, fmtNum, fmtPct, parseNum } from "../lib/format.js";
 import { fxRate } from "../data/provider.js";
+import { sk } from "../lib/tr.js";
 
 const L = {
   cz: {
@@ -10,12 +11,12 @@ const L = {
     hint: "Stop loss zadejte cenou, nebo procenty posuvníkem – druhá hodnota se dopočítá sama.",
     rounding: "Počet akcií", rNone: "Přesně (zlomky)", rDown: "Zaokrouhlit dolů", rNear: "Zaokrouhlit",
     save: "Uložit výpočet", reset: "Nový výpočet", saved: "Uložené výpočty", none: "Zatím nic uloženo.", load: "Načíst", del: "Smazat",
-    shares: "Počet akcií", r: "Poměr zisk / riziko", rHint: (r) => `Na 1 riskovanou korunu cílíte ${r} Kč zisku.`,
+    shares: "Počet akcií", r: "Poměr zisk / riziko", rHint: (r) => sk`Na 1 riskovanou korunu cílíte ${r} Kč zisku.`,
     size: "Velikost pozice", ofNlv: "Podíl z účtu", targetPct: "Cíl – zhodnocení", stopPct: "Stop – pokles",
     gainShare: "Zisk na akcii", lossShare: "Ztráta na akcii", gainTrade: "Zisk při cíli", lossTrade: "Ztráta při stop lossu",
     accGain: "Účet při cíli", accLoss: "Účet při stop lossu", vEntry: "Vstup", vStop: "Stop", vTarget: "Cíl",
     bad: "Zkontrolujte ceny: u nákupu musí být stop pod vstupem a cíl nad ním (u prodeje naopak).",
-    good: "Dobrý poměr – zisk je aspoň 2× větší než riziko.", ok: "Poměr je slabší – zvažte bližší stop nebo vyšší cíl.", risk1: (p) => `Při stop lossu přijdete o ${p} účtu.`,
+    good: "Dobrý poměr – zisk je aspoň 2× větší než riziko.", ok: "Poměr je slabší – zvažte bližší stop nebo vyšší cíl.", risk1: (p) => sk`Při stop lossu přijdete o ${p} účtu.`,
     note: "Kalkulačka je pomůcka pro plánování, ne investiční doporučení.",
   },
   en: {
@@ -40,7 +41,7 @@ const store = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } cat
 const DEF = { symbol: "", priceCcy: "USD", dir: "long", nlv: "", nlvCcy: "CZK", exposure: 25, stopPct: 8, entry: "", sl: "", target: "", round: "none" };
 
 export default function TradeCalc({ lang, quotes = {}, portfolioValue, portfolioCcy }) {
-  const T = L[lang] || L.cz;
+  const T = sk(L[lang] || L.cz);
   const st = load();
   const [f, setF] = useState(() => ({ ...DEF, nlv: portfolioValue ? String(Math.round(portfolioValue)) : "", nlvCcy: portfolioCcy || "CZK", ...(st.current || {}) }));
   const [saved, setSaved] = useState(() => st.saved || []);
@@ -191,7 +192,7 @@ export default function TradeCalc({ lang, quotes = {}, portfolioValue, portfolio
                 <b>{x.symbol || "—"}</b>
                 <span className="muted small">{fmtNum(parseNum(x.entry), lang, 2)} → {fmtNum(parseNum(x.target), lang, 2)} · SL {fmtNum(parseNum(x.sl), lang, 2)} {x.priceCcy}</span>
                 <span className="tc-rtag">{fmtNum(x.R, lang, 2)}R</span>
-                <span className="muted small">{new Date(x.at).toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ")}</span>
+                <span className="muted small">{new Date(x.at).toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"))}</span>
                 <span className="tc-sv-act">
                   <button className="mini" onClick={() => { const { at, R: _r, shares: _s, ...rest } = x; setF({ ...DEF, ...rest }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{T.load}</button>
                   <button className="mini danger" onClick={() => setSaved((s) => s.filter((_, j) => j !== i))}>{T.del}</button>

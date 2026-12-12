@@ -1,3 +1,4 @@
+import { sk } from "../lib/tr.js";
 // Short "why use this app instead of just my broker" list – shown to visitors before they sign in.
 const POINTS_CZ = [
   ["🧩", "Všichni brokeři na jednom místě", "XTB, Trading 212, DEGIRO, eToro, Revolut… – celé portfolio dohromady v korunách."],
@@ -22,13 +23,13 @@ export default function WhyApp({ lang, compact = false }) {
   const cz = lang !== "en";
   return (
     <div className={`why-app ${compact ? "compact" : ""}`}>
-      <div className="why-head">{cz ? "Proč tahle aplikace, když mám brokera?" : "Why this app if I have a broker?"}</div>
+      <div className="why-head">{cz ? sk("Proč tahle aplikace, když mám brokera?") : "Why this app if I have a broker?"}</div>
       <ul>
-        {(cz ? POINTS_CZ : POINTS_EN).map(([i, b, t]) => (
+        {(cz ? sk(POINTS_CZ) : POINTS_EN).map(([i, b, t]) => (
           <li key={b}><span className="why-i">{i}</span><span><b>{b}</b> – {t}</span></li>
         ))}
       </ul>
-      <div className="why-foot">{cz ? "Zdarma a česky. Broker slouží k nákupu – tahle aplikace k tomu, abyste věděli, co a kdy koupit." : "Free. Your broker executes trades – this app helps you decide."}</div>
+      <div className="why-foot">{cz ? sk("Zdarma a česky. Broker slouží k nákupu – tahle aplikace k tomu, abyste věděli, co a kdy koupit.") : "Free. Your broker executes trades – this app helps you decide."}</div>
     </div>
   );
 }

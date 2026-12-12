@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getOhlc } from "../data/provider.js";
 import { fmtDate, fmtNum, fmtPct, fmtQty } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 const PERIODS = [["1M", 22], ["3M", 66], ["1R", 252], ["5R", 1260]];
 // candles per period: daily for short ranges, weekly / monthly for long ones
@@ -145,8 +146,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
         {lots.length > 0 && show.buys && Number.isFinite(avgPrice) && <span className="pt-avg"><i />{C.avgBuy}: {fmtNum(avgPrice, lang, 2)} {currency}</span>}
         {Number.isFinite(fairValue) && (
           <label className="pt-toggle"><input type="checkbox" checked={show.fair} onChange={(e) => setShow({ ...show, fair: e.target.checked })} /><i className="pt-fair-i" /><span>
-            {lang === "en" ? "Value estimate" : "Odhad hodnoty"}:&nbsp;<span className="nowrap">{fmtNum(fairValue, lang, 2)} {currency}</span>
-            {Number.isFinite(price) && price > 0 && <b className={`nowrap ${fairValue >= price ? "up" : "down"}`} style={{ marginLeft: 6 }} title={lang === "en" ? "Difference from the current price" : "Rozdíl od aktuální ceny"}>({fairValue >= price ? "+" : "−"}{fmtNum(Math.abs((fairValue / price - 1) * 100), lang, 1)} % {lang === "en" ? "vs price" : "od ceny"})</b>}
+            {lang === "en" ? "Value estimate" : sk("Odhad hodnoty")}:&nbsp;<span className="nowrap">{fmtNum(fairValue, lang, 2)} {currency}</span>
+            {Number.isFinite(price) && price > 0 && <b className={`nowrap ${fairValue >= price ? "up" : "down"}`} style={{ marginLeft: 6 }} title={lang === "en" ? "Difference from the current price" : sk("Rozdíl od aktuální ceny")}>({fairValue >= price ? "+" : "−"}{fmtNum(Math.abs((fairValue / price - 1) * 100), lang, 1)} % {lang === "en" ? "vs price" : sk("od ceny")})</b>}
           </span></label>
         )}
       </div>
@@ -155,7 +156,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
           <div className="muted small pc-empty">
             {lang === "en"
               ? "The chart is not available right now – the free data plan sends only a few charts per minute. It will load automatically shortly."
-              : "Graf teď není k dispozici – bezplatný datový tarif posílá jen pár grafů za minutu. Za chvíli se načte sám."}
+              : sk("Graf teď není k dispozici – bezplatný datový tarif posílá jen pár grafů za minutu. Za chvíli se načte sám.")}
           </div>
         ) : (
           <svg width={w} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={C.chart}>
@@ -218,7 +219,7 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
             {show.fair && Number.isFinite(fairValue) && (
               <g>
                 <line x1={padL} x2={w - padR} y1={y(fairValue)} y2={y(fairValue)} className="pc-fair" />
-                <text x={padL + 4} y={y(fairValue) - 5} className="pc-fair-lbl">{lang === "en" ? "Estimate" : "Odhad"}</text>
+                <text x={padL + 4} y={y(fairValue) - 5} className="pc-fair-lbl">{lang === "en" ? "Estimate" : sk("Odhad")}</text>
                 <rect x={w - padR + 2} y={y(fairValue) - 9} width={padR - 4} height="18" rx="4" className="pc-fair-tag" />
                 <text x={w - padR + 6} y={y(fairValue) + 4} className="pc-avg-text">{fmtNum(fairValue, lang, fairValue < 100 ? 2 : 0)}</text>
               </g>
