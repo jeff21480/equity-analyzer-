@@ -15,7 +15,7 @@
 import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
 import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits, creditStatus, setCreditBase } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
-import { companyNews, marketNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
+import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
 
 // the morning briefing waits for one Claude call that rates the overnight headlines
 export const config = { maxDuration: 120 };
@@ -156,8 +156,9 @@ export async function check(req, res) {
       // the night: 20:00 yesterday → 07:00 today, Prague time (on Monday from Friday 20:00)
       const { since, until } = nightRange(pn);
       const ns = [...new Set(morningDue.flatMap((uid) => [...plan[uid].held.keys()].map(plan[uid].symOf)))].filter((x) => !/\.(DE|PR|L|UK|PA|AS|MI|SW)$/i.test(x));
-      const [co, mk] = await Promise.all([companyNews(ns, since, 4, until), marketNews(since, 15, until)]);
-      try { rated = await rateHeadlines([...co, ...mk], [...new Set(morningDue.map((uid) => langOf(plan[uid].d)))]); } catch { rated = []; }
+      // only news about the users' own stocks (no general market news)
+      const co = await companyNews(ns, since, 4, until);
+      try { rated = await rateHeadlines(co, [...new Set(morningDue.map((uid) => langOf(plan[uid].d)))]); } catch { rated = []; }
     }
 
     // notifications per user

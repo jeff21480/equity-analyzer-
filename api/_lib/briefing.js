@@ -95,14 +95,13 @@ export async function rateHeadlines(items, langs = ["cz"]) {
   return items.map((n) => ({ ...n, imp: 0, ...(memo.get(mk(n)) || {}) }));
 }
 
-/** the user's top `n` from the rated list: news about their holdings + important market news */
+/** the user's top `n` from the rated list: only news about the stocks they hold */
 export function topForUser(rated, heldTickers, lang = "cz", n = 5) {
   const held = new Set([...heldTickers].map((t) => String(t).split(".")[0].toUpperCase()));
   const seen = new Set();
   return rated
-    .filter((x) => x.imp >= 4 && x.s?.[lang] && (x.ticker ? held.has(x.ticker) : x.imp >= 6))
-    .map((x) => ({ ...x, score: x.imp + (x.ticker ? 0.5 : 0) }))
-    .sort((a, b) => b.score - a.score || b.time - a.time)
+    .filter((x) => x.imp >= 4 && x.s?.[lang] && x.ticker && held.has(x.ticker))
+    .sort((a, b) => b.imp - a.imp || b.time - a.time)
     .filter((x) => { const k = x.s[lang].toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, n)
     .map((x) => ({ tk: x.ticker || "", s: x.s[lang], tone: x.tone, url: x.url, imp: x.imp }));

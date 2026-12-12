@@ -101,7 +101,7 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
               </ol>
             )}
             {brief && brief.length === 0 && (
-              <div className="muted small">{cz ? sk("Ve všední dny po 7:00 vám sem AI vybere 5 nejdůležitějších zpráv o vašich akciích a o trhu za noc (20:00–7:00). Přijdou i do telefonu – stačí zapnout upozornění (menu účtu → 🔔). Mezitím si můžete načíst zprávy níže.") : "On weekday mornings after 7:00, AI picks the 5 most important overnight news items (8 pm–7 am) about your stocks and the market here. They also come to your phone – just turn on notifications (account menu → 🔔). Meanwhile you can load the headlines below."}</div>
+              <div className="muted small">{cz ? sk("Ve všední dny po 7:00 vám sem AI vybere 5 nejdůležitějších zpráv o vašich akciích za noc (20:00–7:00). Přijdou i do telefonu – stačí zapnout upozornění (menu účtu → 🔔). Mezitím si můžete načíst zprávy níže.") : "On weekday mornings after 7:00, AI picks the 5 most important overnight news items (8 pm–7 am) about your stocks here. They also come to your phone – just turn on notifications (account menu → 🔔). Meanwhile you can load the headlines below."}</div>
             )}
           </div>
           {idx.length > 0 && (
