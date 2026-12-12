@@ -30,6 +30,7 @@ const Crypto = later(() => import("./components/Crypto.jsx"));
 import { brokerById, STATEMENT_ACCEPT } from "./brokers/index.js";
 import { importStatement } from "./lib/importStatement.js";
 import Invite, { refCode } from "./components/Invite.jsx";
+import InviteTicker from "./components/InviteTicker.jsx";
 import { track, setUsageSkip } from "./lib/usage.js";
 import InstallPrompt from "./components/InstallPrompt.jsx";
 import Welcome from "./components/Welcome.jsx";
@@ -1037,6 +1038,7 @@ export default function App() {
         <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : "Teď ne"}</button>
       </div>}
       <InstallPrompt user={user} lang={lang} />
+      {user && !inviteOpen && <InviteTicker lang={lang} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {newVersion && <UpdateBanner lang={lang} onLater={() => setNewVersion(false)} />}

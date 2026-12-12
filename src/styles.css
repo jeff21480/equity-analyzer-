@@ -2471,3 +2471,19 @@ b, strong { font-weight: 600; }
   .top-actions2 .btn.small { min-height: 42px; min-width: 42px; }
 }
 .invite-bonus { padding: 8px 12px; border-radius: 10px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); }
+
+/* invitation ticker at the bottom */
+.invite-ticker { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: 44px; display: flex; align-items: center; cursor: pointer;
+  background: linear-gradient(90deg, #6d28d9, #2563eb); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 -6px 24px rgba(0,0,0,.35);
+  padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; }
+.tk-track { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.tk-run { display: inline-flex; animation: tk-scroll 28s linear infinite; }
+.tk-item { padding: 0 32px; }
+.tk-item::after { content: "★"; margin-left: 32px; opacity: .6; }
+.invite-ticker:hover .tk-run { animation-play-state: paused; }
+@keyframes tk-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tk-run { animation: none; } .tk-track { text-overflow: ellipsis; } }
+.tk-x { flex: 0 0 auto; width: 44px; height: 44px; border: 0; background: rgba(0,0,0,.2); color: #fff; font-size: 22px; cursor: pointer; }
+body.has-ticker { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+body.has-ticker .toast { bottom: calc(62px + env(safe-area-inset-bottom)); }
+body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom)); }
