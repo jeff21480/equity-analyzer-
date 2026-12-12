@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
+import MorningCard from "./components/MorningCard.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
 import { dividendRows, DivToday } from "./components/Dividends.jsx";
@@ -129,6 +130,7 @@ export default function App() {
   const [inboxSeen, setInboxSeen] = usePersisted("ea_inbox_seen_v1", { at: "", keys: [] }); // notifications already seen (synced)
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
+  const [morningOff, setMorningOff] = usePersisted("ea_morning_off_v1", false); // weekday morning push (on by default)
   const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
@@ -289,8 +291,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -310,6 +312,7 @@ export default function App() {
     if (d.pfHistory) setPfHistory(d.pfHistory);
     if (d.referredBy) setReferredBy(d.referredBy);
     setWeeklyEmail(d.weeklyEmail === true);
+    setMorningOff(d.morningOff === true);
     if (d.welcomed) setWelcomed(d.welcomed);
     if (Array.isArray(d.taxArchive)) setTaxArchive(d.taxArchive);
     if (Array.isArray(d.analyses)) setAnalyses(d.analyses);
@@ -376,7 +379,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -876,7 +879,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬</button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} />
             </div>
           )}
         </div>
@@ -910,6 +913,7 @@ export default function App() {
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
+        {tab === "home" && user && !demoOn && <MorningCard portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={openDetail} />}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}

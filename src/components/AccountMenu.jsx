@@ -5,7 +5,7 @@ import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } fro
 import { sk } from "../lib/tr.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, weeklyEmail, setWeeklyEmail }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -82,6 +82,12 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
             <label className="check weekly-mail">
               <input type="checkbox" checked={!!weeklyEmail} onChange={(e) => { setWeeklyEmail(e.target.checked); toast(e.target.checked ? (cz ? sk("📧 Každou neděli vám přijde přehled portfolia e-mailem.") : "📧 You'll get a weekly summary every Sunday.") : (cz ? sk("Týdenní e-mail vypnut.") : "Weekly e-mail off.")); }} />
               <span>📧 {cz ? sk("Týdenní přehled e-mailem") : "Weekly e-mail summary"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("v neděli: výsledek za týden a výsledky firem na další týden") : "Sundays: your week and next week's earnings"}</span></span>
+            </label>
+          )}
+          {setMorningOn && (
+            <label className="check weekly-mail">
+              <input type="checkbox" checked={!!morningOn} onChange={(e) => { setMorningOn(e.target.checked); toast(e.target.checked ? (cz ? sk("☀️ Ve všední dny ráno vám přijde přehled vašich akcií.") : "☀️ You'll get a morning briefing on weekdays.") : (cz ? sk("Ranní přehled vypnut.") : "Morning briefing off.")); }} />
+              <span>☀️ {cz ? sk("Ranní přehled do telefonu") : "Morning briefing to your phone"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("všední dny kolem 7:30: co se přes noc stalo s vašimi akciemi") : "weekdays ~7:30: what happened overnight with your stocks"}</span></span>
             </label>
           )}
           <div className="push-row">

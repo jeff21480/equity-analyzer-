@@ -2515,3 +2515,20 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .an-info.on { color: var(--text); border-color: var(--accent2); }
 .an-quota-info { margin: 6px 0 2px 30px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); line-height: 1.45; }
 .an-quota-info .link-btn { padding: 0; margin-left: 4px; }
+
+/* ☀️ Ranní přehled */
+.morning-card { padding: 12px 14px; margin-bottom: 12px; border: 1px solid rgba(250, 204, 21, .35); background: linear-gradient(135deg, rgba(250, 204, 21, .10), rgba(99, 102, 241, .06)); }
+.morning-card .mc-head { display: flex; align-items: flex-start; gap: 8px; }
+.morning-card .mc-toggle { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; font: inherit; min-height: 44px; align-content: center; }
+.morning-card .mc-sum { grid-column: 1; }
+.morning-card .mc-chev { grid-column: 2; grid-row: 1 / span 2; align-self: center; opacity: .7; }
+.morning-card .mc-x { background: none; border: 0; color: inherit; opacity: .6; cursor: pointer; min-width: 36px; min-height: 36px; font-size: 15px; }
+.morning-card .mc-body { margin-top: 10px; display: grid; gap: 12px; }
+.morning-card .mc-lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; margin-bottom: 6px; }
+.morning-card .mc-chips, .morning-card .mc-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.morning-card .mc-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: 13px; }
+.morning-card .mc-move { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); color: inherit; cursor: pointer; font: inherit; font-size: 14px; min-height: 40px; }
+.morning-card .mc-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+.morning-card .mc-news { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+.morning-card .mc-news a { color: inherit; }
+.morning-card .mc-tone { display: inline-block; width: 16px; }

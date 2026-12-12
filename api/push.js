@@ -51,6 +51,43 @@ export function weekly(d, fund = {}, symOf = (t) => t, held = new Map()) {
   };
 }
 
+// ---------- "☀️ Ranní přehled": what happened overnight with the user's stocks (weekday mornings) ----------
+/** Prague local time: { date: "YYYY-MM-DD", wd: 0–6 (Sunday = 0), h, m } */
+export function pragueNow(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), h: Number(p.hour), m: Number(p.minute) };
+}
+/** Monday–Friday, 7:30–10:59 in Prague (the scheduler runs every ~15 min, the key makes it once a day) */
+export function morningWindow(pn = pragueNow()) {
+  return pn.wd >= 1 && pn.wd <= 5 && ((pn.h === 7 && pn.m >= 30) || (pn.h >= 8 && pn.h < 11));
+}
+const MT = {
+  cz: { title: "☀️ Ranní přehled", idx: "S&P 500", mine: "Vaše akcie", earn: "Dnes výsledky", div: "Dividenda dnes", news: (n, p, g) => `${n} ${n === 1 ? "nová zpráva" : n < 5 ? "nové zprávy" : "nových zpráv"}${p || g ? ` (▲${p} ▼${g})` : ""}`, inv: "Velký investor", tap: "Klepněte pro podrobnosti." },
+  sk: { title: "☀️ Ranný prehľad", idx: "S&P 500", mine: "Vaše akcie", earn: "Dnes výsledky", div: "Dividenda dnes", news: (n, p, g) => `${n} ${n === 1 ? "nová správa" : n < 5 ? "nové správy" : "nových správ"}${p || g ? ` (▲${p} ▼${g})` : ""}`, inv: "Veľký investor", tap: "Ťuknite pre podrobnosti." },
+  en: { title: "☀️ Morning briefing", idx: "S&P 500", mine: "Your stocks", earn: "Earnings today", div: "Dividend today", news: (n, p, g) => `${n} new headline${n === 1 ? "" : "s"}${p || g ? ` (▲${p} ▼${g})` : ""}`, inv: "Big investor", tap: "Tap for details." },
+};
+const pctTxt = (v, lang) => `${v >= 0 ? "+" : "−"}${(lang === "en" ? String : cz)(Math.abs(v).toFixed(1))} %`;
+/** the morning push for one user – null when there is nothing to say (no holdings) */
+export function morning({ held, symOf, quotes, fund = {}, news = {}, fresh = [], lang = "cz", date, now = Date.now() }) {
+  if (!held?.size) return null;
+  const L = MT[lang] || MT.cz;
+  const parts = [];
+  const spx = quotes.SPX?.changePct;
+  if (Number.isFinite(spx)) parts.push(`${L.idx} ${pctTxt(spx, lang)}.`);
+  const moves = [...held.keys()].map((tk) => [tk, quotes[symOf(tk)]?.changePct]).filter(([, v]) => Number.isFinite(v)).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
+  if (moves.length) parts.push(`${L.mine}: ${moves.map(([tk, v]) => `${tk} ${pctTxt(v, lang)}`).join(", ")}.`);
+  const earn = [...held.keys()].filter((tk) => { const f = fund[symOf(tk)]; return f && !f.demo && f.nextEarnings === date; });
+  if (earn.length) parts.push(`${L.earn}: ${earn.slice(0, 4).join(", ")}.`);
+  const div = [...held.keys()].filter((tk) => { const f = fund[symOf(tk)]; return f && !f.demo && (f.exDate === date || f.payDate === date); });
+  if (div.length) parts.push(`${L.div}: ${div.slice(0, 4).join(", ")}.`);
+  let n = 0, pos = 0, neg = 0;
+  for (const tk of held.keys()) for (const x of news[symOf(tk)] || news[tk] || []) if (now - Number(x.time) < 18 * 3_600_000) { n++; if (x.sentiment === "pos") pos++; if (x.sentiment === "neg") neg++; }
+  if (n) parts.push(`${L.news(n, pos, neg)}.`);
+  if (fresh.length) parts.push(`${L.inv}: ${fresh.slice(0, 2).join(", ")}.`);
+  if (!parts.length) return null;
+  return { title: L.title, body: `${parts.join(" ")} ${L.tap}`.slice(0, 300) };
+}
+
 export async function check(req, res) {
   if (!vapidKeys()) { res.status(501).json({ error: "not_configured" }); return; }
   if (Date.now() - lastRun < 3 * 60_000) { res.status(200).json({ skipped: "too_soon" }); return; }
@@ -91,6 +128,16 @@ export async function check(req, res) {
     const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i.person]));
     const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+    // morning briefing: news only while someone is still due today (one batched request)
+    const pn = pragueNow();
+    const morningKey = `morning:${pn.date}`;
+    let morningNews = {};
+    const morningDue = morningWindow(pn) ? userIds.filter((uid) => plan[uid].d.morningOff !== true && plan[uid].held.size && subs.some((s) => s.user_id === uid && !s.sent?.[morningKey])) : [];
+    if (morningDue.length) {
+      const ns = [...new Set(morningDue.flatMap((uid) => [...plan[uid].held.keys()].map(plan[uid].symOf)))].slice(0, 25);
+      if (ns.length) morningNews = (await getJson(base, `/api/news?symbols=${encodeURIComponent(ns.join(","))}`))?.news || {};
+    }
 
     // notifications per user
     const out = {};
@@ -134,6 +181,11 @@ export async function check(req, res) {
       if (now.getUTCDay() === 0 && now.getUTCHours() >= 16) {
         const w = weekly(d, fund, symOf, held);
         if (w) list.push({ key: `week:${today()}`, title: w.title, body: w.body, url: "/?inbox=1" });
+      }
+      if (morningDue.includes(uid)) {
+        const mine = Object.entries(freshAll).flatMap(([cik, items]) => (items || []).filter((x) => x.date >= twoDaysAgo && x.ticker && held.has(String(x.ticker).toUpperCase())).map((x) => `${who[cik.replace(/^0+/, "")] || ""} ${x.ticker}`.trim()));
+        const m = morning({ held, symOf, quotes, fund, news: morningNews, fresh: mine, lang: d.lang === "en" || d.lang === "sk" ? d.lang : "cz", date: pn.date });
+        if (m) list.unshift({ key: morningKey, title: m.title, body: m.body, url: "/?morning=1" });
       }
       for (const [cik, items] of Object.entries(freshAll)) {
         for (const x of items || []) {
