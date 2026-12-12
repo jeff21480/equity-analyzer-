@@ -2538,3 +2538,15 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .morning-card .mc-days { margin-bottom: 10px; }
 .morning-card .mc-days .mc-chip { cursor: pointer; border: 1px solid transparent; font: inherit; }
 .morning-card .mc-days .mc-chip.on { border-color: var(--accent, currentColor); font-weight: 700; }
+.premium-modal { max-width: 640px; }
+.premium-modal .pm-beta { margin: 6px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(61,220,132,.12); border: 1px solid rgba(61,220,132,.35); font-size: 14px; }
+.premium-modal .pm-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.premium-modal .pm-plan { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: rgba(255,255,255,.03); }
+.premium-modal .pm-plan.pro { border-color: rgba(169,152,255,.7); background: linear-gradient(180deg, rgba(107,43,255,.18), rgba(255,255,255,.02)); }
+.premium-modal h3 { margin: 0; font-size: 17px; }
+.premium-modal .pm-price { font-size: 24px; font-weight: 800; margin: 4px 0 2px; }
+.premium-modal .pm-price small { font-size: 13px; color: var(--muted); font-weight: 600; }
+.premium-modal ul { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; }
+.premium-modal li { padding: 4px 0 4px 22px; position: relative; }
+.premium-modal li::before { content: "✓"; position: absolute; left: 0; color: #3ddc84; font-weight: 800; }
+@media (max-width: 560px) { .premium-modal .pm-plans { grid-template-columns: 1fr; } }

@@ -3,6 +3,7 @@ import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import MorningCard from "./components/MorningCard.jsx";
+import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
 import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
 import { dividendRows, DivToday } from "./components/Dividends.jsx";
@@ -226,6 +227,7 @@ export default function App() {
   // ---------- account & cloud sync ----------
   const [user, setUser] = useState(null);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [premiumOpen, setPremiumOpen] = useState(() => { try { return new URLSearchParams(window.location.search).has("premium"); } catch { return false; } });
   useEffect(() => { const f = () => setSupportOpen(true); window.addEventListener("ea-support", f); return () => window.removeEventListener("ea-support", f); }, []);
   useEffect(() => { const f = () => setInviteOpen(true); window.addEventListener("ea-invite", f); return () => window.removeEventListener("ea-invite", f); }, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -278,6 +280,17 @@ export default function App() {
   // guests (not signed in) see only a preview of the main page (and the about page); everything else asks to register
   const isLocked = (k) => authConfigured() && authReady && !user && !OPEN_TABS.includes(k);
   const guest = authConfigured() && authReady && !user;
+  // links from the intro page (/uvod): ?signup=1 opens "Založit účet" for visitors
+  useEffect(() => {
+    if (!guest) return;
+    try {
+      const u = new URL(window.location.href);
+      if (!u.searchParams.has("signup")) return;
+      u.searchParams.delete("signup");
+      window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+      setAuthModal("signup");
+    } catch { /* ignore */ }
+  }, [guest]);
   guestRef.current = guest;
   // guest opens the app → the sign-in panel right away (once per visit; closed = they can look at the preview)
   useEffect(() => {
@@ -879,7 +892,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬</button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} />
             </div>
           )}
         </div>
@@ -1037,6 +1050,7 @@ export default function App() {
         <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : sk("Ochrana osobních údajů")}</button>
       </footer>
 
+      {premiumOpen && <PremiumModal lang={lang} onClose={() => setPremiumOpen(false)} />}
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {feedbackOpen && <SupportModal feedback user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => { setFeedbackOpen(false); setFbAsked(true); }} />}
       {fbAsk && <div className="card install-pop fb-pop" role="dialog">

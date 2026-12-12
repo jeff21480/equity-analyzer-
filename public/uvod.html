@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equity Analyzer – všechny vaše investice na jednom místě, česky a i s daněmi</title>
+<meta name="description" content="Portfolio od XTB, Trading 212, Revolutu, DEGIRO, eToro, Fio a dalších brokerů dohromady v korunách. Dividendy, časový test 3 roky, podklady k daňovému přiznání a AI rozbory akcií. Zdarma.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Equity Analyzer – investice od všech brokerů na jednom místě">
+<meta property="og:description" content="Celé portfolio v korunách, dividendy, daně z akcií za pár minut a ranní novinky o vašich akciích. Česky a zdarma.">
+<meta property="og:image" content="https://equity-analyzer-omega.vercel.app/uvod-img/og.png">
+<meta property="og:url" content="https://equity-analyzer-omega.vercel.app/uvod">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon-v2.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon-v2.png">
+<meta name="theme-color" content="#0b0720">
+<style>
+  :root { --bg0:#06040e; --bg1:#0b0720; --card:#17122f; --line:#2c2650; --text:#ece9f8; --muted:#a8a2c6; --accent:#6b2bff; --accent2:#2aa8ff; --good:#3ddc84; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg1); }
+  body { margin:0; color:var(--text); font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background: radial-gradient(900px 500px at 15% -10%, rgba(107,43,255,.35), transparent 60%), radial-gradient(700px 400px at 100% 10%, rgba(42,168,255,.18), transparent 60%), linear-gradient(180deg,var(--bg0),var(--bg1)); }
+  a { color:#a998ff; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 16px; }
+  header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; color:var(--text); text-decoration:none; }
+  .brand img { border-radius:10px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 22px; border-radius:14px; font-weight:700; text-decoration:none; color:#fff; border:0; cursor:pointer; font-size:17px;
+    background: linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow: 0 8px 30px rgba(107,43,255,.35); }
+  .btn.ghost { background: rgba(255,255,255,.06); box-shadow:none; border:1px solid var(--line); }
+  .btn.small { padding:9px 16px; font-size:15px; }
+  .hero { display:grid; grid-template-columns: 1.1fr .9fr; gap:40px; align-items:center; padding:36px 0 56px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 52px); line-height:1.1; margin:0 0 16px; letter-spacing:-.5px; }
+  .hero h1 em { font-style:normal; background:linear-gradient(90deg,#b49bff,#5cc4ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p.lead { font-size:19px; color:var(--muted); margin:0 0 24px; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  .note { color:var(--muted); font-size:14px; margin-top:12px; }
+  .phone { border-radius:28px; overflow:hidden; border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.55); background:var(--card); max-width:380px; margin:0 auto; }
+  .phone img { display:block; width:100%; height:auto; }
+  .brokers { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 0; padding:0; list-style:none; }
+  .brokers li { padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); font-size:14px; font-weight:600; }
+  section { padding:56px 0; }
+  section h2 { font-size: clamp(26px, 3.6vw, 36px); margin:0 0 10px; letter-spacing:-.3px; }
+  section .sub { color:var(--muted); margin:0 0 30px; max-width:680px; }
+  .feature { display:grid; grid-template-columns: 1fr 1fr; gap:44px; align-items:center; padding:28px 0; }
+  .feature.rev .txt { order:2; }
+  .feature h3 { font-size:26px; margin:0 0 10px; }
+  .feature p { color:var(--muted); margin:0 0 12px; }
+  .feature ul { margin:0; padding-left:20px; color:var(--text); }
+  .feature li { margin:6px 0; }
+  .shot { border-radius:22px; overflow:hidden; border:1px solid var(--line); box-shadow:0 20px 60px rgba(0,0,0,.45); max-width:400px; margin:0 auto; background:var(--card); }
+  .shot img { display:block; width:100%; height:auto; }
+  .grid3 { display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; }
+  .tile { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .tile .ico { font-size:28px; }
+  .tile h4 { margin:8px 0 6px; font-size:18px; }
+  .tile p { margin:0; color:var(--muted); font-size:15.5px; }
+  .steps { counter-reset: s; display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; }
+  .step { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .step::before { counter-increment:s; content: counter(s); display:inline-grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); margin-bottom:10px; }
+  .step h4 { margin:0 0 6px; font-size:18px; }
+  .step p { margin:0; color:var(--muted); font-size:15.5px; }
+  .plans { display:grid; grid-template-columns: 1fr 1fr; gap:18px; max-width:860px; }
+  .plan { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:22px; padding:26px; display:flex; flex-direction:column; }
+  .plan.pro { border-color: rgba(169,152,255,.7); background: linear-gradient(180deg, rgba(107,43,255,.18), rgba(255,255,255,.03)); }
+  .plan h3 { margin:0; font-size:22px; }
+  .price { font-size:34px; font-weight:800; margin:8px 0 2px; }
+  .price small { font-size:16px; font-weight:600; color:var(--muted); }
+  .plan ul { list-style:none; padding:0; margin:16px 0 20px; flex:1; }
+  .plan li { padding:6px 0 6px 28px; position:relative; }
+  .plan li::before { content:"✓"; position:absolute; left:0; color:var(--good); font-weight:800; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(61,220,132,.15); color:var(--good); margin-left:8px; vertical-align:middle; }
+  details { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin:10px 0; max-width:860px; }
+  summary { cursor:pointer; font-weight:700; font-size:17.5px; }
+  details p { color:var(--muted); margin:10px 0 0; }
+  .final { text-align:center; padding:64px 16px; border-radius:28px; border:1px solid var(--line); background: linear-gradient(135deg, rgba(107,43,255,.25), rgba(42,168,255,.12)); margin:40px 0 70px; }
+  .final h2 { margin-bottom:12px; }
+  footer { border-top:1px solid var(--line); padding:26px 0 40px; color:var(--muted); font-size:14px; }
+  footer a { color:var(--muted); margin-right:16px; }
+  @media (max-width: 820px) {
+    .hero, .feature, .plans { grid-template-columns: 1fr; }
+    .feature.rev .txt { order:0; }
+    .grid3, .steps { grid-template-columns: 1fr; }
+    .hero { padding-top:16px; gap:28px; }
+    section { padding:40px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/uvod"><img src="/icon-192-v2.png" width="38" height="38" alt="">Equity Analyzer</a>
+    <a class="btn small ghost" href="/">Otevřít aplikaci</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Všechny vaše investice <em>na jednom místě</em>. Česky, v korunách a i s daněmi.</h1>
+      <p class="lead">Nahrajte výpis od brokera a za minutu uvidíte celé portfolio, skutečný zisk po poplatcích, dividendy a co z akcií budete danit. Bez tabulek a bez počítání.</p>
+      <div class="cta">
+        <a class="btn" href="/?signup=1">Vyzkoušet zdarma</a>
+        <a class="btn ghost" href="#jak">Jak to funguje</a>
+      </div>
+      <div class="note">Zdarma · bez karty · funguje v mobilu i na počítači</div>
+      <ul class="brokers" aria-label="Podporovaní brokeři">
+        <li>XTB</li><li>Trading 212</li><li>Revolut</li><li>DEGIRO</li><li>eToro</li><li>Fio e-Broker</li><li>Tastytrade</li>
+      </ul>
+    </div>
+    <div class="phone"><img src="/uvod-img/portfolio.jpg" width="740" height="1280" alt="Ukázka: přehled portfolia s hodnotou, ziskem a dividendami"></div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Proč Equity Analyzer</h2>
+    <p class="sub">Broker vám ukáže jen svůj účet a v dolarech. My vám ukážeme celek, v korunách, a hlavně to, co vás v Česku opravdu zajímá.</p>
+    <div class="grid3">
+      <div class="tile"><div class="ico">🧩</div><h4>Všichni brokeři dohromady</h4><p>XTB, Trading 212, Revolut, DEGIRO a další v jednom přehledu. Konečně víte, kolik máte celkem.</p></div>
+      <div class="tile"><div class="ico">💰</div><h4>Skutečný výsledek</h4><p>Zisk po poplatcích a po přepočtu měny. A srovnání s indexem S&amp;P 500 – porážíte trh, nebo ne?</p></div>
+      <div class="tile"><div class="ico">🧾</div><h4>Daně bez stresu</h4><p>Časový test 3 roky, limit 100 000 Kč a podklady k daňovému přiznání připravené za vás.</p></div>
+      <div class="tile"><div class="ico">📅</div><h4>Dividendy</h4><p>Kolik a kdy vám přijde, od kterých firem a jaký máte dividendový výnos.</p></div>
+      <div class="tile"><div class="ico">📰</div><h4>Ranní novinky</h4><p>Každé ráno AI vybere nejdůležitější zprávy o vašich akciích za noc a česky je shrne.</p></div>
+      <div class="tile"><div class="ico">🎯</div><h4>Je akcie levná?</h4><p>Odhad férové ceny z čísel firmy a AI rozbor: silné stránky, rizika a výhled. Srozumitelně.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="feature">
+      <div class="txt">
+        <h3>🧾 Daně z akcií za pár minut</h3>
+        <p>Každé jaro stejný stres? Aplikace z vašich výpisů spočítá, co a kolik se daní.</p>
+        <ul>
+          <li>Které akcie už držíte přes 3 roky a můžete je prodat bez daně</li>
+          <li>Kdy se uvolní další – přesné datum u každé akcie</li>
+          <li>Hlídání limitu 100 000 Kč za rok</li>
+          <li>Podklady k přiznání: prodeje (příloha č. 2) a dividendy ze zahraničí po státech (příloha č. 4)</li>
+          <li>Stažení do PDF a Excelu</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="/uvod-img/dane.jpg" width="740" height="1120" alt="Ukázka: časový test 3 roky" loading="lazy"></div>
+    </div>
+    <div class="feature rev">
+      <div class="txt">
+        <h3>📰 Ranní novinky o vašich akciích</h3>
+        <p>Nemusíte číst desítky článků. Každý všední den po 7:00 vám AI vybere to nejdůležitější, co se s vašimi firmami stalo přes noc (20:00–7:00), a shrne to jednou větou.</p>
+        <ul>
+          <li>Jen zprávy o akciích, které opravdu máte</li>
+          <li>▲ dobrá / ▼ špatná zpráva na první pohled</li>
+          <li>Můžou vám přijít i jako upozornění do telefonu</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="/uvod-img/novinky.jpg" width="740" height="878" alt="Ukázka: ranní novinky" loading="lazy"></div>
+    </div>
+    <div class="feature">
+      <div class="txt">
+        <h3>💸 Dividendy přehledně</h3>
+        <p>Kolik vám ročně a měsíčně přinášejí dividendy, od kterých firem a kdy přijdou další výplaty.</p>
+        <ul>
+          <li>Kalendář výplat na 12 měsíců dopředu</li>
+          <li>Dividendový výnos celého portfolia</li>
+          <li>Upozornění, když se blíží výplata</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="/uvod-img/dividendy.jpg" width="740" height="1120" alt="Ukázka: dividendy" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="jak">
+  <div class="wrap">
+    <h2>Jak to funguje</h2>
+    <p class="sub">Žádné ruční přepisování. Stačí výpis, který si stáhnete u svého brokera.</p>
+    <div class="steps">
+      <div class="step"><h4>Založte si účet</h4><p>Zdarma, stačí e-mail. Data se vám synchronizují mezi mobilem a počítačem.</p></div>
+      <div class="step"><h4>Nahrajte výpis</h4><p>Aplikace vás krok za krokem provede, kde výpis u brokera najdete. Zpracuje se přímo ve vašem zařízení.</p></div>
+      <div class="step"><h4>Hotovo</h4><p>Vidíte celé portfolio, dividendy i daně. Nový výpis nahrajete jednou za čas a vše se aktualizuje.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="cenik">
+  <div class="wrap">
+    <h2>Ceník</h2>
+    <p class="sub">Základ je a zůstane zdarma. Premium je pro ty, kdo chtějí víc – a podpoří tím další vývoj.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>Zdarma</h3>
+        <div class="price">0 Kč</div>
+        <ul>
+          <li>Portfolio od všech brokerů v korunách</li>
+          <li>Zisk, uzavřené obchody, srovnání s S&amp;P 500</li>
+          <li>Dividendy a kalendář výplat</li>
+          <li>Časový test 3 roky a limit 100 000 Kč</li>
+          <li>Watchlist a upozornění na cenu</li>
+          <li>5 uložených odhadů férové ceny</li>
+          <li>1 AI analýza akcie na vyzkoušení</li>
+          <li>Komunita investorů</li>
+        </ul>
+        <a class="btn ghost" href="/?signup=1">Začít zdarma</a>
+      </div>
+      <div class="plan pro">
+        <h3>👑 Premium <span class="badge">teď zdarma v betě</span></h3>
+        <div class="price">129 Kč <small>/ měsíc</small></div>
+        <div class="note" style="margin-top:0">nebo 990 Kč ročně (ušetříte 36 %)</div>
+        <ul>
+          <li>Vše ze Zdarma</li>
+          <li>Podklady k daňovému přiznání (PDF a Excel, přílohy č. 2 a 4)</li>
+          <li>📰 Ranní novinky o vašich akciích</li>
+          <li>AI analýzy akcií – až 20 měsíčně</li>
+          <li>Neomezené odhady férové ceny</li>
+          <li>Přednostní podpora</li>
+        </ul>
+        <a class="btn" href="/?signup=1">Vyzkoušet zdarma</a>
+      </div>
+    </div>
+    <p class="note">Během zkušebního provozu (beta) jsou všechny funkce Premium zdarma.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Časté otázky</h2>
+    <details><summary>Jsou moje data v bezpečí?</summary><p>Výpis od brokera se zpracuje přímo ve vašem prohlížeči – samotný soubor na server neposíláme. Uloží se jen vypočtené pozice, aby vám je aplikace ukázala i na jiném zařízení. Vaše čísla vidíte jen vy, data neprodáváme a nezobrazujeme reklamy. Účet i všechna data můžete kdykoli smazat.</p></details>
+    <details><summary>Potřebuje aplikace přístup k mému účtu u brokera?</summary><p>Ne. Nikdy po vás nechceme přihlašovací údaje k brokerovi. Stačí výpis, který si u brokera sami stáhnete.</p></details>
+    <details><summary>Je to investiční doporučení?</summary><p>Není. Aplikace slouží k přehledu a vzdělávání. Odhady hodnoty a AI rozbory jsou informativní, o investicích rozhodujete sami.</p></details>
+    <details><summary>Spočítá mi aplikace daňové přiznání?</summary><p>Připraví podklady: přehled prodejů, časový test, limit 100 000 Kč a zahraniční dividendy po státech, včetně odhadu daně. Výpočty jsou orientační – v případě pochybností se poraďte s daňovým poradcem.</p></details>
+    <details><summary>Musím si něco instalovat?</summary><p>Ne. Aplikace funguje v prohlížeči na mobilu i počítači. Do telefonu si ji můžete přidat na plochu jako běžnou aplikaci.</p></details>
+    <details><summary>Mého brokera tu nevidím.</summary><p>Pozice můžete zadat i ručně. A napište nám přes 💬 v aplikaci – další brokery přidáváme podle zájmu.</p></details>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="final">
+    <h2>Mějte přehled o svých investicích</h2>
+    <p class="sub" style="margin:0 auto 24px">Založení účtu trvá minutu. Zdarma.</p>
+    <a class="btn" href="/?signup=1">Vyzkoušet zdarma</a>
+  </div>
+  <footer>
+    <a href="/">Aplikace</a><a href="/privacy.html">Ochrana osobních údajů</a><a href="/terms.html">Podmínky použití</a>
+    <div style="margin-top:10px">Equity Analyzer · Nejde o investiční doporučení. Ukázky na této stránce jsou z vymyšleného ukázkového portfolia.</div>
+  </footer>
+</div>
+</body>
+</html>

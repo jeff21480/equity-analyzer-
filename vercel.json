@@ -43,5 +43,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/uvod",
+      "destination": "/uvod.html"
+    }
   ]
 }
