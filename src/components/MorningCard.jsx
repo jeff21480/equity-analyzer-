@@ -10,7 +10,7 @@ import { getSupabase } from "../lib/supabase.js";
 const OPEN_KEY = "ea_morning_open_v1"; // the user's own open / closed choice for today
 const localDate = () => new Date().toLocaleDateString("en-CA");
 
-export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen, user, morningOff }) {
+export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen, user, morningOff, locked = false }) {
   const cz = lang !== "en";
   const forced = (() => { try { return new URLSearchParams(window.location.search).has("morning"); } catch { return false; } })();
   const hour = new Date().getHours();
@@ -60,7 +60,7 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
   const isToday = day?.date === new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" });
   const dLabel = (date) => new Date(date + "T12:00:00Z").toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { weekday: "short", day: "numeric", month: "numeric" });
   const n = day?.items.length || 0;
-  const summary = !days ? "" : day
+  const summary = locked ? "👑 Premium" : !days ? "" : day
     ? (n
       ? (cz ? `${isToday ? sk("dnes") : dLabel(day.date)}: ${n} ${sk(n === 1 ? "zpráva o vašich akciích" : n < 5 ? "zprávy o vašich akciích" : "zpráv o vašich akciích")}` : `${isToday ? "today" : dLabel(day.date)}: ${n} news item${n === 1 ? "" : "s"} about your stocks`)
       : (cz ? sk("přes noc nic důležitého") : "nothing important overnight"))
@@ -87,6 +87,13 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
       </div>
       {open && (
         <div className="mc-body">
+          {locked ? (
+            <div className="mc-sec mc-locked">
+              <div className="mc-lbl">🔒 {cz ? sk("Ranní novinky jsou součástí Premium") : "Morning news is part of Premium"}</div>
+              <p className="muted small" style={{ margin: "2px 0 6px" }}>{cz ? sk("Každý všední den po 7:00 vám AI vybere nejdůležitější zprávy o vašich akciích za noc a krátce je shrne.") : "Every weekday after 7:00, AI picks the most important overnight news about your stocks and sums it up."}</p>
+              <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 {cz ? sk("Zobrazit Premium") : "See Premium"}</button>
+            </div>
+          ) : <>
           {days && days.length > 1 && (
             <div className="mc-chips mc-days">
               {days.map((d, i) => (
@@ -119,6 +126,7 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
                 : (cz ? sk("Každý všední den po 7:00 vám sem AI vybere nejdůležitější zprávy o vašich akciích za noc (20:00–7:00) a krátce je shrne.") : "Every weekday after 7:00, AI picks the most important overnight news (8 pm–7 am) about your stocks here and sums it up.")}</div>
             )}
           </div>
+          </>}
           {(earnToday.length > 0 || earnTomorrow.length > 0 || divToday.length > 0) && (
             <div className="mc-sec">
               <div className="mc-lbl">{cz ? sk("Dnes a zítra") : "Today and tomorrow"}</div>

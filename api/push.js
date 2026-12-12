@@ -13,7 +13,7 @@
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
 // It only reads data and sends notifications that are due, so calling it more often changes nothing.
 import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
-import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits, creditStatus, setCreditBase } from "./_lib/push.js";
+import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits, addPremium, premiumOf, planConfig, pragueToday, creditStatus, setCreditBase } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
 
@@ -118,9 +118,16 @@ export async function morningBriefings(pn) {
   const boxes = (await sb(`push_subs?select=id,user_id,sent&endpoint=like.${MAILBOX}*`)) || [];
   const boxOf = Object.fromEntries(boxes.map((b) => [b.user_id, b]));
   const rows = (await sb("user_data?select=user_id,portfolio:data->portfolio,morningOff:data->morningOff,lang:data->lang")) || [];
+  // after the beta (PREMIUM_FROM) the morning news is a Premium feature
+  let member = null;
+  if (pragueToday() >= planConfig().from) {
+    const admins = new Set(((await sb("app_admins?select=email").catch(() => null)) || []).map((a) => String(a.email || "").toLowerCase()));
+    member = new Set((await authUsers()).filter((u) => admins.has(String(u.email || "").toLowerCase()) || u.app_metadata?.ai_access === true || premiumOf(u).paid).map((u) => u.id));
+  }
   const due = [];
   for (const r of rows) {
     if (r.morningOff === true || boxOf[r.user_id]?.sent?.[key]) continue;
+    if (member && !member.has(r.user_id)) continue;
     const held = new Map();
     for (const acc of Object.values(r.portfolio?.brokers || {})) for (const p of acc?.positions || []) if (p?.ticker) held.set(p.ticker, p.brokerSymbol || p.ticker);
     if (held.size) due.push({ uid: r.user_id, held, lang: r.lang === "en" || r.lang === "sk" ? r.lang : "cz" });
@@ -462,6 +469,7 @@ async function users(req, res) {
       aiCount: u.app_metadata?.ai_count || {},
       aiLog: Array.isArray(u.app_metadata?.ai_log) ? u.app_metadata.ai_log.slice(-10).reverse() : [],
       trialUsed: u.app_metadata?.ai_trial_used === true,
+      premiumUntil: premiumOf(u).until,
       code: code(u.id),
       email: u.email || u.phone || "—",
       created: u.created_at || null,
@@ -509,6 +517,22 @@ async function deepCreditsSet(req, res) {
   res.status(200).json({ ok: true, id, deep });
 }
 
+// /api/push?action=premium (POST {id, months}) – administrator only: add / remove months of Premium
+async function premiumSet(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "post" });
+  if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!(await userFromToken(token))) return res.status(401).json({ error: "login" });
+  if (!(await isAdminToken(token))) return res.status(403).json({ error: "not_admin" });
+  const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  const id = String(body.id || "");
+  const months = Math.round(Number(body.months) || 0);
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !months) return res.status(400).json({ error: "bad_id" });
+  const until = await addPremium(id, months);
+  res.status(200).json({ ok: true, id, premiumUntil: until && until >= pragueToday() ? until : null });
+}
+
 // /api/push?action=credit – administrator only: GET = remaining Anthropic credit, POST {usd} = balance after a top-up
 async function credit(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -527,6 +551,7 @@ async function credit(req, res) {
 export default async function handler(req, res) {
   const a = String(req.query.action || "check");
   if (a === "credit") return credit(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
+  if (a === "premium") return premiumSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "deep-credits") return deepCreditsSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "ai-access") return aiAccessSet(req, res).catch((e) => res.status(500).json({ error: "failed", detail: String(e?.message || e).slice(0, 200) }));
   if (a === "key") return key(req, res);

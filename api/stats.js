@@ -7,7 +7,7 @@ import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
 import { companyAnalysis, askAboutCompany } from "./_lib/analysis.js";
-import { aiAccess, addDeepCredits, claimDeepPayment, logAiUse, sb } from "./_lib/push.js";
+import { aiAccess, addDeepCredits, claimDeepPayment, claimPremiumPayment, deepPriceFor, planConfig, logAiUse, sb } from "./_lib/push.js";
 import { deepData, deepPart, deepFinal } from "./_lib/deep.js";
 
 // Claude + web search can take a while
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   // ?analysis=1 → in-depth AI analysis for the "Analýzy" tab; ?about=1 → "O firmě a výhled"
   // ?ask=1 (POST {question, context, name, prev}) → follow-up question about a saved analysis
   // ?deep=data|part|final → "Hloubková analýza" in steps (see api/_lib/deep.js)
-  if (req.query.about || req.query.analysis || req.query.access || req.query.ask || req.query.deep) {
+  if (req.query.about || req.query.analysis || req.query.access || req.query.ask || req.query.deep || req.query.premium) {
     res.setHeader("Cache-Control", "no-store");
     const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const acc = token ? await aiAccess(token) : null;
@@ -35,22 +35,34 @@ export default async function handler(req, res) {
     if (req.query.access) {
       // payment details for the paid deep analysis (set by the administrator in Vercel; shown only to signed-in users)
       const account = String(process.env.DEEP_PAY_ACCOUNT || "").trim().slice(0, 40);
-      const price = Math.round(Number(process.env.DEEP_PAY_PRICE) || 100);
+      const price = deepPriceFor(acc.premium);
+      const cfg = planConfig();
       const code = String(acc.user.id || "").replace(/-/g, "").slice(0, 8);
       // how many new members came through this person's invitation (+5 free valuations each)
       const invited = /^[0-9a-f]{8}$/.test(code) ? ((await sb(`user_data?select=user_id&data->>referredBy=eq.${code}&user_id=neq.${acc.user.id}`).catch(() => null)) || []).length : 0;
-      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, invited, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) } });
+      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, invited, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) },
+        premium: { ...acc.premium, month: cfg.month, year: cfg.year, deep: cfg.deep, deepPro: cfg.deepPro, aiMonth: cfg.aiMonth, aiUsed: acc.aiUsed } });
       return;
     }
     if (req.query.deep === "claim") {
       // "Zaplatil jsem – ověřit platbu": look for this user's payment on the bank account
       try {
-        res.status(200).json(await claimDeepPayment(acc.user, Math.round(Number(process.env.DEEP_PAY_PRICE) || 100)));
+        res.status(200).json(await claimDeepPayment(acc.user, deepPriceFor(acc.premium)));
       } catch (e) {
         res.status(502).json({ error: "bank_failed", detail: String(e?.message || e).slice(0, 120) });
       }
       return;
     }
+    if (req.query.premium === "claim") {
+      // "Zaplatil jsem" for Premium: payment with the message EAP-<code>
+      try {
+        res.status(200).json(await claimPremiumPayment(acc.user));
+      } catch (e) {
+        res.status(502).json({ error: "bank_failed", detail: String(e?.message || e).slice(0, 120) });
+      }
+      return;
+    }
+    if (req.query.premium) { res.status(400).json({ error: "bad_step" }); return; }
     if (req.query.deep) {
       // paid: only the administrator, or someone with a credit the administrator added
       if (!acc.admin && !(acc.deep > 0)) { res.status(403).json({ error: "no_credit" }); return; }
@@ -75,6 +87,8 @@ export default async function handler(req, res) {
     }
     const trialRun = !acc.allowed && acc.trial && Boolean(req.query.analysis);
     if (!acc.allowed && !trialRun) { res.status(403).json({ error: "not_allowed" }); return; }
+    // Premium includes a limited number of analyses a month
+    if (acc.capped && req.query.analysis) { res.status(403).json({ error: "month_limit", limit: planConfig().aiMonth }); return; }
     if (req.query.ask) {
       try {
         const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};

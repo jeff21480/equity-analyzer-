@@ -1,6 +1,10 @@
-// "👑 Premium": what is free and what Premium adds, with prices. During the beta everything is free
-// (nothing is locked yet); payments and locks come in a later step.
+// "👑 Premium": what is free and what Premium adds, with prices, and paying for it (QR payment to the
+// administrator's Fio account with the message "EAP <code>", checked by /api/stats?premium=claim).
+// Until the end of the beta (plan.from, 1. 1. 2027) everything is free and nothing is locked.
+import { useEffect, useState } from "react";
 import { sk } from "../lib/tr.js";
+import { getSupabase } from "../lib/supabase.js";
+import { spayd } from "../lib/spayd.js";
 
 export const PREMIUM_PRICE = { month: 129, year: 990 };
 
@@ -24,12 +28,14 @@ const PRO_CZ = [
 const FREE_EN = ["Portfolio from all brokers in one place", "Profit, closed trades, S&P 500 comparison", "Dividends and payout calendar", "3-year tax test and the CZK 100,000 limit", "Watchlist and price alerts", "5 saved fair-value estimates", "1 AI stock analysis to try", "Investor community"];
 const PRO_EN = ["Tax return documents (PDF and Excel)", "📰 Morning news about your stocks", "AI stock analyses – 10 a month", "Unlimited fair-value estimates", "Priority support"];
 
-export default function PremiumModal({ lang, onClose }) {
+export default function PremiumModal({ lang, onClose, plan = null, user = null, onPlan }) {
   const cz = lang !== "en";
+  const price = { month: plan?.month || PREMIUM_PRICE.month, year: plan?.year || PREMIUM_PRICE.year };
+  const deep = { base: plan?.deep || 99, pro: plan?.deepPro || 69 };
   const free = cz ? FREE_CZ.map((x) => sk(x)) : FREE_EN;
   const pro = cz ? PRO_CZ.map((x) => sk(x)) : PRO_EN;
   const fmt = (n) => n.toLocaleString(cz ? sk("cs-CZ") : "en-GB");
-  const save = Math.round((1 - PREMIUM_PRICE.year / (PREMIUM_PRICE.month * 12)) * 100);
+  const save = Math.round((1 - price.year / (price.month * 12)) * 100);
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal card premium-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
@@ -37,7 +43,11 @@ export default function PremiumModal({ lang, onClose }) {
           <h2 style={{ fontSize: 19 }}>👑 Premium</h2>
           <button className="wl-x" onClick={onClose} aria-label="×">×</button>
         </div>
-        <div className="pm-beta">🎉 {cz ? sk("Během zkušebního provozu (beta) máte všechny funkce Premium zdarma.") : "During the beta all Premium features are free."}</div>
+        {plan?.paid
+          ? <div className="pm-beta pm-paid">👑 {cz ? sk`Máte Premium do ${fmtDay(plan.until, cz)}. Děkujeme!` : `You have Premium until ${fmtDay(plan.until, cz)}. Thank you!`}</div>
+          : plan?.beta === false
+            ? null
+            : <div className="pm-beta">🎉 {cz ? sk`Během zkušebního provozu (beta) máte všechny funkce Premium zdarma – do ${fmtDay(lastBetaDay(plan?.from), cz)}.` : `During the beta all Premium features are free – until ${fmtDay(lastBetaDay(plan?.from), cz)}.`}</div>}
         <div className="pm-plans">
           <div className="pm-plan">
             <h3>{cz ? sk("Zdarma") : "Free"}</h3>
@@ -46,18 +56,75 @@ export default function PremiumModal({ lang, onClose }) {
           </div>
           <div className="pm-plan pro">
             <h3>👑 Premium</h3>
-            <div className="pm-price">{fmt(PREMIUM_PRICE.month)} {cz ? "Kč" : "CZK"} <small>/ {cz ? sk("měsíc") : "month"}</small></div>
-            <div className="muted small">{cz ? sk`nebo ${fmt(PREMIUM_PRICE.year)} Kč ročně (ušetříte ${save} %)` : `or ${fmt(PREMIUM_PRICE.year)} CZK a year (save ${save} %)`}</div>
+            <div className="pm-price">{fmt(price.month)} {cz ? "Kč" : "CZK"} <small>/ {cz ? sk("měsíc") : "month"}</small></div>
+            <div className="muted small">{cz ? sk`nebo ${fmt(price.year)} Kč ročně (ušetříte ${save} %)` : `or ${fmt(price.year)} CZK a year (save ${save} %)`}</div>
             <ul>
               <li><b>{cz ? sk("Vše ze Zdarma, navíc:") : "Everything in Free, plus:"}</b></li>
               {pro.map((x) => <li key={x}>{x}</li>)}
             </ul>
           </div>
         </div>
-        <p className="muted small" style={{ margin: "10px 0 0" }}>🔬 {cz ? sk("Hloubková analýza (podrobný rozbor firmy ve více krocích) není součástí Premium – platí se zvlášť: 99 Kč, pro členy Premium 69 Kč (po skončení bety).") : "The in-depth analysis is not part of Premium – it is paid separately: CZK 99, CZK 69 for Premium members (after the beta)."}</p>
-        <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk("Placení spustíme po skončení bety – včas vám dáme vědět. Premium podpoří další vývoj aplikace.") : "Payments start after the beta – we will let you know in time."}</p>
+        <p className="muted small" style={{ margin: "10px 0 0" }}>🔬 {cz ? sk`Hloubková analýza (podrobný rozbor firmy ve více krocích) není součástí Premium – platí se zvlášť: ${deep.base} Kč, pro členy Premium ${deep.pro} Kč.` : `The in-depth analysis is not part of Premium – it is paid separately: CZK ${deep.base}, CZK ${deep.pro} for Premium members.`}</p>
+        {user && plan?.account ? <PremiumPay plan={plan} price={price} cz={cz} fmt={fmt} onPlan={onPlan} />
+          : <p className="muted tiny" style={{ margin: "6px 0 0" }}>{user
+            ? (cz ? sk("Placení spustíme po skončení bety – včas vám dáme vědět. Premium podpoří další vývoj aplikace.") : "Payments start after the beta – we will let you know in time.")
+            : (cz ? sk("Pro zakoupení Premium se nejdřív přihlaste.") : "Sign in to get Premium.")}</p>}
         <a className="link-btn" href="/uvod" target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, padding: 0 }}>{cz ? sk("Co všechno aplikace umí →") : "What the app can do →"}</a>
       </div>
+    </div>
+  );
+}
+
+const fmtDay = (d, cz) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { day: "numeric", month: "numeric", year: "numeric" }) : "");
+const lastBetaDay = (from) => { const d = new Date((from || "2027-01-01") + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+
+// QR payment + "Zaplatil jsem – ověřit platbu"
+function PremiumPay({ plan, price, cz, fmt, onPlan }) {
+  const [kind, setKind] = useState("year");
+  const [qr, setQr] = useState(null);
+  const [check, setCheck] = useState(null); // null | "busy" | "none" | "wait" | "failed" | {added, until}
+  const amount = price[kind];
+  const msg = `Premium EAP ${plan.code}`;
+  const code = spayd({ account: plan.account, amount, message: msg });
+  useEffect(() => {
+    let live = true;
+    setQr(null);
+    import("qrcode").then((m) => m.toDataURL(code, { margin: 1, width: 220 })).then((u) => { if (live) setQr(u); }).catch(() => {});
+    return () => { live = false; };
+  }, [code]);
+  async function verify() {
+    setCheck("busy");
+    try {
+      const sb = await getSupabase();
+      const token = sb ? (await sb.auth.getSession())?.data?.session?.access_token : null;
+      const r = await fetch("/api/stats?premium=claim&symbol=-", { headers: { Authorization: `Bearer ${token}` } });
+      const d = await r.json().catch(() => null);
+      if (d?.added > 0) { setCheck(d); onPlan?.({ ...plan, paid: true, active: true, until: d.until }); return; }
+      setCheck(d?.error === "bank_busy" ? "wait" : d && !d.error ? "none" : "failed");
+    } catch { setCheck("failed"); }
+  }
+  const label = { month: cz ? sk("1 měsíc") : "1 month", year: cz ? sk("1 rok") : "1 year" };
+  return (
+    <div className="pm-pay">
+      <h3 style={{ margin: "14px 0 6px", fontSize: 16 }}>{plan.paid ? (cz ? sk("Prodloužit Premium") : "Extend Premium") : (cz ? sk("Pořídit Premium") : "Get Premium")}</h3>
+      <div className="tr-years pm-kind">
+        {["year", "month"].map((k) => <button key={k} className={k === kind ? "on" : ""} onClick={() => setKind(k)}>{label[k]} · {fmt(price[k])} {cz ? "Kč" : "CZK"}</button>)}
+      </div>
+      <div className="an-pay-box">
+        {qr ? <img src={qr} alt={cz ? sk("QR platba") : "QR payment"} width="160" height="160" /> : <div className="an-pay-qr muted tiny">QR…</div>}
+        <div className="small">
+          <div>{cz ? sk("Částka") : "Amount"}: <b>{fmt(amount)} {cz ? "Kč" : "CZK"}</b></div>
+          <div>{cz ? sk("Číslo účtu") : "Account"}: <b>{plan.account}</b></div>
+          <div>{cz ? sk("Zpráva pro příjemce") : "Message"}: <b>{msg}</b></div>
+          <p className="muted tiny">{cz ? sk("QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny – podle ní se pozná, komu Premium zapnout. Premium se neprodlužuje samo, nic vám nebude strháváno.") : "Scan the QR code in your banking app. Keep the message unchanged – it identifies you. Premium does not renew automatically."}</p>
+        </div>
+      </div>
+      {plan.auto && <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Zaplatil jsem – ověřit platbu") : "I paid – check my payment"}</button>}
+      {check?.added > 0 && <p className="small" style={{ color: "var(--up, #16a34a)" }}>🎉 {cz ? sk`Platba přijata – Premium máte do ${fmtDay(check.until, cz)}.` : `Payment received – Premium until ${fmtDay(check.until, cz)}.`}</p>}
+      {check === "none" && <p className="small an-err">{cz ? sk("Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód.") : "Payment not found yet. Please try later and check the message contains your code."}</p>}
+      {check === "wait" && <p className="small an-err">{cz ? sk("Banka dovoluje ověření jen jednou za 30 sekund. Zkuste to prosím za chvilku.") : "The bank allows one check per 30 seconds. Please retry shortly."}</p>}
+      {check === "failed" && <p className="small an-err">{cz ? sk("Ověření se teď nepovedlo. Zkuste to později nebo napište správci.") : "The check failed. Try later or contact the administrator."}</p>}
+      {plan.beta && <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk`Teď v betě máte vše zdarma. Pokud zaplatíte už nyní, předplatné se začne počítat až od ${fmtDay(plan.from, cz)}.` : `Everything is free during the beta. If you pay now, your Premium starts on ${fmtDay(plan.from, cz)}.`}</p>}
     </div>
   );
 }

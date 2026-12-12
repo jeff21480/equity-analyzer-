@@ -8,7 +8,9 @@ import { sk } from "../lib/tr.js";
 
 // "Podklady k daňovému přiznání": one year of sales (příloha č. 2) and foreign dividends by country (příloha č. 4, § 16a), with PDF and CSV export.
 // archive: saved reports [{ id, year, savedAt, r }] (synced with the account), setArchive: updater
-export default function TaxReport({ portfolio, lang, archive = [], setArchive, toast }) {
+export default function TaxReport({ portfolio, lang, archive = [], setArchive, toast, locked = false }) {
+  // after the beta the downloads are a Premium feature (the overview stays free)
+  const gate = (fn) => (...a) => (locked ? window.dispatchEvent(new Event("ea-premium")) : fn(...a));
   const cz = lang !== "en";
   const years = taxYears(portfolio);
   const [year, setYear] = useState(years[0]);
@@ -74,8 +76,8 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
       <div className="section-head" style={{ marginBottom: 6 }}>
         <h3 className="card-title" style={{ margin: 0 }}>📄 {cz ? sk("Podklady k daňovému přiznání") : "Tax return summary (CZ)"}</h3>
         <div className="tr-dl">
-          <button className="btn small" onClick={() => (printing ? window.print() : setPrinting({ r, year }))}>📄 {cz ? sk("Stáhnout PDF") : "Download PDF"}</button>
-          <button className="btn secondary small" onClick={exportCsv}>⬇ {cz ? sk("Excel") : "CSV"}</button>
+          <button className="btn small" onClick={gate(() => (printing ? window.print() : setPrinting({ r, year })))}>{locked ? "🔒" : "📄"} {cz ? sk("Stáhnout PDF") : "Download PDF"}</button>
+          <button className="btn secondary small" onClick={gate(exportCsv)}>{locked ? "🔒" : "⬇"} {cz ? sk("Excel") : "CSV"}</button>
         </div>
       </div>
       {Object.keys(portfolio.brokers || {}).length > 1 && <p className="muted small" style={{ margin: "0 0 6px" }}>{cz ? sk("Za všechny vaše brokery dohromady – limity i daň se počítají ze součtu.") : "All your brokers together."}</p>}
@@ -156,7 +158,7 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
           setArchive((a) => [item, ...(Array.isArray(a) ? a : [])].slice(0, 30));
           toast?.(cz ? sk`Podklady za rok ${year} uložené do archivu` : "Saved to the archive");
         }}
-        onPdf={(x) => setPrinting({ r: x.r, year: x.year, savedAt: x.savedAt })}
+        onPdf={gate((x) => setPrinting({ r: x.r, year: x.year, savedAt: x.savedAt }))}
         onDelete={(x) => { if (window.confirm(cz ? sk`Smazat z archivu podklady za rok ${x.year} uložené ${fmtDate(x.savedAt, lang)}?` : "Delete?")) setArchive((a) => a.filter((y) => y.id !== x.id)); }}
         canSave={hasTrades} year={year} />}
       {printing && createPortal(<TaxPrint r={printing.r} year={printing.year} savedAt={printing.savedAt} lang={lang} />, document.body)}

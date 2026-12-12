@@ -105,6 +105,20 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, deepBusy: false, deep: deep ?? x.deep, aiErr: deep == null } : x)) : ps));
   }
 
+  // 👑 Premium: add / remove months (e.g. a gift, or a payment that did not match automatically)
+  async function addPremium(u, months) {
+    setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, premBusy: true } : x)) : ps));
+    let res;
+    try {
+      const sb = await getSupabase();
+      const token = (await sb.auth.getSession())?.data?.session?.access_token;
+      const r = await fetch("/api/push?action=premium", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, months }) });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d?.ok) res = { premiumUntil: d.premiumUntil || null };
+    } catch { /* ignore */ }
+    setPeople((ps) => (Array.isArray(ps) ? ps.map((x) => (x.id === u.id ? { ...x, premBusy: false, ...(res || {}), aiErr: !res } : x)) : ps));
+  }
+
   async function togglePeople() {
     if (people && people !== "error") { setPeople(null); return; }
     setPeople("loading");
@@ -254,6 +268,15 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                       <button className="btn small secondary" disabled={u.deepBusy} onClick={() => addDeep(u, 1)}>➕ {cz ? sk("Přidat 1") : "Add 1"}</button>
                       <button className="btn small secondary" disabled={u.deepBusy || !u.deep} onClick={() => addDeep(u, -1)}>➖ {cz ? sk("Ubrat 1") : "Remove 1"}</button>
                       {u.code && <div className="muted au-code">{cz ? sk("Kód ve zprávě k platbě:") : "Payment message code:"} EA {u.code}</div>}
+                    </div>
+                  )}
+                  {u.id && (
+                    <div className="au-deep tiny">
+                      <span><span className={`au-st ${u.premiumUntil ? "ok" : "no"}`}>{u.premiumUntil ? "✅" : "—"}</span>👑 <b>Premium:</b> {u.premiumUntil ? <>{cz ? sk("do") : "until"} <b>{new Date(u.premiumUntil + "T12:00:00Z").toLocaleDateString(cz ? sk("cs-CZ") : "en-GB")}</b></> : (cz ? sk("nemá") : "none")}</span>
+                      <button className="btn small secondary" disabled={u.premBusy} onClick={() => addPremium(u, 1)}>➕ {cz ? sk("1 měsíc") : "1 month"}</button>
+                      <button className="btn small secondary" disabled={u.premBusy} onClick={() => addPremium(u, 12)}>➕ {cz ? sk("1 rok") : "1 year"}</button>
+                      <button className="btn small secondary" disabled={u.premBusy || !u.premiumUntil} onClick={() => addPremium(u, -1)}>➖ {cz ? sk("1 měsíc") : "1 month"}</button>
+                      {u.code && <div className="muted au-code">{cz ? sk("Kód ve zprávě k platbě:") : "Payment message code:"} EAP {u.code}</div>}
                     </div>
                   )}
                   {aiUses(u.aiCount) > 0 ? (

@@ -391,7 +391,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       const r = await fetch(`/api/stats?analysis=1&symbol=${encodeURIComponent(sym)}&name=${encodeURIComponent(name || "")}&v=${day}${lang === "sk" ? "&lang=sk" : ""}`, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
       if (d.error === "not_allowed") setAccess(false);
-      if (d.error || !d.text) { setErr(d.error === "not_allowed" ? "not_allowed" : d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
+      if (d.error || !d.text) { setErr(d.error === "not_allowed" ? "not_allowed" : d.error === "month_limit" ? "month_limit" : d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
       if (d.trialUsed) setInfo((i) => ({ ...(i || {}), trial: false }));
       const prev = list.find((x) => base(x.symbol) === sym);
       // keep the earlier scores (score history) and the questions already asked
@@ -463,6 +463,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
   const parts = cur ? splitText(cur.text) : null;
   const errText = {
     not_allowed: "",
+    month_limit: cz ? sk("Tento měsíc jste vyčerpali AI analýzy, které Premium obsahuje. Další budou zase od 1. dne příštího měsíce.") : "You have used this month's AI analyses included in Premium. More from the 1st of next month.",
     login: cz ? sk("Analýzy jsou dostupné po přihlášení.") : "Sign in to use analyses.",
     off: cz ? sk("Analýzy zatím nejsou zapnuté (chybí klíč k AI na serveru).") : "Not enabled (no AI key on the server).",
     server_login: cz ? sk("Server vaše přihlášení neověřil. Zkuste se odhlásit a znovu přihlásit.") : "The server could not verify your sign-in. Please sign out and in again.",

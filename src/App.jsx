@@ -229,6 +229,7 @@ export default function App() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [premiumOpen, setPremiumOpen] = useState(() => { try { return new URLSearchParams(window.location.search).has("premium"); } catch { return false; } });
   useEffect(() => { const f = () => setSupportOpen(true); window.addEventListener("ea-support", f); return () => window.removeEventListener("ea-support", f); }, []);
+  useEffect(() => { const f = () => setPremiumOpen(true); window.addEventListener("ea-premium", f); return () => window.removeEventListener("ea-premium", f); }, []);
   useEffect(() => { const f = () => setInviteOpen(true); window.addEventListener("ea-invite", f); return () => window.removeEventListener("ea-invite", f); }, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [legal, setLegal] = useState(null); // "privacy" | "terms"
@@ -242,6 +243,8 @@ export default function App() {
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
   // people the administrator allowed (Správa aplikace → Povolit AI analýzy) – also unlimited saved valuations
   const [aiAllowed, setAiAllowed] = useState(null);
+  // 👑 Premium status from the server ({paid, until, beta, active, month, year, ...}); null = not known yet
+  const [plan, setPlan] = useState(null);
   const [invited, setInvited] = useState(0); // new members who came through my invitation (+5 valuations each)
   const [invitedSeen, setInvitedSeen] = usePersisted("ea_invited_seen_v1", null);
   useEffect(() => {
@@ -251,7 +254,7 @@ export default function App() {
       const token = r?.data?.session?.access_token;
       if (!token) return;
       const d = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } }).then((x) => x.json()).catch(() => null);
-      if (live && d) { setAiAllowed(d.allowed === true); if (typeof d.invited === "number") setInvited(d.invited); }
+      if (live && d) { setAiAllowed(d.allowed === true); if (typeof d.invited === "number") setInvited(d.invited); if (d.premium) setPlan({ ...d.premium, account: d.pay?.account || "", code: d.pay?.code || "", auto: d.pay?.auto === true }); }
     });
     return () => { live = false; };
   }, [user]);
@@ -609,7 +612,9 @@ export default function App() {
 
   // without the administrator's permission at most FREE_DCF saved valuations (a new one of an already saved ticker only replaces it)
   const FREE_DCF = 5 + 5 * invited;
-  const dcfUnlimited = isAdmin || aiAllowed === true;
+  // Premium locks only once the server says the beta is over and this person has not paid
+  const premiumLocked = Boolean(user) && !isAdmin && plan?.active === false;
+  const dcfUnlimited = isAdmin || aiAllowed === true || plan?.paid === true;
   function saveDcf(item) {
     const tkU = String(item.ticker || "").toUpperCase();
     const replaces = tkU && saved.some((x) => String(x.ticker || "").toUpperCase() === tkU);
@@ -926,7 +931,7 @@ export default function App() {
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
-        {tab === "home" && user && !demoOn && <MorningCard portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={openDetail} user={user} morningOff={morningOff} />}
+        {tab === "home" && user && !demoOn && <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={openDetail} user={user} morningOff={morningOff} />}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
@@ -960,7 +965,7 @@ export default function App() {
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard taxLocked={premiumLocked} taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : sk`Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : sk`${name} odebrán`);
@@ -1050,7 +1055,7 @@ export default function App() {
         <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : sk("Ochrana osobních údajů")}</button>
       </footer>
 
-      {premiumOpen && <PremiumModal lang={lang} onClose={() => setPremiumOpen(false)} />}
+      {premiumOpen && <PremiumModal lang={lang} plan={plan} user={user} onPlan={setPlan} onClose={() => setPremiumOpen(false)} />}
       {supportOpen && <SupportModal user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => setSupportOpen(false)} />}
       {feedbackOpen && <SupportModal feedback user={user} avatar={avatar} lang={lang} toast={toast} onClose={() => { setFeedbackOpen(false); setFbAsked(true); }} />}
       {fbAsk && <div className="card install-pop fb-pop" role="dialog">

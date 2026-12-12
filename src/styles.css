@@ -2550,3 +2550,7 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .premium-modal li { padding: 4px 0 4px 22px; position: relative; }
 .premium-modal li::before { content: "✓"; position: absolute; left: 0; color: #3ddc84; font-weight: 800; }
 @media (max-width: 560px) { .premium-modal .pm-plans { grid-template-columns: 1fr; } }
+.premium-modal .pm-pay { margin-top: 10px; padding-top: 4px; border-top: 1px solid var(--border, rgba(127,127,127,.25)); }
+.premium-modal .pm-kind { margin: 4px 0 10px; flex-wrap: wrap; }
+.premium-modal .pm-pay .an-pay-box { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 10px; }
+.morning-card .mc-locked .btn { margin-top: 2px; }

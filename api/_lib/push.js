@@ -63,9 +63,69 @@ export async function aiAccess(token) {
   if (!user) return null;
   const admin = await isAdminToken(token);
   const deep = Math.max(0, Number(user.app_metadata?.deep_credits) || 0);
-  const allowed = admin || user.app_metadata?.ai_access === true;
+  const premium = premiumOf(user, admin);
+  const manual = user.app_metadata?.ai_access === true; // allowed by the administrator (no monthly limit)
+  const allowed = admin || manual || premium.paid;
+  // a paying member without the administrator's permission: at most `aiMonth` analyses a month
+  const used = aiMonthUsed(user);
+  const capped = !admin && !manual && premium.paid && used >= planConfig().aiMonth;
   // everyone may try one normal analysis for free
-  return { user, admin, allowed, deep, trial: !allowed && user.app_metadata?.ai_trial_used !== true };
+  return { user, admin, allowed, deep, premium, aiUsed: used, capped, trial: !allowed && user.app_metadata?.ai_trial_used !== true };
+}
+
+// ---------- 👑 Premium ----------
+// app_metadata.premium_until = "YYYY-MM-DD" (last day included). Until PREMIUM_FROM everything is free (beta).
+const envNum = (k, d) => { const n = Math.round(Number(process.env[k])); return Number.isFinite(n) && n > 0 ? n : d; };
+export function planConfig() {
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(String(process.env.PREMIUM_FROM || "")) ? process.env.PREMIUM_FROM : "2027-01-01";
+  return { from, month: envNum("PREMIUM_PRICE_MONTH", 129), year: envNum("PREMIUM_PRICE_YEAR", 990), deep: envNum("DEEP_PAY_PRICE", 99), deepPro: envNum("DEEP_PAY_PRICE_PREMIUM", 69), aiMonth: envNum("PREMIUM_AI_MONTH", 10) };
+}
+export const pragueToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" });
+export function premiumOf(user, admin = false) {
+  const { from } = planConfig();
+  const today = pragueToday();
+  const until = String(user?.app_metadata?.premium_until || "");
+  const paid = /^\d{4}-\d{2}-\d{2}$/.test(until) && until >= today;
+  const beta = today < from;
+  return { paid, until: paid ? until : null, beta, active: Boolean(admin || paid || beta), from };
+}
+const monthKey = () => pragueToday().slice(0, 7);
+function aiMonthUsed(user) {
+  const m = user?.app_metadata?.ai_month;
+  return m && m.m === monthKey() ? Math.max(0, Number(m.n) || 0) : 0;
+}
+// the deep analysis costs less for paying members
+export const deepPriceFor = (premium) => (premium?.paid ? planConfig().deepPro : planConfig().deep);
+// premium_until + months (from today if it already ran out)
+function addMonths(until, months) {
+  const today = pragueToday();
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(String(until || "")) && until >= today ? until : today;
+  const d = new Date(base + "T12:00:00Z");
+  const day = d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + months);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+}
+/** months of Premium for a payment: the yearly price buys 12 months, the rest by the monthly price */
+export function monthsFor(amount, cfg = planConfig()) {
+  const a = Number(amount) || 0;
+  const years = Math.floor(a / cfg.year + 1e-9);
+  return years * 12 + Math.floor((a - years * cfg.year) / cfg.month + 1e-9);
+}
+/** administrator: add (or remove, negative) months of Premium */
+export async function addPremium(userId, months) {
+  const u = await adminUser(userId);
+  const cur = String(u.app_metadata?.premium_until || "");
+  let until;
+  if (months >= 0) until = addMonths(cur, Math.min(60, Math.round(months)));
+  else {
+    if (!cur) return null;
+    const d = new Date(cur + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + Math.round(months));
+    until = d.toISOString().slice(0, 10);
+  }
+  await adminUser(userId, "PUT", { app_metadata: { premium_until: until } });
+  return until;
 }
 
 // who used the AI (shown to the administrator): counters + the last 30 uses in app_metadata
@@ -76,7 +136,10 @@ export async function logAiUse(userId, kind, symbol, extra = {}) {
     const count = { ...(m.ai_count || {}) };
     count[kind] = (Number(count[kind]) || 0) + 1;
     const log = [...(Array.isArray(m.ai_log) ? m.ai_log : []), { k: kind, s: String(symbol || "").slice(0, 20), t: new Date().toISOString() }].slice(-30);
-    await adminUser(userId, "PUT", { app_metadata: { ai_count: count, ai_log: log, ...extra } });
+    // analyses this month (the Premium limit)
+    const mk = monthKey();
+    const month = kind === "analysis" ? { m: mk, n: (m.ai_month?.m === mk ? Number(m.ai_month.n) || 0 : 0) + 1 } : m.ai_month;
+    await adminUser(userId, "PUT", { app_metadata: { ai_count: count, ai_log: log, ...(month ? { ai_month: month } : {}), ...extra } });
   } catch { /* the log must never break the feature */ }
 }
 
@@ -109,16 +172,53 @@ export async function setAiAccess(userId, on) {
 // Automatic unlock: read the incoming payments on the administrator's Fio bank account (read-only
 // API token in Vercel: FIO_TOKEN) and add one credit per paid price for payments whose message holds
 // this user's code "EA xxxxxxxx". Each bank transaction is counted only once (app_metadata.deep_paid).
-export async function claimDeepPayment(user, price) {
+// incoming payments of the last 45 days on the Fio account (FIO_TOKEN, read-only token)
+async function fioTransactions() {
   const token = String(process.env.FIO_TOKEN || "").trim();
   if (!token) return { error: "no_bank" };
-  const code = String(user.id || "").replace(/-/g, "").slice(0, 8).toLowerCase();
   const day = (d) => d.toISOString().slice(0, 10);
   const to = new Date(), from = new Date(Date.now() - 45 * 864e5);
   const r = await fetch(`https://fioapi.fio.cz/v1/rest/periods/${encodeURIComponent(token)}/${day(from)}/${day(to)}/transactions.json`);
   if (r.status === 409) return { error: "bank_busy" }; // Fio allows one request per 30 s
   if (!r.ok) return { error: "bank_failed", status: r.status };
-  const list = (await r.json().catch(() => null))?.accountStatement?.transactionList?.transaction || [];
+  return { list: (await r.json().catch(() => null))?.accountStatement?.transactionList?.transaction || [] };
+}
+const txInfo = (t) => ({ id: String(t.column22?.value ?? ""), amount: Number(t.column1?.value) || 0, ccy: String(t.column14?.value || "CZK"), text: [t.column16?.value, t.column7?.value, t.column25?.value].filter(Boolean).join(" ") });
+
+/** "Zaplatil jsem" for Premium: payments with the message "EAP <code>" → months of Premium */
+export async function claimPremiumPayment(user) {
+  const f = await fioTransactions();
+  if (f.error) return f;
+  const code = String(user.id || "").replace(/-/g, "").slice(0, 8).toLowerCase();
+  const re = new RegExp(`EAP\\s*-?\\s*${code}`, "i");
+  const u = await adminUser(user.id);
+  const used = new Set((u.app_metadata?.deep_paid || []).map(String));
+  const cfg = planConfig();
+  let months = 0;
+  const ids = [];
+  for (const t of f.list) {
+    const x = txInfo(t);
+    if (!x.id || used.has(x.id) || x.amount <= 0 || x.ccy !== "CZK" || !re.test(x.text)) continue;
+    const n = monthsFor(x.amount, cfg);
+    if (n < 1) continue;
+    months += n;
+    ids.push(x.id);
+  }
+  const cur = String(u.app_metadata?.premium_until || "");
+  if (!months) return { added: 0, until: cur && cur >= pragueToday() ? cur : null };
+  // paid during the beta → the months start only when the beta ends (the beta stays free)
+  const d = new Date(cfg.from + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1);
+  const betaEnd = d.toISOString().slice(0, 10);
+  const until = addMonths(pragueToday() < cfg.from && !(cur > betaEnd) ? betaEnd : cur, months);
+  await adminUser(user.id, "PUT", { app_metadata: { premium_until: until, deep_paid: [...used, ...ids].slice(-100) } });
+  return { added: months, until };
+}
+
+export async function claimDeepPayment(user, price) {
+  const f = await fioTransactions();
+  if (f.error) return f;
+  const list = f.list;
+  const code = String(user.id || "").replace(/-/g, "").slice(0, 8).toLowerCase();
   const u = await adminUser(user.id);
   const used = new Set((u.app_metadata?.deep_paid || []).map(String));
   const re = new RegExp(`EA\\s*-?\\s*${code}`, "i");
