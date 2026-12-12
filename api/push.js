@@ -15,6 +15,10 @@
 import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
 import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits, creditStatus, setCreditBase } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
+import { companyNews, marketNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
+
+// the morning briefing waits for one Claude call that rates the overnight headlines
+export const config = { maxDuration: 120 };
 
 let lastRun = 0;
 const BROKER_NAMES = { xtb: "XTB", tastytrade: "Tastytrade", trading212: "Trading 212", degiro: "DEGIRO", ibkr: "Interactive Brokers", revolut: "Revolut", etoro: "eToro", fio: "Fio", anycoin: "Anycoin", coinbase: "Coinbase", binance: "Binance" };
@@ -54,18 +58,31 @@ export function weekly(d, fund = {}, symOf = (t) => t, held = new Map()) {
 // ---------- "☀️ Ranní přehled": what happened overnight with the user's stocks (weekday mornings) ----------
 /** Prague local time: { date: "YYYY-MM-DD", wd: 0–6 (Sunday = 0), h, m } */
 export function pragueNow(now = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), h: Number(p.hour), m: Number(p.minute) };
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), h: Number(p.hour), m: Number(p.minute), s: Number(p.second) };
 }
-/** Monday–Friday, 7:30–10:59 in Prague (the scheduler runs every ~15 min, the key makes it once a day) */
+/** the overnight window in ms: yesterday 20:00 → today 07:00 Prague (Monday: Friday 20:00 → 07:00) */
+export function nightRange(pn = pragueNow(), now = Date.now()) {
+  const sinceMidnight = ((pn.h * 60 + pn.m) * 60 + (pn.s || 0)) * 1000;
+  const midnight = now - sinceMidnight;
+  return { since: midnight - (pn.wd === 1 ? 52 : 4) * 3_600_000, until: midnight + 7 * 3_600_000 };
+}
+/** Monday–Friday, 7:00–10:59 in Prague (the scheduler runs every ~15 min, the key makes it once a day) */
 export function morningWindow(pn = pragueNow()) {
-  return pn.wd >= 1 && pn.wd <= 5 && ((pn.h === 7 && pn.m >= 30) || (pn.h >= 8 && pn.h < 11));
+  return pn.wd >= 1 && pn.wd <= 5 && pn.h >= 7 && pn.h < 11;
 }
 const MT = {
   cz: { title: "☀️ Ranní přehled", idx: "S&P 500", mine: "Vaše akcie", earn: "Dnes výsledky", div: "Dividenda dnes", news: (n, p, g) => `${n} ${n === 1 ? "nová zpráva" : n < 5 ? "nové zprávy" : "nových zpráv"}${p || g ? ` (▲${p} ▼${g})` : ""}`, inv: "Velký investor", tap: "Klepněte pro podrobnosti." },
   sk: { title: "☀️ Ranný prehľad", idx: "S&P 500", mine: "Vaše akcie", earn: "Dnes výsledky", div: "Dividenda dnes", news: (n, p, g) => `${n} ${n === 1 ? "nová správa" : n < 5 ? "nové správy" : "nových správ"}${p || g ? ` (▲${p} ▼${g})` : ""}`, inv: "Veľký investor", tap: "Ťuknite pre podrobnosti." },
   en: { title: "☀️ Morning briefing", idx: "S&P 500", mine: "Your stocks", earn: "Earnings today", div: "Dividend today", news: (n, p, g) => `${n} new headline${n === 1 ? "" : "s"}${p || g ? ` (▲${p} ▼${g})` : ""}`, inv: "Big investor", tap: "Tap for details." },
 };
+const BT = { cz: "☀️ Nejdůležitější zprávy přes noc", sk: "☀️ Najdôležitejšie správy cez noc", en: "☀️ Top overnight news for you" };
+/** push text from the user's top headlines: "1. NVDA: … 2. …" */
+export function briefingPush(top, lang = "cz") {
+  const title = BT[lang] || BT.cz;
+  const body = top.map((x, i) => `${i + 1}. ${x.tone === "pos" ? "▲ " : x.tone === "neg" ? "▼ " : ""}${x.tk ? `${x.tk}: ` : ""}${x.s}`).join("\n");
+  return { title, body: body.slice(0, 600) };
+}
 const pctTxt = (v, lang) => `${v >= 0 ? "+" : "−"}${(lang === "en" ? String : cz)(Math.abs(v).toFixed(1))} %`;
 /** the morning push for one user – null when there is nothing to say (no holdings) */
 export function morning({ held, symOf, quotes, fund = {}, news = {}, fresh = [], lang = "cz", date, now = Date.now() }) {
@@ -132,11 +149,15 @@ export async function check(req, res) {
     // morning briefing: news only while someone is still due today (one batched request)
     const pn = pragueNow();
     const morningKey = `morning:${pn.date}`;
-    let morningNews = {};
+    let rated = [];
     const morningDue = morningWindow(pn) ? userIds.filter((uid) => plan[uid].d.morningOff !== true && plan[uid].held.size && subs.some((s) => s.user_id === uid && !s.sent?.[morningKey])) : [];
+    const langOf = (d) => (d.lang === "en" || d.lang === "sk" ? d.lang : "cz");
     if (morningDue.length) {
-      const ns = [...new Set(morningDue.flatMap((uid) => [...plan[uid].held.keys()].map(plan[uid].symOf)))].slice(0, 25);
-      if (ns.length) morningNews = (await getJson(base, `/api/news?symbols=${encodeURIComponent(ns.join(","))}`))?.news || {};
+      // the night: 20:00 yesterday → 07:00 today, Prague time (on Monday from Friday 20:00)
+      const { since, until } = nightRange(pn);
+      const ns = [...new Set(morningDue.flatMap((uid) => [...plan[uid].held.keys()].map(plan[uid].symOf)))].filter((x) => !/\.(DE|PR|L|UK|PA|AS|MI|SW)$/i.test(x));
+      const [co, mk] = await Promise.all([companyNews(ns, since, 4, until), marketNews(since, 15, until)]);
+      try { rated = await rateHeadlines([...co, ...mk], [...new Set(morningDue.map((uid) => langOf(plan[uid].d)))]); } catch { rated = []; }
     }
 
     // notifications per user
@@ -184,8 +205,10 @@ export async function check(req, res) {
       }
       if (morningDue.includes(uid)) {
         const mine = Object.entries(freshAll).flatMap(([cik, items]) => (items || []).filter((x) => x.date >= twoDaysAgo && x.ticker && held.has(String(x.ticker).toUpperCase())).map((x) => `${who[cik.replace(/^0+/, "")] || ""} ${x.ticker}`.trim()));
-        const m = morning({ held, symOf, quotes, fund, news: morningNews, fresh: mine, lang: d.lang === "en" || d.lang === "sk" ? d.lang : "cz", date: pn.date });
-        if (m) list.unshift({ key: morningKey, title: m.title, body: m.body, url: "/?morning=1" });
+        const lang = langOf(d);
+        const top = topForUser(rated, held.keys(), lang, 5);
+        const m = top.length ? briefingPush(top, lang) : morning({ held, symOf, quotes, fund, fresh: mine, lang, date: pn.date });
+        if (m) list.unshift({ key: morningKey, title: m.title, body: m.body, url: "/?morning=1", items: top });
       }
       for (const [cik, items] of Object.entries(freshAll)) {
         for (const x of items || []) {
@@ -209,7 +232,7 @@ export async function check(req, res) {
         try {
           await sendPush(s.sub, { title: n.title, body: n.body, url: n.url, tag: n.key });
           // keep the text too, so the app can show it again in its "Upozornění" list
-          done[n.key] = { d: today(), at: new Date().toISOString(), t: n.title, b: n.body };
+          done[n.key] = { d: today(), at: new Date().toISOString(), t: n.title, b: n.body, ...(n.items?.length ? { items: n.items } : {}) };
           sent++;
         } catch (e) {
           if (e.statusCode === 404 || e.statusCode === 410) { gone = true; break; }

@@ -21,8 +21,8 @@ function fromKey(key, v) {
     above: `🔔 ${tk} nad ${val}`, below: `🔔 ${tk} pod ${val}`, buy: `🎯 ${tk} u nákupní ceny ${val}`,
     move: `📈 ${tk} se dnes výrazně pohnula`, idx: `📈 ${tk} se dnes výrazně pohnul`, earn: `📣 ${tk} zveřejní výsledky`, fresh: "🔔 Nákup superinvestora",
   };
-  if (v && typeof v === "object") return { key, title: v.t || titles[kind] || "Upozornění", body: v.b || "", at: v.at || `${v.d}T12:00:00Z`, ticker: kind === "fresh" ? null : tk };
-  return { key, title: titles[kind] || "Upozornění", body: "", at: `${v}T12:00:00Z`, ticker: kind === "fresh" ? null : tk };
+  if (v && typeof v === "object") return { key, title: v.t || titles[kind] || "Upozornění", body: v.b || "", at: v.at || `${v.d}T12:00:00Z`, ticker: ["above", "below", "buy", "move", "earn"].includes(kind) ? tk : null };
+  return { key, title: titles[kind] || "Upozornění", body: "", at: `${v}T12:00:00Z`, ticker: ["above", "below", "buy", "move", "earn"].includes(kind) ? tk : null };
 }
 
 // merge two "seen" records (this device + the account): every key ever seen, the latest time

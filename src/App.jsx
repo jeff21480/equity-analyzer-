@@ -913,7 +913,7 @@ export default function App() {
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
-        {tab === "home" && user && !demoOn && <MorningCard portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={openDetail} />}
+        {tab === "home" && user && !demoOn && <MorningCard portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={openDetail} user={user} />}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}

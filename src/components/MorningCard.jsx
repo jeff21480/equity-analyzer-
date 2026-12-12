@@ -5,16 +5,20 @@ import { useEffect, useMemo, useState } from "react";
 import { fmtPct, tone } from "../lib/format.js";
 import { getNews, quoteSymbol } from "../data/provider.js";
 import { sk } from "../lib/tr.js";
+import { getSupabase } from "../lib/supabase.js";
 
 const HIDE_KEY = "ea_morning_hide_v1";
 const localDate = () => new Date().toLocaleDateString("en-CA");
+// the scheduler stores the morning briefing under "morning:<date in Prague>"
+const pragueDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" });
 
-export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen }) {
+export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen, user }) {
   const cz = lang !== "en";
   const forced = (() => { try { return new URLSearchParams(window.location.search).has("morning"); } catch { return false; } })();
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === localDate(); } catch { return false; } });
   const [open, setOpen] = useState(forced);
   const [news, setNews] = useState(null); // null = not loaded, "busy", {} = loaded
+  const [brief, setBrief] = useState(null); // null = loading/none, [] = no AI briefing today, [...] = top items
   const hour = new Date().getHours();
 
   const held = useMemo(() => {
@@ -24,6 +28,20 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
   }, [portfolio]);
 
   useEffect(() => { if (forced) { setHidden(false); setOpen(true); } }, [forced]);
+
+  // today's top news chosen by AI on the server (the same that came to the phone)
+  useEffect(() => {
+    if (!user) return undefined;
+    let alive = true;
+    const slow = setTimeout(() => { if (alive) setBrief((b) => b || []); }, 8000);
+    getSupabase().then(async (sb) => {
+      const { data } = await sb.from("push_subs").select("sent").eq("user_id", user.id);
+      const key = `morning:${pragueDate()}`;
+      const hit = (data || []).map((r) => r.sent?.[key]).find((v) => v && Array.isArray(v.items) && v.items.length);
+      if (alive) setBrief(hit ? hit.items.slice(0, 5) : []);
+    }).catch(() => { if (alive) setBrief([]); });
+    return () => { alive = false; clearTimeout(slow); };
+  }, [user]);
 
   if (!held.length || hidden || (!forced && (hour < 5 || hour >= 12))) return null;
 
@@ -64,6 +82,28 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
       </div>
       {open && (
         <div className="mc-body">
+          <div className="mc-sec">
+            <div className="mc-lbl">{cz ? sk("5 nejdůležitějších věcí přes noc") : "Top 5 things overnight"}</div>
+            {brief === null && <div className="muted small">{cz ? sk("Načítám…") : "Loading…"}</div>}
+            {brief && brief.length > 0 && (
+              <ol className="mc-top">
+                {brief.map((x, i) => {
+                  const h = x.tk && held.find((p) => p.ticker === x.tk || String(p.symbol || "").split(".")[0] === x.tk);
+                  return (
+                    <li key={i}>
+                      <span className={`mc-tone ${x.tone === "pos" ? "up" : x.tone === "neg" ? "down" : "muted"}`}>{x.tone === "pos" ? "▲" : x.tone === "neg" ? "▼" : "•"}</span>
+                      {x.tk ? (h ? <button className="mc-tk" onClick={() => onOpen?.(h, quotes[h.symbol] || quotes[h.ticker])}>{x.tk}</button> : <b>{x.tk}</b>) : <b>🌍 {cz ? sk("Trh") : "Market"}</b>}{" "}
+                      <span>{x.s}</span>
+                      {x.url && <> <a className="muted tiny" href={x.url} target="_blank" rel="noopener noreferrer">{cz ? sk("zdroj") : "source"}</a></>}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {brief && brief.length === 0 && (
+              <div className="muted small">{cz ? sk("Ve všední dny po 7:00 vám sem AI vybere 5 nejdůležitějších zpráv o vašich akciích a o trhu za noc (20:00–7:00). Přijdou i do telefonu – stačí zapnout upozornění (menu účtu → 🔔). Mezitím si můžete načíst zprávy níže.") : "On weekday mornings after 7:00, AI picks the 5 most important overnight news items (8 pm–7 am) about your stocks and the market here. They also come to your phone – just turn on notifications (account menu → 🔔). Meanwhile you can load the headlines below."}</div>
+            )}
+          </div>
           {idx.length > 0 && (
             <div className="mc-sec">
               <div className="mc-lbl">{cz ? sk("Trhy (poslední obchodní den)") : "Markets (last session)"}</div>
