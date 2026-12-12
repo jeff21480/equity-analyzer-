@@ -182,14 +182,13 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken }) {
     <div className="an-locked an-pay" ref={box}>
       <b>🔒 {cz ? "Hloubková analýza je placená" : "The deep analysis is paid"}</b>
       <p className="small">{cz
-        ? `Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor, což stojí hodně výpočtu AI. Proto není zdarma. Jedna hloubková analýza stojí ${price} Kč.${pay?.auto ? " Po zaplacení se vám odemkne automaticky." : " Po přijetí platby vám ji správce odemkne."}`
-        : `The deep analysis reads the official filings and needs a lot of AI computing, so it is not free. One deep analysis costs ${price} CZK. The administrator unlocks it after your payment.`}</p>
+        ? `Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor, což stojí hodně výpočtu AI. Proto není zdarma.${code ? (pay?.auto ? " Po zaplacení přes QR kód se vám odemkne automaticky." : " Po přijetí platby vám ji správce odemkne.") : " Pokud o ni máte zájem, napište správci a domluvíte se."}`
+        : `The deep analysis reads the official filings and needs a lot of AI computing, so it is not free.${code ? " It is unlocked after your payment." : " If you are interested, contact the administrator."}`}</p>
       {code && (
         <div className="an-pay-box">
           {qr ? <img src={qr} alt={cz ? "QR platba" : "QR payment"} width="180" height="180" /> : <div className="an-pay-qr muted tiny">QR…</div>}
           <div className="small">
             <div>{cz ? "Číslo účtu" : "Account"}: <b>{pay.account}</b></div>
-            <div>{cz ? "Částka" : "Amount"}: <b>{price} Kč</b></div>
             <div>{cz ? "Zpráva pro příjemce" : "Message"}: <b>{msg}</b></div>
             <p className="muted tiny">{cz ? `QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? " Po zaplacení klepněte na „Zaplatil jsem – ověřit platbu“ a analýza se odemkne sama." : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
           </div>
@@ -391,7 +390,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
         <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
       </form>
       <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}
-        {info?.deep > 0 ? <b> {cz ? `Máte odemčeno hloubkových analýz: ${info.deep}.` : `Deep analyses unlocked: ${info.deep}.`}</b> : info?.deep === 0 ? <b> {cz ? `Placená služba – ${info.pay?.price || 100} Kč za analýzu.` : `Paid – ${info.pay?.price || 100} CZK per analysis.`}</b> : null}</p>
+        {info?.deep > 0 ? <b> {cz ? `Máte odemčeno hloubkových analýz: ${info.deep}.` : `Deep analyses unlocked: ${info.deep}.`}</b> : info?.deep === 0 ? <b> {cz ? "Placená služba – pro odemčení napište správci." : "Paid – contact the administrator to unlock."}</b> : null}</p>
       {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
       {mine.length > 0 && (
         <div className="an-chips">
