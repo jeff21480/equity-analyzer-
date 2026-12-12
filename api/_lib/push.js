@@ -63,7 +63,21 @@ export async function aiAccess(token) {
   if (!user) return null;
   const admin = await isAdminToken(token);
   const deep = Math.max(0, Number(user.app_metadata?.deep_credits) || 0);
-  return { user, admin, allowed: admin || user.app_metadata?.ai_access === true, deep };
+  const allowed = admin || user.app_metadata?.ai_access === true;
+  // everyone may try one normal analysis for free
+  return { user, admin, allowed, deep, trial: !allowed && user.app_metadata?.ai_trial_used !== true };
+}
+
+// who used the AI (shown to the administrator): counters + the last 30 uses in app_metadata
+export async function logAiUse(userId, kind, symbol, extra = {}) {
+  try {
+    const u = await adminUser(userId);
+    const m = u.app_metadata || {};
+    const count = { ...(m.ai_count || {}) };
+    count[kind] = (Number(count[kind]) || 0) + 1;
+    const log = [...(Array.isArray(m.ai_log) ? m.ai_log : []), { k: kind, s: String(symbol || "").slice(0, 20), t: new Date().toISOString() }].slice(-30);
+    await adminUser(userId, "PUT", { app_metadata: { ai_count: count, ai_log: log, ...extra } });
+  } catch { /* the log must never break the feature */ }
 }
 
 // app_metadata (merged by Supabase) – only the server with the service key can change it

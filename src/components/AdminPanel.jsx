@@ -6,6 +6,15 @@ import { brokerById } from "../brokers/index.js";
 
 // 🛡️ Administrator only (checked in the database by public.is_admin()):
 // how many people use the app + messages sent to support.
+// rough cost estimate per AI use (CZK) – only to see who uses the paid AI
+const AI_COST = { analysis: 5, ask: 2, about: 2, deep: 25 };
+const AI_NAME = { analysis: ["analýza", "analysis"], ask: ["dotaz", "question"], about: ["popis firmy", "company write-up"], deep: ["hloubková", "deep"] };
+const aiTotal = (c) => Object.entries(c || {}).reduce((a, [k, n]) => a + (AI_COST[k] || 2) * (Number(n) || 0), 0);
+const aiUses = (c) => Object.values(c || {}).reduce((a, n) => a + (Number(n) || 0), 0);
+function aiSummary(c, cz) {
+  return Object.entries(c || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n}× ${(AI_NAME[k] || [k, k])[cz ? 0 : 1]}`).join(", ");
+}
+
 export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const cz = lang !== "en";
   const [stats, setStats] = useState(null);
@@ -138,6 +147,16 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
         {Array.isArray(people) && (
           <div className="admin-users">
             <div className="muted tiny">{cz ? `${people.length} uživatelů · nejnovější nahoře` : `${people.length} users · newest first`}</div>
+            {people.some((u) => aiUses(u.aiCount) > 0) && (
+              <div className="au-ai-sum">
+                <b>🤖 {cz ? "Kdo čerpal AI" : "AI usage"}</b> <span className="muted tiny">({cz ? "odhad nákladů" : "estimated cost"} ≈ {people.reduce((a, u) => a + aiTotal(u.aiCount), 0)} Kč)</span>
+                <ul>
+                  {[...people].filter((u) => aiUses(u.aiCount) > 0).sort((a, b) => aiTotal(b.aiCount) - aiTotal(a.aiCount)).map((u) => (
+                    <li key={u.id || u.email} className="small"><b>{u.email}</b> – {aiSummary(u.aiCount, cz)} <span className="muted">(≈ {aiTotal(u.aiCount)} Kč)</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <ul>
               {people.map((u, i) => (
                 <li key={i}>
@@ -159,6 +178,12 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
                       {u.code && <span className="muted"> · {cz ? "kód pro platbu" : "payment code"}: <b>EA {u.code}</b></span>}
                     </div>
                   )}
+                  {aiUses(u.aiCount) > 0 ? (
+                    <details className="au-ai-log tiny">
+                      <summary>🤖 AI: {aiSummary(u.aiCount, cz)} (≈ {aiTotal(u.aiCount)} Kč)</summary>
+                      <ul>{(u.aiLog || []).map((x, j) => <li key={j}>{fmtDate(x.t, lang)} · {(AI_NAME[x.k] || [x.k, x.k])[cz ? 0 : 1]}{x.s && x.s !== "-" ? ` · ${x.s}` : ""}</li>)}</ul>
+                    </details>
+                  ) : u.id && <div className="tiny muted">🤖 {cz ? "AI zatím nepoužil" : "No AI use yet"}{u.trialUsed ? "" : (cz ? " · zkušební analýza k dispozici" : " · free trial available")}</div>}
                   {u.aiErr && <span className="tiny an-err"> {cz ? "Nepodařilo se uložit." : "Could not save."}</span>}
                   <div className="tiny au-brokers">{u.brokers.length ? `📊 ${u.brokers.map((b) => (b === "manual" ? (cz ? "ručně" : "manual") : brokerById(b)?.name || b)).join(", ")} · ${u.positions} ${cz ? "pozic" : "positions"}` : <span className="muted">{cz ? "zatím bez výpisu" : "no statement yet"}</span>}</div>
                 </li>

@@ -7,7 +7,7 @@ import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
 import { companyAnalysis, askAboutCompany } from "./_lib/analysis.js";
-import { aiAccess, addDeepCredits, claimDeepPayment } from "./_lib/push.js";
+import { aiAccess, addDeepCredits, claimDeepPayment, logAiUse } from "./_lib/push.js";
 import { deepData, deepPart, deepFinal } from "./_lib/deep.js";
 
 // Claude + web search can take a while
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
       const account = String(process.env.DEEP_PAY_ACCOUNT || "").trim().slice(0, 40);
       const price = Math.round(Number(process.env.DEEP_PAY_PRICE) || 100);
       const code = String(acc.user.id || "").replace(/-/g, "").slice(0, 8);
-      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) } });
+      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) } });
       return;
     }
     if (req.query.deep === "claim") {
@@ -62,6 +62,7 @@ export default async function handler(req, res) {
           d = await deepFinal(sym, String(b.name || "").slice(0, 80), (Array.isArray(b.parts) ? b.parts : []).slice(0, 3).map(String));
           // one credit is used when the analysis is finished
           if (!d.error && !acc.admin) d.left = await addDeepCredits(acc.user.id, -1).catch(() => Math.max(0, acc.deep - 1));
+          if (!d.error) await logAiUse(acc.user.id, "deep", sym);
         }
         else d = { error: "bad_step" };
         res.status(200).json(d);
@@ -70,7 +71,8 @@ export default async function handler(req, res) {
       }
       return;
     }
-    if (!acc.allowed) { res.status(403).json({ error: "not_allowed" }); return; }
+    const trialRun = !acc.allowed && acc.trial && Boolean(req.query.analysis);
+    if (!acc.allowed && !trialRun) { res.status(403).json({ error: "not_allowed" }); return; }
     if (req.query.ask) {
       try {
         const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -78,6 +80,7 @@ export default async function handler(req, res) {
         if (req.method !== "POST" || q.length < 3) { res.status(400).json({ error: "bad_question" }); return; }
         const prev = (Array.isArray(b.prev) ? b.prev : []).slice(-4).map((x) => ({ q: String(x?.q || "").slice(0, 500), a: String(x?.a || "").slice(0, 2500) }));
         const d = await askAboutCompany(symbol.toUpperCase().slice(0, 20), String(b.name || "").slice(0, 80), String(b.context || "").slice(0, 30000), q, prev);
+        if (d?.a) await logAiUse(acc.user.id, "ask", symbol.toUpperCase());
         res.status(200).json(d);
       } catch (e) {
         res.status(502).json({ error: "failed", detail: String(e?.message || e).slice(0, 160) });
@@ -87,6 +90,10 @@ export default async function handler(req, res) {
     try {
       const nm = String(req.query.name || "").slice(0, 80);
       const d = req.query.analysis ? await companyAnalysis(symbol.toUpperCase().slice(0, 20), nm) : await companyAbout(symbol, nm);
+      if (d && !d.error && d.text) {
+        await logAiUse(acc.user.id, req.query.analysis ? "analysis" : "about", symbol.toUpperCase(), trialRun ? { ai_trial_used: true } : {});
+        if (trialRun) d.trialUsed = true;
+      }
       // not cached by the CDN (it does not look at who is asking) – the app keeps the result itself
       res.status(200).json(d);
     } catch (e) {

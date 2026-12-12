@@ -294,6 +294,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       const d = r.headers.get("content-type")?.includes("json") ? await r.json() : { error: r.status === 504 ? "timeout" : "failed" };
       if (d.error === "not_allowed") setAccess(false);
       if (d.error || !d.text) { setErr(d.error === "not_allowed" ? "not_allowed" : d.error === "not_configured" ? "off" : d.error === "login" ? "server_login" : d.error === "timeout" ? "timeout" : "failed"); return; }
+      if (d.trialUsed) setInfo((i) => ({ ...(i || {}), trial: false }));
       const prev = list.find((x) => base(x.symbol) === sym);
       // keep the earlier scores (score history) and the questions already asked
       const history = prev?.scores?.length && prev.date !== d.date ? [...(prev.history || []), { date: prev.date, scores: prev.scores }].slice(-8) : prev?.history || [];
@@ -359,6 +360,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     if (openSym === sym) setOpenSym(next[0]?.symbol || null);
   }
 
+  const locked = access === false && !info?.trial;
   const cur = list.find((x) => x.symbol === openSym);
   const parts = cur ? splitText(cur.text) : null;
   const errText = {
@@ -375,14 +377,15 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     <section className="card analyses">
       <h2 className="card-title">🔬 {cz ? "Analýza firmy" : "Company analysis"}</h2>
       <p className="muted small">{cz ? "Napište zkratku akcie (ticker) a AI připraví podrobný rozbor: byznys, růst, finanční zdraví, ocenění, konkurenci, scénáře, rizika a celkové hodnocení." : "Type a ticker and AI prepares an in-depth analysis with a scorecard."}</p>
-      {access === false && (
+      {locked && (
         <div className="an-locked">
           <b>🔒 {cz ? "Analýzy jsou zatím jen pro pozvané" : "Analyses are invite-only for now"}</b>
-          <p className="small">{cz ? "Každá analýza stojí peníze za výpočet AI, proto je tato funkce zatím dostupná jen lidem, kterým ji povolí správce aplikace. Pokud ji chcete používat, napište správci." : "Each analysis costs money, so this feature is only available to people the app administrator allows. Write to the administrator to ask for access."}</p>
+          <p className="small">{info && info.trial === false && (cz ? "Analýzu zdarma na vyzkoušení jste už využili. " : "You have used your free trial analysis. ")}{cz ? "Každá analýza stojí peníze za výpočet AI, proto je tato funkce zatím dostupná jen lidem, kterým ji povolí správce aplikace. Pokud ji chcete používat, napište správci." : "Each analysis costs money, so this feature is only available to people the app administrator allows. Write to the administrator to ask for access."}</p>
           <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
         </div>
       )}
-      {access !== false && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
+      {!locked && access === false && info?.trial && <p className="an-trial small">🎁 {cz ? "Jednu analýzu si můžete vyzkoušet zdarma. Další analýzy, dotazy a hloubková analýza jsou jen pro pozvané." : "You can try one analysis for free. More analyses, questions and the deep analysis are invite-only."}</p>}
+      {!locked && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? "např. AAPL, NVDA, MSFT" : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
         <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? "Analyzovat" : "Analyse"}</button>
         <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
@@ -439,7 +442,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
             </div>
             <div className="an-actions">
               <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? "Aktualizovat" : "Refresh"}</button>
-              {access !== false && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? "Znovu hloubkově" : "Deep again") : (cz ? "Hloubková" : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
+              {!locked && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? "Znovu hloubkově" : "Deep again") : (cz ? "Hloubková" : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
               <button className="btn small secondary" onClick={() => { if (confirm(cz ? `Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
             </div>
           </div>
