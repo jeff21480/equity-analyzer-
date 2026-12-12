@@ -293,6 +293,20 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
   );
 }
 
+// one line of the "what I have left" box with an ⓘ that unfolds a short explanation
+function QuotaRow({ st, icon, label, info }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="an-quota-row">
+      <div className="an-quota-line">
+        <span className={`au-st ${st[0]}`}>{st[1]}</span>{icon} <b>{label}</b> {st[2]}
+        <button className={`an-info ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Info">ⓘ</button>
+      </div>
+      {open && <div className="an-quota-info small">{info}</div>}
+    </div>
+  );
+}
+
 export default function Analyses({ list = [], setList, setRemoved, portfolio, quotes, sectorOverrides, displayCcy, lang }) {
   const cz = lang !== "en";
   const [input, setInput] = useState("");
@@ -477,8 +491,10 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
         const askMore = normal[0] === "no" || deep[0] === "no";
         return (
           <div className="an-quota">
-            <div className="an-quota-row"><span className={`au-st ${normal[0]}`}>{normal[1]}</span>🔬 <b>{cz ? "Běžná analýza:" : "Normal analysis:"}</b> {normal[2]}</div>
-            <div className="an-quota-row"><span className={`au-st ${deep[0]}`}>{deep[1]}</span>📑 <b>{cz ? "Hloubková analýza:" : "Deep analysis:"}</b> {deep[2]} <button className="link-btn" onClick={() => setSampleOpen(true)}>👀 {cz ? "Co obsahuje? Ukázka" : "What's inside? Sample"}</button></div>
+            <QuotaRow st={normal} icon="🔬" label={cz ? "Běžná analýza:" : "Normal analysis:"}
+              info={cz ? "Rychlý přehled firmy za ~1 minutu: čím se zabývá, růst, finanční zdraví, ocenění, konkurence, rizika a hodnocení 1–10. Vychází z ukazatelů a nejnovějších zpráv z webu. Rozsah 1–2 strany." : "A quick overview in ~1 minute from key metrics and the latest news, with a 1–10 scorecard. 1–2 pages."} />
+            <QuotaRow st={deep} icon="📑" label={cz ? "Hloubková analýza:" : "Deep analysis:"}
+              info={<>{cz ? "Důkladný report za 2–3 minuty: AI přečte oficiální výkazy firmy (výroční a čtvrtletní zprávu), připraví tabulku čísel za 5 let, rizika a soudní spory z výkazů, výhled vedení, ředění akcií a dluh, nákupy a prodeje vedení, vnitřní hodnotu ve 3 scénářích a závěr. Rozsah 4–6 stran. Nejlépe funguje u amerických firem." : "A thorough report in 2–3 minutes from the official filings: 5 years of numbers, risks and lawsuits, guidance, dilution and debt, insider trades, 3 value scenarios and a conclusion. 4–6 pages."} <button className="link-btn" onClick={() => setSampleOpen(true)}>👀 {cz ? "Ukázka a srovnání" : "Sample and comparison"}</button></>} />
             {askMore && !locked && (
               <div className="an-quota-more">
                 <span className="small">ℹ️ {cz ? "Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci." : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
@@ -493,8 +509,6 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
         <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? "Analyzovat" : "Analyse"}</button>
         <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
       </form>
-      <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}
-</p>
       {sampleOpen && <DeepSample cz={cz} onClose={() => setSampleOpen(false)} />}
       {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onSample={() => setSampleOpen(true)} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
       {mine.length > 0 && (

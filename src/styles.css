@@ -2509,3 +2509,9 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .deep-sample-badge { padding: 8px 12px; border-radius: 10px; background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.4); font-size: 13px; margin-bottom: 8px; }
 .deep-cmp td { white-space: normal !important; }
 .deep-cmp td:not(:first-child), .deep-cmp th:not(:first-child) { width: 90px; }
+.an-quota-line { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.an-quota-line b { margin-right: 2px; }
+.an-info { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--muted); font-size: 16px; cursor: pointer; flex: 0 0 auto; }
+.an-info.on { color: var(--text); border-color: var(--accent2); }
+.an-quota-info { margin: 6px 0 2px 30px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); line-height: 1.45; }
+.an-quota-info .link-btn { padding: 0; margin-left: 4px; }
