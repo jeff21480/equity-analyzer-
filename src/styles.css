@@ -2456,3 +2456,17 @@ b, strong { font-weight: 600; }
 .credit-form input { flex: 1; min-width: 0; }
 .admin-btn { border-color: rgba(250, 204, 21, 0.6); font-weight: 700; }
 .admin-btn-label { font-size: 13px; }
+
+/* phones: bigger touch targets (at least ~44 px) */
+@media (max-width: 640px) {
+  .tabs2 .tab { min-height: 44px; padding: 10px 16px; font-size: 15px; }
+  .ib-head { padding: 14px; }
+  .ib-x { width: 40px; height: 40px; font-size: 16px; top: 10px; }
+  .ib-caret { margin-right: 46px; }
+  .ib-item { padding: 13px 10px; min-height: 56px; }
+  .ib-main { font-size: .98rem; }
+  .ib-main span { font-size: .88rem; }
+  .ib-when { font-size: .8rem; }
+  .ib-go { font-size: 22px; }
+  .top-actions2 .btn.small { min-height: 42px; min-width: 42px; }
+}
