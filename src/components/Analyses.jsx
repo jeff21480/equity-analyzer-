@@ -383,14 +383,34 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
           <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
         </div>
       )}
-      {!locked && access === false && info?.trial && <p className="an-trial small">🎁 {cz ? "Jednu analýzu si můžete vyzkoušet zdarma. Další analýzy, dotazy a hloubková analýza jsou jen pro pozvané." : "You can try one analysis for free. More analyses, questions and the deep analysis are invite-only."}</p>}
+      {info && (() => {
+        const normal = info.admin || access === true ? ["ok", "✅", cz ? "bez omezení" : "unlimited"]
+          : info.trial ? ["gift", "🎁", cz ? "1 analýza zdarma na vyzkoušení" : "1 free trial analysis"]
+          : ["no", "🔒", cz ? "vyčerpáno" : "used up"];
+        const deep = info.admin || info.deep < 0 ? ["ok", "✅", cz ? "bez omezení" : "unlimited"]
+          : info.deep > 0 ? ["ok", "✅", cz ? `zbývá ${info.deep}` : `${info.deep} left`]
+          : ["no", "🔒", cz ? "zamčeno" : "locked"];
+        const askMore = normal[0] === "no" || deep[0] === "no";
+        return (
+          <div className="an-quota">
+            <div className="an-quota-row"><span className={`au-st ${normal[0]}`}>{normal[1]}</span>🔬 <b>{cz ? "Běžná analýza:" : "Normal analysis:"}</b> {normal[2]}</div>
+            <div className="an-quota-row"><span className={`au-st ${deep[0]}`}>{deep[1]}</span>📑 <b>{cz ? "Hloubková analýza:" : "Deep analysis:"}</b> {deep[2]}</div>
+            {askMore && !locked && (
+              <div className="an-quota-more">
+                <span className="small">ℹ️ {cz ? "Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci." : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
+                <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? "Napsat správci" : "Contact the administrator"}</button>
+              </div>
+            )}
+          </div>
+        );
+      })()}
       {!locked && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? "např. AAPL, NVDA, MSFT" : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
         <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? "Analyzovat" : "Analyse"}</button>
         <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? "Hloubková" : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
       </form>
       <p className="muted tiny an-deep-note">{cz ? "📑 Hloubková analýza čte oficiální výkazy firmy (10-K, 10-Q), 5 let čísel, rizika, soudní spory, nákupy a prodeje vedení a 3 scénáře hodnoty. Trvá 2–3 minuty. U firem mimo USA je slabší (výkazy SEC nejsou k dispozici)." : "📑 Deep analysis reads the official filings (10-K, 10-Q), 5 years of numbers, risks, lawsuits, insider trades and 3 value scenarios. Takes 2–3 minutes; weaker for non-US companies."}
-        {info?.deep > 0 ? <b> {cz ? `Máte odemčeno hloubkových analýz: ${info.deep}.` : `Deep analyses unlocked: ${info.deep}.`}</b> : info?.deep === 0 ? <b> {cz ? "Placená služba – pro odemčení napište správci." : "Paid – contact the administrator to unlock."}</b> : null}</p>
+</p>
       {payOpen && <DeepPay pay={info?.pay} cz={cz} getToken={getToken} onClose={() => setPayOpen(false)} onPaid={(deep) => { setInfo((i) => ({ ...(i || {}), deep })); setPayOpen(false); }} />}
       {mine.length > 0 && (
         <div className="an-chips">

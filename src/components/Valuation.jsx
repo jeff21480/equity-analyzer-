@@ -236,7 +236,11 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
             <span>🧮 {left > 0
               ? (en ? <>You can save <b>{left}</b> more fair-value {left === 1 ? "estimate" : "estimates"} for free <span className="muted">(of {saveLimit.max})</span></> : <>Můžete si uložit ještě <b>{left}</b> {left === 1 ? "odhad" : left < 5 ? "odhady" : "odhadů"} férové ceny zdarma <span className="muted">(z {saveLimit.max})</span></>)
               : (en ? <>You have used all <b>{saveLimit.max}</b> free saved estimates</> : <>Využili jste všech <b>{saveLimit.max}</b> uložení odhadu zdarma</>)}</span>
-            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {en ? "+5 for an invite" : "+5 za pozvánku"}</button>
+            <div className="dcf-left-btns">
+              <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {en ? "+5 for an invite" : "+5 za pozvánku"}</button>
+              {left <= 2 && <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {en ? "Contact the administrator" : "Napsat správci"}</button>}
+            </div>
+            {left <= 2 && <div className="dcf-left-info small">ℹ️ {en ? "Calculating still works. Only saving is limited – to save more, invite a friend or contact the administrator." : "Počítat můžete dál bez omezení. Omezené je jen ukládání – pro další uložení pozvěte kamaráda nebo napište správci."}</div>}
           </div>
         );
       })()}
