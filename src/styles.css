@@ -2554,3 +2554,10 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .premium-modal .pm-kind { margin: 4px 0 10px; flex-wrap: wrap; }
 .premium-modal .pm-pay .an-pay-box { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 10px; }
 .morning-card .mc-locked .btn { margin-top: 2px; }
+/* 📰 Ranní novinky: small button next to the app name, the news opens in a window */
+.brand .mc-pill { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(250, 204, 21, .4); background: rgba(250, 204, 21, .10); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 34px; }
+.brand .mc-pill:hover { background: rgba(250, 204, 21, .18); }
+.brand .mc-pill.has { border-color: rgba(250, 204, 21, .75); }
+.brand .mc-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #facc15; color: #1a1a1a; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.modal.morning-card { max-width: 560px; width: calc(100% - 24px); max-height: 85vh; overflow: auto; margin-bottom: 0; }
+@media (max-width: 520px) { .brand .mc-pill .mc-pill-l { display: none; } .brand .mc-pill { padding: 6px 9px; } }

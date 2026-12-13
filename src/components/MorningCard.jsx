@@ -7,18 +7,13 @@ import { getNews, quoteSymbol } from "../data/provider.js";
 import { sk } from "../lib/tr.js";
 import { getSupabase } from "../lib/supabase.js";
 
-const OPEN_KEY = "ea_morning_open_v1"; // the user's own open / closed choice for today
 const localDate = () => new Date().toLocaleDateString("en-CA");
 
 export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen, user, morningOff, locked = false }) {
   const cz = lang !== "en";
   const forced = (() => { try { return new URLSearchParams(window.location.search).has("morning"); } catch { return false; } })();
-  const hour = new Date().getHours();
-  const [open, setOpen] = useState(() => {
-    if (forced) return true;
-    try { const v = JSON.parse(localStorage.getItem(OPEN_KEY) || "null"); if (v?.d === localDate()) return v.open; } catch { /* ignore */ }
-    return hour >= 5 && hour < 12;
-  });
+  // a small button in the top bar; the news opens in a window (or straight away with ?morning=1 from the push)
+  const [open, setOpen] = useState(forced);
   const [days, setDays] = useState(null); // null = loading, [{ date, items }] newest first
   const [pick, setPick] = useState(0);
   const [news, setNews] = useState(null); // manual headlines: null, "busy", {}
@@ -48,7 +43,7 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
 
   if (!held.length) return null;
 
-  const toggle = () => setOpen((o) => { try { localStorage.setItem(OPEN_KEY, JSON.stringify({ d: localDate(), open: !o })); } catch { /* ignore */ } return !o; });
+  const toggle = () => setOpen((o) => !o);
   const today = localDate();
   const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString("en-CA");
   const f = (h) => fundamentals[h.symbol] || fundamentals[h.ticker] || {};
@@ -76,16 +71,23 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
     : [];
   const holding = (tk) => held.find((p) => p.ticker === tk || String(p.symbol || "").split(".")[0] === tk);
 
+  const fresh1 = isToday && n > 0;
   return (
-    <div className="card morning-card">
-      <div className="mc-head">
-        <button className="mc-toggle" onClick={toggle} aria-expanded={open}>
-          <b>📰 {cz ? sk("Ranní novinky") : "Morning news"}</b>
-          <span className="muted small mc-sum">{summary}</span>
-          <span className="mc-chev" aria-hidden="true">{open ? "▴" : "▾"}</span>
-        </button>
-      </div>
+    <>
+      <button className={`mc-pill${fresh1 ? " has" : ""}`} onClick={toggle} aria-expanded={open} title={summary}>
+        📰 <span className="mc-pill-l">{cz ? sk("Ranní novinky") : "Morning news"}</span>
+        {fresh1 && !locked && <span className="mc-badge">{n}</span>}
+      </button>
       {open && (
+        <div className="modal-backdrop" onClick={toggle}>
+        <div className="modal card morning-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="section-head">
+          <div>
+            <h2 style={{ fontSize: 18, margin: 0 }}>📰 {cz ? sk("Ranní novinky") : "Morning news"}</h2>
+            <div className="muted small">{summary}</div>
+          </div>
+          <button className="wl-x" onClick={toggle} aria-label="×">×</button>
+        </div>
         <div className="mc-body">
           {locked ? (
             <div className="mc-sec mc-locked">
@@ -153,7 +155,9 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
           </div>
           <div className="muted tiny">{cz ? sk("Zprávy vybírá a shrnuje AI, může se splést. Nejde o investiční doporučení.") : "News is picked and summarised by AI and may contain mistakes. Not investment advice."}</div>
         </div>
+        </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }

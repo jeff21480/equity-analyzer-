@@ -849,6 +849,7 @@ export default function App() {
             <h1>Equity Analyzer</h1>
             <div className="sub">{t.appSub}</div>
           </div>
+          {user && !demoOn && <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />}
         </div>
         <div className="top-actions2">
           <div className="ta-group ta-ccy">
@@ -931,7 +932,6 @@ export default function App() {
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
-        {tab === "home" && user && !demoOn && <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={openDetail} user={user} morningOff={morningOff} />}
         {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}

@@ -75,6 +75,8 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [err, setErr] = useState("");
   // list of registered users (click the tile) – from the server, administrator only
   const [people, setPeople] = useState(null);
+  // "Aktivní právě teď / dnes / za 7 dní" → who it was (window in hours; null = closed)
+  const [activeWin, setActiveWin] = useState(null);
   const [peopleErr, setPeopleErr] = useState("");
   const [usage, setUsage] = useState([]); // null = table missing (usage.sql not run yet)
   const [errs, setErrs] = useState([]); // null = table missing (SQL not run yet) // null = closed, "loading", "error", [] = list
@@ -120,8 +122,18 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   }
 
   async function togglePeople() {
+    if (activeWin && Array.isArray(people)) { setActiveWin(null); return; } // from "who was active" to the full list
+    setActiveWin(null);
     if (people && people !== "error") { setPeople(null); return; }
-    setPeople("loading");
+    await loadPeople();
+  }
+  async function showActive(h) {
+    if (activeWin === h) { setActiveWin(null); return; }
+    setActiveWin(h);
+    if (!Array.isArray(people)) await loadPeople(true);
+  }
+  async function loadPeople(quiet = false) {
+    if (!quiet) setPeople("loading");
     try {
       const sb = await getSupabase();
       const token = (await sb.auth.getSession())?.data?.session?.access_token;
@@ -175,9 +187,9 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
 
   const tiles = stats ? [
     [cz ? sk("Registrovaní uživatelé") : "Registered users", stats.users],
-    [cz ? sk("Aktivní právě teď") : "Active right now", stats.now, cz ? sk("posledních 15 min") : "last 15 min"],
-    [cz ? sk("Aktivní dnes") : "Active today", stats.active1, cz ? sk("posledních 24 h") : "last 24 h"],
-    [cz ? sk("Aktivní za 7 dní") : "Active in 7 days", stats.active7],
+    [cz ? sk("Aktivní právě teď") : "Active right now", stats.now, cz ? sk("posledních 15 min") : "last 15 min", 0.25],
+    [cz ? sk("Aktivní dnes") : "Active today", stats.active1, cz ? sk("posledních 24 h") : "last 24 h", 24],
+    [cz ? sk("Aktivní za 7 dní") : "Active in 7 days", stats.active7, null, 168],
     [cz ? sk("Noví za 7 dní") : "New in 7 days", stats.new7],
   ] : [];
   const list = msgs.filter((m) => showDone || !m.done);
@@ -193,11 +205,17 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
         {!stats && !err && <p className="muted">{cz ? sk("Načítám…") : "Loading…"}</p>}
         {stats && (
           <div className="admin-tiles">
-            {tiles.map(([l, v, sub], i) => i === 0 ? (
-              <button key={l} className={`admin-tile admin-tile-btn ${people && people !== "error" ? "on" : ""}`} onClick={togglePeople} aria-expanded={Boolean(people && people !== "error")}>
+            {tiles.map(([l, v, sub, win], i) => i === 0 ? (
+              <button key={l} className={`admin-tile admin-tile-btn ${people && people !== "error" && !activeWin ? "on" : ""}`} onClick={togglePeople} aria-expanded={Boolean(people && people !== "error" && !activeWin)}>
                 <div className="muted tiny">{l}</div>
                 <div className="admin-num">{v ?? "—"}</div>
-                <div className="muted tiny">{people && people !== "error" ? (cz ? sk("▲ skrýt seznam") : "▲ hide list") : (cz ? sk("▼ zobrazit seznam") : "▼ show list")}</div>
+                <div className="muted tiny">{people && people !== "error" && !activeWin ? (cz ? sk("▲ skrýt seznam") : "▲ hide list") : (cz ? sk("▼ zobrazit seznam") : "▼ show list")}</div>
+              </button>
+            ) : win ? (
+              <button key={l} className={`admin-tile admin-tile-btn ${activeWin === win ? "on" : ""}`} onClick={() => showActive(win)} aria-expanded={activeWin === win}>
+                <div className="muted tiny">{l}</div>
+                <div className="admin-num">{v ?? "—"}</div>
+                <div className="muted tiny">{sub ? `${sub} · ` : ""}{activeWin === win ? (cz ? sk("▲ skrýt") : "▲ hide") : (cz ? sk("▼ kdo") : "▼ who")}</div>
               </button>
             ) : (
               <div key={l} className="admin-tile">
@@ -208,9 +226,27 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             ))}
           </div>
         )}
-        {people === "loading" && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
+        {activeWin && !Array.isArray(people) && people !== "error" && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
+        {activeWin && Array.isArray(people) && (() => {
+          const last = (u) => [u.lastSync, u.lastSignIn].filter(Boolean).sort().pop() || null;
+          const from = Date.now() - activeWin * 3_600_000;
+          const act = people.filter((u) => last(u) && new Date(last(u)).getTime() > from).sort((a, b) => String(last(b)).localeCompare(String(last(a))));
+          const when = (iso) => { const d = new Date(iso); const today = d.toDateString() === new Date().toDateString();
+            return (today ? (cz ? sk("dnes") : "today") : d.toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { weekday: "short", day: "numeric", month: "numeric" })) + " " + d.toLocaleTimeString(cz ? sk("cs-CZ") : "en-GB", { hour: "2-digit", minute: "2-digit" }); };
+          return (
+            <div className="admin-users admin-active">
+              <div className="muted tiny">{cz ? sk`Aktivní: ${act.length} · podle poslední aktivity` : `Active: ${act.length} · by last activity`}</div>
+              {!act.length ? <p className="muted small">{cz ? sk("Nikdo.") : "Nobody."}</p> : (
+                <ul>{act.map((u) => (
+                  <li key={u.id || u.email}><b>{u.email}</b> <span className="muted tiny">· {when(last(u))}{u.positions ? (cz ? sk` · ${u.positions} pozic` : ` · ${u.positions} positions`) : ""}</span></li>
+                ))}</ul>
+              )}
+            </div>
+          );
+        })()}
+        {people === "loading" && !activeWin && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
         {people === "error" && <div className="hint-box">{cz ? sk("Seznam uživatelů se nepodařilo načíst.") : "Could not load users."}{peopleErr && <div className="tiny" style={{ marginTop: 4, opacity: .8 }}>{cz ? sk("Důvod") : "Reason"}: {peopleErr}</div>}</div>}
-        {Array.isArray(people) && (
+        {Array.isArray(people) && !activeWin && (
           <div className="admin-users">
             <div className="muted tiny">{cz ? sk`${people.length} uživatelů · nejnovější nahoře` : `${people.length} users · newest first`}</div>
             {people.some((u) => aiUses(u.aiCount) > 0) && (
