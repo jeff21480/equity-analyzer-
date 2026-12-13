@@ -843,6 +843,8 @@ export default function App() {
     <div className="app" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
       {tab === "home" && (
       <div className="top-panel">
+      {/* markets strip + clocks at the very top (main page only) */}
+      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
       <header className="topbar">
         <div className="tb-row1">
           <div className="brand">
@@ -912,8 +914,6 @@ export default function App() {
           )}
         </div>
       </header>
-      {/* markets strip + clocks only on the main page; other drawers open straight to their content */}
-      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
       </div>
       )}
 
