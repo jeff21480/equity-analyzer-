@@ -232,7 +232,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                 {b.id === "manual" && (
                   <>
                     <button className="btn small" onClick={() => ensureManual(setPortfolio, setOpenBroker)}>{t.add}</button>
-                    <div className="muted tiny">{lang === "en" ? "Type in positions by hand (stocks, ETFs, crypto) – for brokers we can't read yet." : sk("Zadejte pozice ručně (akcie, ETF, krypto) – pro brokery, které zatím neumíme načíst.")}</div>
+                    <div className="muted tiny">{lang === "en" ? "Type in positions by hand: stocks, ETFs, crypto, gold and silver." : sk("Zadejte ručně akcie, ETF, kryptoměny, zlato nebo stříbro – třeba krypto z Revolutu nebo zlaté slitky.")}</div>
                   </>
                 )}
                 {b.status === "soon" && <div className="muted tiny">{t.soonNote}</div>}
@@ -276,27 +276,57 @@ function removeManual(setPortfolio, row) {
   });
 }
 
-function ManualForm({ setPortfolio, t }) {
-  const [f, setF] = useState({ ticker: "", qty: "", avg: "", currency: "USD" });
+const COIN_NAMES = { BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", XRP: "XRP", ADA: "Cardano", DOGE: "Dogecoin", LTC: "Litecoin", DOT: "Polkadot", LINK: "Chainlink", AVAX: "Avalanche", BNB: "BNB", TRX: "Tron", XLM: "Stellar", SHIB: "Shiba Inu", BCH: "Bitcoin Cash", MATIC: "Polygon", ATOM: "Cosmos", UNI: "Uniswap" };
+const COIN_BY_NAME = Object.fromEntries(Object.entries(COIN_NAMES).map(([k, v]) => [v.toUpperCase().replace(/\s/g, ""), k]));
+const METALS = { gold: { sym: "XAU/USD", ticker: "XAU", cz: "Zlato", en: "Gold" }, silver: { sym: "XAG/USD", ticker: "XAG", cz: "Stříbro", en: "Silver" } };
+const OZ = 31.1034768; // grams in a troy ounce (metal prices are per troy ounce)
+const UNIT_G = { g: 1 / OZ, oz: 1, kg: 1000 / OZ };
+
+function ManualForm({ setPortfolio, lang, t }) {
+  const en = lang === "en";
+  const [f, setF] = useState({ kind: "stock", ticker: "", qty: "", avg: "", currency: "USD", unit: "g" });
+  const metal = METALS[f.kind];
   function add(e) {
     e.preventDefault();
-    const ticker = f.ticker.trim().toUpperCase();
-    const qty = parseNum(f.qty), avg = parseNum(f.avg);
-    if (!ticker || !Number.isFinite(qty) || !Number.isFinite(avg)) return;
+    let qty = parseNum(f.qty), avg = parseNum(f.avg);
+    if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(avg)) return;
+    let pos;
+    if (metal) {
+      const k = UNIT_G[f.unit] || 1; // units → troy ounces
+      const grams = qty * k * OZ;
+      qty = qty * k; avg = avg / k;
+      const amt = grams >= 1000 ? `${(grams / 1000).toLocaleString("cs-CZ", { maximumFractionDigits: 3 })} kg` : `${Math.round(grams * 10) / 10} g`;
+      pos = { ticker: metal.ticker, brokerSymbol: metal.sym, name: `${en ? metal.en : metal.cz} · ${amt}`, category: "commodity", qty, avgPrice: avg, currency: f.currency, statementPrice: avg };
+    } else {
+      const raw = f.ticker.trim().toUpperCase().replace(/\s/g, "");
+      if (!raw) return;
+      if (f.kind === "crypto") {
+        const coin = COIN_BY_NAME[raw] || raw.replace(/[-/]?(USDT?|EUR)$/, "");
+        pos = { ticker: coin, brokerSymbol: `${coin}/USD`, name: COIN_NAMES[coin] || coin, category: "crypto", qty, avgPrice: avg, currency: f.currency, statementPrice: avg };
+      } else pos = { ticker: raw, brokerSymbol: raw, name: raw, qty, avgPrice: avg, currency: f.currency, statementPrice: avg };
+    }
     setPortfolio((p) => {
       const m = p.brokers.manual || { accountCurrency: "CZK", positions: [] };
-      const positions = [...m.positions.filter((x) => x.ticker !== ticker), { ticker, brokerSymbol: ticker, name: ticker, qty, avgPrice: avg, currency: f.currency, statementPrice: avg }];
+      const positions = [...m.positions.filter((x) => x.ticker !== pos.ticker), pos];
       return { ...p, brokers: { ...p.brokers, manual: { ...m, positions, importedAt: new Date().toISOString() } } };
     });
     setF({ ...f, ticker: "", qty: "", avg: "" });
   }
+  const kinds = [["stock", en ? "Stock / ETF" : sk("Akcie / ETF")], ["crypto", en ? "Crypto" : sk("Kryptoměna")], ["gold", en ? "Gold" : sk("Zlato")], ["silver", en ? "Silver" : sk("Stříbro")]];
+  const unitLabel = { g: en ? "grams" : sk("gramy"), oz: en ? "troy ounces" : sk("trojské unce"), kg: en ? "kilograms" : sk("kilogramy") };
   return (
     <form className="panel manual-form" onSubmit={add}>
       <h3 className="card-title">{t.manualTitle}</h3>
+      <div className="seg manual-kind" role="group" aria-label={en ? "Type" : sk("Druh")}>
+        {kinds.map(([k, l]) => <button key={k} type="button" className={f.kind === k ? "active" : ""} onClick={() => setF({ ...f, kind: k, currency: k === "gold" || k === "silver" ? "CZK" : f.currency })}>{l}</button>)}
+      </div>
       <div className="form-row">
-        <label>{t.ticker}<input value={f.ticker} onChange={(e) => setF({ ...f, ticker: e.target.value })} placeholder="AAPL" /></label>
-        <label>{t.quantity}<input value={f.qty} inputMode="decimal" onChange={(e) => setF({ ...f, qty: e.target.value })} /></label>
-        <label>{t.avgPrice}<input value={f.avg} inputMode="decimal" onChange={(e) => setF({ ...f, avg: e.target.value })} /></label>
+        {!metal && <label>{f.kind === "crypto" ? (en ? "Coin" : sk("Mince")) : t.ticker}<input value={f.ticker} onChange={(e) => setF({ ...f, ticker: e.target.value })} placeholder={f.kind === "crypto" ? "BTC, ETH, SOL…" : "AAPL"} /></label>}
+        <label>{metal ? (en ? "Amount" : sk("Množství")) : f.kind === "crypto" ? (en ? "Amount (e.g. 0.05)" : sk("Množství (např. 0,05)")) : t.quantity}<input value={f.qty} inputMode="decimal" onChange={(e) => setF({ ...f, qty: e.target.value })} /></label>
+        {metal && <label>{en ? "Unit" : sk("Jednotka")}
+          <select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>{Object.keys(UNIT_G).map((u) => <option key={u} value={u}>{unitLabel[u]}</option>)}</select>
+        </label>}
+        <label>{metal ? (en ? `Average cost per ${f.unit}` : sk("Průměrná nákupní cena za jednotku")) : f.kind === "crypto" ? (en ? "Average cost per 1 coin" : sk("Průměrná nákupní cena za 1 minci")) : t.avgPrice}<input value={f.avg} inputMode="decimal" onChange={(e) => setF({ ...f, avg: e.target.value })} /></label>
         <label>{t.currency}
           <select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>
             {["USD", "EUR", "CZK", "GBP"].map((c) => <option key={c}>{c}</option>)}
@@ -304,6 +334,7 @@ function ManualForm({ setPortfolio, t }) {
         </label>
         <button className="btn" type="submit">{t.add}</button>
       </div>
+      {f.kind !== "stock" && <p className="muted tiny">{metal ? (en ? "Physical gold or silver (bars, coins). The value follows the current world price." : sk("Fyzické zlato nebo stříbro (slitky, mince). Hodnota se počítá podle aktuální světové ceny.")) : (en ? "Crypto from Revolut, Binance, Coinbase or a wallet. The value follows the current price." : sk("Krypto z Revolutu, Binance, Coinbase nebo peněženky. Hodnota se počítá podle aktuální ceny."))}</p>}
     </form>
   );
 }

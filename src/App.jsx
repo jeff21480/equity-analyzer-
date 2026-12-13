@@ -696,8 +696,8 @@ export default function App() {
           const coin = (r) => /crypt/i.test(r.category || "") || /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC)([-/.]?(USDT?|EUR|USD|CRYPTO|CC))?$/i.test(r.ticker);
           for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, r.sector === "crypto" && !coin(r) ? "stock" : r.sector);
           const kinds = [...tickers.values()];
-          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length;
-          const stocks = kinds.length - etf - crypto;
+          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length, metals = kinds.filter((k) => k === "commodities").length;
+          const stocks = kinds.length - etf - crypto - metals;
           const cz = lang !== "en";
           return (
             <div className="pf-summary">
@@ -785,7 +785,7 @@ export default function App() {
                 return (
                   <div className="pfs-grid pfs-grid6">
                     <div><span>{cz ? sk("Hodnota") : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-                      <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`].filter(Boolean).join(" · ")}</em>
+                      <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`, metals && `${metals} ${cz ? (metals === 1 ? sk("kov") : sk("kovy")) : "metals"}`].filter(Boolean).join(" · ")}</em>
                       {rows.some((r) => r.fxFee > 0) && <em className="pfs-cash" title={cz ? sk("XTB převádí hodnotu akcií v cizí měně na koruny s poplatkem 0,5 % – hodnota i zisk jsou proto po jeho odečtení, stejně jako v XTB.") : "After XTB's 0.5 % currency conversion fee"}>{cz ? sk("po měnovém poplatku XTB 0,5 %") : "after XTB 0.5 % FX fee"}</em>}
                       {cashNow > 0 && <em className="pfs-cash" title={cz ? sk("Volná hotovost na účtech u brokerů podle posledního výpisu") : "Free cash at brokers (last statement)"}>💵 {cz ? sk("+ hotovost") : "+ cash"} {fmtMoney(cashNow, baseCcy, lang, 0)} = <b>{fmtMoney(total.value + cashNow, baseCcy, lang, 0)}</b> {cz ? sk("celkem") : "total"}</em>}</div>
                     <div><span>{cz ? sk("Dnes") : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>

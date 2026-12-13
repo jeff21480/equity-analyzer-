@@ -2596,3 +2596,5 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 }
 .top-panel .ta-bell .ib-hbtn { position: relative; min-height: 40px; padding: 7px 13px; font-size: 16px; }
 .top-panel .ta-bell .ib-hbtn.on { border-color: rgba(42,168,255,.6); background: rgba(42,168,255,.12); }
+.manual-kind { margin: 4px 0 10px; display: flex; flex-wrap: wrap; width: auto; max-width: 100%; }
+.manual-kind button { flex: 1 1 auto; }

@@ -15,6 +15,7 @@ export const SECTORS = {
   utilities: { cz: "Utility", en: "Utilities" },
   realEstate: { cz: "Nemovitosti", en: "Real estate" },
   crypto: { cz: "Krypto a těžba", en: "Crypto & mining" },
+  commodities: { cz: "Zlato a komodity", en: "Gold & commodities" },
   etf: { cz: "ETF / fondy", en: "ETFs / funds" },
   cash: { cz: "Hotovost", en: "Cash" },
   unknown: { cz: "Nezařazeno", en: "Unclassified" },
@@ -161,6 +162,8 @@ export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   const b = baseTicker(t);
   if (overrides[b]) return overrides[b];
   if (MAP[b]) return MAP[b];
+  if (String(category).toLowerCase() === "commodity" || /^X(AU|AG|PT|PD)\//.test(t)) return "commodities";
+  if (String(category).toLowerCase() === "crypto") return "crypto";
   if (["ETF", "ETC", "FUND"].includes(String(category).toUpperCase())) return "etf";
   if (FUND_RE.test(String(name))) return "etf";
   for (const [re, sec] of NAME_RULES) if (re.test(String(name))) return sec;

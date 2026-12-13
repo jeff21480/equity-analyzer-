@@ -19,6 +19,7 @@ export function cryptoBase(sym) {
   const s = String(sym).toUpperCase().replace(/[\s_]/g, "");
   const m = s.match(/^([A-Z]+?)([-/]?(?:USDT?|EUR))?(\.CRYPTO|\.CC)?$/);
   if (!m) return null;
+  if (/^X(AU|AG|PT|PD)$/.test(m[1])) return null; // precious metals (XAU/USD) are FX-style symbols, not coins
   if (COIN_NAMES[m[1]]) return COIN_NAMES[m[1]];
   if (m[2] || m[3]) return /^[A-Z]{2,6}$/.test(m[1]) ? m[1] : null; // BTC-USD, SOL.CRYPTO
   return COINS.has(m[1]) ? m[1] : null;

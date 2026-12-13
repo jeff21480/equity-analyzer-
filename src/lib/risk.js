@@ -25,7 +25,7 @@ const STOCK_RISK = {
 const SECTOR_RISK = {
   utilities: 2, consumerStaples: 2, health: 2, etf: 2,
   tech: 3, communication: 3, consumerDisc: 3, financials: 3, industrials: 3, energy: 3, realEstate: 3,
-  materials: 4, crypto: 5, unknown: 3,
+  materials: 4, crypto: 5, commodities: 2, unknown: 3,
 };
 
 export const RISK_LABELS = {

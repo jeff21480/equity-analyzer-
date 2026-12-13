@@ -344,7 +344,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
     try {
       const { rows } = buildOverview(portfolio, quotes, displayCcy, sectorOverrides);
       const m = new Map();
-      for (const r of rows) if (!m.has(r.ticker)) m.set(r.ticker, { ticker: r.ticker, name: r.name, symbol: quoteSymbol(r) });
+      for (const r of rows) if (!m.has(r.ticker) && !String(quoteSymbol(r)).includes("/")) m.set(r.ticker, { ticker: r.ticker, name: r.name, symbol: quoteSymbol(r) });
       return [...m.values()].slice(0, 16);
     } catch { return []; }
   }, [portfolio, quotes, displayCcy, sectorOverrides]);
