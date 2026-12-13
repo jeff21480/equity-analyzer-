@@ -2555,9 +2555,42 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .premium-modal .pm-pay .an-pay-box { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 10px; }
 .morning-card .mc-locked .btn { margin-top: 2px; }
 /* 📰 Ranní novinky: small button next to the app name, the news opens in a window */
-.brand .mc-pill { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(250, 204, 21, .4); background: rgba(250, 204, 21, .10); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 34px; }
-.brand .mc-pill:hover { background: rgba(250, 204, 21, .18); }
-.brand .mc-pill.has { border-color: rgba(250, 204, 21, .75); }
-.brand .mc-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #facc15; color: #1a1a1a; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.mc-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(250, 204, 21, .4); background: rgba(250, 204, 21, .10); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 40px; }
+.mc-pill:hover { background: rgba(250, 204, 21, .18); }
+.mc-pill.has { border-color: rgba(250, 204, 21, .75); }
+.mc-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #facc15; color: #1a1a1a; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .modal.morning-card { max-width: 560px; width: calc(100% - 24px); max-height: 85vh; overflow: auto; margin-bottom: 0; }
-@media (max-width: 520px) { .brand .mc-pill .mc-pill-l { display: none; } .brand .mc-pill { padding: 6px 9px; } }
+@media (max-width: 520px) { .mc-pill .mc-pill-l { display: none; } .mc-pill { padding: 6px 9px; } }
+
+/* ---------- one top panel: header + clock + market strip + tabs (main page) ---------- */
+.top-panel {
+  padding: 16px 18px 6px; border-radius: var(--radius) var(--radius) 0 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), linear-gradient(180deg, rgba(18,10,51,.92), rgba(12,8,32,.92));
+  border: 1px solid var(--line); border-bottom: 0; box-shadow: var(--shadow);
+}
+.top-panel .topbar { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 14px; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.top-panel .tb-row1 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top-panel .tb-lang button { padding: 7px 13px; font-size: 13.5px; font-weight: 600; }
+.top-panel .top-actions2 { justify-content: flex-start; padding-top: 12px; border-top: 1px solid var(--line); }
+.top-panel .ta-account { margin-left: auto; }
+.top-panel .mbar { margin-top: 12px; }
+.top-panel .mbar-info { background: rgba(255,255,255,.035); }
+.top-panel .demo-note { margin: 10px 0 4px; }
+.tabs2.attached {
+  margin-top: 0; padding: 10px 18px 14px; border-radius: 0 0 var(--radius) var(--radius);
+  border: 1px solid var(--line); border-top: 1px solid rgba(255,255,255,.06);
+  background: linear-gradient(180deg, rgba(12,8,32,.97), rgba(10,6,28,.97)); box-shadow: var(--shadow);
+}
+@media (max-width: 760px) {
+  .top-panel .top-actions2 { display: flex; flex-wrap: wrap; gap: 10px; }
+  .top-panel .top-actions2 .seg { width: auto; }
+  .top-panel .ta-account .btn { width: auto; }
+}
+@media (max-width: 640px) {
+  .top-panel { padding: 12px 12px 4px; }
+  .top-panel .topbar { gap: 10px; }
+  .top-panel .top-actions2 { padding-top: 10px; gap: 6px; }
+  .top-panel .tb-lang button { padding: 6px 9px; font-size: 12.5px; }
+  .top-panel .ta-account { margin-left: 0; }
+  .tabs2.attached { padding: 8px 10px 10px; }
+}

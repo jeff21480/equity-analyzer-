@@ -842,14 +842,22 @@ export default function App() {
   return (
     <div className="app" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
       {tab === "home" && (
+      <div className="top-panel">
       <header className="topbar">
-        <div className="brand">
-          <Logo />
-          <div>
-            <h1>Equity Analyzer</h1>
-            <div className="sub">{t.appSub}</div>
+        <div className="tb-row1">
+          <div className="brand">
+            <Logo />
+            <div>
+              <h1>Equity Analyzer</h1>
+              <div className="sub">{t.appSub}</div>
+            </div>
           </div>
-          {user && !demoOn && <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />}
+          {/* language: always visible in the top right corner */}
+          <div className="seg tb-lang" aria-label={t.langLabel}>
+            <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
+            <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
+            <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+          </div>
         </div>
         <div className="top-actions2">
           <div className="ta-group ta-ccy">
@@ -860,14 +868,12 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="ta-group ta-lang">
-            <span className="ta-label">{t.langLabel}</span>
-            <div className="seg big" aria-label={t.langLabel}>
-              <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
-              <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
-              <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+          {user && !demoOn && (
+            <div className="ta-group ta-morning">
+              <span className="ta-label">{lang === "en" ? "News" : sk("Zprávy")}</span>
+              <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />
             </div>
-          </div>
+          )}
           <div className="ta-group ta-eye">
             <span className="ta-label">{lang === "en" ? "Amounts" : sk("Částky")}</span>
             <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
@@ -903,14 +909,13 @@ export default function App() {
           )}
         </div>
       </header>
+      {/* markets strip + clocks only on the main page; other drawers open straight to their content */}
+      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
+      {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
+      </div>
       )}
 
-      {/* markets strip + clocks only on the main page; other drawers open straight to their content */}
-      {tab === "home" && <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />}
-
-      {tab === "home" && source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
-
-      <nav className="tabs2" ref={navRef}>
+      <nav className={`tabs2${tab === "home" ? " attached" : ""}`} ref={navRef}>
         {tabs.map((k) => (
           <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? sk("Po registraci zdarma") : "Free after sign-up") : undefined}>
             {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}
