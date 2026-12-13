@@ -49,9 +49,12 @@ export async function getFundamentals(symbols, prices = {}) {
         const data = await res.json();
         if (data && data.data) {
           fundLive = true;
-          // symbols the provider has no data for (e.g. European listings on the free plan) → estimate, marked demo
+          // symbols the provider has no data for (e.g. European listings on the free plan) → dividend estimate, marked demo;
+          // never a made-up earnings date (it moved every day and raised false "brzy zveřejní výsledky" alerts)
           const missing = list.filter((s) => !data.data[s]);
-          return { source: missing.length ? "partial" : "live", data: { ...demoFundamentals(missing, prices), ...data.data } };
+          const est = demoFundamentals(missing, prices);
+          for (const k of Object.keys(est)) est[k].nextEarnings = null;
+          return { source: missing.length ? "partial" : "live", data: { ...est, ...data.data } };
         }
       }
       fundLive = false;

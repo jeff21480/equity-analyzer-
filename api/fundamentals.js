@@ -54,7 +54,7 @@ export default async function handler(req, res) {
   const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40);
   if (finnhubKey()) {
     // Finnhub (free) for US stocks; others are left out → the app shows its estimate for them
-    const us = symbols.filter(isUsSymbol).slice(0, 20);
+    const us = symbols.filter(isUsSymbol).slice(0, 40);
     const got = await Promise.all(us.map((s) => fhOne(s).catch(() => null)));
     const data = Object.fromEntries(got.filter(Boolean).map((r) => [r.symbol, r]));
     res.setHeader("Cache-Control", Object.keys(data).length === symbols.length ? "s-maxage=43200, stale-while-revalidate=86400" : "no-store");

@@ -77,7 +77,8 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
       // only a move from today's session (before the exchange opens it's still yesterday's close)
       const ch = q && !q.demo && tradedToday(q) && Number.isFinite(q.price) && Number.isFinite(q.previousClose) && q.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN;
       if (s.held && Number.isFinite(ch) && Math.abs(ch) >= MOVE_STOCK) out.push({ key: `live:move:${s.ticker}:${tradeDay(q) || today}`, title: `${ch > 0 ? "🚀" : "📉"} ${s.ticker} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? sk("Vaše akcie se dnes výrazně pohnula.") : "Big move today.", stock });
-      const ne = fundamentals[s.symbol]?.nextEarnings || fundamentals[s.ticker]?.nextEarnings;
+      const fd = fundamentals[s.symbol] || fundamentals[s.ticker];
+      const ne = fd && !fd.demo ? fd.nextEarnings : null; // only real dates, never the demo estimate
       if (ne && ne >= today && ne <= in3) out.push({ key: `live:earn:${s.ticker}:${ne}`, title: `📣 ${s.ticker} ${ne === today ? "dnes" : "brzy"} zveřejní výsledky`, body: `Datum: ${ne.split("-").reverse().join(". ")}`, stock });
     }
     for (const [sym, name] of INDICES) {
