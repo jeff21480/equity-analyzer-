@@ -2573,7 +2573,7 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .top-panel .tb-lang button { padding: 7px 13px; font-size: 13.5px; font-weight: 600; }
 .top-panel .top-actions2 { justify-content: flex-start; padding-top: 12px; border-top: 1px solid var(--line); }
 .top-panel .ta-account { margin-left: auto; }
-.top-panel .mbar { margin: 0 0 14px; }
+.top-panel .mbar { margin: 0; }
 .top-panel .mbar-info { background: rgba(255,255,255,.035); }
 .top-panel .demo-note { margin: 10px 0 4px; }
 .tabs2.attached {

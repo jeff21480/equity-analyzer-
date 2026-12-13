@@ -843,8 +843,6 @@ export default function App() {
     <div className="app" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
       {tab === "home" && (
       <div className="top-panel">
-      {/* markets strip + clocks at the very top (main page only) */}
-      <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
       <header className="topbar">
         <div className="tb-row1">
           <div className="brand">
@@ -861,6 +859,7 @@ export default function App() {
             <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
           </div>
         </div>
+        <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
         <div className="top-actions2">
           <div className="ta-group ta-ccy">
             <span className="ta-label">{t.displayCcy}</span>
