@@ -914,7 +914,6 @@ export default function App() {
       </header>
       {/* markets strip + clocks only on the main page; other drawers open straight to their content */}
       <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
-      {source === "demo" && <div className="demo-note">{t.dataDemoTip}</div>}
       </div>
       )}
 
