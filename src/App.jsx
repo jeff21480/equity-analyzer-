@@ -874,6 +874,10 @@ export default function App() {
               <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />
             </div>
           )}
+          <div className="ta-group ta-bell">
+            <span className="ta-label">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>
+            <button className={`btn secondary small ib-hbtn${inboxOpen ? " on" : ""}`} aria-expanded={inboxOpen} onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen((o) => !o); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
+          </div>
           <div className="ta-group ta-eye">
             <span className="ta-label">{lang === "en" ? "Amounts" : sk("Částky")}</span>
             <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
@@ -891,7 +895,6 @@ export default function App() {
               <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : sk("Část cen je živá, zbytek ukázkový (limit datového tarifu).")) : ""}>
                 <span className="dot" /> {source === "live" ? t.dataLive : source === "partial" ? (lang === "en" ? "Partly live" : sk("Částečně živá")) : t.dataDemo}
               </span>
-              <button className="btn secondary small ib-hbtn" onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
               <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻</button>
             </div>
           </div>
@@ -937,7 +940,7 @@ export default function App() {
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
-        {tab === "home" && (!inboxHidden || inboxOpen || inbox.unread > 0) && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
             notes={notes}

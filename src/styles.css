@@ -2594,3 +2594,5 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
   .top-panel .ta-account { margin-left: 0; }
   .tabs2.attached { padding: 8px 10px 10px; }
 }
+.top-panel .ta-bell .ib-hbtn { position: relative; min-height: 40px; padding: 7px 13px; font-size: 16px; }
+.top-panel .ta-bell .ib-hbtn.on { border-color: rgba(250, 204, 21, .6); background: rgba(250, 204, 21, .12); }
