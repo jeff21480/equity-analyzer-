@@ -2559,7 +2559,8 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .mc-pill:hover { background: rgba(255,255,255,.09); }
 .mc-pill.has { border-color: rgba(42,168,255,.6); }
 .mc-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent2, #2aa8ff); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.modal.morning-card { max-width: 560px; width: calc(100% - 24px); max-height: 85vh; overflow: auto; margin-bottom: 0; }
+.modal.morning-card { max-width: 560px; width: calc(100% - 24px); max-height: 85vh; overflow: auto; margin-bottom: 0; background: linear-gradient(135deg, rgba(250,204,21,.08), rgba(99,102,241,.06)), linear-gradient(180deg, #171236, #0e0a26); }
+.modal-backdrop:has(> .morning-card) { background: rgba(3,2,10,.85); backdrop-filter: blur(3px); }
 @media (max-width: 520px) { .mc-pill .mc-pill-l { display: none; } .mc-pill { padding: 6px 9px; } }
 
 /* ---------- one top panel: header + clock + market strip + tabs (main page) ---------- */
@@ -2598,3 +2599,4 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .top-panel .ta-bell .ib-hbtn.on { border-color: rgba(42,168,255,.6); background: rgba(42,168,255,.12); }
 .manual-kind { margin: 4px 0 10px; display: flex; flex-wrap: wrap; width: auto; max-width: 100%; }
 .manual-kind button { flex: 1 1 auto; }
+.modal.morning-card .mc-tk { color: #b3a6ff; }
