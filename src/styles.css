@@ -2602,3 +2602,4 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .manual-kind { margin: 4px 0 10px; display: flex; flex-wrap: wrap; width: auto; max-width: 100%; }
 .manual-kind button { flex: 1 1 auto; }
 .modal.morning-card .mc-tk { color: #b3a6ff; }
+.tab-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #2a8cff; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; vertical-align: 1px; }

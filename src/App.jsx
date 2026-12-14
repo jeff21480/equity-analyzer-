@@ -472,7 +472,53 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invited]);
-  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen, extra: inviteNotes });
+  // new messages in the Community chat (from others, since the chat was last opened)
+  const [chatNew, setChatNew] = useState([]); // [{ id, at, body, nick }]
+  const [chatSeenAt, setChatSeenAt] = useState(() => { try { return localStorage.getItem("ea_chat_seen_v1") || ""; } catch { return ""; } });
+  useEffect(() => {
+    if (!user || !authConfigured()) { setChatNew([]); return; }
+    let alive = true;
+    const load = async () => {
+      const sb = await getSupabase();
+      if (!sb || !alive) return;
+      // first run: only messages from now on count as new
+      let since = chatSeenAt;
+      if (!since) { since = new Date().toISOString(); try { localStorage.setItem("ea_chat_seen_v1", since); } catch { /* ignore */ } setChatSeenAt(since); return; }
+      const { data } = await sb.from("chat_messages").select("id,user_id,body,created_at").gt("created_at", since).neq("user_id", user.id).order("created_at", { ascending: false }).limit(30);
+      if (!alive || !data) return;
+      const ids = [...new Set(data.map((m) => m.user_id))];
+      let nicks = {};
+      if (ids.length) {
+        const { data: ps } = await sb.from("community_profiles").select("user_id,nickname").in("user_id", ids);
+        nicks = Object.fromEntries((ps || []).map((x) => [x.user_id, x.nickname]));
+      }
+      if (alive) setChatNew(data.map((m) => ({ id: m.id, at: m.created_at, body: String(m.body || ""), nick: nicks[m.user_id] || "?" })));
+    };
+    load().catch(() => {});
+    const id = setInterval(() => load().catch(() => {}), 2 * 60_000);
+    const onFocus = () => load().catch(() => {});
+    window.addEventListener("focus", onFocus);
+    return () => { alive = false; clearInterval(id); window.removeEventListener("focus", onFocus); };
+  }, [user, chatSeenAt]);
+  // opening the Community tab = messages read
+  useEffect(() => {
+    if (tab !== "community" || !user) return;
+    const now = new Date().toISOString();
+    try { localStorage.setItem("ea_chat_seen_v1", now); } catch { /* ignore */ }
+    setChatSeenAt(now); setChatNew([]);
+  }, [tab, user]);
+  const chatNotes = useMemo(() => {
+    if (!chatNew.length) return inviteNotes;
+    const m = chatNew[0], n = chatNew.length, en = lang === "en";
+    const text = m.body.length > 90 ? m.body.slice(0, 90) + "…" : m.body;
+    return [...inviteNotes, {
+      key: `live:chat:${m.id}`,
+      title: en ? `💬 ${n} new message${n > 1 ? "s" : ""} in the Community` : n === 1 ? sk("💬 Nová zpráva v Komunitě") : sk`💬 ${n} ${n < 5 ? sk("nové zprávy") : sk("nových zpráv")} v Komunitě`,
+      body: `${m.nick}: ${text}`,
+      onClick: () => { setInboxOpen(false); goTab("community"); },
+    }];
+  }, [chatNew, inviteNotes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen, extra: chatNotes });
   // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
   const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
   const setInboxHidden = (v) => { setInboxHiddenRaw(v); try { localStorage.setItem("ea_inbox_hidden_v1", v ? "1" : "0"); } catch { /* private mode */ } };
@@ -919,7 +965,7 @@ export default function App() {
       <nav className={`tabs2${tab === "home" ? " attached" : ""}`} ref={navRef}>
         {tabs.map((k) => (
           <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? sk("Po registraci zdarma") : "Free after sign-up") : undefined}>
-            {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}
+            {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}{k === "community" && chatNew.length > 0 && tab !== "community" && <span className="tab-badge">{chatNew.length > 9 ? "9+" : chatNew.length}</span>}
           </button>
         ))}
       </nav>

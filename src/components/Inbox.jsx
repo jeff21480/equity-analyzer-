@@ -116,10 +116,10 @@ export default function InboxBar({ inbox, open, setOpen, onOpenStock, onHide, us
   const item = (x, isNew) => {
     const stock = x.stock || (x.ticker ? { ticker: x.ticker, symbol: x.ticker, name: x.ticker } : null);
     return (
-      <li key={x.key} className={`ib-item ${isNew ? "new" : ""} ${stock ? "click" : ""}`} onClick={() => stock && onOpenStock(stock)}>
+      <li key={x.key} className={`ib-item ${isNew ? "new" : ""} ${stock || x.onClick ? "click" : ""}`} onClick={() => (x.onClick ? x.onClick() : stock && onOpenStock(stock))}>
         <div className="ib-main"><b>{x.title}</b>{x.body && <span>{x.body}</span>}</div>
         {x.at && <span className="ib-when">{when(x.at)}</span>}
-        {stock && <span className="ib-go">›</span>}
+        {(stock || x.onClick) && <span className="ib-go">›</span>}
       </li>
     );
   };
