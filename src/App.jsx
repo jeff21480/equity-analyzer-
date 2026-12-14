@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
+import PfsBreakdown from "./components/PfsBreakdown.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -93,6 +94,7 @@ export default function App() {
   const [tab, setTab] = useState("home");
   const [openBroker, setOpenBroker] = useState(null);
   const [pfView, setPfView] = useState("stocks");
+  const [pfsOpen, setPfsOpen] = useState(null); // "closed" | "overall" | null – details under the summary tiles
   const [pfBroker, setPfBroker] = useState(null); // "Moje akcie" filtered to one broker (null = all) // "Moje portfolio" sub-tab: stocks | brokers
   const [realPortfolio, setRealPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   // "Ukázkové portfolio": made-up data shown to a user who has no statement yet – never saved or synced
@@ -830,6 +832,7 @@ export default function App() {
                 const overall = (Number.isFinite(total.pl) ? total.pl : 0) + (hasTrades ? realised : 0);
                 const cashNow = cashTotal(accs.map(([, acc]) => acc), baseCcy);
                 return (
+                  <>
                   <div className="pfs-grid pfs-grid6">
                     <div><span>{cz ? sk("Hodnota") : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
                       <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`, metals && `${metals} ${cz ? (metals === 1 ? sk("kov") : sk("kovy")) : "metals"}`].filter(Boolean).join(" · ")}</em>
@@ -839,13 +842,15 @@ export default function App() {
                       <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}{total.dayCount > 0 && total.dayCount < total.count && <span className="muted" title={cz ? sk("U ostatních pozic zatím nemáme dnešní cenu") : "No price for today yet for the rest"}> · {cz ? sk`z ${total.dayCount}/${total.count} pozic` : `${total.dayCount}/${total.count} pos.`}</span>}</em></div>
                     <div><span>{cz ? sk("Otevřené pozice") : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>
                       <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? sk("nerealizovaně") : "unrealised"}</em></div>
-                    {hasTrades && <div><span>{cz ? sk("Uzavřené obchody") : "Closed trades"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
+                    {hasTrades && <div className={`pfs-click${pfsOpen === "closed" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "closed"} onClick={() => setPfsOpen((v) => (v === "closed" ? null : "closed"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "closed" ? null : "closed"))}><span>{cz ? sk("Uzavřené obchody") : "Closed trades"} {pfsOpen === "closed" ? "▴" : "▾"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
                       <em>{cz ? sk("realizovaný zisk po poplatcích") : "realised, after fees"}</em></div>}
-                    <div className="pfs-overall"><span>{cz ? sk("Celkový výsledek") : "Overall result"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
+                    <div className={`pfs-overall pfs-click${pfsOpen === "overall" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "overall"} onClick={() => setPfsOpen((v) => (v === "overall" ? null : "overall"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "overall" ? null : "overall"))}><span>{cz ? sk("Celkový výsledek") : "Overall result"} {pfsOpen === "overall" ? "▴" : "▾"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
                       <em>{hasTrades ? (cz ? sk("otevřené + uzavřené") : "open + closed") : (cz ? sk("zatím jen otevřené") : "open only")}</em></div>
                     <div><span>{cz ? sk("Dividendy za rok") : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
                       <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? sk("výnos") : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? sk("měs.") : "mo"}${divDemo ? (cz ? sk(" · odhad") : " · est.") : ""}` : (cz ? sk("žádné dividendové akcie") : "no dividend payers")}</em></div>
                   </div>
+                  {pfsOpen && <PfsBreakdown mode={pfsOpen === "closed" && !hasTrades ? "overall" : pfsOpen} rows={rows} accs={accs} baseCcy={baseCcy} lang={lang} onClose={() => setPfsOpen(null)} />}
+                  </>
                 );
               })()}
               {!demoOn && <DivToday stocks={rows} baseCcy={baseCcy} lang={lang} />}
