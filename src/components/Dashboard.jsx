@@ -14,7 +14,7 @@ import { MyResults } from "./EarningsReport.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
-import { brokerColor, periodOf } from "../lib/brokerUi.js";
+import { brokerColor, periodOf, brokerOrder } from "../lib/brokerUi.js";
 import { buildRows } from "../lib/portfolio.js";
 import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
@@ -57,7 +57,7 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
   const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
   // "Dohromady" view: one block per broker (header with its value and result), not mixed together
   const listGroups = grouped
-    ? Object.keys(portfolio.brokers || {}).map((id) => {
+    ? brokerOrder(portfolio.brokers).map((id) => {
         const list = stocks.filter((r) => r.brokerIds[0] === id);
         const v = list.reduce((s, r) => s + (r.valueAcc || 0), 0);
         const pl = list.reduce((s, r) => s + (Number.isFinite(r.plAcc) ? r.plAcc : 0), 0);

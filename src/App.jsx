@@ -39,7 +39,7 @@ import { track, setUsageSkip } from "./lib/usage.js";
 import InstallPrompt from "./components/InstallPrompt.jsx";
 import Welcome from "./components/Welcome.jsx";
 import UpdateBanner from "./components/UpdateBanner.jsx";
-import { brokerColor } from "./lib/brokerUi.js";
+import { brokerColor, brokerOrder } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import WhyApp from "./components/WhyApp.jsx";
@@ -700,9 +700,9 @@ export default function App() {
 
   const brokerCount = Object.keys(portfolio.brokers || {}).length;
   // one broker at a time by default (the first one); "all" = Dohromady (each broker in its own block)
-  const pfIds = Object.keys(portfolio.brokers || {});
+  const pfIds = brokerOrder(portfolio.brokers);
   // an opened broker detail (e.g. Revolut) drives the summary bar, so its tiles match the statement below
-  const pfSel = openBroker && portfolio.brokers?.[openBroker] ? openBroker : pfBroker === "all" && pfIds.length > 1 ? "all" : pfBroker && portfolio.brokers?.[pfBroker] ? pfBroker : pfIds[0] || null;
+  const pfSel = openBroker && portfolio.brokers?.[openBroker] ? openBroker : pfBroker === "all" && pfIds.length > 1 ? "all" : pfBroker && portfolio.brokers?.[pfBroker] ? pfBroker : pfIds.length > 1 ? "all" : pfIds[0] || null; // default: all brokers together
   const pfBrokerOk = pfSel && pfSel !== "all";
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfSel]: portfolio.brokers[pfSel] } } : portfolio;
   const hasBrokers = brokerCount > 0;
@@ -740,7 +740,7 @@ export default function App() {
   } // broker waiting for "Skutečně odebrat"
   const pfHeader = tab === "dashboard" && hasBrokers ? ((actions, extra) => {
           const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorsAll, riskOverrides);
-          const brokerIds = Object.keys(portfolio.brokers || {});
+          const brokerIds = brokerOrder(portfolio.brokers);
           const tickers = new Map();
           // "krypto" = real coins only; bitcoin miners / treasury firms (MSTR, IREN…) are stocks even in the crypto sector
           const coin = (r) => /crypt/i.test(r.category || "") || /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC)([-/.]?(USDT?|EUR|USD|CRYPTO|CC))?$/i.test(r.ticker);
@@ -792,13 +792,13 @@ export default function App() {
               </div>
               <div className="pfs-brokers">
                 <span className="muted small">{brokerIds.length > 1 ? (cz ? sk("Broker:") : "Broker:") : (cz ? sk("Z brokera:") : "From:")}</span>
+                {brokerIds.length > 1 && <button className={`pfs-all ${pfSel === "all" ? "on" : ""}`} onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker("all"); }} title={cz ? sk("Všichni brokeři dohromady – každý ve svém bloku") : "All brokers – each in its own block"}>Σ {cz ? sk("Dohromady") : "Together"}</button>}
                 {brokerIds.map((id) => (
                   <span key={id} className={`pfs-chip ${pfSel === id ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
                     <button onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker(id); }}><i /> {brokerById(id)?.name || id}</button>
                     <button className="pfs-x" title={cz ? sk("Odebrat brokera") : "Remove broker"} aria-label={cz ? sk`Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
                   </span>
                 ))}
-                {brokerIds.length > 1 && <button className={`pfs-all ${pfSel === "all" ? "on" : ""}`} onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker("all"); }} title={cz ? sk("Všichni brokeři dohromady – každý ve svém bloku") : "All brokers – each in its own block"}>Σ {cz ? sk("Dohromady") : "Together"}</button>}
                 <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
                 <span className="pfs-upload">
                 {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (

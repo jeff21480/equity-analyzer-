@@ -14,3 +14,8 @@ export function tradeCurrency(t) {
   const suf = (String(t.brokerSymbol || t.ticker || "").split(".")[1] || "").toUpperCase();
   return SUFFIX_CCY[suf] || null;
 }
+
+// brokers ordered by number of positions (most first); ties keep the order they were added in
+export function brokerOrder(brokers) {
+  return Object.entries(brokers || {}).map(([id, a], i) => [id, (a?.positions || []).length, i]).sort((x, y) => y[1] - x[1] || x[2] - y[2]).map((x) => x[0]);
+}
