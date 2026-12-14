@@ -3,6 +3,7 @@ import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import PfsBreakdown from "./components/PfsBreakdown.jsx";
+import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -837,6 +838,7 @@ export default function App() {
                 const cashNow = cashTotal(accs.map(([, acc]) => acc), baseCcy);
                 return (
                   <>
+                  <YtdBar portfolio={pfPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} year={curYear} hasTrades={hasTrades} />
                   <div className="pfs-grid pfs-grid6">
                     <div><span>{cz ? sk("Hodnota") : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
                       <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`, metals && `${metals} ${cz ? (metals === 1 ? sk("kov") : sk("kovy")) : "metals"}`].filter(Boolean).join(" · ")}</em>
