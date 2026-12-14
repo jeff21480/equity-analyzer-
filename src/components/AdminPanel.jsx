@@ -77,6 +77,15 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [people, setPeople] = useState(null);
   // "Aktivní právě teď / dnes / za 7 dní" → who it was (window in hours; null = closed)
   const [activeWin, setActiveWin] = useState(null);
+  const [pfCount, setPfCount] = useState(null); // users with an uploaded portfolio (tile number)
+  useEffect(() => { (async () => {
+    try {
+      const sb = await getSupabase();
+      const token = (await sb.auth.getSession())?.data?.session?.access_token;
+      const d = await fetch("/api/push?action=users", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+      if (Array.isArray(d.users)) setPfCount(d.users.filter((u) => u.positions > 0).length);
+    } catch { /* tile shows "—" */ }
+  })(); }, []);
   const [peopleErr, setPeopleErr] = useState("");
   const [usage, setUsage] = useState([]); // null = table missing (usage.sql not run yet)
   const [errs, setErrs] = useState([]); // null = table missing (SQL not run yet) // null = closed, "loading", "error", [] = list
@@ -191,6 +200,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
     [cz ? sk("Aktivní dnes") : "Active today", stats.active1, cz ? sk("posledních 24 h") : "last 24 h", 24],
     [cz ? sk("Aktivní za 7 dní") : "Active in 7 days", stats.active7, null, 168],
     [cz ? sk("Noví za 7 dní") : "New in 7 days", stats.new7],
+    [cz ? sk("S nahraným portfoliem") : "With a portfolio", Array.isArray(people) ? people.filter((u) => u.positions > 0).length : pfCount, null, "pf"],
   ] : [];
   const list = msgs.filter((m) => showDone || !m.done);
 
@@ -227,7 +237,23 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
           </div>
         )}
         {activeWin && !Array.isArray(people) && people !== "error" && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
-        {activeWin && Array.isArray(people) && (() => {
+        {activeWin === "pf" && Array.isArray(people) && (() => {
+          const withPf = people.filter((u) => u.positions > 0).sort((a, b) => b.positions - a.positions);
+          const without = people.filter((u) => !(u.positions > 0));
+          const bk = (u) => (u.brokers || []).map((b) => (b === "manual" ? (cz ? sk("ručně") : "manual") : brokerById(b)?.name || b)).join(", ");
+          return (
+            <div className="admin-users admin-active">
+              <div className="muted tiny">{cz ? sk`Nahrané portfolio: ${withPf.length} z ${people.length}` : `With a portfolio: ${withPf.length} of ${people.length}`}</div>
+              {!withPf.length ? <p className="muted small">{cz ? sk("Zatím nikdo.") : "Nobody yet."}</p> : (
+                <ul>{withPf.map((u) => (
+                  <li key={u.id || u.email}><b>{u.email}</b> <span className="muted tiny">· 📊 {bk(u)} · {cz ? sk`${u.positions} pozic` : `${u.positions} positions`}</span></li>
+                ))}</ul>
+              )}
+              {without.length > 0 && <div className="muted tiny" style={{ marginTop: 8 }}>{cz ? sk("Bez portfolia:") : "No portfolio:"} {without.map((u) => u.email).join(", ")}</div>}
+            </div>
+          );
+        })()}
+        {activeWin && activeWin !== "pf" && Array.isArray(people) && (() => {
           const last = (u) => [u.lastSync, u.lastSignIn].filter(Boolean).sort().pop() || null;
           const from = Date.now() - activeWin * 3_600_000;
           const act = people.filter((u) => last(u) && new Date(last(u)).getTime() > from).sort((a, b) => String(last(b)).localeCompare(String(last(a))));
