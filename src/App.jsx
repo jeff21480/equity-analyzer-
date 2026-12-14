@@ -698,7 +698,8 @@ export default function App() {
   const brokerCount = Object.keys(portfolio.brokers || {}).length;
   // one broker at a time by default (the first one); "all" = Dohromady (each broker in its own block)
   const pfIds = Object.keys(portfolio.brokers || {});
-  const pfSel = pfBroker === "all" && pfIds.length > 1 ? "all" : pfBroker && portfolio.brokers?.[pfBroker] ? pfBroker : pfIds[0] || null;
+  // an opened broker detail (e.g. Revolut) drives the summary bar, so its tiles match the statement below
+  const pfSel = openBroker && portfolio.brokers?.[openBroker] ? openBroker : pfBroker === "all" && pfIds.length > 1 ? "all" : pfBroker && portfolio.brokers?.[pfBroker] ? pfBroker : pfIds[0] || null;
   const pfBrokerOk = pfSel && pfSel !== "all";
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfSel]: portfolio.brokers[pfSel] } } : portfolio;
   const hasBrokers = brokerCount > 0;
