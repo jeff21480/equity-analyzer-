@@ -1040,6 +1040,13 @@ export default function App() {
               brokers: Object.fromEntries(Object.entries(p.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).filter((x) => x.ticker !== ticker) }])),
             }));
             toast(lang === "en" ? `${ticker} removed` : sk`${ticker} odebrána z portfolia`);
+          }} onAvgChange={(brokerId, r, v) => {
+            const avg = Number(String(v).replace(/\s/g, "").replace(",", "."));
+            if (!Number.isFinite(avg) || avg <= 0) { toast(lang === "en" ? "Enter a number, e.g. 85.50" : sk("Zadejte číslo, např. 85,50")); return; }
+            const key = r.brokerSymbol || r.ticker;
+            setPortfolio((p) => { const acc = p.brokers?.[brokerId]; if (!acc) return p;
+              return { ...p, brokers: { ...p.brokers, [brokerId]: { ...acc, positions: (acc.positions || []).map((x) => ((x.brokerSymbol || x.ticker) === key || x.ticker === r.ticker ? { ...x, avgPrice: avg, avgManual: true, investedAcc: undefined } : x)) } } }; });
+            toast(lang === "en" ? `${r.ticker}: purchase price saved` : sk`${r.ticker}: nákupní cena uložena`);
           }} onOpenBroker={(id) => openBrokerDetail(id)} onOpen={openDetail} portfolio={pfPortfolio} quotes={quotes} sectorOverrides={sectorsAll} riskOverrides={riskOverrides} watchTickers={watchTickers} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dashboard" && (!hasBrokers || pfView === "brokers" || openBroker) && (

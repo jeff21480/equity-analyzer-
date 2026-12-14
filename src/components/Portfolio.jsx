@@ -259,7 +259,7 @@ function setAvg(setPortfolio, brokerId, symbol, value) {
   if (!Number.isFinite(avg) || avg <= 0) return;
   setPortfolio((p) => {
     const acc = p.brokers[brokerId];
-    const positions = acc.positions.map((x) => ((x.brokerSymbol || x.ticker) === symbol ? { ...x, avgPrice: avg, investedAcc: undefined } : x));
+    const positions = acc.positions.map((x) => ((x.brokerSymbol || x.ticker) === symbol ? { ...x, avgPrice: avg, avgManual: true, investedAcc: undefined } : x));
     return { ...p, brokers: { ...p.brokers, [brokerId]: { ...acc, positions } } };
   });
 }

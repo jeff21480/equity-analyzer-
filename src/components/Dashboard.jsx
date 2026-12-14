@@ -21,13 +21,21 @@ import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
 
-export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
   const cash = cashTotal(Object.values(portfolio.brokers || {}), baseCcy);
   const sectorsCash = withCash(sectors, cash);
 
+  // statement without a purchase price (e.g. Tastytrade, bought before the uploaded months) → type it in
+  const askAvg = (e, r) => {
+    e.stopPropagation();
+    const v = window.prompt(lang === "en" ? `Purchase price of ${r.ticker} per share (${r.currency})` : sk`Nákupní cena ${r.ticker} za 1 kus (${r.currency})`);
+    if (v != null && String(v).trim()) onAvgChange(r.brokerIds[0], r, v);
+  };
+  const canAsk = (r) => !Number.isFinite(r.buyPrice) && onAvgChange && r.brokerIds.length === 1;
+  const fillBtn = (r) => <button className="pf-fill-avg" onClick={(e) => askAvg(e, r)} title={lang === "en" ? "The statement has no purchase price – type it in" : sk("Výpis nákupní cenu neobsahuje – zadejte ji")}>✏️ {lang === "en" ? "add" : sk("doplnit")}</button>;
   // merge same ticker held at several brokers
   const byTicker = new Map();
   for (const r of rows) {
@@ -137,7 +145,7 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
                           <span className={`wl3-chg ${tone(r.dayChangePct)}`}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "+" : ""}${fmtPct(r.dayChangePct, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
                           {Number.isFinite(r.dayChangeAcc) && <span className={`pf-m-day ${tone(r.dayChangeAcc)}`}>{fmtSignedMoney(r.dayChangeAcc, baseCcy, lang, 0)}</span>}
                         </div>
-                        <div className="pf-m-meta">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")} · {fmtMoney(r.price, r.currency, lang)} · {lang === "en" ? "bought" : sk("nákup")} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>
+                        <div className="pf-m-meta">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")} · {fmtMoney(r.price, r.currency, lang)} · {lang === "en" ? "bought" : sk("nákup")} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : canAsk(r) ? fillBtn(r) : "—"}</div>
                       </div>
                       <div className="pf-m-right">
                         <b>{fmtMoney(r.valueAcc, baseCcy, lang, 0)}</b>
@@ -151,7 +159,7 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
                       <div className="sub pf-name" title={r.name}>{cleanName(r.name, r.ticker)}</div>
                       <div className="sub pf-qty">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")}</div>
                     </div>
-                    <div className="pf-c-buy pf-num">{Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, r.currency, lang) : "—"}</div>
+                    <div className="pf-c-buy pf-num">{Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, r.currency, lang) : canAsk(r) ? fillBtn(r) : "—"}</div>
                     <div className="pf-c-num pf-num pf-cell-price">
                       <div>{fmtMoney(r.price, r.currency, lang)}</div>
                       <div className="sub pf-buy-m">{lang === "en" ? "bought" : sk("nákup")} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : "—"}</div>

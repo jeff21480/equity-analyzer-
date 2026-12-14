@@ -3,6 +3,13 @@ import { mergeTrades } from "./trades.js";
 import { reportError } from "./errlog.js";
 import { track } from "./usage.js";
 
+// a purchase price typed in by hand survives a new statement that still has none for that position
+function keepManualAvg(prevPositions, positions) {
+  const man = new Map((prevPositions || []).filter((x) => x.avgManual && Number.isFinite(x.avgPrice)).map((x) => [x.brokerSymbol || x.ticker, x.avgPrice]));
+  if (!man.size) return positions;
+  return positions.map((x) => (!Number.isFinite(x.avgPrice) && man.has(x.brokerSymbol || x.ticker) ? { ...x, avgPrice: man.get(x.brokerSymbol || x.ticker), avgManual: true, investedAcc: undefined } : x));
+}
+
 // Parses a statement file and merges it into the portfolio. Returns the parse result.
 export async function importStatement(b, file, setPortfolio) {
   const ext = (Array.isArray(file) ? file : [file]).map((f) => (String(f?.name || "").split(".").pop() || "?").toLowerCase()).join("+");
@@ -30,7 +37,7 @@ export async function importStatement(b, file, setPortfolio) {
           brokers: {
             ...p.brokers,
             [b.id]: {
-              ...prev, accountCurrency: full.accountCurrency, positions: full.positions, reportDate: full.reportDate, cash: full.cash || null,
+              ...prev, accountCurrency: full.accountCurrency, positions: keepManualAvg(prev.positions, full.positions), reportDate: full.reportDate, cash: full.cash || null,
               fileName: safeName, trades: full.trades, statements, isinMap, importedAt: new Date().toISOString(),
             },
           },
@@ -44,7 +51,7 @@ export async function importStatement(b, file, setPortfolio) {
         [b.id]: {
           ...prev,
           ...(newer || !prev.positions
-            ? { accountCurrency: res.accountCurrency, positions: res.positions, reportDate: res.reportDate, cash: res.cash || null, fileName: safeName }
+            ? { accountCurrency: res.accountCurrency, positions: keepManualAvg(prev.positions, res.positions), reportDate: res.reportDate, cash: res.cash || null, fileName: safeName }
             : {}),
           accountCurrency: prev.accountCurrency || res.accountCurrency,
           trades: mergeTrades(prev.trades, res.trades || []),

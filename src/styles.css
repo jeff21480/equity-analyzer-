@@ -2638,3 +2638,5 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .ytd-bar .ytd-year{color:var(--muted,#9aa3b2)}
 .ytd-bar .ytd-year b{color:inherit;filter:brightness(1.3)}
 .ytd-bar .ytd-vs{color:inherit}.ytd-bar .ytd-vs b.up{color:var(--up,#22c55e)}.ytd-bar .ytd-vs b.down{color:var(--down,#ef4444)}
+.pf-fill-avg{border:1px dashed rgba(167,139,250,.7);background:rgba(124,58,237,.15);color:#c4b5fd;border-radius:8px;padding:2px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pf-fill-avg:hover{background:rgba(124,58,237,.3)}
