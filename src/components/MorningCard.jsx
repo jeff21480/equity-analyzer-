@@ -17,6 +17,14 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
   const [days, setDays] = useState(null); // null = loading, [{ date, items }] newest first
   const [pick, setPick] = useState(0);
   const [news, setNews] = useState(null); // manual headlines: null, "busy", {}
+  // the date whose news was already opened → no badge for the rest of that day
+  const [readDay, setReadDay] = useState(() => { try { return localStorage.getItem("ea_morning_read_v1") || ""; } catch { return ""; } });
+  const pragueDay = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" });
+  useEffect(() => {
+    if (!open || !days?.length || days[0].date !== pragueDay || readDay === pragueDay) return;
+    try { localStorage.setItem("ea_morning_read_v1", pragueDay); } catch { /* private mode */ }
+    setReadDay(pragueDay);
+  }, [open, days, pragueDay, readDay]);
 
   const held = useMemo(() => {
     const m = new Map();
@@ -71,7 +79,7 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
     : [];
   const holding = (tk) => held.find((p) => p.ticker === tk || String(p.symbol || "").split(".")[0] === tk);
 
-  const fresh1 = isToday && n > 0;
+  const fresh1 = isToday && n > 0 && readDay !== pragueDay;
   return (
     <>
       <button className={`mc-pill${fresh1 ? " has" : ""}`} onClick={toggle} aria-expanded={open} title={summary}>
