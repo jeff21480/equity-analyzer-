@@ -824,7 +824,11 @@ export default function App() {
               {(() => {
                 // realised P/L from closed trades (net after fees, base currency) and dividends per year
                 const accs = Object.entries(pfPortfolio.brokers || {});
-                const realised = accs.reduce((sum, [, acc]) => { const k = fxRate(acc.accountCurrency, baseCcy); return sum + (acc.trades || []).reduce((t, x) => t + (Number.isFinite(x.pl) ? x.pl * k : 0), 0); }, 0);
+                // the tiles show THIS year (closed trades sold this year); all years are in the breakdown below
+                const curYear = new Date().getFullYear();
+                const inYear = (x) => String(x.closeTime || "").slice(0, 4) === String(curYear);
+                const realisedAll = accs.reduce((sum, [, acc]) => { const k = fxRate(acc.accountCurrency, baseCcy); return sum + (acc.trades || []).reduce((t, x) => t + (Number.isFinite(x.pl) ? x.pl * k : 0), 0); }, 0);
+                const realised = accs.reduce((sum, [, acc]) => { const k = fxRate(acc.accountCurrency, baseCcy); return sum + (acc.trades || []).filter(inYear).reduce((t, x) => t + (Number.isFinite(x.pl) ? x.pl * k : 0), 0); }, 0);
                 const hasTrades = accs.some(([, acc]) => (acc.trades || []).length);
                 const divs = dividendRows(rows, fundamentals);
                 const divYear = divs.reduce((t, r) => t + (r.annual || 0), 0);
@@ -842,14 +846,14 @@ export default function App() {
                       <em className={tone(total.day)}>{fmtSignedMoney(total.day, baseCcy, lang, 0)}{total.dayCount > 0 && total.dayCount < total.count && <span className="muted" title={cz ? sk("U ostatních pozic zatím nemáme dnešní cenu") : "No price for today yet for the rest"}> · {cz ? sk`z ${total.dayCount}/${total.count} pozic` : `${total.dayCount}/${total.count} pos.`}</span>}</em></div>
                     <div><span>{cz ? sk("Otevřené pozice") : "Open positions"}</span><b className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}</b>
                       <em className={tone(total.plPct)}>{fmtPct(total.plPct, lang)} {cz ? sk("nerealizovaně") : "unrealised"}</em></div>
-                    {hasTrades && <div className={`pfs-click${pfsOpen === "closed" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "closed"} onClick={() => setPfsOpen((v) => (v === "closed" ? null : "closed"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "closed" ? null : "closed"))}><span>{cz ? sk("Uzavřené obchody") : "Closed trades"} {pfsOpen === "closed" ? "▴" : "▾"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
-                      <em>{cz ? sk("realizovaný zisk po poplatcích") : "realised, after fees"}</em></div>}
-                    <div className={`pfs-overall pfs-click${pfsOpen === "overall" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "overall"} onClick={() => setPfsOpen((v) => (v === "overall" ? null : "overall"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "overall" ? null : "overall"))}><span>{cz ? sk("Celkový výsledek") : "Overall result"} {pfsOpen === "overall" ? "▴" : "▾"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
-                      <em>{hasTrades ? (cz ? sk("otevřené + uzavřené") : "open + closed") : (cz ? sk("zatím jen otevřené") : "open only")}</em></div>
+                    {hasTrades && <div className={`pfs-click${pfsOpen === "closed" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "closed"} onClick={() => setPfsOpen((v) => (v === "closed" ? null : "closed"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "closed" ? null : "closed"))}><span>{cz ? sk("Uzavřené obchody") : "Closed trades"} {curYear} {pfsOpen === "closed" ? "▴" : "▾"}</span><b className={tone(realised)}>{fmtSignedMoney(realised, baseCcy, lang, 0)}</b>
+                      <em>{cz ? sk("prodeje letos, po poplatcích") : "sold this year, after fees"}</em></div>}
+                    <div className={`pfs-overall pfs-click${pfsOpen === "overall" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "overall"} onClick={() => setPfsOpen((v) => (v === "overall" ? null : "overall"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "overall" ? null : "overall"))}><span>{cz ? sk("Celkový výsledek") : "Overall result"} {hasTrades ? curYear : ""} {pfsOpen === "overall" ? "▴" : "▾"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
+                      <em>{hasTrades ? (cz ? sk("otevřené + uzavřené letos") : "open + closed this year") : (cz ? sk("zatím jen otevřené") : "open only")}</em></div>
                     <div><span>{cz ? sk("Dividendy za rok") : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
                       <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? sk("výnos") : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? sk("měs.") : "mo"}${divDemo ? (cz ? sk(" · odhad") : " · est.") : ""}` : (cz ? sk("žádné dividendové akcie") : "no dividend payers")}</em></div>
                   </div>
-                  {pfsOpen && <PfsBreakdown mode={pfsOpen === "closed" && !hasTrades ? "overall" : pfsOpen} rows={rows} accs={accs} baseCcy={baseCcy} lang={lang} onClose={() => setPfsOpen(null)} portfolio={portfolio} taxLocked={premiumLocked} />}
+                  {pfsOpen && <PfsBreakdown mode={pfsOpen === "closed" && !hasTrades ? "overall" : pfsOpen} rows={rows} accs={accs} baseCcy={baseCcy} lang={lang} onClose={() => setPfsOpen(null)} portfolio={portfolio} taxLocked={premiumLocked} year={curYear} realisedAll={realisedAll} />}
                   </>
                 );
               })()}

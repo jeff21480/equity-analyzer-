@@ -2632,3 +2632,5 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .pfs-taxres.ok { background: rgba(61,220,132,.10); border: 1px solid rgba(61,220,132,.3); }
 .pfs-taxres.pay { background: rgba(255,170,60,.10); border: 1px solid rgba(255,170,60,.35); }
 .pfs-taxbtn { margin-top: 4px; }
+.pfs-yr { margin-left: auto; } .pfs-yr button { padding: 4px 10px; font-size: 13px; }
+.pfs-all { background: rgba(255,255,255,.02); }

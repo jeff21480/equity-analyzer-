@@ -8,24 +8,29 @@ import { sk } from "../lib/tr.js";
 
 const base = (t) => String(t || "?").replace(/\.(US)$/i, "");
 
-export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang, onClose, portfolio, taxLocked = false }) {
+export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang, onClose, portfolio, taxLocked = false, year, realisedAll }) {
   const cz = lang !== "en";
-  const trades = useMemo(() => accs.flatMap(([, acc]) => {
+  const [allYears, setAllYears] = useState(false); // closed-trades list: this year (default) or all years
+  const tradesAll = useMemo(() => accs.flatMap(([, acc]) => {
     const k = fxRate(acc.accountCurrency, baseCcy);
     return (acc.trades || []).filter((x) => Number.isFinite(x.pl)).map((x) => ({ ...x, plB: x.pl * k }));
   }), [accs, baseCcy]);
+  const yearTrades = useMemo(() => (year ? tradesAll.filter((x) => String(x.closeTime || "").slice(0, 4) === String(year)) : tradesAll), [tradesAll, year]);
   const m = (v) => fmtMoney(v, baseCcy, lang, 0), sm = (v) => fmtSignedMoney(v, baseCcy, lang, 0);
   const day = (iso) => (iso ? new Date(iso).toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { day: "numeric", month: "numeric", year: "2-digit" }) : "—");
   const sum = (a) => a.reduce((t, x) => t + x, 0);
 
   if (mode === "closed") {
+    const trades = allYears ? tradesAll : yearTrades;
     const by = new Map();
     for (const x of trades) { const t = base(x.ticker); const g = by.get(t) || { t, name: x.name || t, list: [] }; g.list.push(x); by.set(t, g); }
     const groups = [...by.values()].map((g) => ({ ...g, pl: sum(g.list.map((x) => x.plB)), win: g.list.filter((x) => x.plB > 0).length }))
       .sort((a, b) => b.pl - a.pl);
     return (
       <div className="pfs-detail">
-        <div className="pfs-dhead"><b>{cz ? sk("Uzavřené obchody podle akcií") : "Closed trades by stock"}</b><button className="wl-x" onClick={onClose} aria-label="×">×</button></div>
+        <div className="pfs-dhead"><b>{cz ? sk("Uzavřené obchody podle akcií") : "Closed trades by stock"}</b>
+          {year && <div className="seg pfs-yr"><button className={!allYears ? "active" : ""} onClick={() => setAllYears(false)}>{year}</button><button className={allYears ? "active" : ""} onClick={() => setAllYears(true)}>{cz ? sk("Všechny roky") : "All years"}</button></div>}
+          <button className="wl-x" onClick={onClose} aria-label="×">×</button></div>
         {groups.length > 0 && (() => { const up = trades.filter((x) => x.plB > 0), dn = trades.filter((x) => x.plB < 0); return (
           <div className="small pfs-csum">{cz ? sk`${trades.length} obchodů` : `${trades.length} trades`} · <span className="up">{cz ? sk`${up.length} ziskových` : `${up.length} won`} {sm(sum(up.map((x) => x.plB)))}</span> · <span className="down">{cz ? sk`${dn.length} ztrátových` : `${dn.length} lost`} {sm(sum(dn.map((x) => x.plB)))}</span> · <b className={tone(sum(trades.map((x) => x.plB)))}>{cz ? sk("rozdíl") : "net"} {sm(sum(trades.map((x) => x.plB)))}</b></div>); })()}
         {!groups.length ? <p className="muted small">{cz ? sk("Zatím žádné uzavřené obchody.") : "No closed trades yet."}</p> : (
@@ -53,7 +58,8 @@ export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang
     );
   }
 
-  // overall
+  // overall (this year's closed trades + open positions now); all years in the box at the bottom
+  const trades = yearTrades;
   const open = rows.filter((r) => Number.isFinite(r.plAcc));
   const oUp = open.filter((r) => r.plAcc > 0), oDn = open.filter((r) => r.plAcc < 0);
   const cUp = trades.filter((x) => x.plB > 0), cDn = trades.filter((x) => x.plB < 0);
@@ -64,7 +70,7 @@ export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang
   const row = (label, n, v, cls) => <div className="pfs-line"><span>{label}{n != null && <small className="muted"> · {n}×</small>}</span><b className={cls ?? tone(v)}>{sm(v)}</b></div>;
   return (
     <div className="pfs-detail">
-      <div className="pfs-dhead"><b>{cz ? sk("Jak se skládá celkový výsledek") : "How the overall result adds up"}</b><button className="wl-x" onClick={onClose} aria-label="×">×</button></div>
+      <div className="pfs-dhead"><b>{cz ? sk("Jak se skládá celkový výsledek") : "How the overall result adds up"}{year && tradesAll.length ? ` ${year}` : ""}</b><button className="wl-x" onClick={onClose} aria-label="×">×</button></div>
       <div className="pfs-cols">
         <div className="pfs-box">
           <div className="pfs-ttl">📂 {cz ? sk("Otevřené pozice (zatím na papíře)") : "Open positions (on paper)"}</div>
@@ -72,8 +78,8 @@ export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang
           {row(cz ? sk("V mínusu") : "In loss", oDn.length, o.dn)}
           <div className="pfs-sum">{row(cz ? sk("Celkem otevřené") : "Open total", null, oTot)}</div>
         </div>
-        {trades.length > 0 && <div className="pfs-box">
-          <div className="pfs-ttl">✅ {cz ? sk("Uzavřené obchody (skutečně vydělané)") : "Closed trades (realised)"}</div>
+        {tradesAll.length > 0 && <div className="pfs-box">
+          <div className="pfs-ttl">✅ {cz ? sk("Uzavřené obchody (skutečně vydělané)") : "Closed trades (realised)"}{year ? ` ${year}` : ""}</div>
           {row(cz ? sk("Ziskové obchody") : "Winning trades", cUp.length, c.up)}
           {row(cz ? sk("Ztrátové obchody") : "Losing trades", cDn.length, c.dn)}
           <div className="pfs-sum">{row(cz ? sk("Celkem uzavřené") : "Closed total", null, cTot)}</div>
@@ -81,9 +87,21 @@ export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang
         </div>}
       </div>
       <div className="pfs-total">
-        <span>{cz ? sk("Celkový výsledek") : "Overall result"} = {sm(oTot)} {cz ? sk("(otevřené)") : "(open)"}{trades.length ? ` ${cTot < 0 ? "−" : "+"} ${m(Math.abs(cTot))} ${cz ? sk("(uzavřené)") : "(closed)"}` : ""}</span>
+        <span>{cz ? sk("Celkový výsledek") : "Overall result"} = {sm(oTot)} {cz ? sk("(otevřené)") : "(open)"}{tradesAll.length ? ` ${cTot < 0 ? "−" : "+"} ${m(Math.abs(cTot))} ${cz ? sk("(uzavřené)") : "(closed)"}${year ? ` ${year}` : ""}` : ""}</span>
         <b className={tone(oTot + cTot)}>{sm(oTot + cTot)}</b>
       </div>
+      {year && tradesAll.length > 0 && (() => {
+        const all = Number.isFinite(realisedAll) ? realisedAll : sum(tradesAll.map((x) => x.plB));
+        const ys = [...new Set(tradesAll.map((x) => String(x.closeTime || "").slice(0, 4)).filter(Boolean))].sort();
+        return (
+          <div className="pfs-box pfs-all">
+            <div className="pfs-ttl">📚 {cz ? sk("Za všechny roky") : "All years"} <small className="muted">({ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : ys[0]})</small></div>
+            {row(cz ? sk("Uzavřené obchody celkem") : "Closed trades total", tradesAll.length, all)}
+            {row(cz ? sk("Otevřené pozice teď") : "Open positions now", null, oTot)}
+            <div className="pfs-sum">{row(cz ? sk("Celkový výsledek za všechny roky") : "Overall, all years", null, all + oTot)}</div>
+          </div>
+        );
+      })()}
       {portfolio && <TaxPart portfolio={portfolio} lang={lang} locked={taxLocked} />}
       <p className="muted tiny">{cz ? sk("Otevřené pozice se mění s cenou – zisk nebo ztráta je skutečná až po prodeji. Uzavřené obchody jsou po poplatcích.") : "Open positions change with the price; closed trades are after fees."}</p>
     </div>
