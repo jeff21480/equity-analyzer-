@@ -28,6 +28,17 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
     const t = setTimeout(() => window.print(), 150);
     return () => { clearTimeout(t); window.removeEventListener("afterprint", done); document.body.classList.remove("printing-tax"); document.title = title; };
   }, [printing]);
+  // "Stáhnout PDF" from the overall-result breakdown at the top of the page
+  useEffect(() => {
+    const h = (e) => {
+      if (e.detail) e.detail.handled = true;
+      if (locked) { window.dispatchEvent(new Event("ea-premium")); return; }
+      const y = e.detail?.year ?? year;
+      setYear(y); setPrinting({ r: taxReport(portfolio, y), year: y });
+    };
+    window.addEventListener("ea-tax-pdf", h);
+    return () => window.removeEventListener("ea-tax-pdf", h);
+  }, [portfolio, locked, year]);
   const hasTrades = Object.values(portfolio.brokers || {}).some((a) => (a.trades || []).length);
   if (!hasTrades && !archive.length) return null;
   const r = taxReport(portfolio, year);

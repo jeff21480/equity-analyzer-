@@ -849,7 +849,7 @@ export default function App() {
                     <div><span>{cz ? sk("Dividendy za rok") : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
                       <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? sk("výnos") : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? sk("měs.") : "mo"}${divDemo ? (cz ? sk(" · odhad") : " · est.") : ""}` : (cz ? sk("žádné dividendové akcie") : "no dividend payers")}</em></div>
                   </div>
-                  {pfsOpen && <PfsBreakdown mode={pfsOpen === "closed" && !hasTrades ? "overall" : pfsOpen} rows={rows} accs={accs} baseCcy={baseCcy} lang={lang} onClose={() => setPfsOpen(null)} />}
+                  {pfsOpen && <PfsBreakdown mode={pfsOpen === "closed" && !hasTrades ? "overall" : pfsOpen} rows={rows} accs={accs} baseCcy={baseCcy} lang={lang} onClose={() => setPfsOpen(null)} portfolio={portfolio} taxLocked={premiumLocked} />}
                   </>
                 );
               })()}

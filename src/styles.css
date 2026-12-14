@@ -2625,3 +2625,10 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .pfs-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: rgba(42,140,255,.12); border: 1px solid rgba(42,140,255,.35); }
 .pfs-total b { font-size: 18px; }
 @media (max-width: 520px) { .pfs-group li { grid-template-columns: 1fr auto; } .pfs-group li > span:first-child { grid-column: 1 / -1; font-size: 12px; } }
+.pfs-tax { gap: 6px; }
+.pfs-taxhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pfs-taxhead select { width: auto; padding: 4px 8px; }
+.pfs-taxres { padding: 8px 10px; border-radius: 10px; font-size: 14px; }
+.pfs-taxres.ok { background: rgba(61,220,132,.10); border: 1px solid rgba(61,220,132,.3); }
+.pfs-taxres.pay { background: rgba(255,170,60,.10); border: 1px solid rgba(255,170,60,.35); }
+.pfs-taxbtn { margin-top: 4px; }

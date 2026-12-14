@@ -1,13 +1,14 @@
 // Details under the portfolio summary tiles: "Uzavřené obchody" (closed trades by stock, each trade on tap)
 // and "Celkový výsledek" (how the overall result adds up: winners vs losers, open vs closed).
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { taxReport, taxYears, YEAR_LIMIT_CZK } from "../lib/tax.js";
 import { fxRate } from "../data/provider.js";
 import { fmtMoney, fmtSignedMoney, tone } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
 
 const base = (t) => String(t || "?").replace(/\.(US)$/i, "");
 
-export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang, onClose }) {
+export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang, onClose, portfolio, taxLocked = false }) {
   const cz = lang !== "en";
   const trades = useMemo(() => accs.flatMap(([, acc]) => {
     const k = fxRate(acc.accountCurrency, baseCcy);
@@ -83,7 +84,53 @@ export default function PfsBreakdown({ mode, rows = [], accs = [], baseCcy, lang
         <span>{cz ? sk("Celkový výsledek") : "Overall result"} = {sm(oTot)} {cz ? sk("(otevřené)") : "(open)"}{trades.length ? ` ${cTot < 0 ? "−" : "+"} ${m(Math.abs(cTot))} ${cz ? sk("(uzavřené)") : "(closed)"}` : ""}</span>
         <b className={tone(oTot + cTot)}>{sm(oTot + cTot)}</b>
       </div>
+      {portfolio && <TaxPart portfolio={portfolio} lang={lang} locked={taxLocked} />}
       <p className="muted tiny">{cz ? sk("Otevřené pozice se mění s cenou – zisk nebo ztráta je skutečná až po prodeji. Uzavřené obchody jsou po poplatcích.") : "Open positions change with the price; closed trades are after fees."}</p>
+    </div>
+  );
+}
+
+// tax on this year's sales (CZ rules: 3-year time test, 100 000 Kč yearly limit) + the PDF for the tax return
+function TaxPart({ portfolio, lang, locked }) {
+  const cz = lang !== "en";
+  const years = useMemo(() => {
+    const ys = taxYears(portfolio), now = new Date().getFullYear();
+    return [...new Set([now, ...ys])].sort((a, b) => b - a).slice(0, 6);
+  }, [portfolio]);
+  const [year, setYear] = useState(() => (taxReport(portfolio, years[0]).sales.length ? years[0] : years[1] ?? years[0]));
+  const [msg, setMsg] = useState("");
+  const r = useMemo(() => taxReport(portfolio, year), [portfolio, year]);
+  const czk = (v) => fmtMoney(v, "CZK", lang, 0), sczk = (v) => fmtSignedMoney(v, "CZK", lang, 0);
+  const exempt = r.sales.filter((x) => x.exempt), taxable = r.sales.filter((x) => !x.exempt);
+  const tax = !r.underLimit && r.resultTaxable > 0 ? r.resultTaxable * 0.15 : 0;
+  const pdf = () => {
+    const detail = { year, handled: false };
+    window.dispatchEvent(new CustomEvent("ea-tax-pdf", { detail }));
+    if (!detail.handled) setMsg(cz ? sk("PDF stáhnete v části „Podklady k daňovému přiznání“ níže na stránce (v přehledu Moje akcie).") : "Download the PDF in the tax section below.");
+  };
+  return (
+    <div className="pfs-box pfs-tax">
+      <div className="pfs-ttl pfs-taxhead">🧾 {cz ? sk("Daň z prodejů za rok") : "Tax on sales in"}
+        <select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label={cz ? sk("Rok") : "Year"}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+      </div>
+      {!r.sales.length ? <p className="muted small" style={{ margin: 0 }}>{cz ? sk("V tomto roce žádné prodeje.") : "No sales this year."}</p> : (<>
+        <div className="pfs-line"><span>{cz ? sk("Osvobozeno časovým testem (drženo 3+ roky)") : "Exempt – held 3+ years"}<small className="muted"> · {exempt.length}×</small></span><b className="muted">{czk(r.proceedsExempt)}</b></div>
+        <div className="pfs-line"><span>{cz ? sk("Prodeje mimo časový test – příjem") : "Other sales – proceeds"}<small className="muted"> · {taxable.length}×</small></span><b>{czk(r.proceedsTaxable)}</b></div>
+        <div className="pfs-line"><span>{cz ? sk("Zisk / ztráta z těchto prodejů") : "Result of these sales"}</span><b className={tone(r.resultTaxable)}>{sczk(r.resultTaxable)}</b></div>
+        <div className={`pfs-taxres ${r.underLimit ? "ok" : tax > 0 ? "pay" : "ok"}`}>
+          {r.underLimit
+            ? (cz ? sk`✅ Příjem z prodejů je pod limitem ${czk(YEAR_LIMIT_CZK)} – nic nedaníte a do přiznání to neuvádíte.` : `✅ Under the ${czk(YEAR_LIMIT_CZK)} limit – nothing to tax.`)
+            : tax > 0
+              ? <>{cz ? sk("⚠️ Limit 100 000 Kč je překročen – zisk se daní. Odhad daně 15 %:") : "⚠️ Over the limit – estimated 15 % tax:"} <b>≈ {czk(tax)}</b></>
+              : (cz ? sk("ℹ️ Limit je překročen, ale prodeje skončily ve ztrátě – daň vychází 0 Kč. Prodeje se uvádějí v příloze č. 2.") : "ℹ️ Over the limit but at a loss – no tax.")}
+        </div>
+      </>)}
+      {r.dividends.known && r.dividends.gross > 0 && <div className="pfs-line"><span>{cz ? sk("Zahraniční dividendy hrubě · daň k doplacení") : "Foreign dividends · tax to pay"}</span><b>{czk(r.dividends.gross)} · {czk(r.dividends.toPay)}</b></div>}
+      <div className="pfs-taxbtn">
+        <button className="btn small" onClick={pdf}>{locked ? "🔒" : "📄"} {cz ? sk`Stáhnout podklady k dani ${year} (PDF)` : `Download tax summary ${year} (PDF)`}</button>
+      </div>
+      {msg && <p className="muted small" style={{ margin: 0 }}>{msg}</p>}
+      <p className="muted tiny" style={{ margin: 0 }}>{cz ? sk("Orientační výpočet podle výpisů od brokerů (daň 15 %, u velmi vysokých příjmů 23 %). Není to daňové poradenství – před podáním si čísla ověřte.") : "Indicative only, not tax advice."}</p>
     </div>
   );
 }
