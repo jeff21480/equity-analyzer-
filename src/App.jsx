@@ -1001,6 +1001,15 @@ export default function App() {
     goTab(open[j]);
   };
 
+  // 📄 "Nahrát portfolio" on the main page: first statement → upload guide; more brokers → the broker list
+  const uploadPortfolio = () => {
+    track("upload_cta");
+    if (!user) { setAuthModal("signup"); return; }
+    if (!realHasBrokers) { setDemoOn(false); setObOpen(true); return; }
+    setDemoOn(false); goTab("portfolio"); // the broker list view
+    // the portfolio page may still be loading → ask it to open the broker list a few times
+    for (const ms of [150, 600, 1200]) setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), ms);
+  };
   return (
     <div className="app" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
       {previewFree && (
@@ -1029,6 +1038,12 @@ export default function App() {
         </div>
         <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
         <div className="top-actions2">
+          <div className="ta-group ta-upload">
+            <span className="ta-label">{lang === "en" ? "Portfolio" : sk("Portfolio")}</span>
+            <button className="btn small up-btn" onClick={uploadPortfolio} title={lang === "en" ? "Upload a statement from your broker" : sk("Nahrát výpis od brokera")}>
+              📄 {realHasBrokers ? (lang === "en" ? "Upload statement" : sk("Nahrát výpis")) : (lang === "en" ? "Upload portfolio" : sk("Nahrát portfolio"))}
+            </button>
+          </div>
           <div className="ta-group ta-ccy">
             <span className="ta-label">{t.displayCcy}</span>
             <div className="seg big" aria-label={t.displayCcy}>
@@ -1099,7 +1114,7 @@ export default function App() {
         onClickCapture={(e) => {
           // guest preview: the main page can be looked at and scrolled, but any click asks to register
           if (!guest || tab !== "home") return;
-          e.preventDefault(); e.stopPropagation(); setAuthModal(e.target.closest?.(".guest-bar .btn") ? "signup" : "signin");
+          e.preventDefault(); e.stopPropagation(); setAuthModal(e.target.closest?.(".guest-bar .btn, .up-cta-btn") ? "signup" : "signin");
         }}>
        <ErrorBoundary lang={lang} resetKey={tab}>
         {tab === "home" && guest && (
@@ -1108,6 +1123,16 @@ export default function App() {
             <span>👀 {cz ? sk("Prohlížíte si náhled. Pro otevření akcií, krypta, portfolia a dalších funkcí se přihlaste, nebo si založte účet – je to zdarma.") : "This is a preview. Sign up for free to use the app."}</span>
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
+        )}
+        {tab === "home" && !realHasBrokers && !demoOn && (
+          <section className="card up-cta">
+            <div className="up-cta-ic" aria-hidden="true">📄</div>
+            <div className="up-cta-txt">
+              <h3>{cz ? sk("Nahrajte své portfolio") : "Upload your portfolio"}</h3>
+              <p>{cz ? sk("Stačí výpis od brokera – XTB, Trading 212, Revolut (akcie i krypto), eToro, Degiro, Tastytrade nebo Fio. Za 2 minuty uvidíte, kolik jste vydělali, dividendy, daně i srovnání s trhem.") : "A statement from your broker is enough – XTB, Trading 212, Revolut (stocks and crypto), eToro, Degiro, Tastytrade or Fio. In 2 minutes you see your profit, dividends, taxes and how you compare with the market."}</p>
+            </div>
+            <button className="btn up-cta-btn" onClick={(e) => { if (guest) return; e.stopPropagation(); uploadPortfolio(); }}>📄 {cz ? sk("Nahrát portfolio") : "Upload portfolio"}</button>
+          </section>
         )}
         {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && premSoon && (
