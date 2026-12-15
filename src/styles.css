@@ -2667,3 +2667,12 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .wl-act:has(.rm-pop), .wl-act:has(.rm-pop):hover { opacity: 1 !important; }
 .rm-earn b, .rm-earn span { white-space: nowrap; }
 .rm-pop.rm-pop-fixed { position: fixed; z-index: 1000; opacity: 1 !important; }
+.add-buy-mode { display: flex; }
+.add-buy-mode button { flex: 1; }
+.add-buy-mode button.active.sell { background: linear-gradient(135deg, #dc2626, #be185d); color: #fff; }
+.btn.btn-sell { background: linear-gradient(135deg, #dc2626, #be185d); }
+.pf-addbuy-btn.pf-addsell-btn { background: linear-gradient(135deg, #dc2626, #be185d); box-shadow: 0 2px 10px rgba(220,38,38,.3); }
+.add-buy-pl { font-size: 14px; padding: 6px 10px; border-radius: 8px; background: rgba(127,127,127,.1); }
+.add-buy-pl.up b { color: #4ade80; } .add-buy-pl.down b { color: #f87171; }
+.add-buy-held .link-btn { font-size: 13px; }
+.modal.add-buy input[readonly] { opacity: .7; }

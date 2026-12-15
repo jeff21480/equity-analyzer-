@@ -96,6 +96,10 @@ function parseStatement(pages) {
 
 // several monthly statements → one account (newest holdings, all transactions in date order)
 export function combineTastyStatements(stmts) {
+  // statements stored with the portfolio come back with the date as text; the same month uploaded twice counts once
+  const byEnd = new Map();
+  stmts.forEach((s, i) => { const end = s.end ? new Date(s.end) : null; const v = { ...s, end: end && !isNaN(end) ? end : null }; byEnd.set(v.end ? v.end.toISOString().slice(0, 10) : `x${i}`, v); });
+  stmts = [...byEnd.values()];
   const list = stmts.filter((s) => s.holdings.length || s.txs.length).sort((a, b) => (a.end?.getTime() || 0) - (b.end?.getTime() || 0));
   if (!list.length) throw new Error("Tastytrade: ve výpisu nebyly nalezeny žádné pozice ani obchody.");
   const last = list[list.length - 1];
@@ -153,18 +157,28 @@ export function combineTastyStatements(stmts) {
 const titleCase = (s) => String(s).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(Inc|Ltd|Corp|Co)\b/g, (m) => m);
 
 // tickers for sold instruments known only by CUSIP / name (ISIN lookup on the server)
-async function nameClosedTrades(res) {
+async function lookupTickers(res, known = {}) {
   const need = res.trades.filter((t) => !TICKER.test(t.key));
-  const isins = [...new Set(need.map((t) => cusipToIsin(t.cusip)).filter(Boolean))];
+  const isins = [...new Set(need.map((t) => cusipToIsin(t.cusip)).filter((i) => i && !known[i]))];
   let found = {};
   if (isins.length) {
     try { found = Object.fromEntries((await resolveIsins(isins.map((isin) => ({ isin, name: "" })))).map((p) => [p.isin, p.ticker])); } catch { /* offline */ }
   }
+  return { ...known, ...found };
+}
+function applyNames(res, found = {}) {
   for (const t of res.trades) {
     const tk = TICKER.test(t.key) ? t.key : found[cusipToIsin(t.cusip)] || t.name.split(/\s+/)[0];
     t.ticker = tk; t.brokerSymbol = tk; t.name = titleCase(t.name); delete t.key; delete t.cusip;
   }
   return res;
+}
+// statement as it is kept with the portfolio (so a later upload is combined with it)
+const keep = (s) => ({ holdings: s.holdings, txs: s.txs, end: s.end ? s.end.toISOString() : null, cash: Number.isFinite(s.cash) ? s.cash : null, isTasty: s.isTasty });
+
+// everything uploaded so far (this and earlier uploads) → one account, like Fio
+export function combineTastyAll(stmts, isinMap = {}) {
+  return applyNames(combineTastyStatements(stmts.map((s) => ({ ...s, cash: s.cash ?? NaN }))), isinMap);
 }
 
 export function parseTastyPages(pagesList) {
@@ -180,5 +194,7 @@ export async function parseTastytradePdf(files) {
   for (const f of list) pagesList.push(await pdfItemsFrom(pdfjs, new Uint8Array(await f.arrayBuffer())));
   const stmts = pagesList.map(parseStatement);
   if (!stmts.some((s) => s.isTasty || s.holdings.length)) throw new Error("Tastytrade: tohle nevypadá jako měsíční výpis od Tastytrade (Apex Clearing).");
-  return nameClosedTrades(combineTastyStatements(stmts));
+  const res = combineTastyStatements(stmts);
+  const isinMap = await lookupTickers(res);
+  return { ...applyNames(res, isinMap), raw: stmts.map(keep), isinMap };
 }

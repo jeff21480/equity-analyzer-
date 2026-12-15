@@ -2,11 +2,11 @@
 // "soon" = listed but the parser still needs a sample statement.
 import { parseXtb } from "./xtb.js";
 import { parseRevolutPdf } from "./revolut.js";
-import { parseTrading212, mergeT212Sheets } from "./trading212.js";
+import { parseTrading212, mergeT212Sheets, t212Raw, combineT212 } from "./trading212.js";
 import { parseEtoro } from "./etoro.js";
 import { parseRevolutCsv } from "./revolutCsv.js";
 import { parseDegiroPdf } from "./degiro.js";
-import { parseTastytradePdf } from "./tastytrade.js";
+import { parseTastytradePdf, combineTastyAll } from "./tastytrade.js";
 import { parseFioPdf, combineFioStatements } from "./fio.js";
 
 export const BROKERS = [
@@ -14,15 +14,15 @@ export const BROKERS = [
     years: { cz: "Celou historii stáhnete jedním souborem: v xStation → Historie účtu nastavte období od založení účtu (např. 1. 1. 2020) do dneška a dejte Exportovat. Chcete-li doplnit starší roky k už nahranému výpisu, stáhněte soubor za starší období a nahrajte ho také – uzavřené obchody se přičtou a nic se nezdvojí.", en: "Download the whole history in one file: in xStation → Account history set the period from account opening to today and Export. To add older years later, export the older period and upload it too – closed trades are added, nothing is doubled." },
     steps: { cz: ["Otevřete xStation 5 na počítači (xstation5.xtb.com) – v mobilní aplikaci export nejde.", "Vlevo dole klikněte na „Historie účtu“ (Account history).", "Nahoře zvolte období – ideálně od založení účtu do dneška.", "Klikněte na „Exportovat“ (Export) → formát Excel (.xlsx).", "Zde v aplikaci klikněte na „Nahrát výpis“ u XTB a vyberte stažený soubor."], en: ["Open xStation 5 on a computer (xstation5.xtb.com) – export is not available in the mobile app.", "Bottom left click “Account history”.", "Choose the period at the top – ideally from account opening until today.", "Click “Export” → Excel (.xlsx).", "Here in the app tap “Upload statement” next to XTB and pick the file."] },
     howto: { cz: "xStation → Moje účty / Historie → Exportovat výpis (Excel).", en: "xStation → My accounts / History → Export statement (Excel)." } },
-  { id: "trading212", name: "Trading 212", status: "ready", formats: ".csv", parse: parseTrading212,
-    years: { cz: "Trading 212 vyexportuje najednou obvykle jen 1 rok. Udělejte proto export za každý rok zvlášť (např. 2022, 2023, 2024, 2025, 2026) a pak u Trading 212 klikněte „Nahrát výpis“ a VŠECHNY soubory vyberte najednou (na počítači držte Ctrl, na telefonu označte víc souborů). Aplikace je spojí do jedné historie.", en: "Trading 212 usually exports 1 year at a time. Export each year separately, then click “Upload statement” and select ALL files at once (hold Ctrl). The app joins them into one history." },
+  { id: "trading212", name: "Trading 212", status: "ready", formats: ".csv", parse: parseTrading212, combine: combineT212,
+    years: { cz: "Trading 212 vyexportuje najednou obvykle jen 1 rok. Udělejte proto export za každý rok zvlášť (např. 2022, 2023, 2024, 2025, 2026). Soubory můžete nahrát všechny najednou (na počítači držte Ctrl), ale i postupně – aplikace si dřív nahrané roky pamatuje a vždy je spojí do jedné historie. Stačí kdykoli kliknout „Nahrát nový výpis Trading 212“ a přidat další rok.", en: "Trading 212 usually exports 1 year at a time. Export each year separately. Upload them all at once or one by one – the app remembers earlier years and always joins them into one history." },
     steps: { cz: ["Otevřete Trading 212 (aplikace nebo web) a přepněte na účet Invest.", "Klikněte na ikonu hodin / „Historie“ (History).", "Klikněte na ikonu Exportu (šipka ze čtverečku) → „Export CSV“.", "Zvolte celé období od založení účtu a zaškrtněte všechny typy (Orders, Dividends, Transactions).", "Až přijde soubor (e-mailem nebo do Stažených), nahrajte ho zde přes „Nahrát výpis“ u Trading 212."], en: ["Open Trading 212 (app or web) and switch to the Invest account.", "Tap the clock icon / “History”.", "Tap the Export icon → “Export CSV”.", "Pick the full period since account opening and tick all types (Orders, Dividends, Transactions).", "When the file arrives (e-mail or Downloads), upload it here via “Upload statement” next to Trading 212."] },
     howto: { cz: "Trading 212 → Historie → ikona Export → vyberte celé období a všechny typy → Export CSV.", en: "Trading 212 → History → Export icon → full period, all types → Export CSV." } },
   { id: "ibkr", name: "Interactive Brokers", status: "soon", formats: ".csv" },
-  { id: "tastytrade", name: "Tastytrade", status: "ready", formats: ".pdf", parseFile: parseTastytradePdf, multiFile: true,
-    years: { cz: "Tastytrade má jen měsíční výpisy. Stáhněte všechny měsíce od založení účtu a při nahrávání je VŠECHNY vyberte najednou (na počítači Ctrl+A ve složce, nebo držte Ctrl). Nákupní ceny se počítají z nákupů v souborech nahraných spolu – když chcete doplnit další roky, nahrajte znovu všechny měsíce dohromady.", en: "Tastytrade has monthly statements only. Download every month since opening and select ALL of them at once when uploading. To add more years, upload all months together again." },
-    steps: { cz: ["Přihlaste se na my.tastytrade.com (web) nebo v aplikaci tastytrade.", "Otevřete „Account“ → „Statements“ (Výpisy) – na webu Manage → My Account → Documents → Statements.", "Stáhněte měsíční výpisy (Monthly Statement, PDF) – ideálně všechny od založení účtu.", "Zde u Tastytrade klikněte na „Nahrát výpis“ a vyberte všechny PDF najednou – z nákupů v nich appka spočítá nákupní ceny.", "Akcie koupené před nejstarším nahraným výpisem nebudou mít nákupní cenu – doplníte ji ručně u pozice."], en: ["Sign in at my.tastytrade.com or in the tastytrade app.", "Open Account → Statements (web: Manage → My Account → Documents → Statements).", "Download the monthly statements (PDF) – ideally all since account opening.", "Here tap “Upload statement” next to Tastytrade and select all PDFs at once – purchase prices are rebuilt from the trades.", "Shares bought before the oldest uploaded statement have no purchase price – enter it by hand."] },
-    howto: { cz: "tastytrade → Account → Statements → měsíční výpisy (PDF), nahrát všechny najednou.", en: "tastytrade → Account → Statements → monthly statements (PDF), upload all at once." } },
+  { id: "tastytrade", name: "Tastytrade", status: "ready", formats: ".pdf", parseFile: parseTastytradePdf, multiFile: true, combine: combineTastyAll,
+    years: { cz: "Tastytrade má jen měsíční výpisy. Stáhněte měsíce od založení účtu a nahrajte je – všechny najednou (na počítači Ctrl+A ve složce), nebo postupně třeba po rocích. Aplikace si dřív nahrané měsíce pamatuje a vždy je spojí dohromady, takže z nákupů dopočítá nákupní ceny i zisky z prodejů.", en: "Tastytrade has monthly statements only. Upload the months all at once or in parts (e.g. year by year) – the app remembers earlier months and always combines them, so purchase prices and sale profits are worked out." },
+    steps: { cz: ["Přihlaste se na my.tastytrade.com (web) nebo v aplikaci tastytrade.", "Otevřete „Account“ → „Statements“ (Výpisy) – na webu Manage → My Account → Documents → Statements.", "Stáhněte měsíční výpisy (Monthly Statement, PDF) – ideálně všechny od založení účtu.", "Zde u Tastytrade klikněte na „Nahrát výpis“ a vyberte PDF – všechny najednou, nebo postupně; aplikace si dřív nahrané měsíce pamatuje a z nákupů spočítá nákupní ceny.", "Akcie koupené před nejstarším nahraným výpisem nebudou mít nákupní cenu – doplníte ji ručně u pozice."], en: ["Sign in at my.tastytrade.com or in the tastytrade app.", "Open Account → Statements (web: Manage → My Account → Documents → Statements).", "Download the monthly statements (PDF) – ideally all since account opening.", "Here tap “Upload statement” next to Tastytrade and select all PDFs at once – purchase prices are rebuilt from the trades.", "Shares bought before the oldest uploaded statement have no purchase price – enter it by hand."] },
+    howto: { cz: "tastytrade → Account → Statements → měsíční výpisy (PDF), nahrát najednou nebo postupně.", en: "tastytrade → Account → Statements → monthly statements (PDF), upload at once or in parts." } },
   { id: "etoro", name: "eToro", status: "ready", formats: ".xlsx / .csv", parse: parseEtoro,
     years: { cz: "Celou historii stáhnete jedním souborem: ve Výpisu z účtu zvolte období od založení účtu do dneška. Starší roky můžete nahrát i dodatečně dalším souborem – uzavřené obchody se přičtou.", en: "One file covers it all: pick the period from account opening to today. Older years can be uploaded later as another file." },
     steps: { cz: ["Přihlaste se na webu etoro.com (na počítači).", "Klikněte na „Nastavení“ (⚙️) → „Účet“ (Account) → „Výpis z účtu“ (Account statement).", "Zvolte období od založení účtu do dneška a klikněte „Vytvořit“ (Create).", "Vpravo nahoře klikněte na ikonu XLS – stáhne se Excel.", "Zde nahrajte soubor přes „Nahrát výpis“ u eToro."], en: ["Log in at etoro.com (on a computer).", "Click “Settings” (⚙️) → “Account” → “Account statement”.", "Pick dates from account opening until today and click “Create”.", "Top right click the XLS icon – an Excel file downloads.", "Upload the file here via “Upload statement” next to eToro."] },
@@ -59,7 +59,7 @@ export async function parseStatement(b, file) {
     if (b.id !== "trading212") throw new Error(`${b.name}: nahrajte prosím jeden soubor`);
     if (file.some((f) => /\.pdf$/i.test(f.name))) throw new Error("Trading 212: nahrajte CSV soubory, ne PDF");
     const sheets = mergeT212Sheets(await Promise.all(file.map(readSpreadsheet)));
-    return b.parse(sheets, file.map((f) => f.name).join(" + "));
+    return { ...b.parse(sheets, file.map((f) => f.name).join(" + ")), raw: t212Raw(sheets) };
   }
   const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
   if (isPdf) {
@@ -68,7 +68,9 @@ export async function parseStatement(b, file) {
     return b.parseFile(file);
   }
   if (!b.parse) throw new Error(`${b.name}: nahrajte prosím PDF výpis`);
-  return b.parse(await readSpreadsheet(file), file.name);
+  const sheets = await readSpreadsheet(file);
+  if (b.id === "trading212") return { ...b.parse(sheets, file.name), raw: t212Raw(sheets) }; // kept → later years are combined with it
+  return b.parse(sheets, file.name);
 }
 
 // Reads a File into { sheetName: rows[][] } using SheetJS (loaded on demand).

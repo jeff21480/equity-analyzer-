@@ -171,3 +171,22 @@ export function parseTrading212(sheets) {
   const hasDeposits = cash.deposits > 0; // a partial export (no deposits) cannot give a reliable balance
   return { accountCurrency, positions, reportDate, trades: trades.reverse(), cashSummary: cash, cash: hasDeposits && balance > 0.5 ? { [accountCurrency]: Math.round(balance * 100) / 100 } : null };
 }
+
+// Kept with the portfolio so a later upload (another year) is combined with it: only the columns the reader uses.
+const KEEP = ["action", "time", "ticker", "name", "isin", "id", "no. of shares", "price / share", "currency (price / share)", "exchange rate", "result", "total", "currency (total)",
+  "withholding tax", "currency (withholding tax)", "currency conversion fee", "stamp duty reserve tax", "french transaction tax", "transaction fee"];
+export function t212Raw(sheets) {
+  const rows = Object.values(sheets)[0] || [];
+  const hi = rows.findIndex((r) => (r || []).map(norm).includes("action") && (r || []).map(norm).some((c) => c.startsWith("time")));
+  if (hi < 0) return [];
+  const head = rows[hi].map((h) => String(h ?? "").trim());
+  const idx = head.map((h, i) => [h, i]).filter(([h]) => KEEP.some((k) => norm(h) === k || norm(h).startsWith(k + " ("))).map(([, i]) => i);
+  const cell = (v) => (v instanceof Date ? v.toISOString() : v ?? "");
+  return [{ head: idx.map((i) => head[i]), rows: rows.slice(hi + 1).filter((r) => r && norm(r[head.findIndex((h) => norm(h) === "action")])).map((r) => idx.map((i) => cell(r[i]))) }];
+}
+// all uploads so far → one account
+export function combineT212(tables) {
+  const list = tables.filter((t) => t && Array.isArray(t.head)).map((t) => ({ sheet: [t.head, ...t.rows] }));
+  if (!list.length) return null;
+  return parseTrading212(mergeT212Sheets(list));
+}

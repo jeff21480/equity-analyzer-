@@ -123,7 +123,8 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
           <>
             {onAddBuy && (() => { const one = grouped ? null : Object.keys(portfolio.brokers || {})[0] || null; const nm = one && one !== "manual" ? brokerById(one)?.name || one : null;
               return <div className="pf-addbuy-bar"><button className="pf-addbuy-btn" onClick={() => onAddBuy(one)}>➕ {lang === "en" ? (nm ? `Add a purchase to ${nm}` : "Add a purchase") : nm ? sk`Přidat nákup do ${nm}` : sk("Přidat nákup")}</button>
-                <span className="muted small">{lang === "en" ? "bought more shares? add them without a statement" : sk("přikoupili jste? zapište to bez nahrávání výpisu")}</span></div>; })()}
+                <button className="pf-addbuy-btn pf-addsell-btn" onClick={() => onAddBuy(one, "sell")}>➖ {lang === "en" ? "Add a sale" : sk("Přidat prodej")}</button>
+                <span className="muted small">{lang === "en" ? "bought or sold? add it without a statement" : sk("přikoupili nebo prodali jste? zapište to bez nahrávání výpisu")}</span></div>; })()}
             <div className="pf-table">
               <div className="pf-head">
                 <span />

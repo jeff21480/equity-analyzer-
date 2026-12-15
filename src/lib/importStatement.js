@@ -10,6 +10,11 @@ function keepManualAvg(prevPositions, positions) {
   return positions.map((x) => (!Number.isFinite(x.avgPrice) && man.has(x.brokerSymbol || x.ticker) ? { ...x, avgPrice: man.get(x.brokerSymbol || x.ticker), avgManual: true, investedAcc: undefined } : x));
 }
 
+// a sale typed in by hand stays until a statement that already covers its day arrives
+function keepHandTrades(prevTrades, reportDate) {
+  return (prevTrades || []).filter((t) => t.hand && (!reportDate || String(t.closeTime || "") > String(reportDate)));
+}
+
 // Parses a statement file and merges it into the portfolio. Returns the parse result.
 export async function importStatement(b, file, setPortfolio) {
   const ext = (Array.isArray(file) ? file : [file]).map((f) => (String(f?.name || "").split(".").pop() || "?").toLowerCase()).join("+");
@@ -38,7 +43,9 @@ export async function importStatement(b, file, setPortfolio) {
             ...p.brokers,
             [b.id]: {
               ...prev, accountCurrency: full.accountCurrency, positions: keepManualAvg(prev.positions, full.positions), reportDate: full.reportDate, cash: full.cash || null,
-              fileName: safeName, trades: full.trades, statements, isinMap, importedAt: new Date().toISOString(),
+              fileName: safeName, trades: mergeTrades(full.trades, keepHandTrades(prev.trades, full.reportDate)), isinMap, importedAt: new Date().toISOString(),
+              // the combined result already holds all uploads → its cash totals are kept once, not added per file
+              statements: full.cashSummary ? Object.fromEntries(Object.entries(statements).map(([k, v]) => [k, { ...v, cashSummary: k === safeName ? full.cashSummary : v.raw ? null : v.cashSummary }])) : statements,
             },
           },
         };
@@ -54,7 +61,7 @@ export async function importStatement(b, file, setPortfolio) {
             ? { accountCurrency: res.accountCurrency, positions: keepManualAvg(prev.positions, res.positions), reportDate: res.reportDate, cash: res.cash || null, fileName: safeName }
             : {}),
           accountCurrency: prev.accountCurrency || res.accountCurrency,
-          trades: mergeTrades(prev.trades, res.trades || []),
+          trades: mergeTrades((prev.trades || []).filter((t) => !t.hand || !res.reportDate || String(t.closeTime || "") > String(res.reportDate)), res.trades || []),
           statements,
           importedAt: new Date().toISOString(),
         },
