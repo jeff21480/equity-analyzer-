@@ -9,7 +9,7 @@ import YearsHelp from "./components/YearsHelp.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
-import { getQuotes, getFundamentals, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
+import { getQuotes, getFundamentals, getStats, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
 import { dividendRows, DivToday } from "./components/Dividends.jsx";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
@@ -45,6 +45,7 @@ import { brokerColor, brokerOrder } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import EarningsWeek from "./components/EarningsWeek.jsx";
+import PfSearch from "./components/PfSearch.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
 import Onboarding, { onboardingSnoozed, snoozeOnboarding } from "./components/Onboarding.jsx";
@@ -539,6 +540,41 @@ export default function App() {
   if (liveRef.current === null) {
     try { liveRef.current = JSON.parse(localStorage.getItem("ea_lastLiveQuotes") || "{}"); } catch { liveRef.current = {}; }
   }
+  // positions that have only a ticker instead of a company name (added by hand, some statements):
+  // take the name from the price data, or ask /api/stats once per session
+  const nameTried = useRef(new Set());
+  useEffect(() => {
+    const need = [];
+    for (const acc of Object.values(realPortfolio.brokers || {})) for (const p of acc.positions || []) {
+      const n = String(p.name || "").trim().toUpperCase();
+      if (!n || n === String(p.ticker || "").toUpperCase() || n === String(p.brokerSymbol || "").toUpperCase()) need.push(quoteSymbol(p));
+    }
+    const todo = [...new Set(need)];
+    if (!todo.length) return;
+    (async () => {
+      const found = {};
+      for (const sym of todo) {
+        const qn = quotes[sym] && !quotes[sym].demo && quotes[sym].name;
+        if (qn) { found[sym] = qn; continue; }
+        if (nameTried.current.has(sym) || Object.keys(found).length > 8) continue;
+        nameTried.current.add(sym);
+        try { const st = await getStats(sym); if (st && !st.demo && st.name) found[sym] = st.name; } catch { /* next session */ }
+      }
+      const clean = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, String(v).trim()]).filter(([k, v]) => v && v.toUpperCase() !== k.toUpperCase()));
+      if (!Object.keys(clean).length) return;
+      setRealPortfolio((pf) => {
+        let changed = false;
+        const brokers = Object.fromEntries(Object.entries(pf.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).map((p) => {
+          const nm = clean[quoteSymbol(p)], n = String(p.name || "").trim().toUpperCase();
+          if (!nm || (n && n !== String(p.ticker || "").toUpperCase() && n !== String(p.brokerSymbol || "").toUpperCase())) return p;
+          changed = true;
+          return { ...p, name: nm };
+        }) }]));
+        return changed ? { ...pf, brokers } : pf;
+      });
+    })();
+  }, [realPortfolio, quotes]);
+
   const refresh = useCallback(async () => {
     const r = await getQuotes(symbols, hints);
     const live = liveRef.current, today = new Date().toDateString();
@@ -845,6 +881,7 @@ export default function App() {
                 const cashNow = cashTotal(accs.map(([, acc]) => acc), baseCcy);
                 return (
                   <>
+                  <PfSearch portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />
                   <YtdBar portfolio={pfPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} year={curYear} hasTrades={hasTrades} />
                   <div className="pfs-grid pfs-grid6">
                     <div><span>{cz ? sk("Hodnota") : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>

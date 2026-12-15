@@ -2688,3 +2688,21 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .ew-item.soon{border-color:rgba(255,196,0,.6);background:rgba(255,196,0,.08)}
 .ew-when{color:var(--muted,#9aa3b5)}
 .ew-held{font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(46,204,113,.15);color:#4ade80}
+
+/* 🔍 Hledat v portfoliu */
+.pf-search{margin:8px 0 6px}
+.pfq-box{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.pfq-box:focus-within{border-color:rgba(124,92,255,.7)}
+.pfq-box input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:inherit;font:inherit;font-size:14px;padding:4px 0}
+.pfq-box input::-webkit-search-cancel-button{display:none}
+.pfq-clear{background:none;border:0;color:var(--muted,#9aa3b5);cursor:pointer;font-size:14px;padding:2px 4px}
+.pfq-res{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.pfq-none{color:var(--muted,#9aa3b5);font-size:13px;padding:6px 4px}
+.pfq-item{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(124,92,255,.07);color:inherit;font:inherit;cursor:pointer}
+.pfq-item:hover{border-color:rgba(124,92,255,.6)}
+.pfq-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.pfq-name{color:var(--muted,#9aa3b5);font-size:13px}
+.pfq-total{margin-left:auto;font-size:13px}
+.pfq-at{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pfq-chip{font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
+.pf-search .pfq-box input{border:0!important;box-shadow:none!important;background:transparent!important;padding:4px 0!important}
