@@ -51,6 +51,7 @@ import YearReview from "./components/YearReview.jsx";
 import RiskSpread from "./components/RiskSpread.jsx";
 import TaxReminder from "./components/TaxReminder.jsx";
 import { concentration } from "./lib/concentration.js";
+import { premiumLeft } from "./lib/premiumEnd.js";
 import PfSearch from "./components/PfSearch.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
@@ -542,8 +543,23 @@ export default function App() {
       onClick: () => { setInboxOpen(false); goTab("community"); },
     }];
   }, [chatNew, inviteNotes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 👑 paid Premium ends within 7 days → a notice and a card on Home with "Prodloužit"
+  const premLeft = plan?.paid ? premiumLeft(plan.until, new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" })) : null;
+  const premSoon = premLeft != null && premLeft <= 7 && !previewFree;
+  const premNotes = useMemo(() => {
+    if (!premSoon) return chatNotes;
+    const en = lang === "en";
+    const when = premLeft === 0 ? (en ? "today" : sk("dnes")) : premLeft === 1 ? (en ? "tomorrow" : sk("zítra")) : en ? `in ${premLeft} days` : premLeft <= 4 ? sk`za ${premLeft} dny` : sk`za ${premLeft} dní`;
+    return [...chatNotes, {
+      key: `live:premend:${plan.until}:${premLeft <= 1 ? 1 : 7}`,
+      title: en ? `👑 Your Premium ends ${when}` : sk`👑 Vaše Premium končí ${when}`,
+      body: en ? "Extend it so you keep the AI analyses and other Premium features." : sk("Prodlužte ho, ať vám zůstanou AI analýzy a další funkce Premium."),
+      onClick: () => { setInboxOpen(false); setPremiumOpen(true); },
+    }];
+  }, [chatNotes, premSoon, premLeft, plan?.until, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // ⚖️ too much money in one stock / sector → one notice per situation and month
   const concNotes = useMemo(() => {
+    const chatNotes = premNotes;
     if (demo || !user) return chatNotes;
     const c = concentration(buildOverview(portfolio, quotes, baseCcy, sectorsAll, riskOverrides).rows);
     if (!c || c.level === "ok") return chatNotes;
@@ -555,7 +571,7 @@ export default function App() {
       body: en ? "A large share in one place raises the risk. Have a look at the spread on the Watchlist." : sk("Velký podíl na jednom místě zvyšuje riziko. Podívejte se na rozložení na úvodní stránce."),
       onClick: () => { setInboxOpen(false); goTab("home"); },
     }];
-  }, [chatNotes, demo, user, portfolio, quotes, baseCcy, sectorsAll, riskOverrides, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [premNotes, demo, user, portfolio, quotes, baseCcy, sectorsAll, riskOverrides, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, targets, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen, extra: concNotes });
   // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
   const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
@@ -1079,6 +1095,12 @@ export default function App() {
           </div></>
         )}
         {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && premSoon && (
+          <section className="card prem-end">
+            <span>👑 {lang === "en" ? <>Your Premium ends <b>{premLeft === 0 ? "today" : premLeft === 1 ? "tomorrow" : `in ${premLeft} days`}</b> ({plan.until.split("-").reverse().join(". ")}).</> : <>{sk("Vaše Premium končí")} <b>{premLeft === 0 ? sk("dnes") : premLeft === 1 ? sk("zítra") : premLeft <= 4 ? sk`za ${premLeft} dny` : sk`za ${premLeft} dní`}</b> ({plan.until.split("-").reverse().map(Number).join(". ")}).</>}</span>
+            <button className="btn small" onClick={() => setPremiumOpen(true)}>{lang === "en" ? "Extend" : sk("Prodloužit")}</button>
+          </section>
+        )}
         {tab === "home" && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-taxrep")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
         {tab === "home" && !guest && !demo && <RiskSpread portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} sectorOverrides={sectorsAll} lang={lang} onDetails={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-health")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
         {tab === "home" && !guest && !demo && <YearReview portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} toast={toast} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}

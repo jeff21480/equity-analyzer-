@@ -185,6 +185,9 @@ async function fioTransactions() {
 }
 const txInfo = (t) => ({ id: String(t.column22?.value ?? ""), amount: Number(t.column1?.value) || 0, ccy: String(t.column14?.value || "CZK"), text: [t.column16?.value, t.column7?.value, t.column25?.value].filter(Boolean).join(" ") });
 
+// confirmed payments (date, amount in CZK, kind, months / credits) – only for the administrator's overview
+const payLog = (u, add) => [...(Array.isArray(u.app_metadata?.pay_log) ? u.app_metadata.pay_log : []), ...add].slice(-60);
+
 /** "Zaplatil jsem" for Premium: payments with the message "EAP <code>" → months of Premium */
 export async function claimPremiumPayment(user) {
   const f = await fioTransactions();
@@ -195,7 +198,7 @@ export async function claimPremiumPayment(user) {
   const used = new Set((u.app_metadata?.deep_paid || []).map(String));
   const cfg = planConfig();
   let months = 0;
-  const ids = [];
+  const ids = [], log = [];
   for (const t of f.list) {
     const x = txInfo(t);
     if (!x.id || used.has(x.id) || x.amount <= 0 || x.ccy !== "CZK" || !re.test(x.text)) continue;
@@ -203,6 +206,7 @@ export async function claimPremiumPayment(user) {
     if (n < 1) continue;
     months += n;
     ids.push(x.id);
+    log.push({ d: pragueToday(), a: x.amount, k: "premium", n });
   }
   const cur = String(u.app_metadata?.premium_until || "");
   if (!months) return { added: 0, until: cur && cur >= pragueToday() ? cur : null };
@@ -210,7 +214,7 @@ export async function claimPremiumPayment(user) {
   const d = new Date(cfg.from + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1);
   const betaEnd = d.toISOString().slice(0, 10);
   const until = addMonths(pragueToday() < cfg.from && !(cur > betaEnd) ? betaEnd : cur, months);
-  await adminUser(user.id, "PUT", { app_metadata: { premium_until: until, deep_paid: [...used, ...ids].slice(-100) } });
+  await adminUser(user.id, "PUT", { app_metadata: { premium_until: until, deep_paid: [...used, ...ids].slice(-100), pay_log: payLog(u, log) } });
   return { added: months, until };
 }
 
@@ -223,7 +227,7 @@ export async function claimDeepPayment(user, price) {
   const used = new Set((u.app_metadata?.deep_paid || []).map(String));
   const re = new RegExp(`EA\\s*-?\\s*${code}`, "i");
   let add = 0;
-  const ids = [];
+  const ids = [], log = [];
   for (const t of list) {
     const id = String(t.column22?.value ?? "");
     const amount = Number(t.column1?.value) || 0;
@@ -234,11 +238,12 @@ export async function claimDeepPayment(user, price) {
     if (n < 1) continue;
     add += n;
     ids.push(id);
+    log.push({ d: pragueToday(), a: amount, k: "deep", n });
   }
   const before = Math.max(0, Number(u.app_metadata?.deep_credits) || 0);
   if (!add) return { added: 0, deep: before };
   const deep = Math.min(999, before + add);
-  await adminUser(user.id, "PUT", { app_metadata: { deep_credits: deep, deep_paid: [...used, ...ids].slice(-100) } });
+  await adminUser(user.id, "PUT", { app_metadata: { deep_credits: deep, deep_paid: [...used, ...ids].slice(-100), pay_log: payLog(u, log) } });
   return { added: add, deep };
 }
 

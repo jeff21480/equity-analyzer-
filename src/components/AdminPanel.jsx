@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminBiz from "./AdminBiz.jsx";
 import { getSupabase } from "../lib/supabase.js";
 import { fmtDate } from "../lib/format.js";
 import { Avatar } from "./AvatarPicker.jsx";
@@ -78,12 +79,13 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   // "Aktivní právě teď / dnes / za 7 dní" → who it was (window in hours; null = closed)
   const [activeWin, setActiveWin] = useState(null);
   const [pfCount, setPfCount] = useState(null); // users with an uploaded portfolio (tile number)
+  const [allUsers, setAllUsers] = useState(null); // for "👑 Premium a platby"
   useEffect(() => { (async () => {
     try {
       const sb = await getSupabase();
       const token = (await sb.auth.getSession())?.data?.session?.access_token;
       const d = await fetch("/api/push?action=users", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
-      if (Array.isArray(d.users)) setPfCount(d.users.filter((u) => u.positions > 0).length);
+      if (Array.isArray(d.users)) { setPfCount(d.users.filter((u) => u.positions > 0).length); setAllUsers(d.users); }
     } catch { /* tile shows "—" */ }
   })(); }, []);
   const [peopleErr, setPeopleErr] = useState("");
@@ -236,6 +238,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             ))}
           </div>
         )}
+        <AdminBiz users={allUsers} lang={lang} />
         {activeWin && !Array.isArray(people) && people !== "error" && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
         {activeWin === "pf" && Array.isArray(people) && (() => {
           const withPf = people.filter((u) => u.positions > 0).sort((a, b) => b.positions - a.positions);

@@ -9,6 +9,7 @@
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
 //   • weekly summary on Sunday evening (profit over the week, earnings coming next week)
+//   • paid Premium ends in 7 days / tomorrow (with a link to pay)
 //   • tax return reminders (Jan–May) for people who sold shares or got dividends last year
 //   • monthly summary on the 1st–2nd of the month from 9:00 Prague time (last month, best / worst stock, S&P 500)
 //   • administrator only: new registrations and support messages (push + e-mail via Resend)
@@ -21,6 +22,7 @@ import { INVESTORS } from "../src/data/investors.js";
 import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
 import { monthSummary, monthPush, prevMonth } from "../src/lib/monthSummary.js";
 import { taxPush } from "../src/lib/taxDeadline.js";
+import { premiumEndPush } from "../src/lib/premiumEnd.js";
 
 // the morning briefing waits for one Claude call that rates the overnight headlines
 export const config = { maxDuration: 120 };
@@ -220,6 +222,10 @@ export async function check(req, res) {
       monthHist = (await getJson(base, `/api/history?ohlc=1&days=45&symbols=${encodeURIComponent(list.join(","))}`))?.ohlc || {};
     }
 
+    // paid Premium of each user (only in the auth data, not in user_data)
+    const premUntil = {};
+    try { for (const u of await authUsers()) if (u?.app_metadata?.premium_until) premUntil[u.id] = String(u.app_metadata.premium_until); } catch { /* reminders skipped this run */ }
+
     // notifications per user
     const out = {};
     for (const uid of userIds) {
@@ -279,6 +285,8 @@ export async function check(req, res) {
         const m = monthPush(monthSummary({ month: lastMonth, positions, hist: monthHist, pfHistory: d.pfHistory }));
         if (m) list.push({ key: `month:${lastMonth}`, title: m.title, body: m.body, url: "/" });
       }
+      const pe = pHour >= 9 ? premiumEndPush(premUntil[uid], pDay) : null;
+      if (pe) list.push({ key: pe.key, title: pe.title, body: pe.body, url: "/?premium=1" });
       // tax return reminder – only when last year has sales or dividends in the uploaded statements
       const tp = pHour >= 9 ? taxPush(pDay) : null;
       if (tp) {
@@ -513,6 +521,7 @@ async function users(req, res) {
       aiLog: Array.isArray(u.app_metadata?.ai_log) ? u.app_metadata.ai_log.slice(-10).reverse() : [],
       trialUsed: u.app_metadata?.ai_trial_used === true,
       premiumUntil: premiumOf(u).until,
+      payLog: Array.isArray(u.app_metadata?.pay_log) ? u.app_metadata.pay_log.slice(-24) : [],
       code: code(u.id),
       email: u.email || u.phone || "—",
       created: u.created_at || null,
