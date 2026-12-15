@@ -36,9 +36,28 @@ export function yahooSymbol(sym) {
   }
   return null;
 }
+// German listings that are not on Xetra (e.g. SK Hynix GDR "HY9H") trade only in Frankfurt / Berlin / Munich
+const Y_OK = new Map(); // app symbol -> Yahoo symbol that answered
+export function yahooAlts(ys) {
+  if (!ys) return [];
+  const m = /^(.+)\.DE$/.exec(ys);
+  return m ? [ys, `${m[1]}.F`, `${m[1]}.BE`, `${m[1]}.MU`, `${m[1]}.DU`] : [ys];
+}
+export async function yahooTry(sym, ys, fn) {
+  const known = Y_OK.get(sym);
+  const list = known ? [known, ...yahooAlts(ys).filter((x) => x !== known)] : yahooAlts(ys);
+  for (const y of list) {
+    const out = await fn(y).catch(() => null);
+    if (out) { Y_OK.set(sym, y); return out; }
+  }
+  return null;
+}
 async function yahooQuote(sym) {
   const ys = yahooSymbol(sym);
   if (!ys) return null;
+  return yahooTry(sym, ys, (y) => yahooQuoteOne(sym, y));
+}
+async function yahooQuoteOne(sym, ys) {
   const url = (h) => `https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=1d&interval=1d`;
   const opts = { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } };
   let r = await fetch(url("query1"), opts).catch(() => null);

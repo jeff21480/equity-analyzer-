@@ -2,7 +2,7 @@
 // Daily closes for the last ~month (oldest → newest) for sparklines.
 // Same env vars as /api/quotes. Untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
-import { isPaidPlan, tdBudget, yahooSymbol } from "./quotes.js";
+import { isPaidPlan, tdBudget, yahooSymbol, yahooTry } from "./quotes.js";
 
 // free fallback without a key (Yahoo chart) – for what the Twelve Data plan skips or does not cover (XETRA…)
 const yRange = (days) => (days <= 22 ? "1mo" : days <= 66 ? "3mo" : days <= 130 ? "6mo" : days <= 250 ? "1y" : days <= 500 ? "2y" : "5y");
@@ -17,6 +17,9 @@ function ySym(sym) {
 async function yahooRows(sym, days) {
   const ys = ySym(sym);
   if (!ys) return null;
+  return yahooTry(sym, ys, (y) => yahooRowsOne(y, days));
+}
+async function yahooRowsOne(ys, days) {
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=${yRange(days)}&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } });
   if (!r.ok) return null;
   const res = (await r.json())?.chart?.result?.[0];
