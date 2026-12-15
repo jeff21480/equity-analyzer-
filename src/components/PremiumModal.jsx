@@ -122,9 +122,11 @@ function PremiumPay({ plan, price, cz, fmt, onPlan }) {
       </div>
       {plan.auto && <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Zaplatil jsem – ověřit platbu") : "I paid – check my payment"}</button>}
       {check?.added > 0 && <p className="small" style={{ color: "var(--up, #16a34a)" }}>🎉 {cz ? sk`Platba přijata – Premium máte do ${fmtDay(check.until, cz)}.` : `Payment received – Premium until ${fmtDay(check.until, cz)}.`}</p>}
+      {check?.refBonus && <p className="small" style={{ color: "var(--up, #16a34a)" }}>🎁 {cz ? sk("Přišli jste na pozvánku, proto máte měsíc Premium navíc zdarma. Měsíc dostal i ten, kdo vás pozval.") : "You came through an invitation, so you get one extra month free – and so does the person who invited you."}</p>}
       {check === "none" && <p className="small an-err">{cz ? sk("Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód.") : "Payment not found yet. Please try later and check the message contains your code."}</p>}
       {check === "wait" && <p className="small an-err">{cz ? sk("Banka dovoluje ověření jen jednou za 30 sekund. Zkuste to prosím za chvilku.") : "The bank allows one check per 30 seconds. Please retry shortly."}</p>}
       {check === "failed" && <p className="small an-err">{cz ? sk("Ověření se teď nepovedlo. Zkuste to později nebo napište správci.") : "The check failed. Try later or contact the administrator."}</p>}
+      <p className="muted tiny" style={{ margin: "6px 0 0" }}>🎁 {cz ? sk("Pozvěte kamaráda: když si zaplatí Premium, dostanete vy i on měsíc zdarma. Odkaz najdete v menu účtu → Pozvat kamaráda.") : "Invite a friend: when they pay for Premium, you both get a month free. Your link is in the account menu → Invite a friend."}</p>
       {plan.beta && <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk`Teď v betě máte vše zdarma. Pokud zaplatíte už nyní, předplatné se začne počítat až od ${fmtDay(plan.from, cz)}.` : `Everything is free during the beta. If you pay now, your Premium starts on ${fmtDay(plan.from, cz)}.`}</p>}
     </div>
   );

@@ -40,7 +40,8 @@ export default async function handler(req, res) {
       const code = String(acc.user.id || "").replace(/-/g, "").slice(0, 8);
       // how many new members came through this person's invitation (+5 free valuations each)
       const invited = /^[0-9a-f]{8}$/.test(code) ? ((await sb(`user_data?select=user_id&data->>referredBy=eq.${code}&user_id=neq.${acc.user.id}`).catch(() => null)) || []).length : 0;
-      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, invited, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) },
+      const refPaid = Array.isArray(acc.user.app_metadata?.ref_rewards) ? acc.user.app_metadata.ref_rewards.length : 0; // invited people who paid Premium (+1 month each)
+      res.status(200).json({ allowed: acc.allowed, admin: acc.admin, trial: acc.trial, invited, refPaid, deep: acc.admin ? -1 : acc.deep, pay: { account, price, code, auto: Boolean(String(process.env.FIO_TOKEN || "").trim()) },
         premium: { ...acc.premium, month: cfg.month, year: cfg.year, deep: cfg.deep, deepPro: cfg.deepPro, aiMonth: cfg.aiMonth, aiUsed: acc.aiUsed } });
       return;
     }

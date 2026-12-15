@@ -210,12 +210,44 @@ export async function claimPremiumPayment(user) {
   }
   const cur = String(u.app_metadata?.premium_until || "");
   if (!months) return { added: 0, until: cur && cur >= pragueToday() ? cur : null };
-  // paid during the beta → the months start only when the beta ends (the beta stays free)
+  // 🎁 came through an invitation and pays for the first time → one month extra for both
+  let refBonus = false, refTo = null;
+  if (!u.app_metadata?.ref_rewarded) {
+    try { refTo = await rewardInviter(user.id, code); refBonus = Boolean(refTo); } catch { refBonus = false; }
+  }
+  const until = extendPremium(cur, months + (refBonus ? 1 : 0), cfg);
+  await adminUser(user.id, "PUT", { app_metadata: { premium_until: until, deep_paid: [...used, ...ids].slice(-100), pay_log: payLog(u, log), ...(refBonus ? { ref_rewarded: refTo } : {}) } });
+  return { added: months, until, refBonus };
+}
+
+// paid during the beta → the months start only when the beta ends (the beta stays free)
+function extendPremium(cur, months, cfg = planConfig()) {
   const d = new Date(cfg.from + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1);
   const betaEnd = d.toISOString().slice(0, 10);
-  const until = addMonths(pragueToday() < cfg.from && !(cur > betaEnd) ? betaEnd : cur, months);
-  await adminUser(user.id, "PUT", { app_metadata: { premium_until: until, deep_paid: [...used, ...ids].slice(-100), pay_log: payLog(u, log) } });
-  return { added: months, until };
+  return addMonths(pragueToday() < cfg.from && !(cur > betaEnd) ? betaEnd : cur, months);
+}
+
+// 🎁 invitation reward: the first Premium payment of someone who came through an invitation gives the
+// inviter one month of Premium (at most REF_MAX in total) and the invited person one month extra.
+// Returns the inviter's id (or null when there is nobody to reward).
+export const REF_MAX = 12;
+export const refCodeOf = (id) => String(id || "").replace(/-/g, "").slice(0, 8).toLowerCase();
+async function rewardInviter(userId, ownCode) {
+  const rows = (await sb(`user_data?select=ref:data->>referredBy&user_id=eq.${userId}`).catch(() => null)) || [];
+  const ref = String(rows[0]?.ref || "").toLowerCase();
+  if (!/^[0-9a-f]{8}$/.test(ref) || ref === ownCode) return null;
+  // the inviter's account: its id starts with the invitation code
+  const lo = `${ref}-0000-0000-0000-000000000000`, hi = `${ref}-ffff-ffff-ffff-ffffffffffff`;
+  const inv = (await sb(`user_data?select=user_id&user_id=gte.${lo}&user_id=lte.${hi}&limit=2`).catch(() => null)) || [];
+  if (inv.length !== 1 || inv[0].user_id === userId) return null;
+  const iu = await adminUser(inv[0].user_id);
+  const got = Array.isArray(iu.app_metadata?.ref_rewards) ? iu.app_metadata.ref_rewards : [];
+  if (got.some((r) => r?.c === ownCode)) return null;
+  if (got.length < REF_MAX) {
+    const until = extendPremium(String(iu.app_metadata?.premium_until || ""), 1);
+    await adminUser(inv[0].user_id, "PUT", { app_metadata: { premium_until: until, ref_rewards: [...got, { c: ownCode, d: pragueToday() }] } });
+  }
+  return inv[0].user_id;
 }
 
 export async function claimDeepPayment(user, price) {

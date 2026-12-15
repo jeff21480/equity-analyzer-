@@ -18,8 +18,8 @@ export default function InviteTicker({ lang, onOpen, left = null }) {
     setHidden(true);
   };
   const msg = cz
-    ? [sk("🎁 Pozvěte kamaráda a získejte +5 výpočtů férové ceny zdarma"), sk("👥 Za každého nového člena dalších +5 výpočtů"), sk("👉 Klepněte sem a pošlete svůj odkaz")]
-    : ["🎁 Invite a friend and get +5 free fair-value estimates", "👥 +5 more for every new member", "👉 Tap here to share your link"];
+    ? [sk("🎁 Pozvěte kamaráda a získejte +5 výpočtů férové ceny zdarma"), sk("👥 Za každého nového člena dalších +5 výpočtů"), sk("👑 Když si pozvaný zaplatí Premium, máte oba měsíc zdarma"), sk("👉 Klepněte sem a pošlete svůj odkaz")]
+    : ["🎁 Invite a friend and get +5 free fair-value estimates", "👥 +5 more for every new member", "👑 When your friend pays for Premium, you both get a month free", "👉 Tap here to share your link"];
   if (left === 0) msg.unshift(cz ? sk("🧮 Odhady férové ceny zdarma jste vyčerpali – pozvěte kamaráda a máte dalších +5") : "🧮 You used all free fair-value estimates – invite a friend for +5 more");
   else if (left != null) msg.unshift(cz ? sk`🧮 Můžete si uložit ještě ${left} ${left === 1 ? sk("odhad") : left < 5 ? sk("odhady") : sk("odhadů")} férové ceny zdarma` : `🧮 You can save ${left} more fair-value estimates for free`);
   const line = msg.map((m, i) => <span key={i} className="itk-item">{m}</span>);

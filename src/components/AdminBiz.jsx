@@ -30,10 +30,11 @@ export function bizStats(users, today = pragueDay()) {
     new7: users.filter((u) => day(u.created) > ago7).length,
     active7: users.filter((u) => last(u) && day(last(u)) > ago7).length,
     active30: users.filter((u) => last(u) && day(last(u)) > ago30).length,
+    refMonths: users.reduce((n, u) => n + (Number(u.refPaid) || 0), 0),
   };
 }
 
-export default function AdminBiz({ users, lang }) {
+export default function AdminBiz({ users, lang, mail }) {
   const cz = lang !== "en";
   if (!Array.isArray(users)) return null;
   const s = bizStats(users);
@@ -65,6 +66,8 @@ export default function AdminBiz({ users, lang }) {
           )}
         </div>
       </div>
+      <p className="small">🎁 {cz ? sk`Odměny za pozvání: rozdáno ${s.refMonths} měs. Premium (pozvaný zaplatil → oba měsíc navíc).` : `Invitation rewards: ${s.refMonths} months of Premium given (invited person paid → both get a month).`}</p>
+      {mail && <p className="small">✉️ {mail.key && mail.from ? (cz ? sk("Uvítací e-maily: zapnuté. Nový uživatel dostane uvítání a po týdnu jednu připomínku, pokud nenahrál výpis.") : "Welcome e-mails: on.") : (cz ? sk`Uvítací e-maily: vypnuté – ve Vercelu chybí ${[!mail.key && "RESEND_API_KEY", !mail.from && "RESEND_FROM"].filter(Boolean).join(" a ")}.` : `Welcome e-mails: off – missing ${[!mail.key && "RESEND_API_KEY", !mail.from && "RESEND_FROM"].filter(Boolean).join(" and ")} in Vercel.`)}</p>}
       <p className="muted tiny">{cz ? sk("Platby se zapisují od této verze, když je uživatel potvrdí tlačítkem „Zaplatil jsem“. Premium přidané ručně ve Správě se do plateb nepočítá.") : "Payments are recorded from this version on, when the user confirms them. Premium added manually is not counted."}</p>
     </div>
   );

@@ -23,6 +23,7 @@ import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
 import { monthSummary, monthPush, prevMonth } from "../src/lib/monthSummary.js";
 import { taxPush } from "../src/lib/taxDeadline.js";
 import { premiumEndPush } from "../src/lib/premiumEnd.js";
+import { welcomeMail, nudgeMail, mailDue, WELCOME_FROM } from "./_lib/welcome.js";
 
 // the morning briefing waits for one Claude call that rates the overnight headlines
 export const config = { maxDuration: 120 };
@@ -174,6 +175,8 @@ export async function check(req, res) {
     try { mailed = await adminMail(ev); } catch (e) { mailErr = String(e?.message || e).slice(0, 160); }
     let weeklyMail = null;
     try { weeklyMail = await weeklyMails(base); } catch (e) { weeklyMail = { error: String(e?.message || e).slice(0, 120) }; }
+    let welcome = null;
+    try { welcome = await welcomeMails(); } catch (e) { welcome = { error: String(e?.message || e).slice(0, 120) }; }
     // "📰 Ranní novinky" for everyone with a portfolio (also without notifications)
     const pn = pragueNow();
     const morningKey = `morning:${pn.date}`;
@@ -181,7 +184,7 @@ export async function check(req, res) {
     try { briefs = await morningBriefings(pn); } catch (e) { briefErr = String(e?.message || e).slice(0, 160); }
     // real devices only (the "briefing:<user>" rows are each user's mailbox for the morning news)
     const subs = (await sb(`push_subs?select=id,user_id,sub,sent&endpoint=not.like.${MAILBOX}*`)) || [];
-    if (!subs.length) { res.status(200).json({ subs: 0, briefs: Object.keys(briefs).length, briefErr, mailed, mailErr, weeklyMail }); return; }
+    if (!subs.length) { res.status(200).json({ subs: 0, briefs: Object.keys(briefs).length, briefErr, mailed, mailErr, weeklyMail, welcome }); return; }
     const userIds = [...new Set(subs.map((s) => s.user_id))];
     const rows = (await sb(`user_data?select=user_id,data&user_id=in.(${userIds.join(",")})`)) || [];
     const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r.data || {}]));
@@ -330,7 +333,7 @@ export async function check(req, res) {
       for (const [k, v] of Object.entries(done)) if ((typeof v === "string" ? v : v?.d || "") < cutoff) delete done[k];
       await sb(`push_subs?id=eq.${s.id}`, { method: "PATCH", body: JSON.stringify({ sent: done }), headers: { Prefer: "return=minimal" } }).catch(() => {});
     }
-    res.status(200).json({ subs: subs.length, briefs: Object.keys(briefs).length, briefErr, sent, removed, mailed, mailErr, weeklyMail });
+    res.status(200).json({ subs: subs.length, briefs: Object.keys(briefs).length, briefErr, sent, removed, mailed, mailErr, weeklyMail, welcome });
   } catch (e) {
     res.status(502).json({ error: "failed", detail: String(e.message || e).slice(0, 200) });
   }
@@ -490,6 +493,39 @@ async function weeklyMails(base) {
   return { sent, errors };
 }
 
+// ---------- ✉️ welcome e-mail after registration + one reminder after a week (see _lib/welcome.js) ----------
+// Needs RESEND_API_KEY and RESEND_FROM with a verified domain (without it Resend only delivers to its owner).
+async function welcomeMails() {
+  const keyR = process.env.RESEND_API_KEY, from = String(process.env.RESEND_FROM || "").trim();
+  if (!keyR || !from) return { off: true };
+  const accounts = (await authUsers().catch(() => [])).filter((u) => u.created_at >= WELCOME_FROM && u.email && u.email_confirmed_at);
+  if (!accounts.length) return { sent: 0 };
+  const admins = new Set(((await sb("app_admins?select=email").catch(() => null)) || []).map((a) => String(a.email || "").toLowerCase()));
+  const keys = accounts.flatMap((u) => [`mail:welcome:${u.id}`, `mail:nudge:${u.id}`]);
+  const sent = new Set(((await sb(`admin_notified?select=key&key=in.(${keys.map((k) => `"${k}"`).join(",")})`).catch(() => null)) || []).map((r) => r.key));
+  const rows = (await sb(`user_data?select=user_id,data&user_id=in.(${accounts.map((u) => u.id).join(",")})`).catch(() => null)) || [];
+  const dataOf = Object.fromEntries(rows.map((r) => [r.user_id, r.data || {}]));
+  let n = 0, errors = 0;
+  for (const u of accounts) {
+    if (admins.has(String(u.email).toLowerCase())) continue;
+    const d = dataOf[u.id] || {};
+    const hasPortfolio = Object.values(d.portfolio?.brokers || {}).some((b) => (b?.positions || []).length || (b?.trades || []).length);
+    const kind = mailDue(u, { hasPortfolio, sent });
+    if (!kind || n >= 30) continue;
+    const m = kind === "welcome" ? welcomeMail(d.lang) : nudgeMail(d.lang);
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST", headers: { Authorization: `Bearer ${keyR}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [u.email], subject: m.subject, html: m.html }),
+      });
+      if (!r.ok) { errors++; continue; }
+      await sb("admin_notified", { method: "POST", body: JSON.stringify([{ key: `mail:${kind}:${u.id}` }]), headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } }).catch(() => {});
+      n++;
+    } catch { errors++; }
+  }
+  return { sent: n, errors };
+}
+
 async function users(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!serviceKey()) return res.status(501).json({ error: "not_configured" });
@@ -522,6 +558,7 @@ async function users(req, res) {
       trialUsed: u.app_metadata?.ai_trial_used === true,
       premiumUntil: premiumOf(u).until,
       payLog: Array.isArray(u.app_metadata?.pay_log) ? u.app_metadata.pay_log.slice(-24) : [],
+      refPaid: Array.isArray(u.app_metadata?.ref_rewards) ? u.app_metadata.ref_rewards.length : 0,
       code: code(u.id),
       email: u.email || u.phone || "—",
       created: u.created_at || null,
@@ -535,7 +572,9 @@ async function users(req, res) {
       invited: invitedCount[code(u.id)] || 0,
     };
   }).sort((a, b) => String(b.created).localeCompare(String(a.created)));
-  res.status(200).json({ users: out });
+  // ✉️ are the welcome e-mails switched on? (names only, never the values)
+  const mail = { key: Boolean(process.env.RESEND_API_KEY), from: Boolean(String(process.env.RESEND_FROM || "").trim()) };
+  res.status(200).json({ users: out, mail });
 }
 
 // /api/push?action=ai-access (POST {id, on}, Authorization: Bearer <session>) – administrator only:

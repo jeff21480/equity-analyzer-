@@ -80,12 +80,13 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
   const [activeWin, setActiveWin] = useState(null);
   const [pfCount, setPfCount] = useState(null); // users with an uploaded portfolio (tile number)
   const [allUsers, setAllUsers] = useState(null); // for "👑 Premium a platby"
+  const [mailCfg, setMailCfg] = useState(null); // ✉️ welcome e-mails: { key, from } (is RESEND set?)
   useEffect(() => { (async () => {
     try {
       const sb = await getSupabase();
       const token = (await sb.auth.getSession())?.data?.session?.access_token;
       const d = await fetch("/api/push?action=users", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
-      if (Array.isArray(d.users)) { setPfCount(d.users.filter((u) => u.positions > 0).length); setAllUsers(d.users); }
+      if (Array.isArray(d.users)) { setPfCount(d.users.filter((u) => u.positions > 0).length); setAllUsers(d.users); setMailCfg(d.mail || null); }
     } catch { /* tile shows "—" */ }
   })(); }, []);
   const [peopleErr, setPeopleErr] = useState("");
@@ -238,7 +239,7 @@ export default function AdminPanel({ lang, onClose, onOpenCount }) {
             ))}
           </div>
         )}
-        <AdminBiz users={allUsers} lang={lang} />
+        <AdminBiz users={allUsers} lang={lang} mail={mailCfg} />
         {activeWin && !Array.isArray(people) && people !== "error" && <p className="muted small">{cz ? sk("Načítám uživatele…") : "Loading users…"}</p>}
         {activeWin === "pf" && Array.isArray(people) && (() => {
           const withPf = people.filter((u) => u.positions > 0).sort((a, b) => b.positions - a.positions);

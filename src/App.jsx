@@ -268,6 +268,8 @@ export default function App() {
   const [plan, setPlan] = useState(null);
   const [invited, setInvited] = useState(0); // new members who came through my invitation (+5 valuations each)
   const [invitedSeen, setInvitedSeen] = usePersisted("ea_invited_seen_v1", null);
+  const [refPaid, setRefPaid] = useState(0); // invited people who paid Premium (+1 month of Premium each)
+  const [refPaidSeen, setRefPaidSeen] = usePersisted("ea_refpaid_seen_v1", null);
   useEffect(() => {
     if (!user) { setAiAllowed(null); return; }
     let live = true;
@@ -275,7 +277,7 @@ export default function App() {
       const token = r?.data?.session?.access_token;
       if (!token) return;
       const d = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } }).then((x) => x.json()).catch(() => null);
-      if (live && d) { setAiAllowed(d.allowed === true); if (typeof d.invited === "number") setInvited(d.invited); if (d.premium) setPlan({ ...d.premium, account: d.pay?.account || "", code: d.pay?.code || "", auto: d.pay?.auto === true }); }
+      if (live && d) { setAiAllowed(d.allowed === true); if (typeof d.invited === "number") setInvited(d.invited); if (typeof d.refPaid === "number") setRefPaid(d.refPaid); if (d.premium) setPlan({ ...d.premium, account: d.pay?.account || "", code: d.pay?.code || "", auto: d.pay?.auto === true }); }
     });
     return () => { live = false; };
   }, [user]);
@@ -490,6 +492,19 @@ export default function App() {
     title: lang === "en" ? "🎉 A new member joined through your invitation" : sk("🎉 Na vaši pozvánku se přidal nový člen"),
     body: lang === "en" ? `You get +5 free fair-value estimates (now ${5 + 5 * invited} in total). Thank you!` : sk`Získáváte +5 výpočtů férové ceny zdarma (teď celkem ${5 + 5 * invited}). Děkujeme!`,
   }] : []), [invited, lang]);
+  // 👑 an invited person paid for Premium → one month of Premium for me
+  const refNotes = useMemo(() => (refPaid > 0 ? [...inviteNotes, {
+    key: `live:refpaid:${refPaid}`,
+    title: lang === "en" ? "👑 Your invited friend got Premium" : sk("👑 Váš pozvaný si pořídil Premium"),
+    body: lang === "en" ? "Thank you! You get one month of Premium free." : sk("Děkujeme! Máte měsíc Premium zdarma navíc."),
+  }] : inviteNotes), [inviteNotes, refPaid, lang]);
+  useEffect(() => {
+    if (refPaid > (refPaidSeen ?? 0)) {
+      toast(lang === "en" ? "👑 Your invited friend got Premium – one month of Premium free for you!" : sk("👑 Váš pozvaný si pořídil Premium – máte měsíc Premium zdarma!"));
+      setRefPaidSeen(refPaid);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refPaid]);
   useEffect(() => {
     if (invited > (invitedSeen ?? 0)) {
       toast(lang === "en" ? `🎉 A new member joined through your invitation – +5 fair-value estimates!` : sk`🎉 Na vaši pozvánku se přidal nový člen – máte +5 výpočtů férové ceny!`);
@@ -533,16 +548,16 @@ export default function App() {
     setChatSeenAt(now); setChatNew([]);
   }, [tab, user]);
   const chatNotes = useMemo(() => {
-    if (!chatNew.length) return inviteNotes;
+    if (!chatNew.length) return refNotes;
     const m = chatNew[0], n = chatNew.length, en = lang === "en";
     const text = m.body.length > 90 ? m.body.slice(0, 90) + "…" : m.body;
-    return [...inviteNotes, {
+    return [...refNotes, {
       key: `live:chat:${m.id}`,
       title: en ? `💬 ${n} new message${n > 1 ? "s" : ""} in the Community` : n === 1 ? sk("💬 Nová zpráva v Komunitě") : sk`💬 ${n} ${n < 5 ? sk("nové zprávy") : sk("nových zpráv")} v Komunitě`,
       body: `${m.nick}: ${text}`,
       onClick: () => { setInboxOpen(false); goTab("community"); },
     }];
-  }, [chatNew, inviteNotes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chatNew, refNotes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // 👑 paid Premium ends within 7 days → a notice and a card on Home with "Prodloužit"
   const premLeft = plan?.paid ? premiumLeft(plan.until, new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" })) : null;
   const premSoon = premLeft != null && premLeft <= 7 && !previewFree;
@@ -1251,7 +1266,7 @@ export default function App() {
       {yearsOpen && !demo && <YearsHelp ids={brokerOrder(portfolio.brokers)} lang={lang} busy={stmtBusy} onUpload={pickStatement} onClose={() => setYearsOpen(false)} />}
       {addBuyOpen && !demo && <AddBuy portfolio={portfolio} setPortfolio={setPortfolio} lang={lang} t={t} toast={toast} broker={addBuyOpen.broker} mode={addBuyOpen.mode} baseCcy={baseCcy} onClose={() => setAddBuyOpen(false)} />}
       {user && !inviteOpen && <InviteTicker lang={lang} left={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
-      {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
+      {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} refPaid={refPaid} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
       {newVersion && <UpdateBanner lang={lang} onLater={() => setNewVersion(false)} />}
       {showWelcome && <Welcome lang={lang} hasBrokers={realHasBrokers} onClose={() => { closeWelcome(); if (!realHasBrokers) snoozeOnboarding(user.id); }}

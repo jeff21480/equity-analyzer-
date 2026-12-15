@@ -5,7 +5,7 @@ import { sk } from "../lib/tr.js";
 export const APP_URL = "https://equity-analyzer-omega.vercel.app";
 export const refCode = (user) => String(user?.id || "").replace(/-/g, "").slice(0, 8);
 
-export default function Invite({ user, lang, onClose, toast }) {
+export default function Invite({ user, lang, onClose, toast, refPaid = 0 }) {
   const cz = lang !== "en";
   const link = `${APP_URL}/?ref=${refCode(user)}`;
   const text = cz
@@ -25,8 +25,12 @@ export default function Invite({ user, lang, onClose, toast }) {
           <h2 style={{ fontSize: 18 }}>🎁 {cz ? sk("Pozvat kamaráda") : "Invite a friend"}</h2>
           <button className="wl-x" onClick={onClose} aria-label={cz ? sk("Zavřít") : "Close"}>×</button>
         </div>
-        <p className="muted small">{cz ? sk("Pošlete kamarádům svůj odkaz. Aplikace je zdarma a vaše čísla nikdo neuvidí – posíláte jen pozvánku.") : "Send your link to friends. The app is free and nobody sees your numbers – it's just an invitation."}</p>
-        <p className="small invite-bonus">🎉 {cz ? sk("Za každého nového člena, který se přes váš odkaz zaregistruje, získáte +5 výpočtů férové ceny zdarma.") : "For every new member who signs up through your link you get +5 free fair-value estimates."}</p>
+        <p className="muted small">{cz ? sk("Pošlete kamarádům svůj odkaz. Základ aplikace je zdarma a vaše čísla nikdo neuvidí – posíláte jen pozvánku.") : "Send your link to friends. The basics are free and nobody sees your numbers – it's just an invitation."}</p>
+        <div className="small invite-bonus">
+          <div>🎉 {cz ? sk("Za každého nového člena, který se přes váš odkaz zaregistruje, získáte +5 výpočtů férové ceny zdarma.") : "For every new member who signs up through your link you get +5 free fair-value estimates."}</div>
+          <div style={{ marginTop: 6 }}>👑 {cz ? sk("A když si pozvaný zaplatí Premium, dostanete vy i on měsíc Premium zdarma.") : "And when the invited person pays for Premium, you both get one month of Premium free."}</div>
+          {refPaid > 0 && <div style={{ marginTop: 6 }}><b>{cz ? (refPaid === 1 ? sk("Zatím jste takto získali 1 měsíc Premium.") : refPaid <= 4 ? sk`Zatím jste takto získali ${refPaid} měsíce Premium.` : sk`Zatím jste takto získali ${refPaid} měsíců Premium.`) : `So far you got ${refPaid} month${refPaid > 1 ? "s" : ""} of Premium this way.`}</b></div>}
+        </div>
         <div className="invite-text">{text} <b>{link}</b></div>
         <div className="invite-btns">
           {typeof navigator !== "undefined" && navigator.share && <button className="btn" onClick={share}>📤 {cz ? sk("Sdílet…") : "Share…"}</button>}
