@@ -803,7 +803,7 @@ export default function App() {
                 ))}
                 <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
                 <span className="pfs-upload">
-                {!demo && <button className="pfs-up-btn pfs-addbuy" onClick={() => setAddBuyOpen(true)}>➕ {cz ? sk("Přidat nákup") : "Add purchase"}</button>}
+                {!demo && <button className="pfs-up-btn pfs-addbuy" onClick={() => setAddBuyOpen(pfBrokerOk ? pfSel : true)}>➕ {cz ? sk("Přidat nákup") : "Add purchase"}</button>}
                 {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (
                   <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
                     📄 {stmtBusy ? (cz ? sk("Nahrávám…") : "Uploading…") : brokerIds.length > 1 ? (cz ? sk`Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? sk("Nahrát nový výpis") : "Upload new statement")}
@@ -1043,7 +1043,7 @@ export default function App() {
               brokers: Object.fromEntries(Object.entries(p.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).filter((x) => x.ticker !== ticker) }])),
             }));
             toast(lang === "en" ? `${ticker} removed` : sk`${ticker} odebrána z portfolia`);
-          }} onAvgChange={(brokerId, r, v) => {
+          }} onAddBuy={demo ? null : (id) => setAddBuyOpen(id || true)} onAvgChange={(brokerId, r, v) => {
             const avg = Number(String(v).replace(/\s/g, "").replace(",", "."));
             if (!Number.isFinite(avg) || avg <= 0) { toast(lang === "en" ? "Enter a number, e.g. 85.50" : sk("Zadejte číslo, např. 85,50")); return; }
             const key = r.brokerSymbol || r.ticker;
@@ -1140,7 +1140,7 @@ export default function App() {
         <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : sk("Teď ne")}</button>
       </div>}
       <InstallPrompt user={user} lang={lang} />
-      {addBuyOpen && !demo && <AddBuy portfolio={portfolio} setPortfolio={setPortfolio} lang={lang} t={t} toast={toast} onClose={() => setAddBuyOpen(false)} />}
+      {addBuyOpen && !demo && <AddBuy portfolio={portfolio} setPortfolio={setPortfolio} lang={lang} t={t} toast={toast} broker={typeof addBuyOpen === "string" ? addBuyOpen : null} onClose={() => setAddBuyOpen(false)} />}
       {user && !inviteOpen && <InviteTicker lang={lang} left={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}

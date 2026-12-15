@@ -21,7 +21,7 @@ import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
 
-export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -121,6 +121,9 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
           <p className="muted">{t.noPortfolio}</p>
         ) : (
           <>
+            {onAddBuy && (() => { const one = grouped ? null : Object.keys(portfolio.brokers || {})[0] || null; const nm = one && one !== "manual" ? brokerById(one)?.name || one : null;
+              return <div className="pf-addbuy-bar"><button className="pf-addbuy-btn" onClick={() => onAddBuy(one)}>➕ {lang === "en" ? (nm ? `Add a purchase to ${nm}` : "Add a purchase") : nm ? sk`Přidat nákup do ${nm}` : sk("Přidat nákup")}</button>
+                <span className="muted small">{lang === "en" ? "bought more shares? add them without a statement" : sk("přikoupili jste? zapište to bez nahrávání výpisu")}</span></div>; })()}
             <div className="pf-table">
               <div className="pf-head">
                 <span />

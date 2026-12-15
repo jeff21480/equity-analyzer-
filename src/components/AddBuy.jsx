@@ -33,11 +33,11 @@ export function addBuyTo(p, brokerId, { ticker, qty, price, currency, date }) {
   return { ...p, brokers: { ...p.brokers, [brokerId]: { ...acc, positions } } };
 }
 
-export default function AddBuy({ portfolio, setPortfolio, lang, t, toast, onClose }) {
+export default function AddBuy({ portfolio, setPortfolio, lang, t, toast, onClose, broker }) {
   const cz = lang !== "en";
   const ids = useMemo(() => brokerOrder(portfolio.brokers), [portfolio.brokers]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" });
-  const [f, setF] = useState({ broker: ids[0] || "manual", ticker: "", qty: "", price: "", currency: "USD", date: today, ccyTouched: false });
+  const [f, setF] = useState({ broker: broker && (portfolio.brokers?.[broker] || broker === "manual") ? broker : ids.filter((id) => id !== "manual")[0] || "manual", ticker: "", qty: "", price: "", currency: "USD", date: today, ccyTouched: false });
   const [err, setErr] = useState("");
   const name = (id) => (id === "manual" ? t?.manualTitle || (cz ? sk("Ruční zadání") : "Manual") : brokerById(id)?.name || id);
   const tk = norm(f.ticker);
