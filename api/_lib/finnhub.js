@@ -89,5 +89,7 @@ export async function fhNextEarnings(sym) {
   const d = await fh(`/calendar/earnings?from=${f(today)}&to=${f(to)}&symbol=${encodeURIComponent(usBase(sym))}`);
   const list = Array.isArray(d?.earningsCalendar) ? d.earningsCalendar : null;
   if (!list) return undefined; // unknown (call failed / over budget)
-  return list.map((e) => e.date).filter(Boolean).sort()[0] || null;
+  const next = list.filter((e) => e && e.date).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+  // hour: "bmo" = before the US market opens, "amc" = after it closes, "dmh" = during the session
+  return next ? { date: next.date, hour: /^(bmo|amc|dmh)$/.test(String(next.hour || "")) ? next.hour : null } : null;
 }

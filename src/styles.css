@@ -2711,3 +2711,10 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .top-panel .ta-account { margin-left: 0; }
 .top-panel .ta-group.ta-account { justify-content: flex-start; }
 .top-panel .ta-group.ta-account .ta-label { text-align: left; }
+
+/* dividends: this month and next */
+.div-soon{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.div-soon-m{padding:8px 10px;border-radius:10px;background:rgba(46,204,113,.06);border:1px solid rgba(46,204,113,.2)}
+.dsm-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px;margin-bottom:4px}
+.dsm-head > b{text-transform:capitalize}
+.div-soon-m .div-up li{cursor:pointer}

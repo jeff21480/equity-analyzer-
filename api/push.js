@@ -24,6 +24,8 @@ let lastRun = 0;
 const BROKER_NAMES = { xtb: "XTB", tastytrade: "Tastytrade", trading212: "Trading 212", degiro: "DEGIRO", ibkr: "Interactive Brokers", revolut: "Revolut", etoro: "eToro", fio: "Fio", anycoin: "Anycoin", coinbase: "Coinbase", binance: "Binance" };
 const today = () => new Date().toISOString().slice(0, 10);
 const cz = (s) => String(s).replace(".", ",");
+// when in the day a US company reports, in Czech time (US market 15:30–22:00 our time)
+export const earnWhen = (h) => (h === "bmo" ? "před otevřením burzy v USA (obvykle mezi 12. a 15. hodinou našeho času)" : h === "amc" ? "po zavření burzy v USA (obvykle kolem 22. hodiny našeho času)" : h === "dmh" ? "během obchodování v USA" : "");
 const fmt = (v) => cz(Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
 
 async function getJson(base, path) {
@@ -200,6 +202,8 @@ export async function check(req, res) {
     const who = Object.fromEntries(INVESTORS.map((i) => [i.cik.replace(/^0+/, ""), i.person]));
     const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const pDay = pragueToday();
+    const pHour = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hour12: false }));
 
     // notifications per user
     const out = {};
@@ -227,7 +231,9 @@ export async function check(req, res) {
       }
       for (const tk of new Set([...held.keys(), ...watch])) {
         const f = fund[symOf(tk)];
-        if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}.`, url: "/?inbox=1" });
+        if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}${earnWhen(f.earningsHour) ? ` – ${earnWhen(f.earningsHour)}` : ""}.`, url: "/?inbox=1" });
+        // on the day itself (from 8:00 Prague time): a reminder with the time of day
+        if (f && !f.demo && f.nextEarnings === pDay && pHour >= 8) list.push({ key: `earnday:${tk}:${pDay}`, title: `📣 ${tk} dnes zveřejní výsledky`, body: `${tk} dnes oznámí hospodářské výsledky${earnWhen(f.earningsHour) ? ` – ${earnWhen(f.earningsHour)}` : ""}. Cena se může výrazně pohnout.`, url: "/?inbox=1" });
       }
       // statement older than 30 days → remind once per statement (positions and cash are out of date)
       for (const [bid, acc] of Object.entries(d.portfolio?.brokers || {})) {

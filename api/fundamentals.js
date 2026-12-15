@@ -15,7 +15,7 @@ async function fhOne(sym) {
   if (!st && next === undefined) return null;
   const y = st?.dividendYield || 0, annual = st?.dividendAnnual;
   const freq = y > 0 ? (sym.toUpperCase() === "AGNC" ? 12 : 4) : 0;
-  const v = { symbol: sym, nextEarnings: next ?? null, dividendYield: y, dividendAnnual: Number.isFinite(annual) ? annual : NaN,
+  const v = { symbol: sym, nextEarnings: next?.date ?? null, earningsHour: next?.hour ?? null, dividendYield: y, dividendAnnual: Number.isFinite(annual) ? annual : NaN,
     frequency: freq, dividendPerPayment: freq && Number.isFinite(annual) ? annual / freq : NaN, exDate: null, payDate: null, source: "finnhub" };
   FCACHE.set(sym, { at: Date.now(), v });
   return v;
