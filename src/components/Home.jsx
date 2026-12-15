@@ -414,6 +414,8 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                       onSaveNote={(n) => setNote(it.ticker, n.thesis || n.note ? n : null)}
                       onSaveAlert={(a) => setAlert(it.ticker, a ? { ...a, symbol: it.symbol } : null)}
                       onBuyLevel={() => setEditing(it.ticker)}
+                      earnings={it.market ? undefined : it.f?.demo ? null : it.f?.nextEarnings || null}
+                      lang={lang}
                       onValuate={() => onValuate({ ticker: it.ticker, name: it.name, currency: it.q?.currency || it.currency || "USD", price: it.price })}
                       onRemove={!it.held && !it.mag7 && !it.mover ? () => setWatchTickers(watchTickers.filter((x) => x !== it.ticker)) : null}
                       brokerName={(id) => brokerById(id)?.name || id}

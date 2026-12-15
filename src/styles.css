@@ -2658,3 +2658,11 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .years-help .yh-item h3{margin:0 0 6px;font-size:16px}
 .years-help .yh-item p{margin:0 0 10px;font-size:14px;line-height:1.5}
 .howto-years{font-size:13px;line-height:1.45;margin:8px 0 2px;padding:8px 10px;border-radius:8px;background:rgba(99,102,241,.1)}
+/* "⋯" row menu: solid background and above the rows below it */
+.rm-pop.card, .rm-pop { background: linear-gradient(180deg, #1d1838, #15122b) !important; backdrop-filter: none; border: 1px solid rgba(167,139,250,.35); box-shadow: 0 14px 40px rgba(0,0,0,.6); z-index: 90; }
+li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relative; z-index: 85; }
+.rm-earn { padding: 8px 10px 9px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line); margin-bottom: 4px; color: var(--text); }
+.rm-earn.muted { color: var(--muted, #9aa3b2); font-weight: 500; }
+.rm-earn.soon b { color: #fbbf24; }
+.wl-act:has(.rm-pop), .wl-act:has(.rm-pop):hover { opacity: 1 !important; }
+.rm-earn b, .rm-earn span { white-space: nowrap; }

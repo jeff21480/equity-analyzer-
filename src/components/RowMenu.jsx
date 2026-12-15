@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { newsLinks } from "../data/provider.js";
-import { parseNum } from "../lib/format.js";
+import { parseNum, daysUntil } from "../lib/format.js";
+import { sk } from "../lib/tr.js";
 
 // Web addresses of brokers' platforms (opened in a new tab).
 const BROKER_URLS = {
@@ -18,7 +19,7 @@ const BROKER_URLS = {
  * "⋯" menu for one stock row.
  * it: { ticker, symbol, name, held, mag7, brokers: [id] }
  */
-export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBuyLevel, onRemove, onValuate, brokerName, t }) {
+export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBuyLevel, onRemove, onValuate, brokerName, t, earnings, lang }) {
   const M = t.rowMenu;
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(null); // "note" | "alert"
@@ -38,6 +39,14 @@ export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBu
       <button className="rm-dots" aria-label={M.more} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>⋯</button>
       {open && (
         <div className="rm-pop card" role="menu">
+          {earnings !== undefined && (() => {
+            const en = lang === "en";
+            if (!earnings) return <div className="rm-earn muted">📅 {en ? "Next earnings: date not known yet" : sk("Výsledky (earnings): termín zatím není známý")}</div>;
+            const d = daysUntil(earnings);
+            const [y, m, dd] = String(earnings).slice(0, 10).split("-");
+            const when = d === 0 ? (en ? "today" : sk("dnes")) : d === 1 ? (en ? "tomorrow" : sk("zítra")) : d > 1 ? (en ? `in ${d} days` : d <= 4 ? sk`za ${d} dny` : sk`za ${d} dní`) : "";
+            return <div className={`rm-earn${d >= 0 && d <= 7 ? " soon" : ""}`}>📅 {en ? "Earnings:" : sk("Výsledky (earnings):")} <b>{`${+dd}. ${+m}. ${y}`}</b>{when && <span> · {when}</span>}</div>;
+          })()}
           <button role="menuitem" onClick={pick(() => setDialog("note"))}>📖 {M.thesis}</button>
           <button role="menuitem" onClick={pick(onBuyLevel)}>🎯 {M.buyLevel}</button>
           <button role="menuitem" onClick={pick(() => setDialog("alert"))}>🔔 {M.alert}</button>
