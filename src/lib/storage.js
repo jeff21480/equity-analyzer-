@@ -10,6 +10,7 @@ export const KEYS = {
   risk: "ea_risk_overrides_v1",
   buyLevels: "ea_buy_levels_v1",
   targets: "ea_targets_v1", // target (sell) price per ticker
+  divGoal: "ea_div_goal_v1", // monthly dividend goal after tax (base currency)
   notes: "ea_notes_v1",
   alerts: "ea_alerts_v1",
   baseCurrency: "ea_base_currency_v1",

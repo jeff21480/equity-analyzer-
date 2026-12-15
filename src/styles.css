@@ -2763,3 +2763,21 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .ms-bar .pos { background: #16a34a; }
 .ms-bar .neg { background: #dc2626; }
 .ms-v { text-align: right; }
+
+/* 🎯 dividend goal */
+.dgoal { margin: 10px 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(107,77,255,.06); display: grid; gap: 6px; }
+.dgoal-empty { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dgoal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dgoal-bar { height: 10px; border-radius: 99px; background: rgba(127,127,127,.15); overflow: hidden; }
+.dgoal-bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6b2bff, #2aa8ff); }
+.dgoal-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.dgoal-form input { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; max-width: 200px; }
+.dgoal-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 🎉 year review */
+.year-rev { margin-bottom: 14px; background: linear-gradient(135deg, rgba(107,43,255,.16), rgba(42,168,255,.06)); }
+.yr-hero { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-end; margin: 4px 0 14px; }
+.yr-hero > div { display: flex; flex-direction: column; gap: 2px; }
+.yr-big { font-size: 40px; font-weight: 900; line-height: 1.1; }
+.yr-mid { font-size: 24px; font-weight: 800; }
+.yr-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }

@@ -50,6 +50,7 @@ export function mergeData(a = {}, b = {}) {
   out.riskOverrides = { ...(a.riskOverrides || {}), ...(b.riskOverrides || {}) };
   out.buyLevels = { ...(a.buyLevels || {}), ...(b.buyLevels || {}) };
   out.targets = { ...(a.targets || {}), ...(b.targets || {}) };
+  out.divGoal = b.divGoal ?? a.divGoal ?? null;
   out.notes = { ...(a.notes || {}), ...(b.notes || {}) };
   out.alerts = { ...(a.alerts || {}), ...(b.alerts || {}) };
   // "Moje analýzy": one per stock, the newer one wins; a deletion on any device wins over older copies

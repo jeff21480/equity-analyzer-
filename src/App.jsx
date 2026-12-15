@@ -46,6 +46,7 @@ import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import EarningsWeek from "./components/EarningsWeek.jsx";
 import MonthSummary from "./components/MonthSummary.jsx";
+import YearReview from "./components/YearReview.jsx";
 import PfSearch from "./components/PfSearch.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
@@ -129,6 +130,7 @@ export default function App() {
   const [riskOverrides, setRiskOverrides] = usePersisted(KEYS.risk, {});
   const [buyLevels, setBuyLevels] = usePersisted(KEYS.buyLevels, {});
   const [targets, setTargets] = usePersisted(KEYS.targets, {});
+  const [divGoal, setDivGoal] = usePersisted(KEYS.divGoal, null);
   const setTarget = (tk, v) => setTargets((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; });
   const [notes, setNotes] = usePersisted(KEYS.notes, {});
   const [alerts, setAlerts] = usePersisted(KEYS.alerts, {});
@@ -319,8 +321,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -334,6 +336,7 @@ export default function App() {
     if (d.riskOverrides) setRiskOverrides(d.riskOverrides);
     if (d.buyLevels) setBuyLevels(d.buyLevels);
     if (d.targets) setTargets(d.targets);
+    if (d.divGoal) setDivGoal(d.divGoal);
     if (d.notes) setNotes(d.notes);
     if (d.alerts) setAlerts(d.alerts);
     if (d.baseCcy) setBaseCcy(d.baseCcy);
@@ -408,7 +411,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -423,6 +426,7 @@ export default function App() {
       setRiskOverrides({});
       setBuyLevels({});
       setTargets({});
+      setDivGoal(null);
       setNotes({});
       setAlerts({});
     }
@@ -1046,6 +1050,7 @@ export default function App() {
           </div></>
         )}
         {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !guest && !demo && <YearReview portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} toast={toast} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
@@ -1080,7 +1085,7 @@ export default function App() {
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
-          <Dashboard targets={targets} setTarget={setTarget} taxLocked={premiumLocked} taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
+          <Dashboard divGoal={divGoal} setDivGoal={setDivGoal} targets={targets} setTarget={setTarget} taxLocked={premiumLocked} taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : sk`Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
             toast(lang === "en" ? `${name} removed` : sk`${name} odebrán`);

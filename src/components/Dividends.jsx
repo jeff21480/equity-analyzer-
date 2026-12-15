@@ -4,6 +4,7 @@ import { fmtDate, fmtMoney, fmtPct } from "../lib/format.js";
 import { quoteSymbol } from "../data/provider.js";
 import { sk } from "../lib/tr.js";
 import { divCountry, COUNTRY_NAMES } from "../lib/divTax.js";
+import DivGoal from "./DivGoal.jsx";
 
 // estimated share kept after tax for a Czech investor: foreign withholding tax, and the Czech 15 % on top
 // where the foreign one is lower (credit up to 15 %). Informational only – not tax advice.
@@ -91,7 +92,7 @@ export function useDivHistory(symbols) {
   return hist;
 }
 
-export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen, received }) {
+export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen, received, divGoal, setDivGoal }) {
   const T = sk(L[lang] || L.cz);
   const cz = lang !== "en";
   const [per, setPer] = useState("year");
@@ -102,6 +103,9 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
   const totalYear = payers.reduce((s, r) => s + r.annual, 0);
   const totalValue = rows.reduce((s, r) => s + (Number.isFinite(r.valueAcc) ? r.valueAcc : 0), 0);
   const isDemo = payers.some((r) => r.f.demo && !r.real);
+  const netYear = payers.reduce((s, r) => s + r.annual * netShare(divCountry({ ticker: r.ticker, symbol: quoteSymbol(r), isin: r.isin })), 0);
+  const payersValue = payers.reduce((s, r) => s + (Number.isFinite(r.valueAcc) ? r.valueAcc : 0), 0);
+  const goalBox = setDivGoal ? <DivGoal goal={divGoal} setGoal={setDivGoal} netYear={netYear} grossYield={payersValue ? (totalYear / payersValue) * 100 : NaN} baseCcy={baseCcy} lang={lang} /> : null;
   const k = per === "year" ? 1 : 1 / 12;
 
   // payment calendar: spread each payer's payments from its next pay date by its frequency
@@ -135,7 +139,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
   return (
     <div className="divs">
       <h3 className="card-title">{T.title}</h3>
-      {!payers.length ? <p className="muted">{T.none}</p> : (
+      {!payers.length ? <><p className="muted">{T.none}</p>{goalBox}</> : (
         <>
           <div className="div-kpis">
             <div className="div-kpi main"><span>{T.year}</span><b>{fmtMoney(totalYear, baseCcy, lang, 0)}</b></div>
@@ -144,6 +148,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
             {Number.isFinite(received) && received > 0 && <div className="div-kpi"><span>{lang === "en" ? "Received, last 12 months" : sk("Skutečně přijato za 12 měs.")}</span><b className="up">{fmtMoney(received, baseCcy, lang, 0)}</b></div>}
           </div>
           <div className="muted small">{T.payers(payers.length, rows.length)}</div>
+          {goalBox}
 
           <div className="div-head">
             <h4 className="mini-title">{T.byStock}</h4>

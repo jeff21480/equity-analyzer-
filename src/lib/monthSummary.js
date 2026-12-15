@@ -37,12 +37,17 @@ function monthRet(rows, start, end) {
  * hist: { sym: rows } incl. "SPY"; pfHistory: daily snapshots.
  */
 export function monthSummary({ month, positions = [], hist = {}, pfHistory = {} }) {
-  const start = `${month}-01`, end = monthEnd(month);
+  const s = periodSummary({ start: `${month}-01`, end: monthEnd(month), positions, hist, pfHistory });
+  return s && { ...s, month };
+}
+
+/** the same for any period (start / end "YYYY-MM-DD"); late = how many days after start the first snapshot may be */
+export function periodSummary({ start, end, positions = [], hist = {}, pfHistory = {}, late = 4 }) {
   // portfolio from snapshots
   let ch = NaN, pct = NaN;
   const pts = Object.entries(pfHistory || {}).filter(([, x]) => x && x.v > 0).sort(([a], [b]) => a.localeCompare(b));
   const p1 = [...pts].reverse().find(([d]) => d <= end && d >= addDays(end, -6));
-  const p0 = [...pts].reverse().find(([d]) => d < start && d >= addDays(start, -8)) || pts.find(([d]) => d >= start && d <= addDays(start, 4));
+  const p0 = [...pts].reverse().find(([d]) => d < start && d >= addDays(start, -8)) || pts.find(([d]) => d >= start && d <= addDays(start, late));
   if (p0 && p1 && p0[0] < p1[0]) {
     const x0 = p0[1], x1 = p1[1];
     const profit = (x) => x.v - (Number.isFinite(x.inv) ? x.inv : 0) + (Number.isFinite(x.rl) ? x.rl : 0);
@@ -68,7 +73,7 @@ export function monthSummary({ month, positions = [], hist = {}, pfHistory = {} 
   const spx = monthRet(hist.SPY, start, end);
   if (!Number.isFinite(pct) && !stocks.length) return null;
   return {
-    month, ch, pct, pctEst, spx,
+    start, end, from: p0?.[0] || null, ch, pct, pctEst, spx,
     best: stocks[0] || null,
     worst: stocks.length > 1 ? stocks[stocks.length - 1] : null,
     stocks, missing: by.size - stocks.length,
