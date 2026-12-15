@@ -2640,7 +2640,7 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .ytd-bar .ytd-vs{color:inherit}.ytd-bar .ytd-vs b.up{color:var(--up,#22c55e)}.ytd-bar .ytd-vs b.down{color:var(--down,#ef4444)}
 .pf-fill-avg{border:1px dashed rgba(167,139,250,.7);background:rgba(124,58,237,.15);color:#c4b5fd;border-radius:8px;padding:2px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .pf-fill-avg:hover{background:rgba(124,58,237,.3)}
-.pfs-up-btn.pfs-addbuy{background:linear-gradient(135deg,#16a34a,#0d9488)}
+.pfs-upload .pfs-up-btn.pfs-addbuy,.pfs-brokers .pfs-up-btn.pfs-addbuy{background:linear-gradient(135deg,#16a34a,#0d9488)}
 .modal.add-buy{max-width:440px;width:calc(100% - 32px);display:flex;flex-direction:column;gap:10px}
 .modal.add-buy label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 .modal.add-buy input,.modal.add-buy select{font:inherit;font-size:15px;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;min-width:0}
@@ -2652,3 +2652,9 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .pf-addbuy-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 10px}
 .pf-addbuy-btn{all:unset;cursor:pointer;padding:8px 16px;border-radius:10px;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#16a34a,#0d9488);box-shadow:0 2px 10px rgba(22,163,74,.3)}
 .pf-addbuy-btn:hover{filter:brightness(1.1)}
+.pfs-years{font-size:13px;font-weight:600;color:#a5b4fc;background:none;border:0;cursor:pointer;text-decoration:underline;padding:4px 2px}
+.modal.years-help{max-width:560px;width:calc(100% - 32px);max-height:86vh;overflow:auto}
+.years-help .yh-item{border-top:1px solid rgba(127,127,127,.2);padding:12px 0 6px}
+.years-help .yh-item h3{margin:0 0 6px;font-size:16px}
+.years-help .yh-item p{margin:0 0 10px;font-size:14px;line-height:1.5}
+.howto-years{font-size:13px;line-height:1.45;margin:8px 0 2px;padding:8px 10px;border-radius:8px;background:rgba(99,102,241,.1)}

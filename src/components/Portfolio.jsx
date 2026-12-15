@@ -225,6 +225,7 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
                       <details className="howto-acc">
                         <summary>{lang === "en" ? "How to download the statement" : sk("Jak stáhnout výpis")}</summary>
                         <ol>{(sk(b.steps[lang] || b.steps.cz)).map((st, i) => <li key={i}>{st}</li>)}</ol>
+                        {b.years && <p className="howto-years">📅 <b>{lang === "en" ? "Several years:" : sk("Více let:")}</b> {lang === "en" ? b.years.en : sk(b.years.cz)}</p>}
                       </details>
                     ) : b.howto && <div className="muted tiny">{t.howto}: {sk(b.howto[lang] || b.howto.cz)}</div>}
                   </>

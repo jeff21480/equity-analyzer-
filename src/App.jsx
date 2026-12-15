@@ -5,6 +5,7 @@ import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import PfsBreakdown from "./components/PfsBreakdown.jsx";
 import YtdBar from "./components/YtdBar.jsx";
 import AddBuy from "./components/AddBuy.jsx";
+import YearsHelp from "./components/YearsHelp.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -98,6 +99,7 @@ export default function App() {
   const [pfView, setPfView] = useState("stocks");
   const [pfsOpen, setPfsOpen] = useState(null); // "closed" | "overall" | null – details under the summary tiles
   const [addBuyOpen, setAddBuyOpen] = useState(false);
+  const [yearsOpen, setYearsOpen] = useState(false);
   const [pfBroker, setPfBroker] = useState(null); // "Moje akcie" filtered to one broker (null = all) // "Moje portfolio" sub-tab: stocks | brokers
   const [realPortfolio, setRealPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   // "Ukázkové portfolio": made-up data shown to a user who has no statement yet – never saved or synced
@@ -809,6 +811,7 @@ export default function App() {
                     📄 {stmtBusy ? (cz ? sk("Nahrávám…") : "Uploading…") : brokerIds.length > 1 ? (cz ? sk`Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? sk("Nahrát nový výpis") : "Upload new statement")}
                   </button>
                 ))}
+                {!demo && brokerIds.some((id) => brokerById(id)?.years) && <button className="link-btn pfs-years" onClick={() => setYearsOpen(true)}>📅 {cz ? sk("Jak nahrát další roky?") : "How to add more years?"}</button>}
                 {(() => { const a = portfolio.brokers?.[brokerIds[0]]; return brokerIds.length === 1 && a?.reportDate ? <span className="muted small">{cz ? sk("aktuální výpis k") : "statement as of"} {new Date(a.reportDate).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</span> : null; })()}
               </span>
               </div>
@@ -1140,6 +1143,7 @@ export default function App() {
         <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : sk("Teď ne")}</button>
       </div>}
       <InstallPrompt user={user} lang={lang} />
+      {yearsOpen && !demo && <YearsHelp ids={brokerOrder(portfolio.brokers)} lang={lang} busy={stmtBusy} onUpload={pickStatement} onClose={() => setYearsOpen(false)} />}
       {addBuyOpen && !demo && <AddBuy portfolio={portfolio} setPortfolio={setPortfolio} lang={lang} t={t} toast={toast} broker={typeof addBuyOpen === "string" ? addBuyOpen : null} onClose={() => setAddBuyOpen(false)} />}
       {user && !inviteOpen && <InviteTicker lang={lang} left={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
