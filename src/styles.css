@@ -2706,3 +2706,8 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .pfq-at{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pfq-chip{font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
 .pf-search .pfq-box input{border:0!important;box-shadow:none!important;background:transparent!important;padding:4px 0!important}
+
+/* top row: groups packed from the left with even gaps (no hole before "Účet") */
+.top-panel .ta-account { margin-left: 0; }
+.top-panel .ta-group.ta-account { justify-content: flex-start; }
+.top-panel .ta-group.ta-account .ta-label { text-align: left; }
