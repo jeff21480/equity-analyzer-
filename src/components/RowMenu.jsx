@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { newsLinks } from "../data/provider.js";
 import { parseNum, daysUntil } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
@@ -24,12 +25,28 @@ export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBu
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(null); // "note" | "alert"
   const ref = useRef(null);
+  const popRef = useRef(null);
+  const [pos, setPos] = useState(null); // the menu is drawn on top of the whole page (body), never see-through
 
   useEffect(() => {
-    const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    const close = (e) => ref.current && !ref.current.contains(e.target) && !(popRef.current && popRef.current.contains(e.target)) && setOpen(false);
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const off = () => setOpen(false);
+    window.addEventListener("resize", off);
+    window.addEventListener("scroll", off, true);
+    return () => { window.removeEventListener("resize", off); window.removeEventListener("scroll", off, true); };
+  }, [open]);
+  useLayoutEffect(() => {
+    if (!open || !ref.current) { setPos(null); return; }
+    const b = ref.current.getBoundingClientRect();
+    const h = popRef.current ? popRef.current.offsetHeight : 340;
+    const below = b.bottom + 6 + h <= window.innerHeight - 8;
+    setPos({ top: below ? b.bottom + 6 : Math.max(8, b.top - 6 - h), right: Math.max(8, window.innerWidth - b.right) });
+  }, [open]);
 
   const links = newsLinks(it.symbol);
   const pick = (fn) => () => { setOpen(false); fn(); };
@@ -37,8 +54,8 @@ export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBu
   return (
     <div className="row-menu" ref={ref}>
       <button className="rm-dots" aria-label={M.more} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>⋯</button>
-      {open && (
-        <div className="rm-pop card" role="menu">
+      {open && createPortal(
+        <div className="rm-pop rm-pop-fixed card" role="menu" ref={popRef} onClick={(e) => e.stopPropagation()} style={pos ? { top: pos.top, right: pos.right } : { visibility: "hidden", top: 0, right: 8 }}>
           {earnings !== undefined && (() => {
             const en = lang === "en";
             if (!earnings) return <div className="rm-earn muted">📅 {en ? "Next earnings: date not known yet" : sk("Výsledky (earnings): termín zatím není známý")}</div>;
@@ -56,7 +73,8 @@ export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBu
             <a key={b} role="menuitem" href={BROKER_URLS[b]} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>↗ {M.openIn(brokerName(b))}</a>
           ))}
           {onRemove && <><hr /><button role="menuitem" className="danger" onClick={pick(onRemove)}>🗑 {M.remove}</button></>}
-        </div>
+        </div>,
+        document.body,
       )}
 
       {dialog === "note" && (
@@ -91,8 +109,9 @@ export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBu
 }
 
 function Dialog({ title, onClose, children }) {
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
+  // drawn on the page itself (body): the row's dimmed actions must not make it see-through
+  return createPortal(
+    <div className="modal-backdrop" onClick={(e) => { e.stopPropagation(); onClose(); }}>
       <div className="modal card" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="section-head">
           <h2 style={{ fontSize: 17 }}>{title}</h2>
@@ -100,6 +119,7 @@ function Dialog({ title, onClose, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

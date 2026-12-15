@@ -2666,3 +2666,4 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .rm-earn.soon b { color: #fbbf24; }
 .wl-act:has(.rm-pop), .wl-act:has(.rm-pop):hover { opacity: 1 !important; }
 .rm-earn b, .rm-earn span { white-space: nowrap; }
+.rm-pop.rm-pop-fixed { position: fixed; z-index: 1000; opacity: 1 !important; }
