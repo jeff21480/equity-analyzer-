@@ -271,9 +271,11 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
         <div className="an-pay-box">
           {qr ? <img src={qr} alt={cz ? sk("QR platba") : "QR payment"} width="180" height="180" /> : <div className="an-pay-qr muted tiny">QR…</div>}
           <div className="small">
+            <div>{cz ? sk("Částka") : "Amount"}: <b>{price} {cz ? "Kč" : "CZK"}</b> <span className="muted tiny">{cz ? sk`(1 analýza; za 2 pošlete ${2 * price} Kč)` : `(1 analysis; ${2 * price} CZK for 2)`}</span></div>
             <div>{cz ? sk("Číslo účtu") : "Account"}: <b>{pay.account}</b></div>
             <div>{cz ? sk("Zpráva pro příjemce") : "Message"}: <b>{msg}</b></div>
             <p className="muted tiny">{cz ? sk`QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? sk(" Po zaplacení klepněte na „Zaplatil jsem – ověřit platbu“ a analýza se odemkne sama.") : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
+          {pay?.auto && <p className="small pay-instant">⚡ {cz ? sk("Chcete to mít hned? V bance zvolte okamžitou platbu – peníze dorazí za pár vteřin a pak stačí kliknout na „Zaplatil jsem“. Běžný převod z jiné banky trvá obvykle několik hodin, o víkendu až do pondělí.") : "Want it right away? Choose an instant payment in your bank – it arrives in seconds, then click “I paid”. A standard transfer from another bank usually takes a few hours (over the weekend until Monday)."}</p>}
           </div>
         </div>
       )}
@@ -478,9 +480,10 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
       <p className="muted small">{cz ? sk("Napište zkratku akcie (ticker) a AI připraví podrobný rozbor: byznys, růst, finanční zdraví, ocenění, konkurenci, scénáře, rizika a celkové hodnocení.") : "Type a ticker and AI prepares an in-depth analysis with a scorecard."}</p>
       {locked && (
         <div className="an-locked">
-          <b>🔒 {cz ? sk("Analýzy jsou zatím jen pro pozvané") : "Analyses are invite-only for now"}</b>
-          <p className="small">{info && info.trial === false && (cz ? sk("Analýzu zdarma na vyzkoušení jste už využili. ") : "You have used your free trial analysis. ")}{cz ? sk("Každá analýza stojí peníze za výpočet AI, proto je tato funkce zatím dostupná jen lidem, kterým ji povolí správce aplikace. Pokud ji chcete používat, napište správci.") : "Each analysis costs money, so this feature is only available to people the app administrator allows. Write to the administrator to ask for access."}</p>
-          <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
+          <b>🔒 {cz ? sk("AI analýzy jsou součástí Premium") : "AI analyses are part of Premium"}</b>
+          <p className="small">{info && info.trial === false && (cz ? sk("Analýzu zdarma na vyzkoušení jste už využili. ") : "You have used your free trial analysis. ")}{cz ? sk("S Premium máte 10 běžných analýz každý měsíc. Hloubkovou analýzu si můžete koupit samostatně i bez Premium – napište ticker a klikněte na „Hloubková“.") : "Premium includes 10 normal analyses a month. A deep analysis can be bought separately, even without Premium – type a ticker and click “Deep”."}</p>
+          {info?.premium?.beta && <p className="small muted">{cz ? sk("AI analýzy nejsou součástí bezplatné bety, protože každá stojí peníze za výpočet. Když si Premium zaplatíte už teď, analýzy máte hned a předplatné se začne počítat až od 1. 1. 2027.") : "AI analyses are not part of the free beta. If you pay for Premium now, you get them right away and your subscription starts counting on 1 Jan 2027."}</p>}
+          <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 {cz ? sk("Pořídit Premium") : "Get Premium"}</button>
         </div>
       )}
       {info && (() => {
@@ -489,7 +492,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
           : ["no", "🔒", cz ? sk("vyčerpáno") : "used up"];
         const deep = info.admin || info.deep < 0 ? ["ok", "✅", cz ? sk("bez omezení") : "unlimited"]
           : info.deep > 0 ? ["ok", "✅", cz ? sk`zbývá ${info.deep}` : `${info.deep} left`]
-          : ["no", "🔒", cz ? sk("zamčeno") : "locked"];
+          : ["no", "🔒", info.pay?.code ? (cz ? sk`zamčeno – koupíte za ${info.pay?.price || 99} Kč` : `locked – buy for CZK ${info.pay?.price || 99}`) : (cz ? sk("zamčeno") : "locked")];
         const askMore = normal[0] === "no" || deep[0] === "no";
         return (
           <div className="an-quota">
@@ -499,16 +502,21 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
               info={<>{cz ? sk("Důkladný report za 2–3 minuty: AI přečte oficiální výkazy firmy (výroční a čtvrtletní zprávu), připraví tabulku čísel za 5 let, rizika a soudní spory z výkazů, výhled vedení, ředění akcií a dluh, nákupy a prodeje vedení, vnitřní hodnotu ve 3 scénářích a závěr. Rozsah 4–6 stran. Nejlépe funguje u amerických firem.") : "A thorough report in 2–3 minutes from the official filings: 5 years of numbers, risks and lawsuits, guidance, dilution and debt, insider trades, 3 value scenarios and a conclusion. 4–6 pages."} <button className="link-btn" onClick={() => setSampleOpen(true)}>👀 {cz ? sk("Ukázka a srovnání") : "Sample and comparison"}</button></>} />
             {askMore && !locked && (
               <div className="an-quota-more">
-                <span className="small">ℹ️ {cz ? sk("Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci.") : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
-                <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
+                {info?.premium?.paid ? <>
+                  <span className="small">ℹ️ {cz ? sk("Chcete další analýzy? Aplikace funguje dál, jen je potřeba je odemknout – napište správci.") : "Want more analyses? The app keeps working, they just need to be unlocked – contact the administrator."}</span>
+                  <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
+                </> : <>
+                  <span className="small">ℹ️ {cz ? sk("Chcete další analýzy? S Premium máte 10 běžných analýz měsíčně, hloubkovou si koupíte samostatně.") : "Want more analyses? Premium includes 10 a month; deep analyses are bought separately."}</span>
+                  <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 {cz ? sk("Pořídit Premium") : "Get Premium"}</button>
+                </>}
               </div>
             )}
           </div>
         );
       })()}
-      {!locked && <><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); analyse(input); }}>
+      {<><form className="an-form an-main-form" onSubmit={(e) => { e.preventDefault(); if (locked) window.dispatchEvent(new Event("ea-premium")); else analyse(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={cz ? sk("např. AAPL, NVDA, MSFT") : "e.g. AAPL, NVDA"} aria-label="Ticker" maxLength={20} disabled={!!busy} />
-        <button className="btn" type="submit" disabled={!!busy || !input.trim()}>✨ {cz ? sk("Analyzovat") : "Analyse"}</button>
+        <button className="btn" type="submit" disabled={!!busy || !input.trim()}>{locked ? "🔒" : "✨"} {cz ? sk("Analyzovat") : "Analyse"}</button>
         <button className="btn secondary" type="button" disabled={!!busy || !input.trim()} onClick={() => deepAnalyse(input)}>📑 {cz ? sk("Hloubková") : "Deep"}{info?.deep === 0 ? " 🔒" : ""}</button>
       </form>
       {sampleOpen && <DeepSample cz={cz} onClose={() => setSampleOpen(false)} />}
@@ -562,7 +570,7 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
             </div>
             <div className="an-actions">
               <button className="btn small secondary" disabled={!!busy} onClick={() => analyse(cur.symbol, cur.name)}>🔄 {cz ? sk("Aktualizovat") : "Refresh"}</button>
-              {!locked && <button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? sk("Znovu hloubkově") : "Deep again") : (cz ? sk("Hloubková") : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
+              {<button className="btn small secondary" disabled={!!busy} onClick={() => deepAnalyse(cur.symbol, cur.name)}>📑 {cur.deep ? (cz ? sk("Znovu hloubkově") : "Deep again") : (cz ? sk("Hloubková") : "Deep")}{info?.deep === 0 ? " 🔒" : ""}</button>}
               <button className="btn small secondary" onClick={() => { if (confirm(cz ? sk`Smazat analýzu ${base(cur.symbol)}?` : `Delete ${base(cur.symbol)}?`)) remove(cur.symbol); }}>🗑️</button>
             </div>
           </div>

@@ -109,7 +109,7 @@ export default function CompanyAbout({ symbol, name, nextEarnings, auto, lang })
       {state === "loading" && <p className="muted small about-wait">⏳ {cz ? sk("AI hledá nejnovější zprávy a připravuje rozbor… může to trvat až minutu.") : "Researching… up to a minute."}</p>}
       {state === "error" && <p className="muted small">{cz ? sk("Rozbor se teď nepodařilo připravit.") : "Could not prepare the write-up."} <button className="linkish" onClick={load}>{cz ? sk("Zkusit znovu") : "Retry"}</button></p>}
       {state === "login" && <p className="muted small">{cz ? sk("Rozbor je dostupný po přihlášení.") : "Sign in to see the write-up."}</p>}
-      {state === "locked" && <p className="muted small">🔒 {cz ? sk("Rozbory firem jsou zatím jen pro pozvané – o přístup požádejte správce aplikace.") : "Invite-only for now – ask the app administrator for access."} <button className="linkish" onClick={() => window.dispatchEvent(new Event("ea-support"))}>{cz ? sk("Napsat správci") : "Contact"}</button></p>}
+      {state === "locked" && <p className="muted small">🔒 {cz ? sk("Rozbor firmy od AI je součástí Premium.") : "The AI company overview is part of Premium."} <button className="linkish" onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 {cz ? sk("Pořídit Premium") : "Get Premium"}</button></p>}
       {state === "off" && <p className="muted small">{cz ? sk("Rozbory firem zatím nejsou zapnuté (chybí klíč k AI na serveru).") : "Not enabled yet (no AI key on the server)."}</p>}
     </div>
   );

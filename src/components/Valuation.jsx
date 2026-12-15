@@ -239,9 +239,9 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
               : (en ? <>You have used all <b>{saveLimit.max}</b> free saved estimates</> : <>{sk("Využili jste všech ")}<b>{saveLimit.max}</b>{sk(" uložení odhadu zdarma")}</>)}</span>
             <div className="dcf-left-btns">
               <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {en ? "+5 for an invite" : sk("+5 za pozvánku")}</button>
-              {left <= 2 && <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {en ? "Contact the administrator" : sk("Napsat správci")}</button>}
+              {left <= 2 && <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 {en ? "Unlimited with Premium" : sk("Neomezeně s Premium")}</button>}
             </div>
-            {left <= 2 && <div className="dcf-left-info small">ℹ️ {en ? "Calculating still works. Only saving is limited – to save more, invite a friend or contact the administrator." : sk("Počítat můžete dál bez omezení. Omezené je jen ukládání – pro další uložení pozvěte kamaráda nebo napište správci.")}</div>}
+            {left <= 2 && <div className="dcf-left-info small">ℹ️ {en ? "Calculating still works. Only saving is limited – to save more, invite a friend or get Premium (unlimited)." : sk("Počítat můžete dál bez omezení. Omezené je jen ukládání – pro další uložení pozvěte kamaráda, nebo si pořiďte Premium s neomezeným ukládáním.")}</div>}
           </div>
         );
       })()}
@@ -372,11 +372,11 @@ export default function Valuation({ lang, toast, saveLimit = null, onSave, onBac
       {(limitHit || (saveLimit && saveLimit.used >= saveLimit.max)) && res && (
         <div className="an-locked">
           <b>🔒 {lang === "en" ? `You have ${saveLimit?.used ?? saveLimit?.max} of ${saveLimit?.max} free saved valuations` : sk`Máte uloženo ${saveLimit?.used} z ${saveLimit?.max} odhadů zdarma`}</b>
-          <p className="small">{lang === "en" ? "A new valuation of a stock you already saved replaces the old one. To save more stocks, delete an older valuation or ask the app administrator for full access." : sk("Nový odhad akcie, kterou už máte uloženou, ten starý jen nahradí. Pro uložení další akcie smažte některý starší odhad, nebo požádejte správce aplikace o plný přístup.")}</p>
+          <p className="small">{lang === "en" ? "A new valuation of a stock you already saved replaces the old one. To save more stocks, delete an older valuation or get Premium (unlimited)." : sk("Nový odhad akcie, kterou už máte uloženou, ten starý jen nahradí. Pro uložení další akcie smažte některý starší odhad, nebo si pořiďte Premium s neomezeným ukládáním.")}</p>
           <p className="small">🎁 {lang === "en" ? "Tip: for every new member who joins through your invitation you get +5 more free valuations." : sk("Tip: za každého nového člena, který se přidá na vaši pozvánku, získáte +5 dalších odhadů zdarma.")}</p>
           <div className="an-pay-actions">
             <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-invite"))}>🎁 {lang === "en" ? "Invite a friend" : sk("Pozvat kamaráda")}</button>
-            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {lang === "en" ? "Contact the administrator" : sk("Napsat správci")}</button>
+            <button className="btn small secondary" onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 {lang === "en" ? "Get Premium" : sk("Pořídit Premium")}</button>
           </div>
         </div>
       )}

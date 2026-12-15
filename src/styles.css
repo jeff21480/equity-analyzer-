@@ -2718,3 +2718,4 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .dsm-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px;margin-bottom:4px}
 .dsm-head > b{text-transform:capitalize}
 .div-soon-m .div-up li{cursor:pointer}
+.pay-instant{margin:6px 0 8px;padding:6px 10px;border-radius:8px;background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.3)}

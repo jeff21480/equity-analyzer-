@@ -117,6 +117,7 @@ function PremiumPay({ plan, price, cz, fmt, onPlan }) {
           <div>{cz ? sk("Číslo účtu") : "Account"}: <b>{plan.account}</b></div>
           <div>{cz ? sk("Zpráva pro příjemce") : "Message"}: <b>{msg}</b></div>
           <p className="muted tiny">{cz ? sk("QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny – podle ní se pozná, komu Premium zapnout. Premium se neprodlužuje samo, nic vám nebude strháváno.") : "Scan the QR code in your banking app. Keep the message unchanged – it identifies you. Premium does not renew automatically."}</p>
+          {plan.auto && <p className="small pay-instant">⚡ {cz ? sk("Chcete to mít hned? V bance zvolte okamžitou platbu – peníze dorazí za pár vteřin a pak stačí kliknout na „Zaplatil jsem“. Běžný převod z jiné banky trvá obvykle několik hodin, o víkendu až do pondělí.") : "Want it right away? Choose an instant payment in your bank – it arrives in seconds, then click “I paid”. A standard transfer from another bank usually takes a few hours (over the weekend until Monday)."}</p>}
         </div>
       </div>
       {plan.auto && <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Zaplatil jsem – ověřit platbu") : "I paid – check my payment"}</button>}
