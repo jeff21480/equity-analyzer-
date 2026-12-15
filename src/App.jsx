@@ -4,6 +4,7 @@ import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import PfsBreakdown from "./components/PfsBreakdown.jsx";
 import YtdBar from "./components/YtdBar.jsx";
+import AddBuy from "./components/AddBuy.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -96,6 +97,7 @@ export default function App() {
   const [openBroker, setOpenBroker] = useState(null);
   const [pfView, setPfView] = useState("stocks");
   const [pfsOpen, setPfsOpen] = useState(null); // "closed" | "overall" | null – details under the summary tiles
+  const [addBuyOpen, setAddBuyOpen] = useState(false);
   const [pfBroker, setPfBroker] = useState(null); // "Moje akcie" filtered to one broker (null = all) // "Moje portfolio" sub-tab: stocks | brokers
   const [realPortfolio, setRealPortfolio] = usePersisted(KEYS.portfolio, { brokers: {} });
   // "Ukázkové portfolio": made-up data shown to a user who has no statement yet – never saved or synced
@@ -801,6 +803,7 @@ export default function App() {
                 ))}
                 <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
                 <span className="pfs-upload">
+                {!demo && <button className="pfs-up-btn pfs-addbuy" onClick={() => setAddBuyOpen(true)}>➕ {cz ? sk("Přidat nákup") : "Add purchase"}</button>}
                 {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (
                   <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
                     📄 {stmtBusy ? (cz ? sk("Nahrávám…") : "Uploading…") : brokerIds.length > 1 ? (cz ? sk`Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? sk("Nahrát nový výpis") : "Upload new statement")}
@@ -1137,6 +1140,7 @@ export default function App() {
         <button className="btn small secondary" onClick={() => setFbAsked(true)}>{lang === "en" ? "Not now" : sk("Teď ne")}</button>
       </div>}
       <InstallPrompt user={user} lang={lang} />
+      {addBuyOpen && !demo && <AddBuy portfolio={portfolio} setPortfolio={setPortfolio} lang={lang} t={t} toast={toast} onClose={() => setAddBuyOpen(false)} />}
       {user && !inviteOpen && <InviteTicker lang={lang} left={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onOpen={() => { track("ticker:invite"); setInviteOpen(true); }} />}
       {inviteOpen && user && <Invite user={user} lang={lang} toast={toast} onClose={() => setInviteOpen(false)} />}
       {adminOpen && isAdmin && <AdminPanel lang={lang} onOpenCount={setAdminOpenMsgs} onClose={() => setAdminOpen(false)} />}
