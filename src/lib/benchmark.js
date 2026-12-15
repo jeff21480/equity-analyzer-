@@ -66,7 +66,7 @@ export function ytdVsSpx(portfolio, quotes, baseCcy, hist) {
     start += s; end += r.valueAcc; bench += b; used++;
   }
   if (!start) return null;
-  return { mine: (end / start - 1) * 100, spx: (bench / start - 1) * 100, positions: used, missing, since: y0 };
+  return { gain: end - start, start, mine: (end / start - 1) * 100, spx: (bench / start - 1) * 100, positions: used, missing, since: y0 };
 }
 
 // daily closes since last December for the given symbols + SPY (from /api/history, never demo data);
