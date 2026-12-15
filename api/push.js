@@ -4,10 +4,12 @@
 // For every user with notifications on, it checks:
 //   • price alerts (above / below) set in the watchlist row menu
 //   • price near the user's buy level (within 1 %)
+//   • target (sell) price of a held stock reached
 //   • big daily move (±8 %) of a stock the user holds, ±1,5 % of a main index (S&P 500, Nasdaq, Dow Jones)
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
 //   • weekly summary on Sunday evening (profit over the week, earnings coming next week)
+//   • monthly summary on the 1st–2nd of the month from 9:00 Prague time (last month, best / worst stock, S&P 500)
 //   • administrator only: new registrations and support messages (push + e-mail via Resend)
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
@@ -16,6 +18,7 @@ import { tradeDay, tradedToday } from "../src/lib/tradeDay.js";
 import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken, setAiAccess, addDeepCredits, addPremium, premiumOf, planConfig, pragueToday, creditStatus, setCreditBase } from "./_lib/push.js";
 import { INVESTORS } from "../src/data/investors.js";
 import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
+import { monthSummary, monthPush, prevMonth } from "../src/lib/monthSummary.js";
 
 // the morning briefing waits for one Claude call that rates the overnight headlines
 export const config = { maxDuration: 120 };
@@ -205,6 +208,16 @@ export async function check(req, res) {
     const pDay = pragueToday();
     const pHour = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hour12: false }));
 
+    // monthly summary (1st–2nd day of the month, from 9:00): daily closes of last month for held stocks + SPY
+    const lastMonth = prevMonth(pDay);
+    let monthHist = null;
+    if (Number(pDay.slice(8)) <= 2 && pHour >= 9 && subs.some((s) => !(s.sent || {})[`month:${lastMonth}`])) {
+      const held = new Set();
+      for (const uid of userIds) for (const sym of plan[uid].held.values()) held.add(sym);
+      const list = ["SPY", ...[...held].slice(0, 49)];
+      monthHist = (await getJson(base, `/api/history?ohlc=1&days=45&symbols=${encodeURIComponent(list.join(","))}`))?.ohlc || {};
+    }
+
     // notifications per user
     const out = {};
     for (const uid of userIds) {
@@ -220,6 +233,11 @@ export async function check(req, res) {
       for (const [tk, lvl] of Object.entries(d.buyLevels || {})) {
         const p = q(tk)?.price;
         if (Number.isFinite(p) && Number.isFinite(lvl) && p <= lvl * 1.01) list.push({ key: `buy:${tk}:${lvl}:${today()}`, title: `🎯 ${tk} u nákupní ceny`, body: `${tk} stojí ${fmt(p)}, vaše nákupní cena je ${fmt(lvl)}.`, url: "/?inbox=1" });
+      }
+      // target (sell) price of a held stock reached – once per target level
+      for (const [tk, tg] of Object.entries(d.targets || {})) {
+        const p = q(tk)?.price;
+        if (held.has(tk) && Number.isFinite(p) && Number.isFinite(tg) && tg > 0 && p >= tg) list.push({ key: `target:${tk}:${tg}`, title: `🏁 ${tk} dosáhla cílové ceny`, body: `${tk} stojí ${fmt(p)}, váš cíl pro prodej byl ${fmt(tg)}. Zvažte, jestli prodat.`, url: "/?inbox=1" });
       }
       for (const tk of held.keys()) {
         const ch = tradedToday(q(tk)) ? q(tk)?.changePct : NaN; // yesterday's session before the open → no push
@@ -249,6 +267,15 @@ export async function check(req, res) {
       if (now.getUTCDay() === 0 && now.getUTCHours() >= 16) {
         const w = weekly(d, fund, symOf, held);
         if (w) list.push({ key: `week:${today()}`, title: w.title, body: w.body, url: "/?inbox=1" });
+      }
+      if (monthHist) {
+        const positions = [];
+        for (const acc of Object.values(d.portfolio?.brokers || {})) for (const p of acc?.positions || []) {
+          const sym = p.brokerSymbol || p.ticker, pr = quotes[sym]?.price;
+          if (p?.ticker && p.qty > 0) positions.push({ ticker: p.ticker, sym, value: p.qty * (Number.isFinite(pr) ? pr : p.statementPrice || p.avgPrice || 0) });
+        }
+        const m = monthPush(monthSummary({ month: lastMonth, positions, hist: monthHist, pfHistory: d.pfHistory }));
+        if (m) list.push({ key: `month:${lastMonth}`, title: m.title, body: m.body, url: "/" });
       }
       const br = briefs[uid];
       if (br?.items?.length) list.unshift({ key: morningKey, title: br.title, body: br.body, url: "/?morning=1", items: br.items });

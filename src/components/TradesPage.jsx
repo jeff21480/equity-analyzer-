@@ -9,6 +9,7 @@ import StatementsBar from "./StatementsBar.jsx";
 import { importStatement } from "../lib/importStatement.js";
 import TradeCalendar from "./TradeCalendar.jsx";
 import TradesInsights from "./TradesInsights.jsx";
+import FeesByBroker from "./FeesByBroker.jsx";
 import { buildOverview } from "../lib/portfolio.js";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
@@ -71,10 +72,11 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
         <button className={view === "closed" ? "active" : ""} onClick={() => setView("closed")}>📒 {lang === "en" ? "Closed trades" : sk("Uzavřené obchody")}</button>
         <button className={view === "an" ? "active" : ""} onClick={() => setView("an")}>📊 {lang === "en" ? "Analysis" : sk("Analýza")}</button>
         <button className={view === "cal" ? "active" : ""} onClick={() => setView("cal")}>📅 {lang === "en" ? "Calendar" : sk("Kalendář")}</button>
+        <button className={view === "fees" ? "active" : ""} onClick={() => setView("fees")}>💸 {lang === "en" ? "Fees" : sk("Poplatky")}</button>
         <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : sk("Kalkulačka obchodu")}</button>
       </div>
 
-      {view !== "calc" && withTrades.length > 1 && (
+      {view !== "calc" && view !== "fees" && withTrades.length > 1 && (
         <div className="bk-sources">
           <div className="bk-kicker">{lang === "en" ? "Pick a broker – each is evaluated separately" : sk("Vyberte brokera – každý se vyhodnocuje zvlášť")}</div>
           <div className="bk-src-list">
@@ -103,6 +105,8 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
         <>
           <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />
         </>
+      ) : view === "fees" ? (
+        <FeesByBroker portfolio={portfolio} quotes={quotes} ccy={displayCcy} lang={lang} />
       ) : view === "calc" ? (
         <TradeCalc lang={lang} quotes={quotes} portfolioValue={buildOverview(portfolio, quotes, displayCcy, sectorOverrides).total.value} portfolioCcy={displayCcy} />
       ) : (<>

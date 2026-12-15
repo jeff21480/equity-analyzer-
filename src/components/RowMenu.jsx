@@ -20,7 +20,7 @@ const BROKER_URLS = {
  * "⋯" menu for one stock row.
  * it: { ticker, symbol, name, held, mag7, brokers: [id] }
  */
-export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBuyLevel, onRemove, onValuate, brokerName, t, earnings, lang }) {
+export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBuyLevel, onTarget, onRemove, onValuate, brokerName, t, earnings, lang }) {
   const M = t.rowMenu;
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(null); // "note" | "alert"
@@ -66,6 +66,7 @@ export default function RowMenu({ it, note, alert, onSaveNote, onSaveAlert, onBu
           })()}
           <button role="menuitem" onClick={pick(() => setDialog("note"))}>📖 {M.thesis}</button>
           <button role="menuitem" onClick={pick(onBuyLevel)}>🎯 {M.buyLevel}</button>
+          {onTarget && <button role="menuitem" onClick={pick(onTarget)}>🏁 {lang === "en" ? "Target (sell) price" : sk("Cílová cena (prodej)")}</button>}
           <button role="menuitem" onClick={pick(() => setDialog("alert"))}>🔔 {M.alert}</button>
           <button role="menuitem" onClick={pick(onValuate)}>🧮 {M.valuate}</button>
           <a role="menuitem" href={links.yahoo} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>📰 {M.news}</a>

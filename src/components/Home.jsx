@@ -3,6 +3,7 @@ import { daysUntil, fmtDate, fmtMoney, fmtPct, tone } from "../lib/format.js";
 import { exchangeOf, getOhlc, getLogos, quoteSymbol } from "../data/provider.js";
 import MiniArea from "./MiniArea.jsx";
 import RowMenu from "./RowMenu.jsx";
+import { TargetLine, TargetDialog } from "./TargetPrice.jsx";
 import { brokerById } from "../brokers/index.js";
 import { fmtNum, parseNum } from "../lib/format.js";
 import TickerLogo from "./TickerLogo.jsx";
@@ -26,7 +27,7 @@ const ICON_CHART = (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16" stroke="currentColor" strokeWidth="1.8" opacity=".6" /><path d="M7 15l4-4 3 3 5-6" stroke="#22c58b" strokeWidth="2.2" /><path d="M15.5 8H19v3.5" stroke="#22c58b" strokeWidth="2.2" /></svg>
 );
 
-export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
+export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
@@ -37,6 +38,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   // the chosen sort stays after closing the app (e.g. "by position size" keeps re-ordering itself)
   const setSort = (v) => setSortRaw((x) => { const n = typeof v === "function" ? v(x) : v; try { localStorage.setItem("ea_watch_sort_v1", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const [editing, setEditing] = useState(null);
+  const [tgtEdit, setTgtEdit] = useState(null); // row whose target (sell) price is being edited
   const [list, setList] = useState("fav"); // fav | hot | mine
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
   const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : sk("cs-CZ"), { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
@@ -384,6 +386,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     </div>
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : sk("Blízko nákupní ceny")}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
+                    {it.held && <TargetLine price={it.price} target={targets[it.ticker]} ccy={it.q?.currency || ""} lang={lang} />}
                     {it.earnSoon && <div className="wl-earn soon">📣 <b>{t.earningsShort} {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b> · {fmtDate(it.f.nextEarnings, lang)}</div>}
                   </div>
                   <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>
@@ -414,6 +417,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                       onSaveNote={(n) => setNote(it.ticker, n.thesis || n.note ? n : null)}
                       onSaveAlert={(a) => setAlert(it.ticker, a ? { ...a, symbol: it.symbol } : null)}
                       onBuyLevel={() => setEditing(it.ticker)}
+                      onTarget={it.held && setTarget ? () => setTgtEdit(it) : null}
                       earnings={it.market ? undefined : it.f?.demo ? null : it.f?.nextEarnings || null}
                       lang={lang}
                       onValuate={() => onValuate({ ticker: it.ticker, name: it.name, currency: it.q?.currency || it.currency || "USD", price: it.price })}
@@ -427,6 +431,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
               );
             })}
           </ul>
+          {tgtEdit && <TargetDialog ticker={tgtEdit.ticker} price={tgtEdit.price} ccy={tgtEdit.q?.currency || ""} value={targets[tgtEdit.ticker]} onSave={(v) => setTarget(tgtEdit.ticker, v)} onClose={() => setTgtEdit(null)} lang={lang} />}
           {editing && (
             <div className="modal-backdrop" onClick={() => setEditing(null)}>
               <div className="modal card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>

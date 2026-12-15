@@ -20,8 +20,9 @@ import { useLogos } from "../lib/useLogos.js";
 import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
+import { TargetLine } from "./TargetPrice.jsx";
 
-export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ targets = {}, setTarget, taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -149,6 +150,7 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
                           <span className={`wl3-chg ${tone(r.dayChangePct)}`}>{Number.isFinite(r.dayChangePct) ? `${r.dayChangePct > 0 ? "+" : ""}${fmtPct(r.dayChangePct, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
                           {Number.isFinite(r.dayChangeAcc) && <span className={`pf-m-day ${tone(r.dayChangeAcc)}`}>{fmtSignedMoney(r.dayChangeAcc, baseCcy, lang, 0)}</span>}
                         </div>
+                        <TargetLine price={r.price} target={targets[r.ticker]} ccy={r.currency} lang={lang} className="pf-tgt-m" />
                         <div className="pf-m-meta">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")} · {fmtMoney(r.price, r.currency, lang)} · {lang === "en" ? "bought" : sk("nákup")} {Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, "", lang) : canAsk(r) ? fillBtn(r) : "—"}</div>
                       </div>
                       <div className="pf-m-right">
@@ -162,6 +164,7 @@ export default function Dashboard({ taxLocked = false, taxArchive, setTaxArchive
                       <div className="tk wl-company">{r.ticker}</div>
                       <div className="sub pf-name" title={r.name}>{cleanName(r.name, r.ticker)}</div>
                       <div className="sub pf-qty">{fmtQty(r.qty, lang)} {lang === "en" ? "sh." : sk("ks")}</div>
+                      <TargetLine price={r.price} target={targets[r.ticker]} ccy={r.currency} lang={lang} className="pf-tgt-d" />
                     </div>
                     <div className="pf-c-buy pf-num">{Number.isFinite(r.buyPrice) ? fmtMoney(r.buyPrice, r.currency, lang) : canAsk(r) ? fillBtn(r) : "—"}</div>
                     <div className="pf-c-num pf-num pf-cell-price">

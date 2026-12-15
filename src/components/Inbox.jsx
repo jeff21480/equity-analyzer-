@@ -32,7 +32,7 @@ export function mergeSeen(a, b) {
   return { at, keys };
 }
 
-export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals, lang, seen: seenExt, setSeen: setSeenExt, extra = [] }) {
+export function useInbox({ user, stocks, quotes, buyLevels, targets = {}, alerts, fundamentals, lang, seen: seenExt, setSeen: setSeenExt, extra = [] }) {
   const cz = lang !== "en";
   const [sent, setSent] = useState([]);
   const [seenOwn, setSeenOwn] = useState(readSeen);
@@ -69,6 +69,9 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
       const lvl = buyLevels[s.ticker];
       if (Number.isFinite(p) && Number.isFinite(lvl) && p <= lvl * 1.01)
         out.push({ key: `live:buy:${s.ticker}:${lvl}:${today}`, title: p <= lvl ? `🎯 ${s.ticker} je na vaší nákupní ceně` : `🔔 ${s.ticker} je blízko nákupní ceny`, body: `Cena ${fmtP(p)}, vaše nákupní cena ${fmtP(lvl)}.`, stock });
+      const tg = targets[s.ticker];
+      if (s.held && Number.isFinite(p) && Number.isFinite(tg) && tg > 0 && p >= tg)
+        out.push({ key: `live:target:${s.ticker}:${tg}`, title: cz ? sk`🏁 ${s.ticker} dosáhla vaší cílové ceny` : `🏁 ${s.ticker} reached your target price`, body: cz ? sk`Cena ${fmtP(p)}, váš cíl ${fmtP(tg)}. Zvažte, jestli prodat.` : `Price ${fmtP(p)}, your target ${fmtP(tg)}.`, stock });
       const a = alerts[s.ticker];
       if (a && Number.isFinite(p)) {
         if (Number.isFinite(a.above) && p >= a.above) out.push({ key: `live:above:${s.ticker}:${a.above}:${today}`, title: `🔔 ${s.ticker} nad ${fmtP(a.above)}`, body: `Cena je teď ${fmtP(p)}.`, stock });
@@ -87,7 +90,7 @@ export function useInbox({ user, stocks, quotes, buyLevels, alerts, fundamentals
       if (Number.isFinite(ch) && Math.abs(ch) >= MOVE_INDEX) out.push({ key: `live:idx:${sym}:${tradeDay(q) || today}`, title: `${ch > 0 ? "📈" : "📉"} ${name} ${fmtPct(ch, lang, 1)} dnes`, body: cz ? sk("Hlavní index se dnes výrazně pohnul.") : "Big index move today.", stock: { ticker: sym, symbol: sym, name } });
     }
     return [...extra, ...out];
-  }, [stocks, quotes, buyLevels, alerts, fundamentals, lang, cz, extra]);
+  }, [stocks, quotes, buyLevels, targets, alerts, fundamentals, lang, cz, extra]);
 
   const unread = live.filter((x) => !seen.keys.includes(x.key)).length + sent.filter((x) => x.at > seen.at).length;
   const markSeen = () => {

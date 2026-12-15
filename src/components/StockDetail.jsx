@@ -5,7 +5,9 @@ import { sectorOf, sectorLabel } from "../lib/sectors.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
 import FinancialFlow from "./FinancialFlow.jsx";
+import { sk } from "../lib/tr.js";
 import TickerLogo from "./TickerLogo.jsx";
+import { TargetLine, TargetDialog } from "./TargetPrice.jsx";
 import CompanyAbout from "./CompanyAbout.jsx";
 
 function scoreColor(s) {
@@ -16,7 +18,7 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, quote, holding, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail({ stock, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
@@ -84,7 +86,7 @@ export default function StockDetail({ stock, quote, holding, fair, nextEarnings,
           <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} onExpand={() => setFull(true)} lots={holding?.lots || []} avgPrice={holding?.avgPrice} fairValue={fair?.base} />
         </div>
 
-        {holding && <MyBuys holding={holding} price={price} lang={lang} D={D} />}
+        {holding && <MyBuys holding={holding} price={price} lang={lang} D={D} target={target} onSetTarget={onSetTarget} ticker={stock.ticker} qccy={quote?.currency || holding.currency} />}
 
         {!/crypt/i.test(stock.category || "") && !/^(BTC|ETH|SOL|XRP|DOGE|ADA)([-/]|$)/i.test(stock.ticker || "") && (
           <CompanyAbout symbol={sym} name={stock.name} nextEarnings={nextEarnings} auto={!!holding} lang={lang} />
@@ -167,7 +169,8 @@ export default function StockDetail({ stock, quote, holding, fair, nextEarnings,
 }
 
 // The user's own purchases of this stock (from imported statements).
-function MyBuys({ holding, price, lang, D }) {
+function MyBuys({ holding, price, lang, D, target, onSetTarget, ticker, qccy }) {
+  const [tgtOpen, setTgtOpen] = useState(false);
   const ccy = holding.currency;
   const value = Number.isFinite(price) ? holding.qty * price : NaN;
   const cost = holding.qty * holding.avgPrice;
@@ -186,6 +189,13 @@ function MyBuys({ holding, price, lang, D }) {
         <div><span>{D.nowValue}</span><b>{fmtMoney(value, ccy, lang, 0)}</b></div>
         <div><span>{D.result}</span><b className={tone(pl)}>{Number.isFinite(pl) ? `${pl >= 0 ? "+" : "−"}${fmtMoney(Math.abs(pl), ccy, lang, 0)}` : "—"} <small>{fmtPct((pl / cost) * 100, lang, 1)}</small></b></div>
       </div>
+      {onSetTarget && (
+        <div className="sd-target">
+          {Number.isFinite(target) ? <TargetLine price={price} target={target} ccy={qccy} lang={lang} /> : <span className="muted small">🏁 {lang === "en" ? "No target price yet – the price at which you want to sell." : sk("Zatím bez cílové ceny – za kolik chcete akcii prodat.")}</span>}
+          <button className="btn secondary small" onClick={() => setTgtOpen(true)}>{Number.isFinite(target) ? (lang === "en" ? "Change" : sk("Změnit")) : (lang === "en" ? "🏁 Set target price" : sk("🏁 Nastavit cílovou cenu"))}</button>
+        </div>
+      )}
+      {tgtOpen && <TargetDialog ticker={ticker} price={price} ccy={qccy} value={target} onSave={onSetTarget} onClose={() => setTgtOpen(false)} lang={lang} />}
       {lots.length ? (
         <div className="table-wrap" style={{ marginTop: 10 }}>
           <table className="positions">
