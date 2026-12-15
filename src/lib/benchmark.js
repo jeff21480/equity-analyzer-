@@ -1,3 +1,4 @@
+import { toApi } from "./symAlias.js";
 // Portfolio vs S&P 500 – THIS YEAR (since 1 January), not since the account was opened.
 // For every open position, each purchase starts the year:
 //   – bought before 1 January → starts at the closing price of the last trading day of last year,
@@ -76,10 +77,11 @@ export async function loadYearHistory(symbols) {
   const list = [...new Set(["SPY", ...symbols.filter(Boolean)])];
   const out = {};
   for (let i = 0; i < list.length; i += 50) {
+    const { api, rename } = toApi(list.slice(i, i + 50));
     try {
-      const r = await fetch(`/api/history?ohlc=1&days=${days}&symbols=${encodeURIComponent(list.slice(i, i + 50).join(","))}`);
+      const r = await fetch(`/api/history?ohlc=1&days=${days}&symbols=${encodeURIComponent(api.join(","))}`);
       if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) continue;
-      Object.assign(out, (await r.json())?.ohlc || {});
+      Object.assign(out, rename((await r.json())?.ohlc || {}));
     } catch { /* offline */ }
   }
   return out;

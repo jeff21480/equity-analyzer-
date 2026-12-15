@@ -1,3 +1,4 @@
+import { toApi } from "./symAlias.js";
 // Portfolio value back in time, rebuilt from the broker statements (dates of purchases and sales)
 // and daily historical prices. Result: { "YYYY-MM-DD": { v, inv, rl, bf: 1 } } in CZK –
 // the same shape as the daily snapshots the app records (pfHistory), so charts can use both.
@@ -46,11 +47,12 @@ async function fetchOhlc(symbols, days) {
   const out = {};
   for (let i = 0; i < symbols.length; i += 25) {
     const part = symbols.slice(i, i + 25);
+    const { api, rename } = toApi(part);
     try {
-      const r = await fetch(`/api/history?ohlc=1&symbols=${encodeURIComponent(part.join(","))}&days=${days}`);
+      const r = await fetch(`/api/history?ohlc=1&symbols=${encodeURIComponent(api.join(","))}&days=${days}`);
       if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) continue;
       const d = await r.json();
-      Object.assign(out, d.ohlc || {});
+      Object.assign(out, rename(d.ohlc || {}));
     } catch { /* skip – partial result is fine */ }
   }
   return out;

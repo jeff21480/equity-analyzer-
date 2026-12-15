@@ -4,6 +4,7 @@
 // 2) If the endpoint is missing or not configured, falls back to DEMO prices so
 //    the app stays usable. The UI shows which source is active.
 
+import { toApi, aliasCandidates, aliasOf, pickAlias } from "../lib/symAlias.js";
 import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats, demoOhlc, demoFinancials } from "./demo.js";
 
 let liveAvailable = null; // null = unknown, true/false after first attempt
@@ -15,13 +16,16 @@ export async function getQuotes(symbols, hints = {}, opts = {}) {
 
   if (liveAvailable !== false) {
     try {
-      const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(list.join(","))}${opts.bulk ? "&bulk=1" : ""}`);
+      const { api, rename } = toApi(list);
+      const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(api.join(","))}${opts.bulk ? "&bulk=1" : ""}`);
       const ct = res.headers.get("content-type") || "";
       if (res.status === 501 || !ct.includes("application/json")) liveAvailable = false; // no key configured
       else if (res.ok) {
         const data = await res.json();
         if (data && data.quotes && Object.keys(data.quotes).length) {
           liveAvailable = true;
+          data.quotes = rename(data.quotes);
+          await resolveAliases(list.filter((s) => !data.quotes[s] && !aliasOf(s) && aliasCandidates(s).length && hints[s] > 0), hints, data.quotes);
           // symbols the provider did not return (limit reached, unknown ticker) → demo values, marked as such
           const missing = list.filter((s) => !data.quotes[s]);
           const demo = missing.length ? demoQuotes(missing, hints) : {};
@@ -34,6 +38,25 @@ export async function getQuotes(symbols, hints = {}, opts = {}) {
     }
   }
   return { source: "demo", quotes: demoQuotes(list, hints) };
+}
+
+// unknown broker symbols (e.g. XTB "HTZ1.US"): ask for the usual listings once and keep the one
+// whose price matches the statement price
+const aliasTried = new Set();
+async function resolveAliases(unknown, hints, quotes) {
+  const todo = unknown.filter((s) => !aliasTried.has(s));
+  if (!todo.length) return;
+  todo.forEach((s) => aliasTried.add(s));
+  const cands = [...new Set(todo.flatMap(aliasCandidates))];
+  try {
+    const r = await fetch(`/api/quotes?symbols=${encodeURIComponent(cands.join(","))}`);
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return;
+    const got = (await r.json())?.quotes || {};
+    for (const s of todo) {
+      const a = pickAlias(s, hints[s], got);
+      if (a) quotes[s] = { ...got[a], symbol: s };
+    }
+  } catch { /* try again next app start */ }
 }
 
 // Earnings dates + dividends. Same pattern: /api/fundamentals, else demo.
@@ -135,11 +158,12 @@ export async function getHistory(symbols, prices = {}, days = 22) {
   if (!list.length) return {};
   if (histLive !== false) {
     try {
-      const res = await fetch(`/api/history?symbols=${encodeURIComponent(list.join(","))}&days=${days}`);
+      const { api, rename } = toApi(list);
+      const res = await fetch(`/api/history?symbols=${encodeURIComponent(api.join(","))}&days=${days}`);
       const ct = res.headers.get("content-type") || "";
       if (res.ok && ct.includes("application/json")) {
         const d = await res.json();
-        if (d && d.history) { histLive = true; return d.history; }
+        if (d && d.history) { histLive = true; return rename(d.history); }
       }
       histLive = false;
     } catch {
@@ -156,11 +180,12 @@ export async function getOhlc(symbols, prices = {}, days = 22) {
   if (!list.length) return {};
   if (ohlcLive !== false) {
     try {
-      const res = await fetch(`/api/history?ohlc=1&symbols=${encodeURIComponent(list.join(","))}&days=${days}`);
+      const { api, rename } = toApi(list);
+      const res = await fetch(`/api/history?ohlc=1&symbols=${encodeURIComponent(api.join(","))}&days=${days}`);
       const ct = res.headers.get("content-type") || "";
       if (res.ok && ct.includes("application/json")) {
         const d = await res.json();
-        if (d && d.ohlc) { ohlcLive = true; return d.ohlc; }
+        if (d && d.ohlc) { ohlcLive = true; return rename(d.ohlc); }
       }
       ohlcLive = false;
     } catch {
