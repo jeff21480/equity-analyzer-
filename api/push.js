@@ -9,6 +9,7 @@
 //   • earnings report tomorrow for held / watched stocks
 //   • a tracked superinvestor's new large stake (13D/13G, Form 4) in the last 2 days
 //   • weekly summary on Sunday evening (profit over the week, earnings coming next week)
+//   • tax return reminders (Jan–May) for people who sold shares or got dividends last year
 //   • monthly summary on the 1st–2nd of the month from 9:00 Prague time (last month, best / worst stock, S&P 500)
 //   • administrator only: new registrations and support messages (push + e-mail via Resend)
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
@@ -19,6 +20,7 @@ import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken
 import { INVESTORS } from "../src/data/investors.js";
 import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
 import { monthSummary, monthPush, prevMonth } from "../src/lib/monthSummary.js";
+import { taxPush } from "../src/lib/taxDeadline.js";
 
 // the morning briefing waits for one Claude call that rates the overnight headlines
 export const config = { maxDuration: 120 };
@@ -276,6 +278,14 @@ export async function check(req, res) {
         }
         const m = monthPush(monthSummary({ month: lastMonth, positions, hist: monthHist, pfHistory: d.pfHistory }));
         if (m) list.push({ key: `month:${lastMonth}`, title: m.title, body: m.body, url: "/" });
+      }
+      // tax return reminder – only when last year has sales or dividends in the uploaded statements
+      const tp = pHour >= 9 ? taxPush(pDay) : null;
+      if (tp) {
+        const ly = String(Number(pDay.slice(0, 4)) - 1);
+        const had = Object.values(d.portfolio?.brokers || {}).some((acc) => (acc?.trades || []).some((t) => String(t.closeTime || "").startsWith(ly))
+          || Object.values(acc?.statements || {}).some((st) => Object.entries(st?.cashSummary?.byMonth || {}).some(([m, x]) => m.startsWith(ly) && x?.div > 0)));
+        if (had) list.push({ key: tp.key, title: tp.title, body: tp.body, url: "/" });
       }
       const br = briefs[uid];
       if (br?.items?.length) list.unshift({ key: morningKey, title: br.title, body: br.body, url: "/?morning=1", items: br.items });

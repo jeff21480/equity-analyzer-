@@ -4,10 +4,11 @@
 // (in this browser and on the server), so it is not generated again on every open.
 import { useEffect, useState } from "react";
 import { getSupabase } from "../lib/supabase.js";
+import { isPreviewFree } from "../lib/previewFree.js";
 import { sk } from "../lib/tr.js";
 
 const CACHE = "ea_about_v1";
-const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { return {}; } };
+const readCache = () => { if (isPreviewFree()) return {}; try { return JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { return {}; } };
 const writeCache = (k, v) => {
   try {
     const c = readCache();

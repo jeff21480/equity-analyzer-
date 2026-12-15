@@ -14,7 +14,7 @@ import { dividendRows, DivToday } from "./components/Dividends.jsx";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
 import { buildOverview, cashTotal } from "./lib/portfolio.js";
-import { sectorOf, industryToSector } from "./lib/sectors.js";
+import { sectorOf, industryToSector, sectorLabel } from "./lib/sectors.js";
 import { BASKET_SYMBOLS } from "./data/baskets.js";
 const SectorPerformance = later(() => import("./components/SectorPerformance.jsx"));
 import Dashboard from "./components/Dashboard.jsx";
@@ -46,7 +46,11 @@ import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
 import EarningsWeek from "./components/EarningsWeek.jsx";
 import MonthSummary from "./components/MonthSummary.jsx";
+import { isPreviewFree, setPreviewFree } from "./lib/previewFree.js";
 import YearReview from "./components/YearReview.jsx";
+import RiskSpread from "./components/RiskSpread.jsx";
+import TaxReminder from "./components/TaxReminder.jsx";
+import { concentration } from "./lib/concentration.js";
 import PfSearch from "./components/PfSearch.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
@@ -253,7 +257,9 @@ export default function App() {
     return () => window.removeEventListener("ea-legal", h);
   }, []);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminReal, setIsAdmin] = useState(false);
+  const previewFree = isPreviewFree(); // 👁 administrator looks at the app as an ordinary non-paying user
+  const isAdmin = isAdminReal && !previewFree;
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
   // people the administrator allowed (Správa aplikace → Povolit AI analýzy) – also unlimited saved valuations
   const [aiAllowed, setAiAllowed] = useState(null);
@@ -273,7 +279,7 @@ export default function App() {
     return () => { live = false; };
   }, [user]);
   // usage statistics: which tab is open (counted once a day per person; the administrator is not counted)
-  useEffect(() => { setUsageSkip(isAdmin); }, [isAdmin]);
+  useEffect(() => { setUsageSkip(isAdminReal); }, [isAdminReal]);
   useEffect(() => {
     const id = setTimeout(() => track(`tab:${tab}`), 2500); // wait so the administrator check finishes first
     return () => clearTimeout(id);
@@ -536,7 +542,21 @@ export default function App() {
       onClick: () => { setInboxOpen(false); goTab("community"); },
     }];
   }, [chatNew, inviteNotes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, targets, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen, extra: chatNotes });
+  // ⚖️ too much money in one stock / sector → one notice per situation and month
+  const concNotes = useMemo(() => {
+    if (demo || !user) return chatNotes;
+    const c = concentration(buildOverview(portfolio, quotes, baseCcy, sectorsAll, riskOverrides).rows);
+    if (!c || c.level === "ok") return chatNotes;
+    const en = lang === "en", i = c.issues[0];
+    const what = i.kind === "stock" ? i.id : (en ? `Sector ${sectorLabel(i.id, lang)}` : sk`Sektor ${sectorLabel(i.id, lang)}`);
+    return [...chatNotes, {
+      key: `live:conc:${c.key}:${new Date().toISOString().slice(0, 7)}`,
+      title: en ? `⚖️ ${what} is ${Math.round(i.pct)} % of your portfolio` : sk`⚖️ ${what} tvoří ${Math.round(i.pct)} % portfolia`,
+      body: en ? "A large share in one place raises the risk. Have a look at the spread on the Watchlist." : sk("Velký podíl na jednom místě zvyšuje riziko. Podívejte se na rozložení na úvodní stránce."),
+      onClick: () => { setInboxOpen(false); goTab("home"); },
+    }];
+  }, [chatNotes, demo, user, portfolio, quotes, baseCcy, sectorsAll, riskOverrides, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inbox = useInbox({ user, stocks: inboxStocks, quotes, buyLevels, targets, alerts, fundamentals, lang, seen: inboxSeen, setSeen: setInboxSeen, extra: concNotes });
   // the strip can be hidden with ✕; it comes back by itself when something new arrives (or via the 🔔 in the header)
   const [inboxHidden, setInboxHiddenRaw] = useState(() => { try { return localStorage.getItem("ea_inbox_hidden_v1") === "1"; } catch { return false; } });
   const setInboxHidden = (v) => { setInboxHiddenRaw(v); try { localStorage.setItem("ea_inbox_hidden_v1", v ? "1" : "0"); } catch { /* private mode */ } };
@@ -952,6 +972,12 @@ export default function App() {
 
   return (
     <div className="app" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+      {previewFree && (
+        <div className="preview-bar" role="status">
+          <span>👁 <b>{lang === "en" ? "Test view" : sk("Testovací pohled")}</b> – {lang === "en" ? "you see the app as an ordinary non-paying user after 1 Jan 2027." : sk("vidíte aplikaci jako běžný neplatící uživatel po 1. 1. 2027.")}</span>
+          <button className="btn small" onClick={() => setPreviewFree(false)}>{lang === "en" ? "End test view" : sk("Ukončit")}</button>
+        </div>
+      )}
       {tab === "home" && (
       <div className="top-panel">
       <header className="topbar">
@@ -1013,6 +1039,9 @@ export default function App() {
           {authConfigured() && (
             <div className="ta-group ta-account">
               <span className="ta-label">{t.accountLabel}</span>
+              {isAdminReal && !previewFree && (
+                <button className="btn secondary small" onClick={() => setPreviewFree(true)} title={lang === "en" ? "See the app as an ordinary non-paying user" : sk("Zobrazit aplikaci jako běžný neplatící uživatel")} aria-label={lang === "en" ? "View as a user" : sk("Pohled uživatele")}>👁</button>
+              )}
               {isAdmin && (
                 <button className="btn secondary small admin-btn" onClick={() => setAdminOpen(true)} title={lang === "en" ? "Admin" : sk("Správa aplikace")} aria-label={lang === "en" ? "Admin" : sk("Správa aplikace")}>
                   🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : sk("Správa")}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
@@ -1050,6 +1079,8 @@ export default function App() {
           </div></>
         )}
         {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-taxrep")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
+        {tab === "home" && !guest && !demo && <RiskSpread portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} sectorOverrides={sectorsAll} lang={lang} onDetails={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-health")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
         {tab === "home" && !guest && !demo && <YearReview portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} toast={toast} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
