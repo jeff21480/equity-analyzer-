@@ -44,6 +44,7 @@ import UpdateBanner from "./components/UpdateBanner.jsx";
 import { brokerColor, brokerOrder } from "./lib/brokerUi.js";
 import Logo from "./components/Logo.jsx";
 import MarketBar from "./components/MarketBar.jsx";
+import EarningsWeek from "./components/EarningsWeek.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
 import Onboarding, { onboardingSnoozed, snoozeOnboarding } from "./components/Onboarding.jsx";
@@ -1003,6 +1004,7 @@ export default function App() {
           </div></>
         )}
         {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
           <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
             notes={notes}

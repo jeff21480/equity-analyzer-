@@ -2676,3 +2676,15 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .add-buy-pl.up b { color: #4ade80; } .add-buy-pl.down b { color: #f87171; }
 .add-buy-held .link-btn { font-size: 13px; }
 .modal.add-buy input[readonly] { opacity: .7; }
+
+/* 📣 Výsledky tento týden */
+.earn-week{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(124,92,255,.12),rgba(255,196,0,.06));border:1px solid rgba(124,92,255,.35)}
+.ew-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
+.ew-head b{font-size:15px}
+.ew-head small{color:var(--muted,#9aa3b5);font-size:12px}
+.ew-list{display:flex;flex-wrap:wrap;gap:8px}
+.ew-item{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.ew-item:hover{border-color:rgba(124,92,255,.7)}
+.ew-item.soon{border-color:rgba(255,196,0,.6);background:rgba(255,196,0,.08)}
+.ew-when{color:var(--muted,#9aa3b5)}
+.ew-held{font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(46,204,113,.15);color:#4ade80}
