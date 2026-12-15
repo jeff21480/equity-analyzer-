@@ -21,6 +21,9 @@ export function yearRate(ccy, year) {
   return u ? { k: u, unified: true } : { k: fxRate(ccy, "CZK"), unified: false };
 }
 export const YEAR_LIMIT_CZK = 100_000;
+// crypto-assets: from 2025 a separate 100 000 CZK yearly limit and a 3-year test (§ 4 ZDP as amended)
+export const CRYPTO_RULES_FROM = 2025;
+export const isCryptoTrade = (t) => t?.crypto === true;
 
 const DAY = 86_400_000;
 const toDate = (d) => { const x = d ? new Date(d) : null; return x && !isNaN(x) ? x : null; };
@@ -90,6 +93,7 @@ export function yearSales(portfolio, year = new Date().getFullYear()) {
       const close = toDate(t.closeTime);
       if (!close || close.getFullYear() !== year) continue;
       if (/sell/i.test(String(t.side || "")) && t.dir !== "long") continue; // short trades / CFDs – not a sale of owned shares
+      if (isCryptoTrade(t)) continue; // crypto has its own limit
       const px = Number.isFinite(t.closePrice) ? t.closePrice : NaN;
       const fx = Number.isFinite(t.fxClose) && t.fxClose > 0 ? t.fxClose * fxRate(acc.accountCurrency, "CZK") : fxRate(t.currency || acc.accountCurrency, "CZK");
       const proceeds = Math.abs(t.qty || 0) * px * fx;
@@ -108,7 +112,7 @@ export function yearSales(portfolio, year = new Date().getFullYear()) {
  * Rates: the broker's own exchange rates at the time of the trade (≈ daily rates), as in its statement.
  */
 export function taxReport(portfolio, year) {
-  const sales = [];
+  const sales = [], cryptoSales = [];
   let divGross = 0, divTax = 0, divKnown = false;
   const divList = []; // individual payments (newer statements) → by country for příloha č. 3
   let listKnown = false;
@@ -135,7 +139,7 @@ export function taxReport(portfolio, year) {
       const cost = Number.isFinite(proceeds) && Number.isFinite(result) ? proceeds - result : Number.isFinite(t.costAcc) ? t.costAcc * k : NaN;
       used = true;
       const f = freeFrom(t.openTime);
-      sales.push({ brokerId, ticker: t.ticker, name: t.name, qty: Math.abs(t.qty || 0), open: t.openTime, close: t.closeTime, proceeds, cost, result, exempt: !!(f && f <= close), heldDays: toDate(t.openTime) ? Math.round((close - toDate(t.openTime)) / DAY) : null });
+      (isCryptoTrade(t) ? cryptoSales : sales).push({ brokerId, ticker: t.ticker, name: t.name, qty: Math.abs(t.qty || 0), open: t.openTime, close: t.closeTime, proceeds, cost, result, exempt: !!(f && f <= close) && (!isCryptoTrade(t) || year >= CRYPTO_RULES_FROM), heldDays: toDate(t.openTime) ? Math.round((close - toDate(t.openTime)) / DAY) : null });
     }
     // dividends by month (from statements uploaded with the newer import)
     const seen = {};
@@ -197,8 +201,19 @@ export function taxReport(portfolio, year) {
   const taxable = sales.filter((s) => !s.exempt);
   const sum = (list, key) => list.reduce((s, x) => s + (Number.isFinite(x[key]) ? x[key] : 0), 0);
   const proceedsTaxable = sum(taxable, "proceeds");
+  // 🪙 crypto: its own 100 000 CZK limit and 3-year test (from 2025), separate from securities
+  cryptoSales.sort((a, b) => String(a.close).localeCompare(String(b.close)));
+  const cTaxable = cryptoSales.filter((s) => !s.exempt);
+  const cProceeds = sum(cTaxable, "proceeds");
+  const crypto = {
+    sales: cryptoSales, rules: year >= CRYPTO_RULES_FROM,
+    proceedsTaxable: cProceeds, costTaxable: sum(cTaxable, "cost"), resultTaxable: sum(cTaxable, "result"),
+    proceedsExempt: sum(cryptoSales.filter((s) => s.exempt), "proceeds"),
+    proceedsAll: sum(cryptoSales, "proceeds"), resultAll: sum(cryptoSales, "result"),
+    underLimit: year >= CRYPTO_RULES_FROM && cProceeds <= YEAR_LIMIT_CZK,
+  };
   return {
-    year, sales, rates,
+    year, sales, rates, crypto,
     proceedsTaxable, costTaxable: sum(taxable, "cost"), resultTaxable: sum(taxable, "result"),
     proceedsExempt: sum(sales.filter((s) => s.exempt), "proceeds"),
     underLimit: proceedsTaxable <= YEAR_LIMIT_CZK,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { taxReport, taxYears, YEAR_LIMIT_CZK } from "../lib/tax.js";
+import { taxReport, taxYears, YEAR_LIMIT_CZK, CRYPTO_RULES_FROM } from "../lib/tax.js";
 import { BROKERS } from "../brokers/index.js";
 import { COUNTRY_NAMES } from "../lib/divTax.js";
 import { fmtDate, fmtMoney, fmtNum, fmtSignedMoney, tone } from "../lib/format.js";
@@ -61,6 +61,14 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
       `Prodeje mimo časový test – výsledek;${n(r.resultTaxable)}`,
       `Limit 100 000 Kč dodržen;${r.underLimit ? "ano – prodeje jsou osvobozené" : "ne – uvést v příloze č. 2"}`,
       `Prodeje osvobozené časovým testem – příjmy;${n(r.proceedsExempt)}`,
+      ...(r.crypto?.sales?.length ? [
+        "",
+        "Kryptoměny – datum nákupu;Datum prodeje;Mince;Množství;Příjem z prodeje (Kč);Výdaj – nákupní cena a poplatky (Kč);Výsledek (Kč);Časový test 3 roky",
+        ...r.crypto.sales.map((x) => [d(x.open), d(x.close), x.ticker, n(x.qty), n(x.proceeds), n(x.cost), n(x.result), x.exempt ? "splněn – osvobozeno" : "nesplněn"].join(";")),
+        `Kryptoměny mimo časový test – příjmy;${n(r.crypto.proceedsTaxable)}`,
+        `Kryptoměny mimo časový test – výsledek;${n(r.crypto.resultTaxable)}`,
+        r.crypto.rules ? `Limit 100 000 Kč pro kryptoměny dodržen;${r.crypto.underLimit ? "ano – prodeje jsou osvobozené" : "ne – uvést v příloze č. 2"}` : `Kryptoměny;pro roky před ${CRYPTO_RULES_FROM} platila jiná pravidla – ověřte s daňovým poradcem`,
+      ] : []),
       "",
       r.dividends.known ? `Dividendy hrubě (Kč);${n(r.dividends.gross)}` : "Dividendy;nahrajte výpis znovu pro rozpis",
       r.dividends.known ? `Sražená daň (Kč);${n(r.dividends.tax)}` : "",
@@ -120,6 +128,8 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
       {r.sales.length > 0 && String(r.sales[0].close).slice(5, 10) > "02-15" && (
         <p className="tr-warn">⚠️ {cz ? sk`Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud jste prodával i dřív, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>
       )}
+
+      <CryptoTax c={r.crypto} year={year} lang={lang} czk={czk} />
 
       <div className="tr-div">
         <b>💸 {cz ? sk`Dividendy ${year}` : `Dividends ${year}`}</b>
@@ -214,6 +224,11 @@ function TaxPrint({ r, year, lang, savedAt }) {
         </>}
       {r.proceedsExempt > 0 && <p>{cz ? sk`Prodeje osvobozené časovým testem: ${czk(r.proceedsExempt)} (neuvádějí se).` : ""}</p>}
 
+      {r.crypto?.sales?.length > 0 && <>
+        <h2>{cz ? sk("Prodeje kryptoměn") : "Crypto sales"}</h2>
+        <CryptoTax c={r.crypto} year={year} lang={lang} czk={czk} print />
+      </>}
+
       <h2>2. {cz ? sk("Dividendy ze zahraničí") : "Foreign dividends"}</h2>
       {r.dividends.known
         ? (r.dividends.gross > 0
@@ -247,6 +262,37 @@ function TaxPrint({ r, year, lang, savedAt }) {
         </table>
       </>}
       <p className="tp-note">{rateNote(r, cz)} {cz ? sk("Orientační podklad sestavený z nahraných výpisů brokerů – nejde o daňové poradenství. Údaje si ověřte s ročním daňovým výpisem od brokera, případně s daňovým poradcem.") : "Informational only, not tax advice."}</p>
+    </div>
+  );
+}
+
+// 🪙 Crypto sales: from 2025 their own 100 000 CZK limit and 3-year test, apart from shares.
+function CryptoTax({ c, year, lang, czk, print = false }) {
+  const cz = lang !== "en";
+  if (!c?.sales?.length) return null;
+  const taxable = c.sales.filter((s) => !s.exempt);
+  const coins = [...new Set(c.sales.map((s) => s.ticker))].join(", ");
+  const body = !c.rules ? (
+    <p>ℹ️ {cz ? sk`Prodeje kryptoměn (${coins}): příjmy ${czk(c.proceedsAll)}, výsledek ${czk(c.resultAll)}. Pro roky před ${CRYPTO_RULES_FROM} neplatil u kryptoměn limit 100 000 Kč ani časový test – zdanění ověřte s daňovým poradcem.` : `Crypto sales (${coins}): income ${czk(c.proceedsAll)}, result ${czk(c.resultAll)}. Before ${CRYPTO_RULES_FROM} the 100,000 CZK limit and the 3-year test did not apply to crypto.`}</p>
+  ) : !taxable.length ? (
+    <p>✅ {cz ? sk("Všechny prodeje kryptoměn splnily časový test (držba přes 3 roky) – jsou osvobozené.") : "All crypto sales passed the 3-year test."}</p>
+  ) : c.underLimit ? (
+    <p>✅ {cz ? sk`Příjmy z prodeje kryptoměn (${coins}) jsou ${czk(c.proceedsTaxable)} – do limitu ${czk(YEAR_LIMIT_CZK)}, takže jsou osvobozené a do přiznání je neuvádíte. Kryptoměny mají vlastní limit, odděleně od akcií.` : `Crypto income ${czk(c.proceedsTaxable)} – within the ${czk(YEAR_LIMIT_CZK)} limit (separate from shares), exempt.`}</p>
+  ) : (
+    <>
+      <p>📝 {cz ? sk`Příjmy z prodeje kryptoměn (${czk(c.proceedsTaxable)}) přesáhly limit ${czk(YEAR_LIMIT_CZK)} – uvedete je v příloze č. 2 (ostatní příjmy podle § 10):` : `Crypto income ${czk(c.proceedsTaxable)} is over the ${czk(YEAR_LIMIT_CZK)} limit – report it (§ 10):`}</p>
+      <div className={print ? "" : "tr-boxes"}>
+        <div><span>{cz ? sk("Příjmy") : "Income"}</span> <b>{czk(c.proceedsTaxable)}</b></div>
+        <div><span>{cz ? sk("Výdaje") : "Expenses"}</span> <b>{czk(c.costTaxable)}</b></div>
+        <div><span>{cz ? sk("Rozdíl") : "Difference"}</span> <b className={tone(c.resultTaxable)}>{fmtSignedMoney(c.resultTaxable, "CZK", lang, 0)}</b></div>
+      </div>
+    </>
+  );
+  return (
+    <div className={print ? "" : "tr-div tr-crypto"}>
+      {!print && <b>🪙 {cz ? sk`Kryptoměny ${year}` : `Crypto ${year}`}</b>}
+      {body}
+      {!print && <p className="muted tiny">{cz ? sk("Nákupní ceny jsou spočítané z výpisu metodou FIFO, částky v eurech a dolarech převedené jednotným kurzem. Orientační údaj, nejde o daňové poradenství.") : "Purchase prices from the statement (FIFO), EUR/USD converted at the unified rate. Informational, not tax advice."}</p>}
     </div>
   );
 }

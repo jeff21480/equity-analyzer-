@@ -5,6 +5,7 @@ import { parseRevolutPdf } from "./revolut.js";
 import { parseTrading212, mergeT212Sheets, t212Raw, combineT212 } from "./trading212.js";
 import { parseEtoro } from "./etoro.js";
 import { parseRevolutCsv } from "./revolutCsv.js";
+import { parseRevolutCryptoPdf } from "./revolutCrypto.js";
 import { parseDegiroPdf } from "./degiro.js";
 import { parseTastytradePdf, combineTastyAll } from "./tastytrade.js";
 import { parseFioPdf, combineFioStatements } from "./fio.js";
@@ -39,6 +40,10 @@ export const BROKERS = [
     years: { cz: "V aplikaci Revolut u výpisu zvolte období od založení účtu do dneška – celá historie pak bude v jednom souboru. Pokud Revolut dovolí jen kratší období, stáhněte nejdřív nejstarší roky a jako poslední nahrajte výpis až do dneška.", en: "In Revolut pick the period from account opening to today – the whole history is then in one file. If only shorter periods are allowed, upload the oldest years first and the statement up to today last." },
     steps: { cz: ["Otevřete aplikaci Revolut → záložka „Investice“ (Invest).", "Klepněte na „…“ (Více) → „Dokumenty“ (Documents) → „Účet s akciemi“ (Brokerage account).", "Zvolte „Výpis z účtu“ (Account statement) – PDF; nebo „Výpis transakcí“ (Transaction statement) – Excel/CSV.", "Zvolte období od založení účtu a uložte soubor do telefonu.", "Zde nahrajte soubor přes „Nahrát výpis“ u Revolutu (PDF i Excel/CSV)."], en: ["Open the Revolut app → “Invest” tab.", "Tap “…” (More) → “Documents” → “Brokerage account”.", "Choose “Account statement” (PDF) or “Transaction statement” (Excel/CSV).", "Pick the period since account opening and save the file to your phone.", "Upload it here via “Upload statement” next to Revolut (PDF or Excel/CSV)."] },
     howto: { cz: "Aplikace Revolut → Investice → Dokumenty → Výpis z účtu (Account statement, PDF).", en: "Revolut app → Invest → Documents → Account statement (PDF)." } },
+  { id: "revolut_crypto", name: "Revolut Krypto", nameEn: "Revolut Crypto", status: "ready", formats: ".pdf", parseFile: parseRevolutCryptoPdf, crypto: true,
+    years: { cz: "Ve výpisu zvolte období od prvního nákupu kryptoměn do dneška – celá historie je pak v jednom PDF a aplikace z ní spočítá nákupní ceny i zisky z prodejů.", en: "Pick the period from your first crypto purchase until today – the whole history is then in one PDF and purchase prices and sale profits are worked out from it." },
+    steps: { cz: ["Otevřete aplikaci Revolut a přejděte do části „Krypto“.", "Klepněte na „…“ (Více) → „Výpisy“ (Statements).", "Zvolte „Výpis z účtu“ (Account statement) ve formátu PDF.", "Jako období zvolte od prvního nákupu kryptoměn do dneška a výpis uložte do telefonu.", "Zde u „Revolut Krypto“ klikněte na „Nahrát výpis“ a vyberte PDF."], en: ["Open the Revolut app and go to “Crypto”.", "Tap “…” (More) → “Statements”.", "Choose “Account statement” as PDF.", "Pick the period from your first crypto purchase until today and save it.", "Here tap “Upload statement” next to “Revolut Crypto” and pick the PDF."] },
+    howto: { cz: "Aplikace Revolut → Krypto → … → Výpisy → Výpis z účtu (PDF), období od prvního nákupu.", en: "Revolut app → Crypto → … → Statements → Account statement (PDF), since the first purchase." } },
   { id: "portu", name: "Portu", status: "soon", formats: ".csv" },
   { id: "manual", name: "Ruční zadání", nameEn: "Manual entry", status: "ready", formats: "" },
 ];
