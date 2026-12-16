@@ -2,7 +2,7 @@
 // Daily closes for the last ~month (oldest → newest) for sparklines.
 // Same env vars as /api/quotes. Untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
-import { isPaidPlan, tdBudget, yahooSymbol, yahooTry } from "./quotes.js";
+import { isPaidPlan, tdBudget, yahooSymbol, yahooTry, SPECIAL } from "./quotes.js";
 
 // free fallback without a key (Yahoo chart) – for what the Twelve Data plan skips or does not cover (XETRA…)
 const yRange = (days) => (days <= 22 ? "1mo" : days <= 66 ? "3mo" : days <= 130 ? "6mo" : days <= 250 ? "1y" : days <= 500 ? "2y" : "5y");
@@ -72,7 +72,9 @@ export default async function handler(req, res) {
   const now = Date.now();
   const fresh = (sym) => { const c = CACHE.get(`${sym}|${days}`); return c && now - c.at < TTL ? c : null; };
   const stale = symbols.filter((s) => !fresh(s));
-  const toFetch = !key ? [] : isPaidPlan() ? stale : stale.slice(0, tdBudget(Math.min(8, stale.length)));
+  // indices / commodities → Yahoo only (Twelve Data would return a stock or ETF with the same name)
+  const tdStale = stale.filter((s) => !SPECIAL[s.toUpperCase()]);
+  const toFetch = !key ? [] : isPaidPlan() ? tdStale : tdStale.slice(0, tdBudget(Math.min(8, tdStale.length)));
   await Promise.all(
     toFetch.map(async (sym) => {
       try {

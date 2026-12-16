@@ -50,6 +50,8 @@ import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
 import Onboarding, { onboardingSnoozed, snoozeOnboarding } from "./components/Onboarding.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
+// indices / commodities of the market strip – no company data (earnings, logos) to look up
+const INDEX_SYMS = new Set([...MARKETS, ...WATCH_MARKETS].map((m) => m.symbol).filter((s) => s !== "VTI"));
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
 const SupportModal = later(() => import("./components/SupportModal.jsx"));
@@ -758,7 +760,7 @@ export default function App() {
   useEffect(() => {
     if (!quotesReady) return;
     const prices = Object.fromEntries(Object.entries(quotes).map(([k, q]) => [k, q.price]));
-    getFundamentals(symbols.filter((s) => !s.includes("/")), prices).then((r) => setFundamentals(r.data));
+    getFundamentals(symbols.filter((s) => !s.includes("/") && !INDEX_SYMS.has(s)), prices).then((r) => setFundamentals(r.data));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbolsKey, quotesReady]);
 

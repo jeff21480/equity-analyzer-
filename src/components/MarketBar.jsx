@@ -43,7 +43,7 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
   const items = MARKETS.map((m) => ({ m, q: quotes[m.symbol] }));
   const tile = ({ m, q }, k) => (
     <span key={k} className={`tk-item t-${tone(q?.changePct)}`}>
-      <b className="tk-name">{(lang === "en" && m.labelEn) || m.label}</b>
+      <b className="tk-name">{(lang === "en" && m.labelEn) || sk(m.label)}</b>
       <span className="tk-price">{q ? fmtNum(q.price, lang, q.price < 100 ? 2 : 0) : "—"}{m.ccy && q ? " $" : ""}</span>
       <span className={`tk-chg ${tone(q?.changePct)}`}>{q ? `${q.changePct > 0 ? "▲" : q.changePct < 0 ? "▼" : ""} ${fmtPct(Math.abs(q.changePct), lang, 2, false)}` : ""}</span>
       <span className="tk-spark"><MiniArea values={hist[m.symbol]} width={54} height={20} /></span>
@@ -63,7 +63,7 @@ export default function MarketBar({ quotes, lang, t, watchTickers = [], fundamen
       </div>
       {/* moving ticker tape with market prices */}
       <div className="tape" aria-label={t.home.markets}>
-        <div className="tape-track" style={{ animationDuration: `${Math.max(30, items.length * 5)}s` }}>
+        <div className="tape-track" style={{ animationDuration: `${Math.max(40, items.length * 8)}s` }}>
           {items.map((it, i) => tile(it, "a" + i))}
           {items.map((it, i) => tile(it, "b" + i))}
         </div>

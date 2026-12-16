@@ -19,9 +19,11 @@ import { cryptoBase } from "./_lib/symbols.js";
 // plan does not deliver (European exchanges like XETRA, FX pairs) – otherwise those got demo prices.
 const YAHOO_SUFFIX = { DE: ".DE", UK: ".L", NL: ".AS", FR: ".PA", PL: ".WA", CZ: ".PR", IT: ".MI", ES: ".MC", CH: ".SW" };
 // indices and commodities shown in the watchlist (Yahoo symbols)
-export const SPECIAL = { SPX: "^GSPC", IXIC: "^IXIC", NDX: "^NDX", DJI: "^DJI", RUT: "^RUT", VIX: "^VIX", BRENT: "BZ=F", WTI: "CL=F", "XAU/USD": "GC=F", "XAG/USD": "SI=F", DAX: "^GDAXI", SX5E: "^STOXX50E" };
+export const SPECIAL = { SPX: "^GSPC", IXIC: "^IXIC", NDX: "^NDX", DJI: "^DJI", RUT: "^RUT", VIX: "^VIX", BRENT: "BZ=F", WTI: "CL=F", "XAU/USD": "GC=F", "XAG/USD": "SI=F", DAX: "^GDAXI", SX5E: "^STOXX50E",
+  // world indices for the moving market strip
+  FTSE100: "^FTSE", CAC40: "^FCHI", AEX: "^AEX", IBEX35: "^IBEX", FTSEMIB: "FTSEMIB.MI", SMI: "^SSMI", WIG20: "WIG20.WA", KOSPI: "^KS11", SSEC: "000001.SS", HSI: "^HSI", N225: "^N225" };
 // no other provider has them on the free plans ("DAX" on US providers is an ETF at ~$40, not the index)
-const ONLY_YAHOO = new Set(["VIX", "BRENT", "WTI", "DAX", "SX5E"]);
+const ONLY_YAHOO = new Set(["VIX", "BRENT", "WTI", "DAX", "SX5E", "FTSE100", "CAC40", "AEX", "IBEX35", "FTSEMIB", "SMI", "WIG20", "KOSPI", "SSEC", "HSI", "N225"]);
 export function yahooSymbol(sym) {
   const s = String(sym).toUpperCase();
   if (SPECIAL[s]) return SPECIAL[s];
@@ -239,7 +241,7 @@ export default async function handler(req, res) {
   // what the paid-for providers did not deliver (fresh) → free Yahoo fallback
   const fresh = (sym) => { const c = CACHE.get(sym); return c && Date.now() - c.at < (c.q?.source === "yahoo" ? 60_000 : tdTTL); };
   // missing ones first (they would otherwise get a demo price), then the stale ones
-  const yNeed = bulk ? [] : symbols.filter((sym) => yahooSymbol(sym) && !fresh(sym)).sort((a, b) => (CACHE.has(a) ? 1 : 0) - (CACHE.has(b) ? 1 : 0)).slice(0, 40);
+  const yNeed = bulk ? [] : symbols.filter((sym) => yahooSymbol(sym) && !fresh(sym)).sort((a, b) => (CACHE.has(a) ? 1 : 0) - (CACHE.has(b) ? 1 : 0)).slice(0, 60);
   if (yNeed.length) {
     const got = await Promise.all(yNeed.map((s) => yahooQuote(s).catch(() => null)));
     got.forEach((q, i) => { if (q) CACHE.set(yNeed[i], { at: Date.now(), q }); });
