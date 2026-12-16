@@ -1184,7 +1184,7 @@ export default function App() {
         {tab === "home" && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
-          <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio}
+          <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}

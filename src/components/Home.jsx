@@ -13,6 +13,7 @@ import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
 import { sk } from "../lib/tr.js";
 import ExtLine from "./ExtLine.jsx";
+import PlBreakdown from "./PlBreakdown.jsx";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
 // own icons for the list chips (crown / flame / rising chart)
@@ -28,7 +29,7 @@ const ICON_CHART = (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16" stroke="currentColor" strokeWidth="1.8" opacity=".6" /><path d="M7 15l4-4 3 3 5-6" stroke="#22c58b" strokeWidth="2.2" /><path d="M15.5 8H19v3.5" stroke="#22c58b" strokeWidth="2.2" /></svg>
 );
 
-export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, lang, t }) {
+export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
@@ -310,11 +311,14 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       {(() => {
         if (!heldSet.size || list !== "mine") return null; // portfolio totals only in "Moje akcie"
         return (
+          <>
           <div className="wl3-total">
             <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
             <span>{lang === "en" ? "Gain:" : sk("Zisk:")} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}{Number.isFinite(total.plPct) ? ` (${fmtPct(total.plPct, lang)})` : ""}</em></span>
             <span className={`wl3-today ${tone(total.day)}`}>{lang === "en" ? "Today" : sk("Dnes")} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
           </div>
+          <PlBreakdown rows={overview.rows} total={total} portfolio={portfolio} ccy={baseCcy} pfHistory={pfHistory} lang={lang} />
+          </>
         );
       })()}
       {(extraSectors || extraEvents) && (
