@@ -2911,25 +2911,31 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .wl3-head > span { grid-row: 1; }
   .wl3-head > span:nth-child(2) { grid-column: 2; }
   .wl3-head:not(.tbl) > span:nth-child(3) { grid-column: 3; text-align: right; padding-right: 40px; }
-  .wl3-head.tbl > span:nth-child(4) { grid-column: 4; text-align: right; }
 }
 
-/* Oblíbené / Hot on a wide screen: the same table look – today (per share) · price · min · max · chart */
+/* Oblíbené / Hot on a wide screen: the same look as Moje akcie – price · change % · today (per share) · min · max · chart */
 @media (min-width: 1100px) {
   .wl3-list.with-tbl:not(.editing) .wl3-row, .wl3-head.tbl {
-    grid-template-columns: 52px minmax(190px, 1.6fr) minmax(100px, 1fr) minmax(100px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) 96px var(--wl-act, 76px);
+    grid-template-columns: 52px minmax(160px, 1.6fr) minmax(130px, 1fr) 124px minmax(100px, 1fr) minmax(80px, .8fr) minmax(80px, .8fr) 96px var(--wl-act, 76px); column-gap: 16px;
   }
-  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-price > .wl3-mm > span { display: none; }
-  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-price > b { grid-column: 4; }
-  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-spark { grid-column: 7; grid-row: 1; }
+  .wl3-list.with-tbl:not(.editing) .wl3-row { padding: 10px 0; }
+  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-price > .wl3-mm > span, .wl3-list.with-tbl:not(.editing) .wl3-chg { display: none; }
+  .wl3-list.with-tbl:not(.editing) .wl3-name { flex-direction: column-reverse; align-items: flex-start; gap: 1px; }
+  .wl3-list.with-tbl:not(.editing) .wl3-name b { font-size: 13px; font-weight: 500; color: var(--muted); max-width: 100%; }
+  .wl3-list.with-tbl:not(.editing) .wl3-pill { border: 0; padding: 0; font-size: 16px; font-weight: 800; }
+  .wl3-list.with-tbl:not(.editing) .wl3-main { gap: 4px; }
+  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-price > b { grid-column: 3; padding-right: 40px; }
+  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-spark { grid-column: 8; grid-row: 1; }
   .wl3-list.with-tbl:not(.editing) .wl3-row > .wl3-spark svg { width: 96px; }
   .wl3-list.with-tbl:not(.editing) .wl3-cols { display: contents; }
-  .wl3-list.with-tbl .wl3-cols > :nth-child(1), .wl3-head.tbl .wl3-cols > :nth-child(1) { grid-column: 3; }
+  .wl3-list.with-tbl .wl3-cols > :nth-child(1), .wl3-head.tbl .wl3-cols > :nth-child(1) { grid-column: 4; text-align: center; justify-self: center; }
   .wl3-list.with-tbl .wl3-cols > :nth-child(2), .wl3-head.tbl .wl3-cols > :nth-child(2) { grid-column: 5; }
   .wl3-list.with-tbl .wl3-cols > :nth-child(3), .wl3-head.tbl .wl3-cols > :nth-child(3) { grid-column: 6; }
-  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl-act { grid-column: 8; }
+  .wl3-list.with-tbl .wl3-cols > :nth-child(4), .wl3-head.tbl .wl3-cols > :nth-child(4) { grid-column: 7; }
+  .wl3-list.with-tbl:not(.editing) .wl3-row > .wl-act { grid-column: 9; }
   .wl3-mmc { color: var(--muted); font-size: 14px; }
-  .wl3-head.tbl > span:nth-child(3) { grid-column: 7; }
+  .wl3-head.tbl > span:nth-child(3) { grid-column: 8; text-align: center; }
+  .wl3-head.tbl > span:nth-child(4) { grid-column: 3; text-align: right; padding-right: 40px; }
 }
 
 /* 🔮 Výhled portfolia */

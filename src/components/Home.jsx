@@ -379,7 +379,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           {tbl && !editing2 && (
             <div className="wl3-head tbl" aria-hidden="true">
               <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Chart" : sk("Graf")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
-              <span className="wl3-cols"><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>Min</span><span>Max</span></span><span />
+              <span className="wl3-cols"><span>{lang === "en" ? "Change" : sk("Změna")}</span><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>Min</span><span>Max</span></span><span />
             </div>
           )}
           <ul className={`wl3-list ${editing2 ? "editing" : ""} ${cols ? "with-cols" : "with-tbl"}`} ref={listRef}>
@@ -435,6 +435,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     const chTxt = !Number.isFinite(ch) ? "—" : Math.abs(ch) > 0 && Math.abs(ch) < 0.01 ? `${ch > 0 ? "+" : "−"}${mm(Math.abs(ch))} ${ccy}`.trim() : fmtSignedMoney(ch, ccy, lang, Math.abs(ch) >= 100 ? 0 : 2);
                     return (
                       <div className="wl3-cols">
+                        <span><em className={`wl3-dp ${it.day >= 0 ? "up" : "down"}`}>{Number.isFinite(it.day) ? `${it.day >= 0 ? "↑" : "↓"} ${it.day > 0 ? "+" : it.day < 0 ? "−" : ""}${fmtPct(Math.abs(it.day), lang, 2, false)}` : "—"}</em></span>
                         <span className={`wl3-plc ${tone(ch)}`}>{chTxt}</span>
                         <span className="wl3-mmc">{Number.isFinite(it.q?.low) ? mm(it.q.low) : "—"}</span>
                         <span className="wl3-mmc">{Number.isFinite(it.q?.high) ? mm(it.q.high) : "—"}</span>
