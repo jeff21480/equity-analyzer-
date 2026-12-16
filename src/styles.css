@@ -2868,3 +2868,5 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .top-panel .top-actions2 .ta-account .btn { padding-left: 10px; padding-right: 10px; }
 }
 .ta-acc-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.backup-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.backup-row .btn { flex: 1 1 auto; cursor: pointer; justify-content: center; }

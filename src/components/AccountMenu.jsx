@@ -5,7 +5,7 @@ import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } fro
 import { sk } from "../lib/tr.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, onBackup, onRestore }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -78,6 +78,15 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           {onPremium && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onPremium(); }}>👑 Premium <span className="muted tiny">{cz ? sk("· teď zdarma") : "· free now"}</span></button>}
           {onFeedback && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onFeedback(); }}>💡 {cz ? sk("Co se mi líbí / nelíbí") : "Give feedback"}</button>}
           {onInvite && <button className="btn small invite-acc-btn" onClick={() => { setOpen(false); onInvite(); }}>🎁 {cz ? sk("Pozvat kamaráda") : "Invite a friend"}</button>}
+          {onBackup && (
+            <div className="backup-row">
+              <button className="btn secondary small" onClick={() => { setOpen(false); onBackup(); }} title={cz ? sk("Stáhne soubor se všemi vašimi daty – portfoliem, obchody, watchlistem a poznámkami") : "Downloads a file with all your data"}>💾 {cz ? sk("Stáhnout zálohu") : "Download backup"}</button>
+              <label className="btn secondary small" title={cz ? sk("Data ze zálohy se přidají k současným – nic se nesmaže") : "Data from the backup is added to what you have – nothing is deleted"}>
+                📂 {cz ? sk("Obnovit ze zálohy") : "Restore backup"}
+                <input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setOpen(false); onRestore(f); } }} />
+              </label>
+            </div>
+          )}
           <button className="link-btn" style={{ marginTop: 8, padding: 0, display: "block" }} onClick={() => { setOpen(false); setPicker(true); }}>🖼️ {lang === "en" ? "Change icon" : sk("Změnit ikonu")}</button>
           {setWeeklyEmail && (
             <label className="check weekly-mail">

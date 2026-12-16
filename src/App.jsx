@@ -71,6 +71,7 @@ const AdminPanel = later(() => import("./components/AdminPanel.jsx"));
 const LegalModal = later(() => import("./components/Legal.jsx"));
 import { authConfigured, getSupabase } from "./lib/supabase.js";
 import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
+import { downloadBackup, readBackup, restoreInto } from "./lib/backup.js";
 import { sk, setTrLang, loadSk } from "./lib/tr.js";
 
 // pages that are not on the first screen load only when opened → faster start
@@ -366,6 +367,24 @@ export default function App() {
     if (Array.isArray(d.analyses)) setAnalyses(d.analyses);
     if (d.analysesRemoved) setAnalysesRemoved(d.analysesRemoved);
     if (d.inboxSeen?.keys) setInboxSeen((cur) => mergeSeen(cur, d.inboxSeen));
+  }
+
+  // 💾 backup: download all own data / add data from a backup file (merged – nothing is deleted)
+  function backupNow() {
+    track("backup");
+    downloadBackup(snapRef.current());
+    toast(lang === "en" ? "💾 Backup downloaded – keep the file somewhere safe." : sk("💾 Záloha stažena – soubor si uložte na bezpečné místo."));
+  }
+  async function restoreBackup(file) {
+    try {
+      const { data, savedAt } = readBackup(await file.text());
+      applyData(restoreInto(snapRef.current(), data));
+      track("restore");
+      const d = savedAt ? savedAt.split("-").reverse().map(Number).join(". ") : "";
+      toast(lang === "en" ? `✅ Backup ${savedAt} restored – its data was added to yours.` : sk`✅ Záloha z ${d} obnovena – data se přidala k těm současným.`);
+    } catch {
+      toast(lang === "en" ? "This file is not an Equity Analyzer backup." : sk("Tento soubor není záloha z Equity Analyzeru."));
+    }
   }
 
   useEffect(() => {
@@ -1108,7 +1127,7 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬</button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} />
+              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} onBackup={backupNow} onRestore={restoreBackup} />
               </div>
             </div>
           )}

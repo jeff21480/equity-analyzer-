@@ -89,7 +89,7 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
             if (!Number.isFinite(diff) || pts.length < 5) return null;
             const pb = Math.abs(diff).toFixed(1).replace(".", cz ? "," : ".");
             return <p className={`ph-verdict ${diff >= 0 ? "up" : "down"}`}>{diff >= 0 ? "🏆 " : "📉 "}{cz
-              ? (diff >= 0 ? sk`Za zvolené období jste index S&P 500 porazil o ${pb} procentního bodu.` : sk`Za zvolené období jste za indexem S&P 500 o ${pb} procentního bodu – stejně by vydělal levný ETF fond na S&P 500.`)
+              ? (diff >= 0 ? sk`Za zvolené období je vaše portfolio lepší než index S&P 500 o ${pb} procentního bodu.` : sk`Za zvolené období jste za indexem S&P 500 o ${pb} procentního bodu – stejně by vydělal levný ETF fond na S&P 500.`)
               : (diff >= 0 ? `You beat the S&P 500 by ${pb} pp.` : `You trail the S&P 500 by ${pb} pp.`)}</p>;
           })()}
           <svg className="ph-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onMouseLeave={() => setHover(null)}

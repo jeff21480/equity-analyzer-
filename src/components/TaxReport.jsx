@@ -106,7 +106,7 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
 
       <div className={`tr-verdict ${!taxable.length || r.underLimit ? "ok" : "todo"}`}>
         {!r.sales.length ? (
-          <p>{cz ? sk`V roce ${year} jste podle nahraných výpisů nic neprodal – za prodeje akcií nic nepřiznáváte.` : `No sales in ${year}.`}</p>
+          <p>{cz ? sk`Podle nahraných výpisů nemáte v roce ${year} žádné prodeje – za prodeje akcií nic nepřiznáváte.` : `No sales in ${year}.`}</p>
         ) : !taxable.length ? (
           <p>✅ {cz ? sk`Všechny prodeje v roce ${year} splnily časový test (držba přes 3 roky) – jsou osvobozené a do přiznání je neuvádíte.` : "All sales passed the 3-year test."}</p>
         ) : r.underLimit ? (
@@ -119,14 +119,14 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
               <div><span>{cz ? sk("Výdaje") : "Expenses"}</span><b>{czk(r.costTaxable)}</b></div>
               <div><span>{cz ? sk("Rozdíl") : "Difference"}</span><b className={tone(r.resultTaxable)}>{fmtSignedMoney(r.resultTaxable, "CZK", lang, 0)}</b></div>
             </div>
-            {r.resultTaxable < 0 && <p className="muted small">{cz ? sk("Celkově jste na prodejích prodělal – ztrátu lze započíst jen proti ziskům z jiných prodejů ve stejném roce, ne proti mzdě. Daň z prodejů tedy neplatíte.") : "Overall loss – no tax on sales."}</p>}
+            {r.resultTaxable < 0 && <p className="muted small">{cz ? sk("Celkově jsou vaše prodeje ve ztrátě – ztrátu lze započíst jen proti ziskům z jiných prodejů ve stejném roce, ne proti mzdě. Daň z prodejů tedy neplatíte.") : "Overall loss – no tax on sales."}</p>}
           </>
         )}
         {r.proceedsExempt > 0 && taxable.length > 0 && <p className="muted small">{cz ? sk`Prodeje osvobozené časovým testem (${czk(r.proceedsExempt)}) se do limitu ani do přiznání nepočítají.` : ""}</p>}
       </div>
 
       {r.sales.length > 0 && String(r.sales[0].close).slice(5, 10) > "02-15" && (
-        <p className="tr-warn">⚠️ {cz ? sk`Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud jste prodával i dřív, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>
+        <p className="tr-warn">⚠️ {cz ? sk`Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud máte i dřívější prodeje, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>
       )}
 
       <CryptoTax c={r.crypto} year={year} lang={lang} czk={czk} />
@@ -134,7 +134,7 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
       <div className="tr-div">
         <b>💸 {cz ? sk`Dividendy ${year}` : `Dividends ${year}`}</b>
         {r.dividends.known && !(r.dividends.gross > 0) ? (
-          <span className="muted">{cz ? sk("podle nahraných výpisů jste v tomto roce žádné dividendy nedostal (pokud výpis pokrývá celý rok).") : "no dividends in the uploaded statements."}</span>
+          <span className="muted">{cz ? sk("podle nahraných výpisů vám v tomto roce nepřišly žádné dividendy (pokud výpis pokrývá celý rok).") : "no dividends in the uploaded statements."}</span>
         ) : r.dividends.known ? (
           <span>{cz ? sk`hrubě ${czk(r.dividends.gross)}, v zahraničí sraženo ${czk(r.dividends.tax)}.` : `gross ${czk(r.dividends.gross)}, withheld ${czk(r.dividends.tax)}`}</span>
         ) : (

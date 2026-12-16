@@ -78,7 +78,7 @@ export default function PremiumModal({ lang, onClose, plan = null, user = null, 
 const fmtDay = (d, cz) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { day: "numeric", month: "numeric", year: "numeric" }) : "");
 const lastBetaDay = (from) => { const d = new Date((from || "2027-01-01") + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 
-// QR payment + "Zaplatil jsem – ověřit platbu"
+// QR payment + "Mám zaplaceno – ověřit platbu"
 function PremiumPay({ plan, price, cz, fmt, onPlan }) {
   const [kind, setKind] = useState("year");
   const [qr, setQr] = useState(null);
@@ -117,10 +117,10 @@ function PremiumPay({ plan, price, cz, fmt, onPlan }) {
           <div>{cz ? sk("Číslo účtu") : "Account"}: <b>{plan.account}</b></div>
           <div>{cz ? sk("Zpráva pro příjemce") : "Message"}: <b>{msg}</b></div>
           <p className="muted tiny">{cz ? sk("QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny – podle ní se pozná, komu Premium zapnout. Premium se neprodlužuje samo, nic vám nebude strháváno.") : "Scan the QR code in your banking app. Keep the message unchanged – it identifies you. Premium does not renew automatically."}</p>
-          {plan.auto && <p className="small pay-instant">⚡ {cz ? sk("Chcete to mít hned? V bance zvolte okamžitou platbu – peníze dorazí za pár vteřin a pak stačí kliknout na „Zaplatil jsem“. Běžný převod z jiné banky trvá obvykle několik hodin, o víkendu až do pondělí.") : "Want it right away? Choose an instant payment in your bank – it arrives in seconds, then click “I paid”. A standard transfer from another bank usually takes a few hours (over the weekend until Monday)."}</p>}
+          {plan.auto && <p className="small pay-instant">⚡ {cz ? sk("Chcete to mít hned? V bance zvolte okamžitou platbu – peníze dorazí za pár vteřin a pak stačí kliknout na „Mám zaplaceno“. Běžný převod z jiné banky trvá obvykle několik hodin, o víkendu až do pondělí.") : "Want it right away? Choose an instant payment in your bank – it arrives in seconds, then click “I paid”. A standard transfer from another bank usually takes a few hours (over the weekend until Monday)."}</p>}
         </div>
       </div>
-      {plan.auto && <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Zaplatil jsem – ověřit platbu") : "I paid – check my payment"}</button>}
+      {plan.auto && <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Mám zaplaceno – ověřit platbu") : "I paid – check my payment"}</button>}
       {check?.added > 0 && <p className="small" style={{ color: "var(--up, #16a34a)" }}>🎉 {cz ? sk`Platba přijata – Premium máte do ${fmtDay(check.until, cz)}.` : `Payment received – Premium until ${fmtDay(check.until, cz)}.`}</p>}
       {check?.refBonus && <p className="small" style={{ color: "var(--up, #16a34a)" }}>🎁 {cz ? sk("Přišli jste na pozvánku, proto máte měsíc Premium navíc zdarma. Měsíc dostal i ten, kdo vás pozval.") : "You came through an invitation, so you get one extra month free – and so does the person who invited you."}</p>}
       {check === "none" && <p className="small an-err">{cz ? sk("Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód.") : "Payment not found yet. Please try later and check the message contains your code."}</p>}

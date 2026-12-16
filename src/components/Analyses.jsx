@@ -274,14 +274,14 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
             <div>{cz ? sk("Částka") : "Amount"}: <b>{price} {cz ? "Kč" : "CZK"}</b> <span className="muted tiny">{cz ? sk`(1 analýza; za 2 pošlete ${2 * price} Kč)` : `(1 analysis; ${2 * price} CZK for 2)`}</span></div>
             <div>{cz ? sk("Číslo účtu") : "Account"}: <b>{pay.account}</b></div>
             <div>{cz ? sk("Zpráva pro příjemce") : "Message"}: <b>{msg}</b></div>
-            <p className="muted tiny">{cz ? sk`QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? sk(" Po zaplacení klepněte na „Zaplatil jsem – ověřit platbu“ a analýza se odemkne sama.") : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
-          {pay?.auto && <p className="small pay-instant">⚡ {cz ? sk("Chcete to mít hned? V bance zvolte okamžitou platbu – peníze dorazí za pár vteřin a pak stačí kliknout na „Zaplatil jsem“. Běžný převod z jiné banky trvá obvykle několik hodin, o víkendu až do pondělí.") : "Want it right away? Choose an instant payment in your bank – it arrives in seconds, then click “I paid”. A standard transfer from another bank usually takes a few hours (over the weekend until Monday)."}</p>}
+            <p className="muted tiny">{cz ? sk`QR kód naskenujte v aplikaci své banky (nebo údaje opište). Zprávu prosím nechte beze změny, podle ní se pozná, komu analýzu odemknout.${pay?.auto ? sk(" Po zaplacení klepněte na „Mám zaplaceno – ověřit platbu“ a analýza se odemkne sama.") : ""}` : "Scan the QR code in your banking app. Please keep the message unchanged – it identifies you."}</p>
+          {pay?.auto && <p className="small pay-instant">⚡ {cz ? sk("Chcete to mít hned? V bance zvolte okamžitou platbu – peníze dorazí za pár vteřin a pak stačí kliknout na „Mám zaplaceno“. Běžný převod z jiné banky trvá obvykle několik hodin, o víkendu až do pondělí.") : "Want it right away? Choose an instant payment in your bank – it arrives in seconds, then click “I paid”. A standard transfer from another bank usually takes a few hours (over the weekend until Monday)."}</p>}
           </div>
         </div>
       )}
       {code && pay?.auto && (
         <>
-          <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Zaplatil jsem – ověřit platbu") : "I paid – check my payment"}</button>
+          <button className="btn" disabled={check === "busy"} onClick={verify}>{check === "busy" ? "⏳ " : "✅ "}{cz ? sk("Mám zaplaceno – ověřit platbu") : "I paid – check my payment"}</button>
           {check === "none" && <p className="small an-err">{cz ? sk("Platbu zatím nevidíme. Okamžitá platba dorazí za pár minut, běžný převod mezi bankami někdy až další pracovní den. Zkuste to prosím později a zkontrolujte, že ve zprávě je váš kód.") : "Payment not found yet. Instant payments take minutes, normal transfers up to the next business day. Please try later and check the message contains your code."}</p>}
           {check === "wait" && <p className="small an-err">{cz ? sk("Banka dovoluje ověření jen jednou za 30 sekund. Zkuste to prosím za chvilku.") : "The bank allows one check per 30 seconds. Please retry shortly."}</p>}
           {check === "failed" && <p className="small an-err">{cz ? sk("Ověření se teď nepovedlo. Zkuste to později nebo napište správci.") : "The check failed. Try later or contact the administrator."}</p>}

@@ -181,7 +181,7 @@ function Weights({ rows, total, ccy, lang }) {
   return (
     <section className="ti-card">
       <h3 className="ti-h">⏳ {cz ? sk("Při nákupu × dnes") : "At purchase × today"}</h3>
-      <p className="muted small ti-note">{cz ? sk("Jakou váhu měla akcie, když jste ji koupil (podle zaplacené částky), a jakou má dnes. Příspěvek = o kolik procent pohnula celým portfoliem.") : "Weight by amount paid vs weight today; contribution = effect on the whole portfolio."}</p>
+      <p className="muted small ti-note">{cz ? sk("Jakou váhu měla akcie, v době nákupu (podle zaplacené částky), a jakou má dnes. Příspěvek = o kolik procent pohnula celým portfoliem.") : "Weight by amount paid vs weight today; contribution = effect on the whole portfolio."}</p>
       <div className="table-wrap">
         <table className="positions ti-w">
           <thead><tr>
