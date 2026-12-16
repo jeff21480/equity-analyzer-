@@ -219,7 +219,9 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const total = overview?.total;
   const plBy = {};
   const sizeBy = {}; // position value in the base currency (all brokers together)
+  const dayBy = {}; // today's gain/loss in the base currency
   for (const r of overview?.rows || []) {
+    if (Number.isFinite(r.dayChangeAcc)) dayBy[r.ticker] = (dayBy[r.ticker] || 0) + r.dayChangeAcc;
     if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
     if (Number.isFinite(r.valueAcc)) sizeBy[r.ticker] = (sizeBy[r.ticker] || 0) + r.valueAcc;
   }
@@ -355,8 +357,8 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           {editing2 && <p className="wl3-hint">{lang === "en" ? "Drag ≡ to move a stock, or use the arrows." : sk("Chyť ≡ a přetáhni akcii, kam chceš. Nebo použij šipky.")}</p>}
           {cols && !editing2 && (
             <div className="wl3-head" aria-hidden="true">
-              <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span /><span>{lang === "en" ? "Price" : sk("Cena")}</span>
-              <span className="wl3-cols"><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
+              <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Chart" : sk("Graf")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
+              <span className="wl3-cols"><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
             </div>
           )}
           <ul className={`wl3-list ${editing2 ? "editing" : ""} ${cols ? "with-cols" : ""}`} ref={listRef}>
@@ -412,6 +414,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     const plPct = cost > 0 ? (pl / cost) * 100 : NaN;
                     return (
                       <div className="wl3-cols">
+                        <span className={`wl3-plc ${tone(dayBy[it.ticker])}`}>{Number.isFinite(dayBy[it.ticker]) ? fmtSignedMoney(dayBy[it.ticker], baseCcy, lang, 0) : "—"}{Number.isFinite(it.day) && <small className={`wl3-plp ${it.day >= 0 ? "up" : "down"}`}>{it.day >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(it.day), lang, 2, false)}</small>}</span>
                         <span className="wl3-val">{Number.isFinite(v) ? fmtMoney(v, baseCcy, lang, 0) : "—"}</span>
                         <span className={`wl3-plc ${tone(pl)}`}>{Number.isFinite(pl) ? fmtSignedMoney(pl, baseCcy, lang, 0) : "—"}{Number.isFinite(plPct) && <small className={`wl3-plp ${pl >= 0 ? "up" : "down"}`}>{pl >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(plPct), lang, 1, false)}</small>}</span>
                         <span className="wl3-wt">{Number.isFinite(v) && sizeSum > 0 ? fmtPct((v / sizeSum) * 100, lang, 1, false) : "—"}</span>
