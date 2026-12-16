@@ -3001,7 +3001,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 /* Moje akcie: drawer buttons and the portfolio total on one low line */
 .wl3-topline { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin: 0 0 12px; }
 .wl3-topline .wl3-extra-tabs { margin: 0; }
-.wl3-topline .wl3-total { margin: 0 0 0 auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 16px; text-align: right; justify-content: flex-end; }
+.wl3-topline .wl3-total { margin: 0 0 0 14px; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 16px; text-align: left; justify-content: flex-start; }
 .wl3-topline .wl3-total b { font-size: 22px; }
 .wl3-topline .wl3-total .wl3-today { padding: 4px 10px; }
 @media (max-width: 760px) {
