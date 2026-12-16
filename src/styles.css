@@ -2823,7 +2823,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .prem-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px; border-left: 4px solid #f5a524; }
 
 /* 📄 "Nahrát portfolio" on the main page */
-.up-btn { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; border: 0; font-weight: 700; box-shadow: 0 4px 14px rgba(34, 197, 94, .35); white-space: nowrap; }
+.up-btn { background: linear-gradient(135deg, rgba(107,43,255,.55), rgba(42,168,255,.22)); color: #fff; border: 1px solid rgba(195,140,255,.35); font-weight: 700; white-space: nowrap; }
 .up-btn:hover { filter: brightness(1.08); }
 .up-cta { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 18px 20px; border: 1px solid rgba(34, 197, 94, .45);
   background: linear-gradient(135deg, rgba(34, 197, 94, .14), rgba(107, 77, 255, .10)); }
@@ -3014,3 +3014,39 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .wl3-topline .wl3-total { order: -1; margin: 0; width: 100%; justify-content: center; gap: 4px 12px; }
   .wl3-topline .wl3-total b { font-size: 20px; width: 100%; text-align: center; }
 }
+
+/* top bar, one style for every control (same font, size, height and pill shape as the menu below);
+   each button says what it is inside it, so the small captions above are not needed on a computer */
+.top-panel .top-actions2 .ta-txt { margin-left: 0; }
+.top-panel .top-actions2 .admin-btn-label { font-size: inherit; }
+@media (min-width: 761px) {
+  .top-panel .top-actions2 { gap: 6px; align-items: center; }
+  .top-panel .top-actions2:not(.ta-edit-on) .ta-label { display: none; }
+  .top-panel .top-actions2 .ta-group { gap: 0; }
+  .top-panel .top-actions2 .ta-acc-row, .top-panel .top-actions2 .ta-row { gap: 6px; }
+  .top-panel .top-actions2 :is(.up-btn, .mc-pill, .ib-hbtn, .eye-btn, .data-badge, .ta-data .btn, .ta-account .btn, .account > button, .ta-arrange-btn),
+  .top-panel .top-actions2 .seg.big {
+    height: 38px !important; min-height: 38px !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 0 12px !important; border-radius: 999px !important; border: 1px solid var(--line) !important;
+    background: rgba(255,255,255,.04); color: var(--text) !important;
+    font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0; line-height: 1; white-space: nowrap; width: auto !important; min-width: 0 !important;
+  }
+  .top-panel .top-actions2 .seg.big { padding: 0 !important; overflow: hidden; }
+  .top-panel .top-actions2 .seg.big button { height: 100%; padding: 0 12px !important; font-size: 14px !important; font-weight: 600; }
+  .top-panel .top-actions2 .up-btn { background: linear-gradient(135deg, rgba(107,43,255,.55), rgba(42,168,255,.22)) !important; border-color: rgba(195,140,255,.35) !important; color: #fff !important; box-shadow: none !important; }
+  .top-panel .top-actions2 :is(.mc-pill, .ib-hbtn, .eye-btn, .ta-data .btn, .ta-account .btn, .account > button, .ta-arrange-btn):hover { background: rgba(255,255,255,.09); }
+  .top-panel .top-actions2 .eye-btn span, .top-panel .top-actions2 .admin-btn-label { display: inline !important; }
+  .top-panel .top-actions2 .eye-btn svg { width: 17px; height: 17px; }
+  .top-panel .top-actions2 .eye-btn.on { background: rgba(242,181,68,.16); border-color: rgba(242,181,68,.6) !important; color: #f2b544 !important; }
+  .top-panel .top-actions2 .ib-hbtn.on { border-color: rgba(42,168,255,.6) !important; background: rgba(42,168,255,.12); }
+  .top-panel .top-actions2 .ib-hbtn { position: relative; }
+  .top-panel .top-actions2 .data-badge .dot { margin-right: 7px; }
+  .top-panel .top-actions2 .acc-name { max-width: 110px; }
+  .top-panel .top-actions2 .account > button .acc-dot { margin: 0 6px; }
+  .top-panel .ta-group.ta-account { flex-direction: row; align-items: center; }
+}
+@media (min-width: 761px) {
+  .top-panel .top-actions2 .ta-data .btn .ta-txt, .top-panel .top-actions2 .ta-arrange-lbl { display: none !important; }
+  .top-panel .top-actions2 .ta-data .btn, .top-panel .top-actions2 .ta-arrange-btn { padding: 0 13px !important; }
+}
+@media (max-width: 760px) { .top-actions2 .ta-txt { display: none; } }

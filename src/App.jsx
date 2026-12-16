@@ -1117,7 +1117,7 @@ export default function App() {
           )}
           <div className={`ta-group ta-bell${taEdit ? " ta-editing" : ""}`} {...ta("bell")}>{taArrows("bell")}
             <span className="ta-label">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>
-            <button className={`btn secondary small ib-hbtn${inboxOpen ? " on" : ""}`} aria-expanded={inboxOpen} onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen((o) => !o); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
+            <button className={`btn secondary small ib-hbtn${inboxOpen ? " on" : ""}`} aria-expanded={inboxOpen} onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen((o) => !o); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔<span className="ta-txt">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
           </div>
           <div className={`ta-group ta-eye${taEdit ? " ta-editing" : ""}`} {...ta("eye")}>{taArrows("eye")}
             <span className="ta-label">{lang === "en" ? "Amounts" : sk("Částky")}</span>
@@ -1127,7 +1127,7 @@ export default function App() {
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
                 {privacy && <line x1="3" y1="3" x2="21" y2="21" />}
               </svg>
-              <span>{privacy ? (lang === "en" ? "Hidden" : sk("Skryto")) : (lang === "en" ? "Visible" : sk("Viditelné"))}</span>
+              <span className="ta-txt">{privacy ? (lang === "en" ? "Amounts hidden" : sk("Částky skryty")) : (lang === "en" ? "Amounts" : sk("Částky"))}</span>
             </button>
           </div>
           <div className={`ta-group ta-data${taEdit ? " ta-editing" : ""}`} {...ta("data")}>{taArrows("data")}
@@ -1136,7 +1136,7 @@ export default function App() {
               <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : sk("Část cen je živá, zbytek ukázkový (limit datového tarifu).")) : ""}>
                 <span className="dot" /> {source === "live" ? t.dataLive : source === "partial" ? (lang === "en" ? "Partly live" : sk("Částečně živá")) : t.dataDemo}
               </span>
-              <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻</button>
+              <button className="btn secondary small" onClick={refresh} title={updatedAt ? `${t.updated} ${updatedAt.toLocaleTimeString()}` : ""} aria-label={t.refresh}>↻<span className="ta-txt">{lang === "en" ? "Refresh" : sk("Obnovit")}</span></button>
             </div>
           </div>
           {authConfigured() && (
@@ -1144,14 +1144,14 @@ export default function App() {
               <span className="ta-label">{t.accountLabel}</span>
               <div className="ta-acc-row">
               {isAdminReal && !previewFree && (
-                <button className="btn secondary small" onClick={() => setPreviewFree(true)} title={lang === "en" ? "See the app as an ordinary non-paying user" : sk("Zobrazit aplikaci jako běžný neplatící uživatel")} aria-label={lang === "en" ? "View as a user" : sk("Pohled uživatele")}>👁</button>
+                <button className="btn secondary small" onClick={() => setPreviewFree(true)} title={lang === "en" ? "See the app as an ordinary non-paying user" : sk("Zobrazit aplikaci jako běžný neplatící uživatel")} aria-label={lang === "en" ? "View as a user" : sk("Pohled uživatele")}>👁<span className="ta-txt">{lang === "en" ? "As user" : sk("Jako uživatel")}</span></button>
               )}
               {isAdmin && (
                 <button className="btn secondary small admin-btn" onClick={() => setAdminOpen(true)} title={lang === "en" ? "Admin" : sk("Správa aplikace")} aria-label={lang === "en" ? "Admin" : sk("Správa aplikace")}>
                   🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : sk("Správa")}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
                 </button>
               )}
-              <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬</button>
+              <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬<span className="ta-txt">{lang === "en" ? "Support" : sk("Podpora")}</span></button>
               <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} onBackup={backupNow} onRestore={restoreBackup} />
               </div>
             </div>
