@@ -863,6 +863,11 @@ export default function App() {
   const [pfTileOpen, setPfTileOpen] = useState(false); // Moje portfolio: a broker tile is open (its numbers + actions below the tiles)
   useEffect(() => { if (tab === "dashboard") setPfTileOpen(false); }, [tab]); // entering Moje portfolio → only the tiles
   const pfFolded = !pfTileOpen && !openBroker && pfView === "stocks";
+  // focus mode: an opened tile (Watchlist list or a broker) fills the page – no top bar, menu, other tiles or cards
+  const [wlFocus, setWlFocus] = useState(false);
+  const homeFocus = tab === "home" && wlFocus && !guest;
+  const focusOn = homeFocus || (tab === "dashboard" && hasBrokers && pfTileOpen && pfView === "stocks" && !openBroker);
+  useEffect(() => { if (focusOn) window.scrollTo({ top: 0 }); }, [focusOn]);
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
   const [obOpen, setObOpen] = useState(false);
   // welcome message: once for a new account (registered in the last 14 days), before the upload guide
@@ -970,14 +975,13 @@ export default function App() {
                   setPfView("stocks"); setOpenBroker(null);
                   if (pfSel === id && pfTileOpen) { setPfTileOpen(false); return; }
                   setPfBroker(id); setPfTileOpen(true);
-                  setTimeout(() => document.querySelector(".pfb-tiles")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
                 };
                 const sel = pfSel;
                 const a = sel && sel !== "all" ? portfolio.brokers?.[sel] : null;
                 const date = a?.reportDate || a?.importedAt;
                 return (
                   <>
-                  <div className="pfb-tiles">
+                  <div className={`pfb-tiles${focusOn ? " focus" : ""}`}>
                     {tilesIds.map((id) => {
                       const tt = sumOf(id);
                       const on = sel === id && pfTileOpen;
@@ -985,7 +989,7 @@ export default function App() {
                       return (
                         <div key={id} className={`pfb-tile${on ? " on" : ""}`} style={{ "--bk": id === "all" ? "#a78bfa" : brokerColor(id) }}
                           role="button" tabIndex={0} aria-expanded={on} onClick={() => pick(id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(id); } }}>
-                          <div className="pfb-h"><span className="pfb-name">{id === "all" ? <>Σ {cz ? sk("Dohromady") : "Together"}</> : <><i />{bName(id)}</>}</span><em>{on ? "▴" : "▾"}</em></div>
+                          <div className="pfb-h"><span className="pfb-name">{id === "all" ? <>Σ {cz ? sk("Dohromady") : "Together"}</> : <><i />{bName(id)}</>}</span><em className="pfb-x">{on ? (cz ? sk("✕ Zavřít") : "✕ Close") : "▾"}</em></div>
                           <b className="pfb-val">{Number.isFinite(tt?.value) ? fmtMoney(tt.value, baseCcy, lang, 0) : "—"}</b>
                           <span className="pfb-sub">
                             {Number.isFinite(tt?.pl) && <span className={tone(tt.pl)}>{fmtSignedMoney(tt.pl, baseCcy, lang, 0)}</span>}
@@ -1130,7 +1134,7 @@ export default function App() {
           <button className="btn small" onClick={() => setPreviewFree(false)}>{lang === "en" ? "End test view" : sk("Ukončit")}</button>
         </div>
       )}
-      {tab === "home" && (
+      {tab === "home" && !focusOn && (
       <div className="top-panel">
       <header className="topbar">
         <div className="tb-row1">
@@ -1241,13 +1245,13 @@ export default function App() {
       </div>
       )}
 
-      <nav className={`tabs2${tab === "home" ? " attached" : ""}`} ref={navRef}>
+      {!focusOn && <nav className={`tabs2${tab === "home" ? " attached" : ""}`} ref={navRef}>
         {tabs.map((k) => (
           <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? sk("Po registraci zdarma") : "Free after sign-up") : undefined}>
             {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}{k === "community" && chatNew.length > 0 && tab !== "community" && <span className="tab-badge">{chatNew.length > 9 ? "9+" : chatNew.length}</span>}
           </button>
         ))}
-      </nav>
+      </nav>}
 
       <main className={`swipe-main ${slide} ${guest && tab === "home" ? "guest-preview" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSlide("")}
         onClickCapture={(e) => {
@@ -1263,7 +1267,7 @@ export default function App() {
             <button className="btn small">{cz ? sk("Založit účet") : "Sign up"}</button>
           </div></>
         )}
-        {tab === "home" && !realHasBrokers && !demoOn && (
+        {tab === "home" && !homeFocus && !realHasBrokers && !demoOn && (
           <section className="card up-cta">
             <div className="up-cta-ic" aria-hidden="true">📄</div>
             <div className="up-cta-txt">
@@ -1273,20 +1277,20 @@ export default function App() {
             <button className="btn up-cta-btn" onClick={(e) => { if (guest) return; e.stopPropagation(); uploadPortfolio(); }}>📄 {cz ? sk("Nahrát portfolio") : "Upload portfolio"}</button>
           </section>
         )}
-        {tab === "home" && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
-        {tab === "home" && premSoon && (
+        {tab === "home" && !homeFocus && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !homeFocus && premSoon && (
           <section className="card prem-end">
             <span>👑 {lang === "en" ? <>Your Premium ends <b>{premLeft === 0 ? "today" : premLeft === 1 ? "tomorrow" : `in ${premLeft} days`}</b> ({plan.until.split("-").reverse().join(". ")}).</> : <>{sk("Vaše Premium končí")} <b>{premLeft === 0 ? sk("dnes") : premLeft === 1 ? sk("zítra") : premLeft <= 4 ? sk`za ${premLeft} dny` : sk`za ${premLeft} dní`}</b> ({plan.until.split("-").reverse().map(Number).join(". ")}).</>}</span>
             {!isPlayApp() && <button className="btn small" onClick={() => setPremiumOpen(true)}>{lang === "en" ? "Extend" : sk("Prodloužit")}</button>}
           </section>
         )}
-        {tab === "home" && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-taxrep")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
-        {tab === "home" && !guest && !demo && <RiskSpread portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} sectorOverrides={sectorsAll} lang={lang} onDetails={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-health")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
-        {tab === "home" && !guest && !demo && <YearReview portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} toast={toast} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
-        {tab === "home" && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
-        {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !homeFocus && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-taxrep")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
+        {tab === "home" && !homeFocus && !guest && !demo && <RiskSpread portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} sectorOverrides={sectorsAll} lang={lang} onDetails={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-health")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
+        {tab === "home" && !homeFocus && !guest && !demo && <YearReview portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} toast={toast} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !homeFocus && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !homeFocus && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
-          <Home baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
+          <Home onFocus={setWlFocus} baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}

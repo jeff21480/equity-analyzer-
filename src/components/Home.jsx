@@ -29,7 +29,7 @@ const ICON_CHART = (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16" stroke="currentColor" strokeWidth="1.8" opacity=".6" /><path d="M7 15l4-4 3 3 5-6" stroke="#22c58b" strokeWidth="2.2" /><path d="M15.5 8H19v3.5" stroke="#22c58b" strokeWidth="2.2" /></svg>
 );
 
-export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, ccySwitch, lang, t }) {
+export default function Home({ onFocus, extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, ccySwitch, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
@@ -42,8 +42,9 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const [editing, setEditing] = useState(null);
   const [tgtEdit, setTgtEdit] = useState(null); // row whose target (sell) price is being edited
   const [list, setList] = useState("fav"); // fav | hot | mine
-  const [shut, setShutRaw] = useState(() => { try { return localStorage.getItem("ea_wl_shut_v1") !== "0"; } catch { return true; } }); // big tiles: list folded away
-  const setShut = (v) => { setShutRaw(v); try { localStorage.setItem("ea_wl_shut_v1", v ? "1" : "0"); } catch { /* ignore */ } };
+  const [shut, setShut] = useState(true); // big tiles: every visit starts with only the tiles
+  useEffect(() => { onFocus?.(!shut); }, [shut]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onFocus?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
   // tiny coin prices (FLOKI 0.00012) → significant digits instead of "0,000"
   const mm = (v) => Math.abs(v) > 0 && Math.abs(v) < 1
@@ -293,7 +294,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
 
   return (
     <>
-    {closures.length > 0 && (
+    {closures.length > 0 && shut && (
       <div className="closure-box">
         {closures.map((c, i) => (
           <div key={i} className="closure-row">
@@ -335,7 +336,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       {extra === "plb" && plbOk && <div className="wl3-extra"><PlBreakdown rows={overview.rows} total={total} portfolio={portfolio} ccy={baseCcy} pfHistory={pfHistory} lang={lang} /></div>}
       {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
       {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
-      <div className="wl3-tiles">
+      <div className={`wl3-tiles${shut ? "" : " focus"}`}>
         {(() => {
           const nStocks = (n) => (lang === "en" ? `${n} ${n === 1 ? "stock" : "stocks"}` : n === 1 ? sk("1 akcie") : n >= 2 && n <= 4 ? sk`${n} akcie` : sk`${n} akcií`);
           const hotL = hotTiles.filter((x) => (quotes[x.symbol] || x.q0)?.changePct > 0).slice(0, 20);
@@ -349,8 +350,6 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
             const toggle = () => {
               if (list === k && !shut) { setShut(true); return; }
               setList(k); setShut(false); setSortOpen(false); setOpenAdd(false);
-              // bring the opened list into view (on phones it starts below the tiles)
-              setTimeout(() => document.querySelector(".wl3-tiles")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
             };
             return (
               <div key={k} className={`wl3-tile${open ? " on" : ""}${other ? " other" : ""}`} role="button" tabIndex={0} aria-expanded={open}
