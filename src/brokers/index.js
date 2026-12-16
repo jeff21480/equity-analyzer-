@@ -1,14 +1,17 @@
 // Broker registry. `status: "ready"` = statement import works,
 // "soon" = listed but the parser still needs a sample statement.
-import { parseXtb } from "./xtb.js";
-import { parseRevolutPdf } from "./revolut.js";
-import { parseTrading212, mergeT212Sheets, t212Raw, combineT212 } from "./trading212.js";
-import { parseEtoro } from "./etoro.js";
-import { parseRevolutCsv } from "./revolutCsv.js";
-import { parseRevolutCryptoPdf } from "./revolutCrypto.js";
-import { parseDegiroPdf } from "./degiro.js";
-import { parseTastytradePdf, combineTastyAll } from "./tastytrade.js";
-import { parseFioPdf, combineFioStatements } from "./fio.js";
+// The readers themselves are loaded on demand (see parsers.js) – the app starts faster.
+let P = null;
+export const loadParsers = async () => (P ||= await import("./parsers.js"));
+const lazy = (name) => (...a) => {
+  if (!P) throw new Error("Čtečka výpisů se ještě nenačetla – zkuste to prosím znovu");
+  return P[name](...a);
+};
+const parseXtb = lazy("parseXtb"), parseRevolutPdf = lazy("parseRevolutPdf"), parseTrading212 = lazy("parseTrading212"),
+  mergeT212Sheets = lazy("mergeT212Sheets"), t212Raw = lazy("t212Raw"), combineT212 = lazy("combineT212"), parseEtoro = lazy("parseEtoro"),
+  parseRevolutCsv = lazy("parseRevolutCsv"), parseRevolutCryptoPdf = lazy("parseRevolutCryptoPdf"), parseDegiroPdf = lazy("parseDegiroPdf"),
+  parseTastytradePdf = lazy("parseTastytradePdf"), combineTastyAll = lazy("combineTastyAll"), parseFioPdf = lazy("parseFioPdf"),
+  combineFioStatements = lazy("combineFioStatements");
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -57,6 +60,7 @@ export const brokerById = (id) => BROKERS.find((b) => b.id === id);
 
 // Picks the right reader by file type: PDF → b.parseFile, spreadsheet/CSV → b.parse.
 export async function parseStatement(b, file) {
+  await loadParsers();
   // several files at once (Trading 212: one CSV per year) → merged into one statement
   if (Array.isArray(file)) {
     if (file.length === 1) return parseStatement(b, file[0]);
