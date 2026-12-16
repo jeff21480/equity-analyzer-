@@ -33,10 +33,13 @@ function divsOf(acc, fromMonth) {
       o.tax = Math.max(o.tax, Math.abs(num(x.tax)));
     }
   }
+  // the statements' "tax" can hold other taxes too (capital gains, fees) → withholding at most 35 % of the dividend
+  for (const o of Object.values(per)) o.tax = Math.min(o.tax, o.div * 0.35);
   if (months) return Object.values(per).reduce((s, o) => s + o.div - o.tax, 0);
   if (fromMonth) return 0; // no months → we cannot tell when they were paid
   const c = sumCash(acc.statements) || {};
-  return num(c.dividends) - Math.abs(num(c.taxes));
+  const d = Math.max(0, num(c.dividends));
+  return d - Math.min(Math.abs(num(c.taxes)), d * 0.35);
 }
 
 export function periodStart(period, now = new Date()) {

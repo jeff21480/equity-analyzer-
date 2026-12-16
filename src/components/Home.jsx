@@ -368,7 +368,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           {editing2 && <p className="wl3-hint">{lang === "en" ? "Drag ≡ to move a stock, or use the arrows." : sk("Chyť ≡ a přetáhni akcii, kam chceš. Nebo použij šipky.")}</p>}
           {cols && !editing2 && (
             <div className="wl3-head" aria-hidden="true">
-              <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Chart" : sk("Graf")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
+              <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
               <span className="wl3-cols"><span>{lang === "en" ? "Change" : sk("Změna")}</span><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
             </div>
           )}
@@ -418,7 +418,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     {it.held && <TargetLine price={it.price} target={targets[it.ticker]} ccy={it.q?.currency || ""} lang={lang} />}
                     {it.earnSoon && <div className="wl-earn soon">📣 <b>{t.earningsShort} {it.earnDays === 0 ? t.home.earnToday : it.earnDays === 1 ? t.home.earnTomorrow : t.home.earnIn.replace("{n}", it.earnDays)}</b> · {fmtDate(it.f.nextEarnings, lang)}</div>}
                   </div>
-                  <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>
+                  {list !== "mine" && <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>}
                   <div className="wl3-price">
                     <b>{it.q ? mm(it.price) : "—"}<small>{it.q?.currency || it.currency || ""}</small></b>
                     {Number.isFinite(it.q?.low) && Number.isFinite(it.q?.high)
