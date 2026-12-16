@@ -42,7 +42,10 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const [tgtEdit, setTgtEdit] = useState(null); // row whose target (sell) price is being edited
   const [list, setList] = useState("fav"); // fav | hot | mine
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
-  const mm = (v) => v.toLocaleString(lang === "en" ? "en-US" : sk("cs-CZ"), { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
+  // tiny coin prices (FLOKI 0.00012) → significant digits instead of "0,000"
+  const mm = (v) => Math.abs(v) > 0 && Math.abs(v) < 1
+    ? v.toLocaleString(lang === "en" ? "en-US" : sk("cs-CZ"), { maximumSignificantDigits: 4 })
+    : v.toLocaleString(lang === "en" ? "en-US" : sk("cs-CZ"), { minimumFractionDigits: v < 10 ? 3 : 2, maximumFractionDigits: v < 10 ? 3 : 2 });
   const [sortOpen, setSortOpen] = useState(false);
 
   // holdings across brokers, one tile per ticker
@@ -227,6 +230,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   }
   const sizeSum = Object.values(sizeBy).reduce((a, b) => a + b, 0);
   const cols = list === "mine" && heldSet.size > 0; // desktop table columns: value · gain/loss · weight
+  const tbl = !cols; // other lists on a wide screen: today's move per share · price · min · max · chart
   const compact = (v) => {
     const a = Math.abs(v), sign = v > 0 ? "+" : v < 0 ? "−" : "";
     const [n, u] = a >= 1e6 ? [a / 1e6, "M"] : a >= 1e3 ? [a / 1e3, "K"] : [a, ""];
@@ -234,14 +238,17 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   };
 
   // enrich, filter, sort
+  // one row per instrument: BTC (Revolut crypto, BTC-USD) and the Bitcoin tile (BTC/USD) are the same coin
+  const dupKey = (x) => { const u = String(x.symbol || x.ticker).toUpperCase(); const c = /^([A-Z0-9]+)[-/](USDT?|EUR)$/.exec(u); return c ? `C:${c[1]}` : u.replace(/\.US$/, ""); };
   const hotTiles = (() => {
     const seen = new Set();
     const out = [];
-    for (const m of movers || []) { if (!seen.has(m.symbol)) { seen.add(m.symbol); out.push({ ticker: m.symbol, symbol: m.symbol, name: m.name, q0: m, mover: true, held: heldSet.has(m.symbol) }); } }
-    for (const x of tiles) if (!seen.has(x.ticker)) { seen.add(x.ticker); out.push(x); }
+    for (const m of movers || []) { const k = dupKey(m); if (!seen.has(k)) { seen.add(k); out.push({ ticker: m.symbol, symbol: m.symbol, name: m.name, q0: m, mover: true, held: heldSet.has(m.symbol) }); } }
+    for (const x of tiles) { const k = dupKey(x); if (!seen.has(k)) { seen.add(k); out.push(x); } }
     return out;
   })();
-  const source = list === "hot" ? hotTiles : list === "fav" && !editing2 ? [...marketTiles, ...tiles] : tiles;
+  const favTiles = (() => { const mk = new Set(marketTiles.map(dupKey)); return [...marketTiles, ...tiles.filter((x) => !mk.has(dupKey(x)))]; })();
+  const source = list === "hot" ? hotTiles : list === "fav" && !editing2 ? favTiles : tiles;
   const enriched = source.map((it) => {
     const q = quotes[it.symbol] || it.q0;
     const f = fundamentals[it.symbol] || {};
@@ -361,7 +368,13 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
               <span className="wl3-cols"><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
             </div>
           )}
-          <ul className={`wl3-list ${editing2 ? "editing" : ""} ${cols ? "with-cols" : ""}`} ref={listRef}>
+          {tbl && !editing2 && (
+            <div className="wl3-head tbl" aria-hidden="true">
+              <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Chart" : sk("Graf")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
+              <span className="wl3-cols"><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>Min</span><span>Max</span></span><span />
+            </div>
+          )}
+          <ul className={`wl3-list ${editing2 ? "editing" : ""} ${cols ? "with-cols" : "with-tbl"}`} ref={listRef}>
             {rowsView.map((it) => {
               const lvl = buyLevels[it.ticker];
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
@@ -408,6 +421,18 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                       ? <span className="wl3-mm"><span>Min: {mm(it.q.low)}</span><span>Max: {mm(it.q.high)}</span></span>
                       : <span className="wl3-mm"><span>{exchangeOf(it.symbol, it.q)}</span></span>}
                   </div>
+                  {tbl && !editing2 && (() => {
+                    const ch = Number.isFinite(it.q?.previousClose) && it.q.previousClose > 0 && Number.isFinite(it.price) ? it.price - it.q.previousClose : Number(it.q?.change);
+                    const ccy = it.q?.currency || "";
+                    const chTxt = !Number.isFinite(ch) ? "—" : Math.abs(ch) > 0 && Math.abs(ch) < 0.01 ? `${ch > 0 ? "+" : "−"}${mm(Math.abs(ch))} ${ccy}`.trim() : fmtSignedMoney(ch, ccy, lang, Math.abs(ch) >= 100 ? 0 : 2);
+                    return (
+                      <div className="wl3-cols">
+                        <span className={`wl3-plc ${tone(ch)}`}>{chTxt}</span>
+                        <span className="wl3-mmc">{Number.isFinite(it.q?.low) ? mm(it.q.low) : "—"}</span>
+                        <span className="wl3-mmc">{Number.isFinite(it.q?.high) ? mm(it.q.high) : "—"}</span>
+                      </div>
+                    );
+                  })()}
                   {cols && !editing2 && (() => {
                     const v = sizeBy[it.ticker], pl = plBy[it.ticker];
                     const cost = Number.isFinite(v) && Number.isFinite(pl) ? v - pl : NaN;

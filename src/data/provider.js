@@ -198,6 +198,7 @@ export async function getOhlc(symbols, prices = {}, days = 22) {
 // Exchange label from a broker symbol suffix (until live data provides it).
 export function exchangeOf(symbol, quote) {
   if (quote?.exchange) return quote.exchange;
+  if (/[-/](USDT?|EUR)$/i.test(String(symbol)) || /^(CCC|CCY)$/i.test(String(quote?.exchange || ""))) return "Krypto";
   const suffix = (String(symbol).split(".")[1] || "").toUpperCase();
   return { DE: "XETRA", NL: "Euronext", UK: "LSE", FR: "Euronext", PL: "GPW", CZ: "BCPP", DK: "Nasdaq CPH" }[suffix] || "USA";
 }
