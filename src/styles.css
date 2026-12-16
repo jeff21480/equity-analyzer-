@@ -3130,3 +3130,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .pfb-val { font-size: 16px; }
 }
 .wl3-tiles { scroll-margin-top: 90px; }
+.pfb-help { margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.pfb-hint { margin: 4px 2px 0; }
+.pfb-tiles { scroll-margin-top: 90px; }
+@media (min-width: 761px) { .pfb-tile { min-height: 112px; justify-content: center; } }

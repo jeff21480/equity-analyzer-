@@ -860,7 +860,9 @@ export default function App() {
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfSel]: portfolio.brokers[pfSel] } } : portfolio;
   const hasBrokers = brokerCount > 0;
   const [rmBroker, setRmBroker] = useState(null);
-  const [pfTileOpen, setPfTileOpen] = useState(false); // Moje portfolio: the chosen broker tile shows its actions
+  const [pfTileOpen, setPfTileOpen] = useState(false); // Moje portfolio: a broker tile is open (its numbers + actions below the tiles)
+  useEffect(() => { if (tab === "dashboard") setPfTileOpen(false); }, [tab]); // entering Moje portfolio → only the tiles
+  const pfFolded = !pfTileOpen && !openBroker && pfView === "stocks";
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
   const [obOpen, setObOpen] = useState(false);
   // welcome message: once for a new account (registered in the last 14 days), before the upload guide
@@ -966,8 +968,9 @@ export default function App() {
                 const tilesIds = [...(brokerIds.length > 1 ? ["all"] : []), ...brokerIds];
                 const pick = (id) => {
                   setPfView("stocks"); setOpenBroker(null);
-                  if (pfSel === id) { setPfTileOpen((v) => !v); return; }
+                  if (pfSel === id && pfTileOpen) { setPfTileOpen(false); return; }
                   setPfBroker(id); setPfTileOpen(true);
+                  setTimeout(() => document.querySelector(".pfb-tiles")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
                 };
                 const sel = pfSel;
                 const a = sel && sel !== "all" ? portfolio.brokers?.[sel] : null;
@@ -977,12 +980,12 @@ export default function App() {
                   <div className="pfb-tiles">
                     {tilesIds.map((id) => {
                       const tt = sumOf(id);
-                      const on = sel === id;
+                      const on = sel === id && pfTileOpen;
                       const n = id === "all" ? null : (portfolio.brokers?.[id]?.positions || []).length;
                       return (
-                        <div key={id} className={`pfb-tile${on ? " on" : ""}${on && pfTileOpen ? " open" : ""}`} style={{ "--bk": id === "all" ? "#a78bfa" : brokerColor(id) }}
-                          role="button" tabIndex={0} aria-expanded={on && pfTileOpen} onClick={() => pick(id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(id); } }}>
-                          <div className="pfb-h"><span className="pfb-name">{id === "all" ? <>Σ {cz ? sk("Dohromady") : "Together"}</> : <><i />{bName(id)}</>}</span><em>{on && pfTileOpen ? "▴" : "▾"}</em></div>
+                        <div key={id} className={`pfb-tile${on ? " on" : ""}`} style={{ "--bk": id === "all" ? "#a78bfa" : brokerColor(id) }}
+                          role="button" tabIndex={0} aria-expanded={on} onClick={() => pick(id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(id); } }}>
+                          <div className="pfb-h"><span className="pfb-name">{id === "all" ? <>Σ {cz ? sk("Dohromady") : "Together"}</> : <><i />{bName(id)}</>}</span><em>{on ? "▴" : "▾"}</em></div>
                           <b className="pfb-val">{Number.isFinite(tt?.value) ? fmtMoney(tt.value, baseCcy, lang, 0) : "—"}</b>
                           <span className="pfb-sub">
                             {Number.isFinite(tt?.pl) && <span className={tone(tt.pl)}>{fmtSignedMoney(tt.pl, baseCcy, lang, 0)}</span>}
@@ -1006,11 +1009,14 @@ export default function App() {
                         {!demo && (sel === "all" ? brokerIds.some((id) => brokerById(id)?.years) : brokerById(sel)?.years) && <button className="link-btn pfs-years" onClick={() => setYearsOpen(true)}>📅 {cz ? sk("Jak nahrát další roky?") : "How to add more years?"}</button>}
                         {sel !== "all" && <button className="pfb-rm" onClick={() => setRmBroker(sel)}>✕ {cz ? sk("Odebrat brokera") : "Remove broker"}</button>}
                       </div>
+                      {!demo && <p className="pfb-help">{cz ? sk("📄 Nový výpis nahrajte, když chcete mít aktuální pozice, hotovost a výsledky. ➕ Nákup nebo prodej zapíšete ručně i bez výpisu. Pod tímto rámečkem je vše, co u brokera máte – akcie, výsledky, dividendy a daně.") : "📄 Upload a new statement to refresh positions, cash and results. ➕ Add a purchase or sale by hand without a statement. Everything you hold at this broker is below."}</p>}
                     </div>
                   )}
+                  {pfFolded && <p className="pfb-hint muted small">{cz ? sk("👆 Klepněte na brokera a uvidíte jeho akcie, výsledky a nahrávání výpisů.") : "👆 Tap a broker to see its stocks, results and statement uploads."}</p>}
                   </>
                 );
               })()}
+              {!pfFolded && <>
               {rmBroker && portfolio.brokers?.[rmBroker] && (
                 <div className="pfs-confirm">
                   <span>{cz ? sk`Odebrat brokera ${brokerById(rmBroker)?.name || rmBroker} a všechna jeho data (pozice, obchody)?` : `Remove ${brokerById(rmBroker)?.name || rmBroker} and all its data?`}</span>
@@ -1067,6 +1073,7 @@ export default function App() {
                 <button className="pfs-back" onClick={() => { setPfView("stocks"); setOpenBroker(null); }}>← {lang === "en" ? "Back to my stocks" : sk("Zpět na moje akcie")}</button>
               )}
               {extra}
+              </>}
             </div>
           );
         }) : null;
@@ -1294,7 +1301,10 @@ export default function App() {
         {tab === "community" && <Community user={user} avatar={avatar} portfolio={realPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
-        {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && (
+        {tab === "dashboard" && hasBrokers && pfFolded && <section className="card pf-head-card">{pfHeader(
+          <button className="pfs-ico pfs-add" onClick={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} title={lang === "en" ? "Add broker" : sk("Přidat brokera")} aria-label={lang === "en" ? "Add broker" : sk("Přidat brokera")}>＋</button>
+        )}</section>}
+        {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && !pfFolded && (
           <Dashboard divGoal={divGoal} setDivGoal={setDivGoal} targets={targets} setTarget={setTarget} taxLocked={premiumLocked} taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
             if (!window.confirm(lang === "en" ? `Remove ${name} and all its data (positions, trades)?` : sk`Odebrat brokera ${name} a všechna jeho data (pozice, obchody)?`)) return;
             setPortfolio((p) => { const b = { ...p.brokers }; delete b[id]; return { ...p, brokers: b, removedBrokers: { ...(p.removedBrokers || {}), [id]: new Date().toISOString() } }; });
