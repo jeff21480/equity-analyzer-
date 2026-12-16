@@ -2992,3 +2992,19 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .ta-arrange-lbl { margin-left: 4px; }
 @media (max-width: 1199px) { .ta-arrange-lbl { display: none; } }
 .wl3-extra .plb-head b { display: none; } .wl3-extra .plb-head { justify-content: flex-end; margin-bottom: 8px; }
+.earn-week { position: relative; animation: ew-in .35s ease-out; transition: opacity .6s, transform .6s; }
+.earn-week.ew-fade { opacity: 0; transform: translateY(-6px); }
+@keyframes ew-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ew-x { all: unset; position: absolute; top: 6px; right: 10px; cursor: pointer; font-size: 18px; line-height: 1; color: var(--muted); padding: 2px 6px; }
+.earn-week .ew-head { padding-right: 26px; }
+
+/* Moje akcie: drawer buttons and the portfolio total on one low line */
+.wl3-topline { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin: 0 0 12px; }
+.wl3-topline .wl3-extra-tabs { margin: 0; }
+.wl3-topline .wl3-total { margin: 0 0 0 auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 16px; text-align: right; justify-content: flex-end; }
+.wl3-topline .wl3-total b { font-size: 22px; }
+.wl3-topline .wl3-total .wl3-today { padding: 4px 10px; }
+@media (max-width: 760px) {
+  .wl3-topline .wl3-total { order: -1; margin: 0; width: 100%; justify-content: center; gap: 4px 12px; }
+  .wl3-topline .wl3-total b { font-size: 20px; width: 100%; text-align: center; }
+}

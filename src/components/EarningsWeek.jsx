@@ -1,6 +1,7 @@
 // "📣 Výsledky tento týden" – my holdings and watched stocks that report earnings in the next 7 days.
 // Only real dates (never the demo estimate); hidden when nothing reports.
-import { useMemo } from "react";
+// Just a short notice: shown for 10 s after the app opens (longer while the mouse is over it), then it fades away.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { quoteSymbol } from "../data/provider.js";
 import { daysUntil } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
@@ -25,7 +26,16 @@ export default function EarningsWeek({ portfolio, watchTickers = [], fundamental
     }
     return out.sort((a, b) => a.d - b.d || (b.held - a.held) || a.ticker.localeCompare(b.ticker));
   }, [portfolio, watchTickers, fundamentals]);
-  if (!items.length) return null;
+  const [phase, setPhase] = useState("on"); // on → fading → off
+  const hover = useRef(false);
+  const has = items.length > 0;
+  useEffect(() => {
+    if (!has || phase !== "on") return;
+    const t = setTimeout(function tick() { if (hover.current) { setTimeout(tick, 1500); return; } setPhase("fading"); }, 10_000);
+    return () => clearTimeout(t);
+  }, [has, phase]);
+  useEffect(() => { if (phase === "fading") { const t = setTimeout(() => setPhase("off"), 600); return () => clearTimeout(t); } }, [phase]);
+  if (!has || phase === "off") return null;
 
   const loc = cz ? sk("cs-CZ") : "en-GB";
   const when = (d) => (d === 0 ? (cz ? sk("dnes") : "today") : d === 1 ? (cz ? sk("zítra") : "tomorrow")
@@ -35,7 +45,8 @@ export default function EarningsWeek({ portfolio, watchTickers = [], fundamental
   const day = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "numeric" });
 
   return (
-    <div className="earn-week">
+    <div className={`earn-week${phase === "fading" ? " ew-fade" : ""}`} onMouseEnter={() => { hover.current = true; }} onMouseLeave={() => { hover.current = false; }}>
+      <button className="ew-x" onClick={() => setPhase("fading")} aria-label={cz ? sk("Zavřít") : "Close"}>×</button>
       <div className="ew-head">
         <b>📣 {cz ? sk("Výsledky tento týden") : "Earnings this week"}</b>
         <small>{cz ? sk("vaše akcie a sledované firmy, které do 7 dní zveřejní hospodářské výsledky – cena se ten den může hodně pohnout") : "your holdings and watched stocks reporting within 7 days – the price can move a lot that day"}</small>

@@ -309,6 +309,14 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     )}
     <section className="card">
 
+      <div className="wl3-topline">
+      {(extraSectors || extraEvents || plbOk) && (
+        <div className="wl3-extra-tabs">
+          {extraSectors && <button className={extra === "sectors" ? "on" : ""} onClick={() => setExtra((v) => (v === "sectors" ? null : "sectors"))}>📊 {lang === "en" ? "Sectors today" : sk("Sektory dnes")} <i>{extra === "sectors" ? "▴" : "▾"}</i></button>}
+          {extraEvents && <button className={extra === "events" ? "on" : ""} onClick={() => setExtra((v) => (v === "events" ? null : "events"))}>📅 {lang === "en" ? "Upcoming events" : sk("Události")} <i>{extra === "events" ? "▴" : "▾"}</i></button>}
+          {plbOk && <button className={extra === "plb" ? "on" : ""} onClick={() => setExtra((v) => (v === "plb" ? null : "plb"))}>🧩 {lang === "en" ? "Where my profit comes from" : sk("Z čeho je můj zisk")} <i>{extra === "plb" ? "▴" : "▾"}</i></button>}
+        </div>
+      )}
       {(() => {
         if (!heldSet.size || list !== "mine") return null; // portfolio totals only in "Moje akcie"
         return (
@@ -321,13 +329,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           </>
         );
       })()}
-      {(extraSectors || extraEvents || plbOk) && (
-        <div className="wl3-extra-tabs">
-          {extraSectors && <button className={extra === "sectors" ? "on" : ""} onClick={() => setExtra((v) => (v === "sectors" ? null : "sectors"))}>📊 {lang === "en" ? "Sectors today" : sk("Sektory dnes")} <i>{extra === "sectors" ? "▴" : "▾"}</i></button>}
-          {extraEvents && <button className={extra === "events" ? "on" : ""} onClick={() => setExtra((v) => (v === "events" ? null : "events"))}>📅 {lang === "en" ? "Upcoming events" : sk("Události")} <i>{extra === "events" ? "▴" : "▾"}</i></button>}
-          {plbOk && <button className={extra === "plb" ? "on" : ""} onClick={() => setExtra((v) => (v === "plb" ? null : "plb"))}>🧩 {lang === "en" ? "Where my profit comes from" : sk("Z čeho je můj zisk")} <i>{extra === "plb" ? "▴" : "▾"}</i></button>}
-        </div>
-      )}
+      </div>
       {extra === "plb" && plbOk && <div className="wl3-extra"><PlBreakdown rows={overview.rows} total={total} portfolio={portfolio} ccy={baseCcy} pfHistory={pfHistory} lang={lang} /></div>}
       {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
       {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
