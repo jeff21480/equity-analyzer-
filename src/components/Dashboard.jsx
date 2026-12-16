@@ -10,6 +10,7 @@ import SharePortfolio from "./SharePortfolio.jsx";
 import TaxCard from "./TaxCard.jsx";
 import TaxReport from "./TaxReport.jsx";
 import PortfolioHistory from "./PortfolioHistory.jsx";
+import PfOutlook from "./PfOutlook.jsx";
 import { MyResults } from "./EarningsReport.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
@@ -225,6 +226,7 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
         <section className="card an-history">
           <PortfolioHistory history={pfHistory} baseCcy={baseCcy} lang={lang} />
         </section>
+        {total.value > 0 && <section className="card an-outlook"><PfOutlook value={total.value} baseCcy={baseCcy} lang={lang} /></section>}
         <MyResults stocks={stocks} lang={lang} />
         <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
         <TaxReport portfolio={fullPortfolio || portfolio} lang={lang} archive={taxArchive} setArchive={setTaxArchive} toast={toast} locked={taxLocked} />
