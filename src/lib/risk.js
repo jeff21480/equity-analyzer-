@@ -48,8 +48,24 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
  * @param rows rows with valueAcc, weight (%), sector, risk
  * @param sectors [{key, pct}] from sectorBreakdown
  */
+// one row per stock: the same ticker held at several brokers counts as one position
+export function mergeByTicker(rows = []) {
+  const m = new Map();
+  const add = (a, b) => (Number.isFinite(a) ? a : 0) + (Number.isFinite(b) ? b : 0);
+  for (const r of rows) {
+    const k = String(r.ticker || r.symbol || "").toUpperCase();
+    const o = m.get(k);
+    if (!o) { m.set(k, { ...r }); continue; }
+    o.valueAcc = add(o.valueAcc, r.valueAcc);
+    if (Number.isFinite(o.investedAcc) || Number.isFinite(r.investedAcc)) o.investedAcc = add(o.investedAcc, r.investedAcc);
+    if (Number.isFinite(o.plAcc) || Number.isFinite(r.plAcc)) o.plAcc = add(o.plAcc, r.plAcc);
+    o.risk = Math.max(o.risk || 0, r.risk || 0);
+  }
+  return [...m.values()];
+}
+
 export function portfolioHealth(rows, sectors) {
-  const valid = rows.filter((r) => Number.isFinite(r.valueAcc) && r.valueAcc > 0);
+  const valid = mergeByTicker(rows).filter((r) => Number.isFinite(r.valueAcc) && r.valueAcc > 0);
   if (!valid.length) return null;
   const total = valid.reduce((s, r) => s + r.valueAcc, 0);
   const weightedRisk = valid.reduce((s, r) => s + r.risk * r.valueAcc, 0) / total;

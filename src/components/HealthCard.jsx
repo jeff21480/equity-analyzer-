@@ -1,4 +1,4 @@
-import { portfolioHealth, RISK_LABELS } from "../lib/risk.js";
+import { mergeByTicker, portfolioHealth, RISK_LABELS } from "../lib/risk.js";
 import { fmtNum, fmtPct } from "../lib/format.js";
 import { sectorLabel } from "../lib/sectors.js";
 import { sk } from "../lib/tr.js";
@@ -37,8 +37,9 @@ function scoreColor(s) {
   return "var(--down)";
 }
 
-export default function HealthCard({ rows, sectors, stocks = rows, brokers = 1, divYield, lang, t }) {
+export default function HealthCard({ rows, sectors, stocks: stocksIn = rows, brokers = 1, divYield, lang, t }) {
   const h = portfolioHealth(rows, sectors);
+  const stocks = mergeByTicker(stocksIn); // AMR at two brokers → one chip, one position
   if (!h) return null;
   const R = t.risk, T = sk(L[lang] || L.cz);
   const risky = [...stocks].filter((r) => r.risk >= 4).sort((a, b) => b.valueAcc - a.valueAcc);
