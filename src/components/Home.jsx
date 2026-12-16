@@ -365,7 +365,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           {cols && !editing2 && (
             <div className="wl3-head" aria-hidden="true">
               <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Chart" : sk("Graf")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
-              <span className="wl3-cols"><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
+              <span className="wl3-cols"><span>{lang === "en" ? "Change" : sk("Změna")}</span><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
             </div>
           )}
           {tbl && !editing2 && (
@@ -439,6 +439,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     const plPct = cost > 0 ? (pl / cost) * 100 : NaN;
                     return (
                       <div className="wl3-cols">
+                        <span><em className={`wl3-dp ${it.day >= 0 ? "up" : "down"}`}>{Number.isFinite(it.day) ? `${it.day >= 0 ? "↑" : "↓"} ${it.day > 0 ? "+" : it.day < 0 ? "−" : ""}${fmtPct(Math.abs(it.day), lang, 2, false)}` : "—"}</em></span>
                         <span className={`wl3-plc ${tone(dayBy[it.ticker])}`}>{Number.isFinite(dayBy[it.ticker]) ? fmtSignedMoney(dayBy[it.ticker], baseCcy, lang, 0) : "—"}</span>
                         <span className="wl3-val">{Number.isFinite(v) ? fmtMoney(v, baseCcy, lang, 0) : "—"}</span>
                         <span className={`wl3-plc ${tone(pl)}`}>{Number.isFinite(pl) ? fmtSignedMoney(pl, baseCcy, lang, 0) : "—"}{Number.isFinite(plPct) && <small className={`wl3-plp ${pl >= 0 ? "up" : "down"}`}>{pl >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(plPct), lang, 1, false)}</small>}</span>
