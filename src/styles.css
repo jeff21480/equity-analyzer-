@@ -2976,3 +2976,18 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .plb-sum ~ .plb-it:nth-child(even) { border-left: 0; padding-left: 0; }
   .plb-sum ~ .plb-it:nth-child(odd) { border-left: 1px solid var(--line2); padding-left: 10px; }
 }
+
+/* top panel tiles: own order ("⇄" → drag or arrows) */
+.ta-group { position: relative; }
+.top-actions2.ta-edit-on .ta-group.ta-editing { outline: 1px dashed rgba(42,168,255,.7); outline-offset: 4px; border-radius: 10px; cursor: grab; padding-top: 22px; }
+.top-actions2.ta-edit-on { row-gap: 22px; }
+.ta-move { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); display: inline-flex; gap: 4px; z-index: 2; }
+.ta-move button { all: unset; cursor: pointer; font-size: 11px; line-height: 1; padding: 3px 7px; border-radius: 6px; background: rgba(42,168,255,.22); color: var(--text); }
+.ta-move button:disabled { opacity: .3; cursor: default; }
+.ta-arrange { flex-direction: row !important; align-items: center; gap: 8px; margin-left: 0 !important; }
+.ta-arrange-btn.on { border-color: rgba(42,168,255,.7); background: rgba(42,168,255,.15); }
+.ta-reset { padding: 0 !important; }
+.top-actions2.ta-edit-on .ta-label { display: block !important; }
+.top-actions2 .ta-move button, .top-panel .top-actions2 .ta-morning .ta-move button { height: auto !important; min-height: 0 !important; min-width: 0 !important; font-size: 11px; padding: 3px 7px; }
+.ta-arrange-lbl { margin-left: 4px; }
+@media (max-width: 1199px) { .ta-arrange-lbl { display: none; } }

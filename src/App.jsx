@@ -104,11 +104,33 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
+const TA_KEYS = ["upload", "ccy", "morning", "bell", "eye", "data", "account"];
 const OPEN_TABS = ["home", "about"]; // guests: only a preview of the main page (+ legal info)
 
 export default function App() {
   const [lang, setLang] = usePersisted(KEYS.lang, "cz");
   const [privacy, setPrivacyState] = usePersisted(KEYS.privacy, false);
+  // top panel tiles (Portfolio · Měna · Zprávy · Upozornění · Částky · Data · Účet) in the user's own order
+  const [taOrder, setTaOrder] = usePersisted("ea_toolbar_order_v1", TA_KEYS);
+  const [taEdit, setTaEdit] = useState(false);
+  const taDrag = useRef(null);
+  const taKeys = [...taOrder.filter((k) => TA_KEYS.includes(k)), ...TA_KEYS.filter((k) => !taOrder.includes(k))];
+  const taMove = (k, to) => setTaOrder(() => { const o = taKeys.filter((x) => x !== k); o.splice(Math.max(0, Math.min(o.length, to)), 0, k); return o; });
+  const ta = (k) => ({
+    style: { order: taKeys.indexOf(k) },
+    ...(taEdit ? {
+      draggable: true,
+      onDragStart: (e) => { taDrag.current = k; e.dataTransfer.effectAllowed = "move"; },
+      onDragOver: (e) => e.preventDefault(),
+      onDrop: (e) => { e.preventDefault(); const f = taDrag.current; taDrag.current = null; if (f && f !== k) taMove(f, taKeys.indexOf(k)); },
+    } : {}),
+  });
+  const taArrows = (k) => taEdit && (
+    <span className="ta-move">
+      <button type="button" onClick={() => taMove(k, taKeys.indexOf(k) - 1)} disabled={taKeys.indexOf(k) === 0} aria-label={sk("Posunout doleva")}>◀</button>
+      <button type="button" onClick={() => taMove(k, taKeys.indexOf(k) + 1)} disabled={taKeys.indexOf(k) === taKeys.length - 1} aria-label={sk("Posunout doprava")}>▶</button>
+    </span>
+  );
   setPrivacy(privacy); // applied before children format any amount
   setTrLang(lang); // Slovak layer: sk() reads the current language
   const [, setSkReady] = useState(0);
@@ -1072,14 +1094,14 @@ export default function App() {
           </div>
         </div>
         <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
-        <div className="top-actions2">
-          <div className="ta-group ta-upload">
+        <div className={`top-actions2${taEdit ? " ta-edit-on" : ""}`}>
+          <div className={`ta-group ta-upload${taEdit ? " ta-editing" : ""}`} {...ta("upload")}>{taArrows("upload")}
             <span className="ta-label">{lang === "en" ? "Portfolio" : sk("Portfolio")}</span>
             <button className="btn small up-btn" onClick={uploadPortfolio} title={lang === "en" ? "Upload a statement from your broker" : sk("Nahrát výpis od brokera")}>
               📄 {realHasBrokers ? (lang === "en" ? "Upload statement" : sk("Nahrát výpis")) : (lang === "en" ? "Upload portfolio" : sk("Nahrát portfolio"))}
             </button>
           </div>
-          <div className="ta-group ta-ccy">
+          <div className={`ta-group ta-ccy${taEdit ? " ta-editing" : ""}`} {...ta("ccy")}>{taArrows("ccy")}
             <span className="ta-label">{t.displayCcy}</span>
             <div className="seg big" aria-label={t.displayCcy}>
               {["CZK", "USD", "EUR"].map((c) => (
@@ -1088,16 +1110,16 @@ export default function App() {
             </div>
           </div>
           {user && !demoOn && (
-            <div className="ta-group ta-morning">
+            <div className={`ta-group ta-morning${taEdit ? " ta-editing" : ""}`} {...ta("morning")}>{taArrows("morning")}
               <span className="ta-label">{lang === "en" ? "News" : sk("Zprávy")}</span>
               <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />
             </div>
           )}
-          <div className="ta-group ta-bell">
+          <div className={`ta-group ta-bell${taEdit ? " ta-editing" : ""}`} {...ta("bell")}>{taArrows("bell")}
             <span className="ta-label">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>
             <button className={`btn secondary small ib-hbtn${inboxOpen ? " on" : ""}`} aria-expanded={inboxOpen} onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen((o) => !o); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
           </div>
-          <div className="ta-group ta-eye">
+          <div className={`ta-group ta-eye${taEdit ? " ta-editing" : ""}`} {...ta("eye")}>{taArrows("eye")}
             <span className="ta-label">{lang === "en" ? "Amounts" : sk("Částky")}</span>
             <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
               title={privacy ? (lang === "en" ? "Show amounts" : sk("Zobrazit částky")) : (lang === "en" ? "Hide amounts (for showing the app to others)" : sk("Skrýt částky (když aplikaci ukazujete ostatním)"))}>
@@ -1108,7 +1130,7 @@ export default function App() {
               <span>{privacy ? (lang === "en" ? "Hidden" : sk("Skryto")) : (lang === "en" ? "Visible" : sk("Viditelné"))}</span>
             </button>
           </div>
-          <div className="ta-group ta-data">
+          <div className={`ta-group ta-data${taEdit ? " ta-editing" : ""}`} {...ta("data")}>{taArrows("data")}
             <span className="ta-label">{t.dataLabel}</span>
             <div className="ta-row">
               <span className={`data-badge ${source}`} title={source === "demo" ? t.dataDemoTip : source === "partial" ? (lang === "en" ? "Some prices are live, the rest are demo values (data plan limit)." : sk("Část cen je živá, zbytek ukázkový (limit datového tarifu).")) : ""}>
@@ -1118,7 +1140,7 @@ export default function App() {
             </div>
           </div>
           {authConfigured() && (
-            <div className="ta-group ta-account">
+            <div className={`ta-group ta-account${taEdit ? " ta-editing" : ""}`} {...ta("account")}>{taArrows("account")}
               <span className="ta-label">{t.accountLabel}</span>
               <div className="ta-acc-row">
               {isAdminReal && !previewFree && (
@@ -1134,6 +1156,13 @@ export default function App() {
               </div>
             </div>
           )}
+          <div className="ta-group ta-arrange" style={{ order: 99 }}>
+            <button type="button" className={`btn secondary small ta-arrange-btn${taEdit ? " on" : ""}`} onClick={() => setTaEdit((v) => !v)}
+              title={lang === "en" ? "Rearrange these tiles" : sk("Přeskládat tyto dlaždice")} aria-pressed={taEdit}>
+              {taEdit ? (lang === "en" ? "✓ Done" : sk("✓ Hotovo")) : <>⇄<span className="ta-arrange-lbl">{lang === "en" ? "Rearrange" : sk("Přeskládat")}</span></>}
+            </button>
+            {taEdit && taKeys.join() !== TA_KEYS.join() && <button type="button" className="link-btn ta-reset" onClick={() => setTaOrder(TA_KEYS)}>{lang === "en" ? "Default" : sk("Původní")}</button>}
+          </div>
         </div>
       </header>
       </div>
