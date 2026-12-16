@@ -229,6 +229,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
     if (Number.isFinite(r.valueAcc)) sizeBy[r.ticker] = (sizeBy[r.ticker] || 0) + r.valueAcc;
   }
+  const plbOk = list === "mine" && heldSet.size > 0 && !!overview; // "Z čeho je můj zisk" only in Moje akcie
   const sizeSum = Object.values(sizeBy).reduce((a, b) => a + b, 0);
   const cols = list === "mine" && heldSet.size > 0; // desktop table columns: value · gain/loss · weight
   const tbl = !cols; // other lists on a wide screen: today's move per share · price · min · max · chart
@@ -317,16 +318,17 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
             <span>{lang === "en" ? "Gain:" : sk("Zisk:")} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}{Number.isFinite(total.plPct) ? ` (${fmtPct(total.plPct, lang)})` : ""}</em></span>
             <span className={`wl3-today ${tone(total.day)}`}>{lang === "en" ? "Today" : sk("Dnes")} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
           </div>
-          <PlBreakdown rows={overview.rows} total={total} portfolio={portfolio} ccy={baseCcy} pfHistory={pfHistory} lang={lang} />
           </>
         );
       })()}
-      {(extraSectors || extraEvents) && (
+      {(extraSectors || extraEvents || plbOk) && (
         <div className="wl3-extra-tabs">
           {extraSectors && <button className={extra === "sectors" ? "on" : ""} onClick={() => setExtra((v) => (v === "sectors" ? null : "sectors"))}>📊 {lang === "en" ? "Sectors today" : sk("Sektory dnes")} <i>{extra === "sectors" ? "▴" : "▾"}</i></button>}
           {extraEvents && <button className={extra === "events" ? "on" : ""} onClick={() => setExtra((v) => (v === "events" ? null : "events"))}>📅 {lang === "en" ? "Upcoming events" : sk("Události")} <i>{extra === "events" ? "▴" : "▾"}</i></button>}
+          {plbOk && <button className={extra === "plb" ? "on" : ""} onClick={() => setExtra((v) => (v === "plb" ? null : "plb"))}>🧩 {lang === "en" ? "Where my profit comes from" : sk("Z čeho je můj zisk")} <i>{extra === "plb" ? "▴" : "▾"}</i></button>}
         </div>
       )}
+      {extra === "plb" && plbOk && <div className="wl3-extra"><PlBreakdown rows={overview.rows} total={total} portfolio={portfolio} ccy={baseCcy} pfHistory={pfHistory} lang={lang} /></div>}
       {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
       {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
       <div className="wl3-chips">

@@ -2991,3 +2991,4 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .top-actions2 .ta-move button, .top-panel .top-actions2 .ta-morning .ta-move button { height: auto !important; min-height: 0 !important; min-width: 0 !important; font-size: 11px; padding: 3px 7px; }
 .ta-arrange-lbl { margin-left: 4px; }
 @media (max-width: 1199px) { .ta-arrange-lbl { display: none; } }
+.wl3-extra .plb-head b { display: none; } .wl3-extra .plb-head { justify-content: flex-end; margin-bottom: 8px; }
