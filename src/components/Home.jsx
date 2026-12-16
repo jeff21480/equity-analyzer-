@@ -42,6 +42,8 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const [editing, setEditing] = useState(null);
   const [tgtEdit, setTgtEdit] = useState(null); // row whose target (sell) price is being edited
   const [list, setList] = useState("fav"); // fav | hot | mine
+  const [shut, setShutRaw] = useState(() => { try { return localStorage.getItem("ea_wl_shut_v1") === "1"; } catch { return false; } }); // big tiles: list folded away
+  const setShut = (v) => { setShutRaw(v); try { localStorage.setItem("ea_wl_shut_v1", v ? "1" : "0"); } catch { /* ignore */ } };
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
   // tiny coin prices (FLOKI 0.00012) → significant digits instead of "0,000"
   const mm = (v) => Math.abs(v) > 0 && Math.abs(v) < 1
@@ -318,7 +320,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
         </div>
       )}
       {(() => {
-        if (!heldSet.size || list !== "mine") return null; // portfolio totals only in "Moje akcie"
+        if (!heldSet.size || list !== "mine" || shut) return null; // portfolio totals only in "Moje akcie"
         return (
           <>
           <div className="wl3-total">
@@ -334,11 +336,31 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       {extra === "plb" && plbOk && <div className="wl3-extra"><PlBreakdown rows={overview.rows} total={total} portfolio={portfolio} ccy={baseCcy} pfHistory={pfHistory} lang={lang} /></div>}
       {extra === "sectors" && <div className="wl3-extra">{extraSectors}</div>}
       {extra === "events" && <div className="wl3-extra">{extraEvents}</div>}
-      <div className="wl3-chips">
-        {[["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené")], ["hot", ICON_FLAME, "Hot"], ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie")]].map(([k, ic, l]) => (
-          <button key={k} className={list === k ? "on" : ""} onClick={() => setList(k)}><span className="wl3-ic" aria-hidden="true">{ic}</span> {l}</button>
-        ))}
+      <div className="wl3-tiles">
+        {(() => {
+          const nStocks = (n) => (lang === "en" ? `${n} ${n === 1 ? "stock" : "stocks"}` : n === 1 ? sk("1 akcie") : n >= 2 && n <= 4 ? sk`${n} akcie` : sk`${n} akcií`);
+          const hotN = Math.min(20, hotTiles.filter((x) => (quotes[x.symbol] || x.q0)?.changePct > 0).length);
+          const mineSub = heldSet.size && Number.isFinite(total?.value)
+            ? <><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>{Number.isFinite(total.dayPct) && <em className={tone(total.day)}>{total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} {fmtPct(Math.abs(total.dayPct), lang, 2, false)}</em>}</>
+            : nStocks(heldSet.size);
+          return [
+            ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length)],
+            ["hot", ICON_FLAME, "Hot", lang === "en" ? `${hotN} rising today` : sk`${hotN} dnes roste`],
+            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), mineSub],
+          ].map(([k, ic, l, sub]) => {
+            const open = list === k && !shut;
+            return (
+              <button key={k} className={`wl3-tile${open ? " on" : ""}`} aria-expanded={open}
+                onClick={() => { if (list === k) setShut(!shut); else { setList(k); setShut(false); setSortOpen(false); setOpenAdd(false); } }}>
+                <span className="wl3-ic" aria-hidden="true">{ic}</span>
+                <span className="wl3-tile-t"><span className="wl3-tile-l">{l}</span><span className="wl3-tile-s">{sub}</span></span>
+                <i aria-hidden="true">{open ? "▴" : "▾"}</i>
+              </button>
+            );
+          });
+        })()}
       </div>
+      {!shut && <>
       <div className="wl3-tools">
         <div className="wl3-sort">
           <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : sk("Seřadit")}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Estimate" : sk("Odhad"), size: lang === "en" ? "Position size" : sk("Velikost pozice") }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>
@@ -511,6 +533,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           {query && !rowsView.length && <p className="muted small" style={{ padding: 12 }}>{H.noMatch}</p>}
         </div>
       )}
+      </>}
     </section>
     </>
   );

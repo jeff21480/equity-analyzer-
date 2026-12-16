@@ -3063,3 +3063,25 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 /* display currency switch next to the money (Moje portfolio, Moje akcie) */
 .seg.ccy-mini { display: inline-flex; flex: 0 0 auto; }
 .seg.ccy-mini button { padding: 5px 10px; font-size: 12.5px; }
+
+/* Watchlist: three big fold-out tiles (Oblíbené · Hot · Moje akcie) */
+.wl3-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }
+.wl3-tile { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255,255,255,.03); transition: background .15s, border-color .15s; }
+.wl3-tile:hover { background: rgba(255,255,255,.06); }
+.wl3-tile.on { background: linear-gradient(135deg, rgba(107,43,255,.30), rgba(42,168,255,.12)); border-color: rgba(195,140,255,.45); }
+.wl3-tile .wl3-ic { font-size: 26px; line-height: 1; flex: 0 0 auto; display: inline-flex; }
+.wl3-tile .wl3-ic svg { width: 28px; height: 28px; }
+.wl3-tile-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.wl3-tile-l { font-weight: 700; font-size: 17px; color: var(--text); }
+.wl3-tile-s { font-size: 13.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; white-space: nowrap; }
+.wl3-tile-s b { color: var(--text); font-weight: 600; }
+.wl3-tile-s em { font-style: normal; font-weight: 600; }
+.wl3-tile > i { font-style: normal; color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) {
+  .wl3-tiles { gap: 6px; }
+  .wl3-tile { flex-direction: column; align-items: flex-start; gap: 6px; min-height: 0; padding: 10px; border-radius: 14px; position: relative; }
+  .wl3-tile .wl3-ic svg { width: 22px; height: 22px; }
+  .wl3-tile-l { font-size: 14.5px; }
+  .wl3-tile-s { font-size: 12px; gap: 4px; white-space: normal; }
+  .wl3-tile > i { position: absolute; top: 9px; right: 10px; }
+}
