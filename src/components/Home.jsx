@@ -414,7 +414,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                     const plPct = cost > 0 ? (pl / cost) * 100 : NaN;
                     return (
                       <div className="wl3-cols">
-                        <span className={`wl3-plc ${tone(dayBy[it.ticker])}`}>{Number.isFinite(dayBy[it.ticker]) ? fmtSignedMoney(dayBy[it.ticker], baseCcy, lang, 0) : "—"}{Number.isFinite(it.day) && <small className={`wl3-plp ${it.day >= 0 ? "up" : "down"}`}>{it.day >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(it.day), lang, 2, false)}</small>}</span>
+                        <span className={`wl3-plc ${tone(dayBy[it.ticker])}`}>{Number.isFinite(dayBy[it.ticker]) ? fmtSignedMoney(dayBy[it.ticker], baseCcy, lang, 0) : "—"}</span>
                         <span className="wl3-val">{Number.isFinite(v) ? fmtMoney(v, baseCcy, lang, 0) : "—"}</span>
                         <span className={`wl3-plc ${tone(pl)}`}>{Number.isFinite(pl) ? fmtSignedMoney(pl, baseCcy, lang, 0) : "—"}{Number.isFinite(plPct) && <small className={`wl3-plp ${pl >= 0 ? "up" : "down"}`}>{pl >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(plPct), lang, 1, false)}</small>}</span>
                         <span className="wl3-wt">{Number.isFinite(v) && sizeSum > 0 ? fmtPct((v / sizeSum) * 100, lang, 1, false) : "—"}</span>

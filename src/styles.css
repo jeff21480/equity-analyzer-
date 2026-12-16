@@ -2882,7 +2882,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .wl3-list.with-cols:not(.editing) .wl3-row, .wl3-head {
     grid-template-columns: 52px minmax(190px, 1.5fr) minmax(110px, 1fr) minmax(95px, 1fr) minmax(110px, 1fr) minmax(130px, 1fr) 58px 96px 40px;
   }
-  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > .wl3-mm > span, .wl3-list.with-cols:not(.editing) .wl3-pl, .wl3-list.with-cols:not(.editing) .wl3-chg { display: none; }
+  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > .wl3-mm > span, .wl3-list.with-cols:not(.editing) .wl3-pl { display: none; }
   .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > b { grid-column: 4; }
   .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-spark { grid-column: 8; grid-row: 1; }
   .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-spark svg { width: 96px; }
