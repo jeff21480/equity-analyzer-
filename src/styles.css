@@ -3140,3 +3140,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .pfb-tile.on .pfb-x { color: var(--text); font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(195,140,255,.45); }
 .pfb-tiles.focus .pfb-tile.on { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 0; }
 .pfb-tiles.focus .pfb-h { flex: 1 1 100%; }
+/* Moje portfolio table: spread the number columns over the free width (name column no longer eats it all) */
+@media (min-width: 1200px) {
+  .pf-head, .pf-row { grid-template-columns: 36px minmax(170px, 1.3fr) repeat(6, minmax(96px, 1fr)) 28px; column-gap: 22px; padding-left: 18px; padding-right: 16px; }
+}
