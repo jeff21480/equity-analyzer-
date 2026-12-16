@@ -210,8 +210,13 @@ export default async function handler(req, res) {
   const stale = (s, ttl) => !(CACHE.has(s) && now - CACHE.get(s).at < ttl);
   const oldestFirst = (a, b) => (CACHE.get(a)?.at ?? -1) - (CACHE.get(b)?.at ?? -1);
   // US stocks → Finnhub (60 calls/min free), everything else (EU, FX, crypto) → Twelve Data
-  const usSyms = fhOn ? symbols.filter((s) => isUsSymbol(s) && !ONLY_YAHOO.has(s.toUpperCase())) : [];
-  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s) && !ONLY_YAHOO.has(s.toUpperCase())) : [];
+  // German listings in the evening (17:30–23:00 Berlin): Xetra is closed, Twelve Data would keep sending
+  // its 17:30 close → ask Yahoo, which takes the newer Frankfurt price (like the brokers show it)
+  const eve = germanEvening();
+  const deEve = (s) => eve && /\.DE$/.test(yahooSymbol(s) || "");
+  const yOnly = (s) => ONLY_YAHOO.has(s.toUpperCase()) || deEve(s);
+  const usSyms = fhOn ? symbols.filter((s) => isUsSymbol(s) && !yOnly(s)) : [];
+  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s) && !yOnly(s)) : [];
   let error = null;
 
   const fhFetch = usSyms.filter((s) => stale(s, 60_000)).sort(oldestFirst).slice(0, bulk ? 15 : 30);
@@ -239,7 +244,7 @@ export default async function handler(req, res) {
   ]);
 
   // what the paid-for providers did not deliver (fresh) → free Yahoo fallback
-  const fresh = (sym) => { const c = CACHE.get(sym); return c && Date.now() - c.at < (c.q?.source === "yahoo" ? 60_000 : tdTTL); };
+  const fresh = (sym) => { const c = CACHE.get(sym); return c && (c.q?.source === "yahoo" || !deEve(sym)) && Date.now() - c.at < (c.q?.source === "yahoo" ? 60_000 : tdTTL); };
   // missing ones first (they would otherwise get a demo price), then the stale ones
   const yNeed = bulk ? [] : symbols.filter((sym) => yahooSymbol(sym) && !fresh(sym)).sort((a, b) => (CACHE.has(a) ? 1 : 0) - (CACHE.has(b) ? 1 : 0)).slice(0, 60);
   if (yNeed.length) {
