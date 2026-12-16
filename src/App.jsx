@@ -72,6 +72,7 @@ const LegalModal = later(() => import("./components/Legal.jsx"));
 import { authConfigured, getSupabase } from "./lib/supabase.js";
 import { loadRemote, mergeData, saveRemote } from "./lib/sync.js";
 import { downloadBackup, readBackup, restoreInto } from "./lib/backup.js";
+import { isPlayApp } from "./lib/playApp.js";
 import { sk, setTrLang, loadSk } from "./lib/tr.js";
 
 // pages that are not on the first screen load only when opened → faster start
@@ -1172,7 +1173,7 @@ export default function App() {
         {tab === "home" && premSoon && (
           <section className="card prem-end">
             <span>👑 {lang === "en" ? <>Your Premium ends <b>{premLeft === 0 ? "today" : premLeft === 1 ? "tomorrow" : `in ${premLeft} days`}</b> ({plan.until.split("-").reverse().join(". ")}).</> : <>{sk("Vaše Premium končí")} <b>{premLeft === 0 ? sk("dnes") : premLeft === 1 ? sk("zítra") : premLeft <= 4 ? sk`za ${premLeft} dny` : sk`za ${premLeft} dní`}</b> ({plan.until.split("-").reverse().map(Number).join(". ")}).</>}</span>
-            <button className="btn small" onClick={() => setPremiumOpen(true)}>{lang === "en" ? "Extend" : sk("Prodloužit")}</button>
+            {!isPlayApp() && <button className="btn small" onClick={() => setPremiumOpen(true)}>{lang === "en" ? "Extend" : sk("Prodloužit")}</button>}
           </section>
         )}
         {tab === "home" && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-taxrep")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}

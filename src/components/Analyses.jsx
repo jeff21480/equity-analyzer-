@@ -5,6 +5,7 @@ import { getSupabase } from "../lib/supabase.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { quoteSymbol } from "../data/provider.js";
 import { Md } from "./CompanyAbout.jsx";
+import { isPlayApp } from "../lib/playApp.js";
 import { spayd } from "../lib/spayd.js";
 import { sk } from "../lib/tr.js";
 
@@ -254,7 +255,8 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
   useEffect(() => { box.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, []);
   const price = pay?.price || 100;
   const msg = `Hloubkova analyza EA ${pay?.code || ""}`.trim();
-  const code = pay?.account ? spayd({ account: pay.account, amount: price, message: msg }) : null;
+  const play = isPlayApp(); // Google Play app: no payments offered here
+  const code = pay?.account && !play ? spayd({ account: pay.account, amount: price, message: msg }) : null;
   useEffect(() => {
     if (!code) return;
     let live = true;
@@ -264,9 +266,9 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
   return (
     <div className="an-locked an-pay" ref={box}>
       <b>🔒 {cz ? sk("Hloubková analýza je placená") : "The deep analysis is paid"}</b>
-      <p className="small">{cz
+      {play ? <p className="small">{cz ? sk("Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor. V aplikaci z Obchodu Google Play ji nelze zakoupit.") : "The deep analysis reads the official filings and prepares a very detailed write-up. It cannot be purchased in the Google Play app."}</p> : <p className="small">{cz
         ? sk`Hloubková analýza čte oficiální výkazy firmy a připravuje velmi podrobný rozbor, což stojí hodně výpočtu AI. Proto není zdarma.${code ? (pay?.auto ? sk(" Po zaplacení přes QR kód se vám odemkne automaticky.") : sk(" Po přijetí platby vám ji správce odemkne.")) : sk(" Pokud o ni máte zájem, napište správci a domluvíte se.")}`
-        : `The deep analysis reads the official filings and needs a lot of AI computing, so it is not free.${code ? " It is unlocked after your payment." : " If you are interested, contact the administrator."}`}</p>
+        : `The deep analysis reads the official filings and needs a lot of AI computing, so it is not free.${code ? " It is unlocked after your payment." : " If you are interested, contact the administrator."}`}</p>}
       {code && (
         <div className="an-pay-box">
           {qr ? <img src={qr} alt={cz ? sk("QR platba") : "QR payment"} width="180" height="180" /> : <div className="an-pay-qr muted tiny">QR…</div>}
@@ -289,7 +291,7 @@ function DeepPay({ pay, cz, onClose, onPaid, getToken, onSample }) {
       )}
       <div className="an-pay-actions">
         {onSample && <button className="btn small secondary" onClick={onSample}>👀 {cz ? sk("Ukázka – co dostanu") : "Sample – what I get"}</button>}
-        <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>
+        {!play && <button className="btn small" onClick={() => window.dispatchEvent(new Event("ea-support"))}>💬 {cz ? sk("Napsat správci") : "Contact the administrator"}</button>}
         <button className="btn small secondary" onClick={onClose}>{cz ? sk("Zavřít") : "Close"}</button>
       </div>
     </div>

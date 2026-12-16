@@ -39,6 +39,7 @@ e-mail. Pošlete mi je a doplním je. Stejné údaje stejně uvidí lidé v Obch
 1. Otevřete https://www.pwabuilder.com, vložte adresu `https://equity-analyzer-omega.vercel.app` a klikněte **Start**.
 2. Klikněte **Package For Stores → Android → Generate Package**. V nastavení vyplňte:
    - **Package ID:** `cz.equityanalyzer.app` (už nikdy nejde změnit)
+   - **Start URL:** `/?source=play` (podle toho aplikace pozná, že běží z Obchodu Play, a nenabízí v ní placení)
    - **App name:** `Equity Analyzer`, **Short name:** `Equity`
    - **Signing key:** `Create new`, vyplňte jméno a heslo (heslo si zapište!)
    - ostatní nechte, jak je
@@ -93,7 +94,7 @@ Portfolio od všech brokerů v korunách, dividendy, podklady k daním a watchli
 Equity Analyzer je český přehled vašich investic. Nahrajte výpis od brokera a uvidíte všechny akcie, ETF i kryptoměny na jednom místě – v korunách, s opravdovým ziskem po poplatcích a měnové konverzi.
 
 📊 MOJE PORTFOLIO
-• Výpisy od XTB, Trading 212, Revolut, DEGIRO, Tastytrade a eToro – všechny účty dohromady
+• Výpisy od XTB, Trading 212, Revolut (akcie i kryptoměny), Fio e-Broker, DEGIRO, Tastytrade a eToro – všechny účty dohromady
 • Hodnota, zisk a ztráta, uzavřené obchody, srovnání s indexem S&P 500
 • Vývoj portfolia v čase („Cesta portfolia“)
 
@@ -105,6 +106,7 @@ Equity Analyzer je český přehled vašich investic. Nahrajte výpis od brokera
 • Časový test 3 roky – které akcie už můžete prodat bez daně
 • Hlídání limitu 100 000 Kč za rok
 • Podklady k daňovému přiznání: prodeje (příloha č. 2) a zahraniční dividendy po státech (příloha č. 4) včetně odhadu daně k doplacení
+• Kryptoměny podle pravidel od roku 2025 (vlastní limit 100 000 Kč a časový test)
 • Stažení do PDF a Excelu, daňový archiv po letech
 
 👑 WATCHLIST A UPOZORNĚNÍ
@@ -124,7 +126,11 @@ Equity Analyzer je český přehled vašich investic. Nahrajte výpis od brokera
 • Vaše čísla vidíte jen vy, žádná reklama, data neprodáváme
 • Účet i všechna data můžete kdykoli smazat
 
-Aplikace je zdarma. Nejde o investiční doporučení – slouží k přehledu a vzdělávání. Daňové výpočty jsou orientační.
+🤖 AI ROZBORY FIREM
+• Čím se firma zabývá, nové zakázky, výsledky a výhled – česky a srozumitelně
+• Ranní novinky o vašich akciích, předburzovní ceny amerických akcií
+
+Základ aplikace je zdarma. Rozšířené funkce (podklady k daním, AI analýzy, ranní novinky) jsou součástí Premium. Nejde o investiční doporučení – slouží k přehledu a vzdělávání. Daňové výpočty jsou orientační.
 ```
 
 **Obrázky:**
@@ -137,6 +143,13 @@ Aplikace je zdarma. Nejde o investiční doporučení – slouží k přehledu a
   Dividendy, Daně, Odhad hodnoty, Komunita.
 
 **Kategorie:** Finance. **Kontaktní e-mail:** váš e-mail pro uživatele (povinný, bude veřejně vidět v Obchodě).
+
+## Platby v aplikaci z Obchodu Play
+
+Google chce, aby se digitální věci (Premium, hloubková analýza) v aplikacích z Obchodu Play platily
+přes platby Googlu. Aplikace proto ve verzi z Obchodu Play **placení nenabízí**: nejsou tam ceny,
+QR platba ani tlačítko „Prodloužit“. Premium koupené na webu je vázané na účet, takže se v aplikaci
+z Obchodu odemkne samo. Ve formulářích Googlu tedy uveďte, že aplikace **neprodává digitální obsah**.
 
 ## Krok 6 – formuláře „Obsah aplikace“
 

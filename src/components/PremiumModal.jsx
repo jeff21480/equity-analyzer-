@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { sk } from "../lib/tr.js";
 import { getSupabase } from "../lib/supabase.js";
 import { spayd } from "../lib/spayd.js";
+import { isPlayApp } from "../lib/playApp.js";
 
 export const PREMIUM_PRICE = { month: 129, year: 990 };
 
@@ -36,6 +37,7 @@ export default function PremiumModal({ lang, onClose, plan = null, user = null, 
   const pro = cz ? PRO_CZ.map((x) => sk(x)) : PRO_EN;
   const fmt = (n) => n.toLocaleString(cz ? sk("cs-CZ") : "en-GB");
   const save = Math.round((1 - price.year / (price.month * 12)) * 100);
+  const play = isPlayApp(); // Google Play app: no payments offered here
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal card premium-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
@@ -56,20 +58,24 @@ export default function PremiumModal({ lang, onClose, plan = null, user = null, 
           </div>
           <div className="pm-plan pro">
             <h3>👑 Premium</h3>
-            <div className="pm-price">{fmt(price.month)} {cz ? "Kč" : "CZK"} <small>/ {cz ? sk("měsíc") : "month"}</small></div>
-            <div className="muted small">{cz ? sk`nebo ${fmt(price.year)} Kč ročně (ušetříte ${save} %)` : `or ${fmt(price.year)} CZK a year (save ${save} %)`}</div>
+            {!play && <div className="pm-price">{fmt(price.month)} {cz ? "Kč" : "CZK"} <small>/ {cz ? sk("měsíc") : "month"}</small></div>}
+            {!play && <div className="muted small">{cz ? sk`nebo ${fmt(price.year)} Kč ročně (ušetříte ${save} %)` : `or ${fmt(price.year)} CZK a year (save ${save} %)`}</div>}
             <ul>
               <li><b>{cz ? sk("Vše ze Zdarma, navíc:") : "Everything in Free, plus:"}</b></li>
               {pro.map((x) => <li key={x}>{x}</li>)}
             </ul>
           </div>
         </div>
+        {play
+          ? <p className="muted small" style={{ margin: "10px 0 0" }}>{cz ? sk("V aplikaci z Obchodu Google Play nelze Premium zakoupit. Pokud ho už máte, je tu odemčené automaticky.") : "Premium cannot be purchased in the Google Play app. If you already have it, it is unlocked here automatically."}</p>
+          : <>
         <p className="muted small" style={{ margin: "10px 0 0" }}>🔬 {cz ? sk`Hloubková analýza (podrobný rozbor firmy ve více krocích) není součástí Premium – platí se zvlášť: ${deep.base} Kč, pro členy Premium ${deep.pro} Kč.` : `The in-depth analysis is not part of Premium – it is paid separately: CZK ${deep.base}, CZK ${deep.pro} for Premium members.`}</p>
         {user && plan?.account ? <PremiumPay plan={plan} price={price} cz={cz} fmt={fmt} onPlan={onPlan} />
           : <p className="muted tiny" style={{ margin: "6px 0 0" }}>{user
             ? (cz ? sk("Placení spustíme po skončení bety – včas vám dáme vědět. Premium podpoří další vývoj aplikace.") : "Payments start after the beta – we will let you know in time.")
             : (cz ? sk("Pro zakoupení Premium se nejdřív přihlaste.") : "Sign in to get Premium.")}</p>}
-        <a className="link-btn" href="/uvod" target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, padding: 0 }}>{cz ? sk("Co všechno aplikace umí →") : "What the app can do →"}</a>
+          </>}
+        {!play && <a className="link-btn" href="/uvod" target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, padding: 0 }}>{cz ? sk("Co všechno aplikace umí →") : "What the app can do →"}</a>}
       </div>
     </div>
   );
