@@ -33,7 +33,7 @@ body {
   background-attachment: fixed;
 }
 
-.app { max-width: 1180px; margin: 0 auto; padding: 16px 16px 48px; }
+.app { max-width: 1440px; margin: 0 auto; padding: 16px 16px 48px; }
 
 /* ---------- header ---------- */
 .topbar {
