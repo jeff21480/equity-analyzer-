@@ -2,23 +2,17 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
-import PfsBreakdown from "./components/PfsBreakdown.jsx";
 import YtdBar from "./components/YtdBar.jsx";
-import AddBuy from "./components/AddBuy.jsx";
-import YearsHelp from "./components/YearsHelp.jsx";
 import MorningCard from "./components/MorningCard.jsx";
-import PremiumModal from "./components/PremiumModal.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
 import { getQuotes, getFundamentals, getStats, quoteSymbol, FX_PAIRS, setFxFromQuotes, fxRate } from "./data/provider.js";
-import { dividendRows, DivToday } from "./components/Dividends.jsx";
+import { dividendRows } from "./lib/divRows.js";
 import { demoFx } from "./data/demo.js";
 import { setPrivacy, fmtMoney, fmtPct, fmtSignedMoney, tone } from "./lib/format.js";
 import { buildOverview, cashTotal } from "./lib/portfolio.js";
 import { sectorOf, industryToSector, sectorLabel } from "./lib/sectors.js";
 import { BASKET_SYMBOLS } from "./data/baskets.js";
 const SectorPerformance = later(() => import("./components/SectorPerformance.jsx"));
-import Dashboard from "./components/Dashboard.jsx";
-import Portfolio from "./components/Portfolio.jsx";
 import Watchlist from "./components/Watchlist.jsx";
 const Valuation = later(() => import("./components/Valuation.jsx"));
 const About = later(() => import("./components/About.jsx"));
@@ -30,7 +24,6 @@ const TradesPage = later(() => import("./components/TradesPage.jsx"));
 const CompoundCalc = later(() => import("./components/CompoundCalc.jsx"));
 const SmartMoney = later(() => import("./components/SmartMoney.jsx"));
 const Heatmap = later(() => import("./components/Heatmap.jsx"));
-import StockDetail from "./components/StockDetail.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 const Crypto = later(() => import("./components/Crypto.jsx"));
 import { brokerById, STATEMENT_ACCEPT } from "./brokers/index.js";
@@ -60,6 +53,20 @@ import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
 const SupportModal = later(() => import("./components/SupportModal.jsx"));
+// portfolio, stock detail & co. – not on the first screen; fetched in the background after start (see prefetch below)
+const loadDashboard = () => import("./components/Dashboard.jsx");
+const loadPortfolio = () => import("./components/Portfolio.jsx");
+const loadStockDetail = () => import("./components/StockDetail.jsx");
+const loadDividends = () => import("./components/Dividends.jsx");
+const Dashboard = later(loadDashboard);
+const Portfolio = later(loadPortfolio);
+const StockDetail = later(loadStockDetail);
+const PfsBreakdown = later(() => import("./components/PfsBreakdown.jsx"));
+const AddBuy = later(() => import("./components/AddBuy.jsx"));
+const YearsHelp = later(() => import("./components/YearsHelp.jsx"));
+const PremiumModal = later(() => import("./components/PremiumModal.jsx"));
+const DivToday = later(() => loadDividends().then((m) => ({ default: m.DivToday })));
+const PREFETCH = [loadDashboard, loadPortfolio, loadStockDetail, loadDividends, () => import("./components/PremiumModal.jsx"), () => import("./components/AddBuy.jsx"), () => import("./components/PfsBreakdown.jsx")];
 const AdminPanel = later(() => import("./components/AdminPanel.jsx"));
 const LegalModal = later(() => import("./components/Legal.jsx"));
 import { authConfigured, getSupabase } from "./lib/supabase.js";
@@ -1001,6 +1008,12 @@ export default function App() {
     goTab(open[j]);
   };
 
+  // after the first screen is up, fetch the other screens quietly → they open without waiting
+  useEffect(() => {
+    const go = () => PREFETCH.forEach((f, i) => setTimeout(() => f().catch(() => {}), i * 300));
+    const t = setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
+    return () => clearTimeout(t);
+  }, []);
   // 📄 "Nahrát portfolio" on the main page: first statement → upload guide; more brokers → the broker list
   const uploadPortfolio = () => {
     track("upload_cta");
@@ -1085,6 +1098,7 @@ export default function App() {
           {authConfigured() && (
             <div className="ta-group ta-account">
               <span className="ta-label">{t.accountLabel}</span>
+              <div className="ta-acc-row">
               {isAdminReal && !previewFree && (
                 <button className="btn secondary small" onClick={() => setPreviewFree(true)} title={lang === "en" ? "See the app as an ordinary non-paying user" : sk("Zobrazit aplikaci jako běžný neplatící uživatel")} aria-label={lang === "en" ? "View as a user" : sk("Pohled uživatele")}>👁</button>
               )}
@@ -1095,6 +1109,7 @@ export default function App() {
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬</button>
               <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} />
+              </div>
             </div>
           )}
         </div>

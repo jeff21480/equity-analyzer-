@@ -2837,3 +2837,34 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .up-cta-ic { display: none; }
   .up-cta-btn { width: 100%; }
 }
+
+/* desktop top bar: all groups in one row, same height, labels on one line */
+@media (min-width: 761px) {
+  .top-panel .top-actions2 { gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .top-panel .top-actions2 .ta-group { flex: 0 0 auto; }
+  .top-panel .top-actions2 .up-btn,
+  .top-panel .top-actions2 .seg.big,
+  .top-panel .top-actions2 .eye-btn,
+  .top-panel .top-actions2 .ib-hbtn,
+  .top-panel .top-actions2 .ta-data .data-badge,
+  .top-panel .top-actions2 .ta-data .btn,
+  .top-panel .top-actions2 .ta-account .btn,
+  .top-panel .top-actions2 .ta-account .account > button,
+  .top-panel .top-actions2 .ta-morning button { height: 40px; min-height: 40px; box-sizing: border-box; }
+  .top-panel .top-actions2 .seg.big button { padding: 0 11px; height: 100%; }
+  .top-panel .top-actions2 .up-btn { padding: 0 14px; font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
+  .top-panel .top-actions2 .ta-data .data-badge { display: inline-flex; align-items: center; }
+  .top-panel .ta-group.ta-account { flex-wrap: nowrap; flex-direction: column; align-items: flex-end; }
+  .top-panel .ta-account .ta-acc-row { display: flex; gap: 6px; align-items: center; }
+}
+@media (min-width: 761px) {
+  .top-panel .top-actions2 .eye-btn span { display: none; }
+  .top-panel .top-actions2 .eye-btn { padding: 0 12px; }
+}
+.acc-name { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+@media (min-width: 761px) {
+  .top-panel .top-actions2 .admin-btn-label { display: none; }
+  .top-panel .top-actions2 .acc-name { max-width: 72px; }
+  .top-panel .top-actions2 .ta-account .btn { padding-left: 10px; padding-right: 10px; }
+}
+.ta-acc-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

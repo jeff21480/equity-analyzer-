@@ -68,7 +68,7 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
   return (
     <div className="account" ref={ref}>
       <button className={`btn secondary small account-btn sync-${syncState}`} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>
-        <Avatar avatar={avatar} fallback={user.email[0].toUpperCase()} size={22} /> <span className="acc-dot" /> {user.email.split("@")[0]}
+        <Avatar avatar={avatar} fallback={user.email[0].toUpperCase()} size={22} /> <span className="acc-dot" /> <span className="acc-name">{user.email.split("@")[0]}</span>
       </button>
       {open && (
         <div className="account-pop card">
