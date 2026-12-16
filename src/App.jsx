@@ -866,7 +866,8 @@ export default function App() {
   // focus mode: an opened tile (Watchlist list or a broker) fills the page – no top bar, menu, other tiles or cards
   const [wlFocus, setWlFocus] = useState(false);
   const homeFocus = tab === "home" && wlFocus && !guest;
-  const focusOn = homeFocus || (tab === "dashboard" && hasBrokers && pfTileOpen && pfView === "stocks" && !openBroker);
+  const [trFocus, setTrFocus] = useState(false);
+  const focusOn = homeFocus || (tab === "trades" && trFocus) || (tab === "dashboard" && hasBrokers && pfTileOpen && pfView === "stocks" && !openBroker);
   useEffect(() => { if (focusOn) window.scrollTo({ top: 0 }); }, [focusOn]);
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
   const [obOpen, setObOpen] = useState(false);
@@ -1303,7 +1304,7 @@ export default function App() {
           />
         )}
         {tab === "community" && <Community user={user} avatar={avatar} portfolio={realPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
-        {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
+        {tab === "trades" && <TradesPage onFocus={setTrFocus} portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}
         {tab === "dashboard" && hasBrokers && (pfView === "brokers" || openBroker) && <section className="card pf-head-card">{pfHeader(null)}</section>}
         {tab === "dashboard" && hasBrokers && pfFolded && <section className="card pf-head-card">{pfHeader(
           <button className="pfs-ico pfs-add" onClick={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} title={lang === "en" ? "Add broker" : sk("Přidat brokera")} aria-label={lang === "en" ? "Add broker" : sk("Přidat brokera")}>＋</button>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TradesSection from "./TradesSection.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById, STATEMENT_ACCEPT } from "../brokers/index.js";
@@ -16,7 +16,7 @@ import { fmtSignedMoney, tone } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
 
 // "Obchody" tab: closed trades of all brokers, with a broker filter.
-export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab, pfHistory }) {
+export default function TradesPage({ onFocus, portfolio, setPortfolio, toast, quotes = {}, sectorOverrides = {}, displayCcy, lang, t, goTab, pfHistory }) {
   const fileRef = useRef(null);
   const [upFor, setUpFor] = useState(null);
   async function onFile(e) {
@@ -34,6 +34,10 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
   const withTrades = Object.entries(accounts).filter(([, a]) => (a.trades || []).length > 0);
   const stale = Object.entries(accounts).filter(([id, a]) => id !== "manual" && !a.trades);
   const [brokerSel, setBroker] = useState(null);
+  // big tiles: the page opens with all tiles folded; an opened tile (a broker, Fees, Calculator) fills the page
+  const [openT, setOpenT] = useState(null);
+  useEffect(() => { onFocus?.(!!openT); }, [openT]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onFocus?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   // every broker is evaluated on its own – never mixed together
   const broker = brokerSel && withTrades.some(([id]) => id === brokerSel) ? brokerSel : withTrades[0]?.[0] || "all";
 
@@ -59,47 +63,76 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
   // cash totals only make sense for one broker at a time
   const cash = broker !== "all" && pick[0] ? sumCash(pick[0][1].statements, fxRate(pick[0][1].accountCurrency, displayCcy)) : null;
 
+  const cz = lang !== "en";
+  const openTile = (k) => {
+    if (openT === k) { setOpenT(null); return; }
+    if (k !== "fees" && k !== "calc") { setBroker(k); setView((v) => (v === "fees" || v === "calc" ? "closed" : v)); }
+    else setView(k);
+    setOpenT(k);
+    window.scrollTo({ top: 0 });
+  };
+  const tiles = [
+    ...withTrades.map(([id, acc]) => {
+      const k = fxRate(acc.accountCurrency, displayCcy);
+      const net = acc.trades.reduce((s2, x) => s2 + (Number.isFinite(x.pl) ? x.pl * k : 0), 0);
+      const n = acc.trades.length;
+      return { k: id, bk: brokerColor(id), name: <><i />{brokerById(id)?.name || id}</>, val: <b className={`pfb-val ${tone(net)}`}>{fmtSignedMoney(net, displayCcy, lang, 0)}</b>,
+        sub: <><span className="muted">{n} {cz ? (n === 1 ? sk("obchod") : n >= 2 && n <= 4 ? sk("obchody") : sk("obchodů")) : "trades"}</span>{periodOf(acc.fileName) && <span className="muted">📅 {periodOf(acc.fileName)}</span>}</> };
+    }),
+    { k: "fees", bk: "#f59e0b", name: <>💸 {cz ? sk("Poplatky") : "Fees"}</>, val: null, sub: <span className="muted">{cz ? sk("kolik jste zaplatili brokerům") : "what you paid your brokers"}</span> },
+    { k: "calc", bk: "#22c55e", name: <>🧮 {cz ? sk("Kalkulačka obchodu") : "Trade calculator"}</>, val: null, sub: <span className="muted">{cz ? sk("spočítejte si obchod předem") : "plan a trade in advance"}</span> },
+  ];
+  const tileGrid = (
+    <div className={`pfb-tiles${openT ? " focus" : ""}`}>
+      {tiles.map((x) => {
+        const on = openT === x.k;
+        return (
+          <div key={x.k} className={`pfb-tile${on ? " on" : ""}`} style={{ "--bk": x.bk }} role="button" tabIndex={0} aria-expanded={on}
+            onClick={() => openTile(x.k)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTile(x.k); } }}>
+            <div className="pfb-h"><span className="pfb-name">{x.name}</span><em className="pfb-x">{on ? (cz ? sk("✕ Zavřít") : "✕ Close") : "▾"}</em></div>
+            {x.val}
+            <span className="pfb-sub">{x.sub}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+  const isB = openT && openT !== "fees" && openT !== "calc";
+
   return (
     <section className="card">
-      <div className="section-head">
-        <div>
-          <h2>{T.pageTitle}</h2>
-          <div className="muted small">{T.pageDesc}</div>
+      {!openT && (
+        <div className="section-head">
+          <div>
+            <h2>{T.pageTitle}</h2>
+            <div className="muted small">{T.pageDesc}</div>
+          </div>
         </div>
-      </div>
+      )}
+      {tileGrid}
+      {!openT && withTrades.length > 0 && <p className="pfb-hint muted small">{cz ? sk("👆 Klepněte na brokera a uvidíte jeho uzavřené obchody, analýzu a kalendář.") : "👆 Tap a broker to see its closed trades, analysis and calendar."}</p>}
+      {!openT && stale.length > 0 && (
+        <div className="hint-box" style={{ margin: "10px 0 0" }}>
+          {T.stale(stale.map(([id]) => brokerById(id)?.name || id).join(", "))}{" "}
+          <button className="link-btn" style={{ padding: 0 }} onClick={() => goTab("portfolio")}>{T.goUpload} →</button>
+        </div>
+      )}
+      {!openT && !withTrades.length && (
+        <>
+          <p className="muted">{Object.keys(accounts).length ? T.noneYet : t.noPortfolio}</p>
+          <button className="btn" onClick={() => goTab("portfolio")}>{t.goImport}</button>
+        </>
+      )}
 
+      {isB && (
       <div className="tp-switch">
         <button className={view === "closed" ? "active" : ""} onClick={() => setView("closed")}>📒 {lang === "en" ? "Closed trades" : sk("Uzavřené obchody")}</button>
         <button className={view === "an" ? "active" : ""} onClick={() => setView("an")}>📊 {lang === "en" ? "Analysis" : sk("Analýza")}</button>
         <button className={view === "cal" ? "active" : ""} onClick={() => setView("cal")}>📅 {lang === "en" ? "Calendar" : sk("Kalendář")}</button>
-        <button className={view === "fees" ? "active" : ""} onClick={() => setView("fees")}>💸 {lang === "en" ? "Fees" : sk("Poplatky")}</button>
-        <button className={view === "calc" ? "active" : ""} onClick={() => setView("calc")}>🧮 {lang === "en" ? "Trade calculator" : sk("Kalkulačka obchodu")}</button>
       </div>
-
-      {view !== "calc" && view !== "fees" && withTrades.length > 1 && (
-        <div className="bk-sources">
-          <div className="bk-kicker">{lang === "en" ? "Pick a broker – each is evaluated separately" : sk("Vyberte brokera – každý se vyhodnocuje zvlášť")}</div>
-          <div className="bk-src-list">
-            {withTrades.map(([id, acc]) => {
-              const k = fxRate(acc.accountCurrency, displayCcy);
-              const net = acc.trades.reduce((s2, x) => s2 + (Number.isFinite(x.pl) ? x.pl * k : 0), 0);
-              return (
-                <button key={id} className={`bk-src ${broker === id ? "active" : ""}`} style={{ "--bk": brokerColor(id) }} onClick={() => setBroker(id)}>
-                  <span className="bk-mono sm">{(brokerById(id)?.name || id).charAt(0)}</span>
-                  <span className="bk-src-main">
-                    <b>{brokerById(id)?.name || id}</b>
-                    <span className="muted small">{acc.trades.length} {lang === "en" ? "trades" : sk("obchodů")}</span>
-                    {periodOf(acc.fileName) && <span className="muted small nowrap">📅 {periodOf(acc.fileName)}</span>}
-                  </span>
-                  <b className={tone(net)}>{fmtSignedMoney(net, displayCcy, lang, 0)}</b>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       )}
 
-      {view === "an" ? (
+      {!openT ? null : view === "an" ? (
         <TradesInsights key={broker} portfolio={portfolio} broker={broker} quotes={quotes} sectorOverrides={sectorOverrides} trades={trades} ccy={displayCcy} lang={lang} pfHistory={pfHistory} />
       ) : view === "cal" ? (
         <>
@@ -124,19 +157,7 @@ export default function TradesPage({ portfolio, setPortfolio, toast, quotes = {}
         </>
       )}
 
-      {stale.length > 0 && (
-        <div className="hint-box" style={{ marginBottom: 12 }}>
-          {T.stale(stale.map(([id]) => brokerById(id)?.name || id).join(", "))}{" "}
-          <button className="link-btn" style={{ padding: 0 }} onClick={() => goTab("portfolio")}>{T.goUpload} →</button>
-        </div>
-      )}
-
-      {!withTrades.length ? (
-        <>
-          <p className="muted">{Object.keys(accounts).length ? T.noneYet : t.noPortfolio}</p>
-          <button className="btn" onClick={() => goTab("portfolio")}>{t.goImport}</button>
-        </>
-      ) : (
+      {withTrades.length > 0 && (
         <TradesSection key={broker} trades={trades} positions={pick.flatMap(([id, acc]) => (acc.positions || []).map((p) => ({ ...p, brokerId: id, brokerName: brokerById(id)?.name || id })))} ccy={displayCcy} cashSummary={cash} lang={lang} t={t} showBroker={broker === "all"} />
       )}
       </>)}
