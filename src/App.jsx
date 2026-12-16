@@ -104,7 +104,7 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
-const TA_KEYS = ["upload", "ccy", "morning", "bell", "eye", "data", "account"];
+const TA_KEYS = ["upload", "morning", "bell", "eye", "data", "account"];
 const OPEN_TABS = ["home", "about"]; // guests: only a preview of the main page (+ legal info)
 
 export default function App() {
@@ -890,6 +890,12 @@ export default function App() {
       toast(`${t.importFail}${err?.message && err.message !== "0" ? ": " + err.message : ""}`);
     } finally { setStmtBusy(false); }
   } // broker waiting for "Skutečně odebrat"
+  // display currency – offered where the money is (Moje portfolio, Watchlist → Moje akcie), not in the top bar
+  const ccySwitch = (
+    <div className="seg ccy-mini" role="group" aria-label={t.displayCcy} title={t.displayCcy}>
+      {["CZK", "USD", "EUR"].map((c) => <button key={c} className={baseCcy === c ? "active" : ""} onClick={() => setBaseCcy(c)}>{c}</button>)}
+    </div>
+  );
   const pfHeader = tab === "dashboard" && hasBrokers ? ((actions, extra) => {
           const { rows, total } = buildOverview(pfPortfolio, quotes, baseCcy, sectorsAll, riskOverrides);
           const brokerIds = brokerOrder(portfolio.brokers);
@@ -934,6 +940,7 @@ export default function App() {
               <div className="pfs-top">
                 <h2>{cz ? sk("Moje portfolio") : "My portfolio"}</h2>
                 <div className="pfs-tools">
+                {ccySwitch}
                 {actions}
                 <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? sk("Zobrazit částky") : "Show amounts") : (cz ? sk("Skrýt částky") : "Hide amounts")}>
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1104,14 +1111,6 @@ export default function App() {
               📄 {realHasBrokers ? (lang === "en" ? "Upload statement" : sk("Nahrát výpis")) : (lang === "en" ? "Upload portfolio" : sk("Nahrát portfolio"))}
             </button>
           </div>
-          <div className={`ta-group ta-ccy${taEdit ? " ta-editing" : ""}`} {...ta("ccy")}>{taArrows("ccy")}
-            <span className="ta-label">{t.displayCcy}</span>
-            <div className="seg big" aria-label={t.displayCcy}>
-              {["CZK", "USD", "EUR"].map((c) => (
-                <button key={c} className={baseCcy === c ? "active" : ""} onClick={() => setBaseCcy(c)}>{c}</button>
-              ))}
-            </div>
-          </div>
           {user && !demoOn && (
             <div className={`ta-group ta-morning${taEdit ? " ta-editing" : ""}`} {...ta("morning")}>{taArrows("morning")}
               <span className="ta-label">{lang === "en" ? "News" : sk("Zprávy")}</span>
@@ -1215,7 +1214,7 @@ export default function App() {
         {tab === "home" && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
-          <Home baseCcy={baseCcy} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
+          <Home baseCcy={baseCcy} ccySwitch={ccySwitch} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}
