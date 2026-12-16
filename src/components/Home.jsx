@@ -12,6 +12,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { fmtSignedMoney } from "../lib/format.js";
 import { upcomingClosures } from "../data/holidays.js";
 import { sk } from "../lib/tr.js";
+import ExtLine from "./ExtLine.jsx";
 
 // Home: stocks from imported statements first (automatic), then the watchlist.
 // own icons for the list chips (crown / flame / rising chart)
@@ -384,6 +385,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                       {list === "mine" && it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : sk`Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
                       {it.fv && Number.isFinite(it.fv.base) && !(list === "mine" && it.held && Number.isFinite(plBy[it.ticker])) && <span className={`wl3-fv ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "est." : sk("odh.")} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}</span>}
                     </div>
+                    {it.q?.ext && Number.isFinite(it.q.ext.price) && <ExtLine x={it.q.ext} lang={lang} mm={mm} />}
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : sk("Blízko nákupní ceny")}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {it.held && <TargetLine price={it.price} target={targets[it.ticker]} ccy={it.q?.currency || ""} lang={lang} />}
@@ -454,3 +456,4 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     </>
   );
 }
+

@@ -2870,3 +2870,8 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .ta-acc-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .backup-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .backup-row .btn { flex: 1 1 auto; cursor: pointer; justify-content: center; }
+.wl-ext { margin-top: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-ext b { color: var(--text); font-variant-numeric: tabular-nums; }
+.wl-ext .wl-ext-pct { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wl-ext.up .wl-ext-pct { color: var(--up); } .wl-ext.down .wl-ext-pct { color: var(--down); }
+@media (max-width: 640px) { .wl3 .wl-ext .wl-ext-lbl { display: none; } }

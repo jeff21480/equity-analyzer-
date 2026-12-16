@@ -11,6 +11,7 @@
 
 import { toProviderSymbol } from "./_lib/symbols.js";
 import { finnhubKey, isUsSymbol, fhQuote } from "./_lib/finnhub.js";
+import { usExtSession, yahooExt } from "./_lib/extHours.js";
 import { topGainers } from "./_lib/movers.js";
 import { cryptoBase } from "./_lib/symbols.js";
 
@@ -81,6 +82,7 @@ async function yahooQuoteOne(sym, ys) {
 }
 
 const CACHE = new Map(); // symbol -> { at, q }
+const EXT = new Map(); // symbol -> { at, x } pre-market / after-hours price
 
 async function twelveData(symbols, key) {
   const map = Object.fromEntries(symbols.map((s) => [toProviderSymbol(s), s]));
@@ -229,8 +231,21 @@ export default async function handler(req, res) {
     got.forEach((q, i) => { if (q) CACHE.set(yNeed[i], { at: Date.now(), q }); });
   }
 
+  // US stocks before the open / after the close → the extended-hours price as well (Yahoo, refreshed every 2 min)
+  const ext = bulk ? null : usExtSession();
+  if (ext) {
+    const us = symbols.filter((sym) => isUsSymbol(sym) && !SPECIAL[sym.toUpperCase()] && !/[/=^]/.test(sym));
+    const need = us.filter((sym) => !(EXT.has(sym) && Date.now() - EXT.get(sym).at < 120_000)).slice(0, 30);
+    const got = await Promise.all(need.map((sym) => yahooExt(yahooSymbol(sym) || sym).catch(() => null)));
+    got.forEach((x, i) => EXT.set(need[i], { at: Date.now(), x }));
+  }
+
   const quotes = {};
   for (const s of symbols) if (CACHE.has(s) && now - CACHE.get(s).at < 86_400_000) quotes[s] = CACHE.get(s).q;
+  if (ext) for (const s of Object.keys(quotes)) {
+    const x = EXT.get(s)?.x;
+    if (x && x.session === ext && Date.now() - x.time < 6 * 3600_000) quotes[s] = { ...quotes[s], ext: x };
+  }
   const missing = symbols.filter((s) => !quotes[s]);
   if (!Object.keys(quotes).length && error) {
     res.status(502).json({ error: "provider_failed", detail: error });

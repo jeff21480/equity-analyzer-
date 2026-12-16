@@ -9,6 +9,7 @@ import { sk } from "../lib/tr.js";
 import TickerLogo from "./TickerLogo.jsx";
 import { TargetLine, TargetDialog } from "./TargetPrice.jsx";
 import CompanyAbout from "./CompanyAbout.jsx";
+import ExtLine from "./ExtLine.jsx";
 
 function scoreColor(s) {
   if (!Number.isFinite(s)) return "var(--muted)";
@@ -70,6 +71,7 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
           <div className="dh-price">
             <div className="dh-p">{fmtMoney(price, ccy, lang)}</div>
             <span className={`day-pill ${tone(quote?.changePct)}`}>{D.today} {fmtPct(quote?.changePct, lang, 2)}</span>
+            {quote?.ext && Number.isFinite(quote.ext.price) && <ExtLine x={quote.ext} lang={lang} mm={(v) => fmtMoney(v, ccy, lang)} />}
           </div>
           <button className="wl-x dh-close" onClick={onClose} aria-label={D.close}>×</button>
         </div>
