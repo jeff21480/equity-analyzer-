@@ -1086,11 +1086,14 @@ export default function App() {
               <div className="sub">{t.appSub}</div>
             </div>
           </div>
-          {/* language: always visible in the top right corner */}
+          {/* language + my account: always visible in the top right corner */}
+          <div className="tb-right">
+          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} onBackup={backupNow} onRestore={restoreBackup} /></div>}
           <div className="seg tb-lang" aria-label={t.langLabel}>
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
             <button className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+          </div>
           </div>
         </div>
         <MarketBar quotes={quotes} lang={lang} t={t} watchTickers={earnTickers} fundamentals={fundamentals} onOpen={openDetail} />
@@ -1152,7 +1155,6 @@ export default function App() {
                 </button>
               )}
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬<span className="ta-txt">{lang === "en" ? "Support" : sk("Podpora")}</span></button>
-              <AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} onBackup={backupNow} onRestore={restoreBackup} />
               </div>
             </div>
           )}
