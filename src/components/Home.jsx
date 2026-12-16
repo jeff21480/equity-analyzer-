@@ -42,7 +42,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   const [editing, setEditing] = useState(null);
   const [tgtEdit, setTgtEdit] = useState(null); // row whose target (sell) price is being edited
   const [list, setList] = useState("fav"); // fav | hot | mine
-  const [shut, setShutRaw] = useState(() => { try { return localStorage.getItem("ea_wl_shut_v1") === "1"; } catch { return false; } }); // big tiles: list folded away
+  const [shut, setShutRaw] = useState(() => { try { return localStorage.getItem("ea_wl_shut_v1") !== "0"; } catch { return true; } }); // big tiles: list folded away
   const setShut = (v) => { setShutRaw(v); try { localStorage.setItem("ea_wl_shut_v1", v ? "1" : "0"); } catch { /* ignore */ } };
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
   // tiny coin prices (FLOKI 0.00012) → significant digits instead of "0,000"
@@ -338,34 +338,20 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       <div className="wl3-tiles">
         {(() => {
           const nStocks = (n) => (lang === "en" ? `${n} ${n === 1 ? "stock" : "stocks"}` : n === 1 ? sk("1 akcie") : n >= 2 && n <= 4 ? sk`${n} akcie` : sk`${n} akcií`);
-          const hotN = Math.min(20, hotTiles.filter((x) => (quotes[x.symbol] || x.q0)?.changePct > 0).length);
-          const mineSub = heldSet.size && Number.isFinite(total?.value)
-            ? <><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>{Number.isFinite(total.dayPct) && <em className={tone(total.day)}>{total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} {fmtPct(Math.abs(total.dayPct), lang, 2, false)}</em>}</>
-            : nStocks(heldSet.size);
-          // every stock of the list as a small chip inside its tile (ticker + today's change)
-          const qd = (x) => (quotes[x.symbol] || x.q0)?.changePct;
-          const favL = favTiles;
-          const hotL = hotTiles.filter((x) => qd(x) > 0).sort((a, b) => qd(b) - qd(a)).slice(0, 20);
-          const valOf = (x) => { const r = overview?.rows?.filter((o) => o.ticker === x.ticker); return r?.length ? r.reduce((a, o) => a + (o.valueAcc || 0), 0) : 0; };
-          const mineL = tiles.filter((x) => x.held).sort((a, b) => valOf(b) - valOf(a));
-          const chips = (arr) => arr.map((x) => {
-            const d = qd(x);
-            return (
-              <span key={x.ticker} className="wl3-chip" role={x.market ? undefined : "button"}
-                onClick={x.market ? undefined : (e) => { e.stopPropagation(); onOpen({ ticker: x.ticker, symbol: x.symbol, name: x.name, currency: x.currency }, quotes[x.symbol] || x.q0); }}>
-                <b>{x.market ? x.name : String(x.ticker).replace(/\.[A-Z]+$/, "")}</b>
-                <em className={Number.isFinite(d) ? tone(d) : ""}>{Number.isFinite(d) ? `${d > 0 ? "+" : d < 0 ? "−" : ""}${fmtPct(Math.abs(d), lang, 1, false)}` : "—"}</em>
-              </span>
-            );
-          });
+          const hotL = hotTiles.filter((x) => (quotes[x.symbol] || x.q0)?.changePct > 0).slice(0, 20);
           return [
-            ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length), favL],
-            ["hot", ICON_FLAME, "Hot", lang === "en" ? `${hotN} rising today` : sk`${hotN} dnes roste`, hotL],
-            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), mineSub, mineL],
-          ].map(([k, ic, l, sub, arr]) => {
+            ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length)],
+            ["hot", ICON_FLAME, "Hot", nStocks(hotL.length)],
+            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), nStocks(heldSet.size)],
+          ].map(([k, ic, l, sub]) => {
             const open = list === k && !shut;
             const other = !shut && list !== k; // another tile is open → this one shrinks on phones
-            const toggle = () => { if (list === k) setShut(!shut); else { setList(k); setShut(false); setSortOpen(false); setOpenAdd(false); } };
+            const toggle = () => {
+              if (list === k && !shut) { setShut(true); return; }
+              setList(k); setShut(false); setSortOpen(false); setOpenAdd(false);
+              // bring the opened list into view (on phones it starts below the tiles)
+              setTimeout(() => document.querySelector(".wl3-tiles")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+            };
             return (
               <div key={k} className={`wl3-tile${open ? " on" : ""}${other ? " other" : ""}`} role="button" tabIndex={0} aria-expanded={open}
                 onClick={toggle} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}>
@@ -374,7 +360,6 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                   <span className="wl3-tile-t"><span className="wl3-tile-l">{l}</span><span className="wl3-tile-s">{sub}</span></span>
                   <i aria-hidden="true">{open ? (lang === "en" ? "Close ▴" : sk("Zavřít ▴")) : (lang === "en" ? "Open ▾" : sk("Otevřít ▾"))}</i>
                 </div>
-                {arr.length > 0 && <div className="wl3-chipset">{chips(arr)}</div>}
               </div>
             );
           });
