@@ -3106,3 +3106,26 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .eye-btn.eye-mini .ta-txt { display: none !important; }
   .pfs-tools { flex-wrap: wrap; justify-content: flex-end; }
 }
+
+/* Moje portfolio: one big tile per broker (+ Σ Dohromady) */
+.pfb-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 10px 0 8px; }
+.pfb-tile { box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 6px; padding: 13px 15px; border-radius: 16px; border: 1px solid var(--line2); border-top: 3px solid var(--bk); background: rgba(255,255,255,.03); user-select: none; transition: background .15s, border-color .15s; }
+.pfb-tile:hover { background: rgba(255,255,255,.06); }
+.pfb-tile:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.pfb-tile.on { background: linear-gradient(135deg, rgba(107,43,255,.28), rgba(42,168,255,.10)); border-color: rgba(195,140,255,.45); border-top-color: var(--bk); }
+.pfb-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pfb-name { font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 7px; }
+.pfb-name i { width: 10px; height: 10px; border-radius: 50%; background: var(--bk); display: inline-block; }
+.pfb-h em { font-style: normal; color: var(--muted); font-size: 13px; }
+.pfb-val { font-size: 19px; font-weight: 700; }
+.pfb-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; font-weight: 600; }
+.pfb-panel { border: 1px solid rgba(195,140,255,.35); border-left: 4px solid var(--bk); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; background: rgba(107,43,255,.08); }
+.pfb-panel-t { font-weight: 700; margin-bottom: 10px; }
+.pfb-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pfb-rm { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(244,63,94,.45); color: #fb7185; font-size: 13.5px; font-weight: 600; }
+.pfb-rm:hover { background: rgba(244,63,94,.12); }
+@media (max-width: 760px) {
+  .pfb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pfb-tile { padding: 11px 12px; }
+  .pfb-val { font-size: 16px; }
+}

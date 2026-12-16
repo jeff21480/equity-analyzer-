@@ -860,6 +860,7 @@ export default function App() {
   const pfPortfolio = pfBrokerOk ? { ...portfolio, brokers: { [pfSel]: portfolio.brokers[pfSel] } } : portfolio;
   const hasBrokers = brokerCount > 0;
   const [rmBroker, setRmBroker] = useState(null);
+  const [pfTileOpen, setPfTileOpen] = useState(false); // Moje portfolio: the chosen broker tile shows its actions
   // first-run guide: signed in, cloud data merged, still no statement → show the 3-step upload guide
   const [obOpen, setObOpen] = useState(false);
   // welcome message: once for a new account (registered in the last 14 days), before the upload guide
@@ -955,34 +956,61 @@ export default function App() {
                 {eyeBtn}
                 {ccySwitch}
                 {actions}
-                <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? sk("Zobrazit částky") : "Show amounts") : (cz ? sk("Skrýt částky") : "Hide amounts")}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{privacy && <line x1="3" y1="3" x2="21" y2="21" />}
-                  </svg>
-                </button>
                 </div>
               </div>
-              <div className="pfs-brokers">
-                <span className="muted small">{brokerIds.length > 1 ? (cz ? sk("Broker:") : "Broker:") : (cz ? sk("Z brokera:") : "From:")}</span>
-                {brokerIds.length > 1 && <button className={`pfs-all ${pfSel === "all" ? "on" : ""}`} onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker("all"); }} title={cz ? sk("Všichni brokeři dohromady – každý ve svém bloku") : "All brokers – each in its own block"}>Σ {cz ? sk("Dohromady") : "Together"}</button>}
-                {brokerIds.map((id) => (
-                  <span key={id} className={`pfs-chip ${pfSel === id ? "on" : ""}`} style={{ "--bk": brokerColor(id) }}>
-                    <button onClick={() => { setPfView("stocks"); setOpenBroker(null); setPfBroker(id); }}><i /> {brokerById(id)?.name || id}</button>
-                    <button className="pfs-x" title={cz ? sk("Odebrat brokera") : "Remove broker"} aria-label={cz ? sk`Odebrat ${brokerById(id)?.name || id}` : `Remove ${brokerById(id)?.name || id}`} onClick={() => setRmBroker(id)}>✕</button>
-                  </span>
-                ))}
-                <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
-                <span className="pfs-upload">
-                {!demo && <button className="pfs-up-btn pfs-addbuy" onClick={() => setAddBuyOpen({ broker: pfBrokerOk ? pfSel : null, mode: "buy" })}>➕ {cz ? sk("Nákup / prodej") : "Buy / sell"}</button>}
-                {!demo && brokerIds.filter((id) => id !== "manual").map((id) => (
-                  <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
-                    📄 {stmtBusy ? (cz ? sk("Nahrávám…") : "Uploading…") : brokerIds.length > 1 ? (cz ? sk`Nahrát nový výpis ${brokerById(id)?.name || id}` : `Upload new ${brokerById(id)?.name || id} statement`) : (cz ? sk("Nahrát nový výpis") : "Upload new statement")}
-                  </button>
-                ))}
-                {!demo && brokerIds.some((id) => brokerById(id)?.years) && <button className="link-btn pfs-years" onClick={() => setYearsOpen(true)}>📅 {cz ? sk("Jak nahrát další roky?") : "How to add more years?"}</button>}
-                {(() => { const a = portfolio.brokers?.[brokerIds[0]]; return brokerIds.length === 1 && a?.reportDate ? <span className="muted small">{cz ? sk("aktuální výpis k") : "statement as of"} {new Date(a.reportDate).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</span> : null; })()}
-              </span>
-              </div>
+              <input ref={stmtRef} type="file" accept={STATEMENT_ACCEPT} multiple hidden onChange={onStatement} />
+              {(() => {
+                // one big tile per broker (+ Σ Dohromady); a tile opens the broker's view and its actions
+                const bName = (id) => brokerById(id)?.name || id;
+                const sumOf = (id) => buildOverview(id === "all" ? portfolio : { ...portfolio, brokers: { [id]: portfolio.brokers[id] } }, quotes, baseCcy, sectorsAll, riskOverrides).total;
+                const tilesIds = [...(brokerIds.length > 1 ? ["all"] : []), ...brokerIds];
+                const pick = (id) => {
+                  setPfView("stocks"); setOpenBroker(null);
+                  if (pfSel === id) { setPfTileOpen((v) => !v); return; }
+                  setPfBroker(id); setPfTileOpen(true);
+                };
+                const sel = pfSel;
+                const a = sel && sel !== "all" ? portfolio.brokers?.[sel] : null;
+                const date = a?.reportDate || a?.importedAt;
+                return (
+                  <>
+                  <div className="pfb-tiles">
+                    {tilesIds.map((id) => {
+                      const tt = sumOf(id);
+                      const on = sel === id;
+                      const n = id === "all" ? null : (portfolio.brokers?.[id]?.positions || []).length;
+                      return (
+                        <div key={id} className={`pfb-tile${on ? " on" : ""}${on && pfTileOpen ? " open" : ""}`} style={{ "--bk": id === "all" ? "#a78bfa" : brokerColor(id) }}
+                          role="button" tabIndex={0} aria-expanded={on && pfTileOpen} onClick={() => pick(id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(id); } }}>
+                          <div className="pfb-h"><span className="pfb-name">{id === "all" ? <>Σ {cz ? sk("Dohromady") : "Together"}</> : <><i />{bName(id)}</>}</span><em>{on && pfTileOpen ? "▴" : "▾"}</em></div>
+                          <b className="pfb-val">{Number.isFinite(tt?.value) ? fmtMoney(tt.value, baseCcy, lang, 0) : "—"}</b>
+                          <span className="pfb-sub">
+                            {Number.isFinite(tt?.pl) && <span className={tone(tt.pl)}>{fmtSignedMoney(tt.pl, baseCcy, lang, 0)}</span>}
+                            <span className="muted">{(() => { const k = id === "all" ? brokerIds.length : n; const few = k >= 2 && k <= 4; return id === "all" ? (cz ? (few ? sk`${k} brokeři` : sk`${k} brokerů`) : `${k} brokers`) : (cz ? (k === 1 ? sk("1 pozice") : few ? sk`${k} pozice` : sk`${k} pozic`) : `${k} positions`); })()}</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {pfTileOpen && sel && (
+                    <div className="pfb-panel" style={{ "--bk": sel === "all" ? "#a78bfa" : brokerColor(sel) }}>
+                      <div className="pfb-panel-t">{sel === "all" ? <>Σ {cz ? sk("Všichni brokeři dohromady") : "All brokers together"}</> : bName(sel)}
+                        {date && <span className="muted small"> · {cz ? sk("výpis k") : "statement as of"} {new Date(String(date).slice(0, 10) + "T12:00:00").toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</span>}</div>
+                      <div className="pfb-acts">
+                        {!demo && <button className="pfs-up-btn pfs-addbuy" onClick={() => setAddBuyOpen({ broker: sel !== "all" ? sel : null, mode: "buy" })}>➕ {cz ? sk("Nákup / prodej") : "Buy / sell"}</button>}
+                        {!demo && (sel === "all" ? brokerIds : [sel]).filter((id) => id !== "manual").map((id) => (
+                          <button key={id} className="pfs-up-btn" disabled={stmtBusy} onClick={() => pickStatement(id)}>
+                            📄 {stmtBusy ? (cz ? sk("Nahrávám…") : "Uploading…") : sel === "all" ? (cz ? sk`Nahrát nový výpis ${bName(id)}` : `Upload new ${bName(id)} statement`) : (cz ? sk("Nahrát nový výpis") : "Upload new statement")}
+                          </button>
+                        ))}
+                        {!demo && (sel === "all" ? brokerIds.some((id) => brokerById(id)?.years) : brokerById(sel)?.years) && <button className="link-btn pfs-years" onClick={() => setYearsOpen(true)}>📅 {cz ? sk("Jak nahrát další roky?") : "How to add more years?"}</button>}
+                        {sel !== "all" && <button className="pfb-rm" onClick={() => setRmBroker(sel)}>✕ {cz ? sk("Odebrat brokera") : "Remove broker"}</button>}
+                      </div>
+                    </div>
+                  )}
+                  </>
+                );
+              })()}
               {rmBroker && portfolio.brokers?.[rmBroker] && (
                 <div className="pfs-confirm">
                   <span>{cz ? sk`Odebrat brokera ${brokerById(rmBroker)?.name || rmBroker} a všechna jeho data (pozice, obchody)?` : `Remove ${brokerById(rmBroker)?.name || rmBroker} and all its data?`}</span>
