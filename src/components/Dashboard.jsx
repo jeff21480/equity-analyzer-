@@ -39,9 +39,10 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
   const canAsk = (r) => !Number.isFinite(r.buyPrice) && onAvgChange && r.brokerIds.length === 1;
   const fillBtn = (r) => <button className="pf-fill-avg" onClick={(e) => askAvg(e, r)} title={lang === "en" ? "The statement has no purchase price – type it in" : sk("Výpis nákupní cenu neobsahuje – zadejte ji")}>✏️ {lang === "en" ? "add" : sk("doplnit")}</button>;
   // merge same ticker held at several brokers
+  const mergeRows = (keyOf) => {
   const byTicker = new Map();
   for (const r of rows) {
-    const k = grouped ? `${r.ticker}|${r.brokerId}` : r.ticker; // "Dohromady": each broker in its own block
+    const k = keyOf(r);
     const cur = byTicker.get(k);
     const bn = brokerById(r.brokerId)?.name || r.brokerId;
     const avgW = Number.isFinite(r.avgPrice) && r.qty > 0 ? r.avgPrice * r.qty : NaN;
@@ -56,7 +57,11 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
       cur.dayChangeAcc += r.dayChangeAcc;
     }
   }
-  const stocks = [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  return [...byTicker.values()].sort((a, b) => b.valueAcc - a.valueAcc);
+  };
+  const stocks = mergeRows((r) => (grouped ? `${r.ticker}|${r.brokerId}` : r.ticker)); // "Dohromady": each broker in its own block
+  // the analyses (results, dividends, health, sharing) always count one stock once, even when it is held at several brokers
+  const merged = grouped ? mergeRows((r) => r.ticker) : stocks;
   // "Dohromady" view: one block per broker (header with its value and result), not mixed together
   const listGroups = grouped
     ? brokerOrder(portfolio.brokers).map((id) => {
@@ -77,7 +82,7 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
     const k = (v.ticker || v.name || "").toUpperCase().replace(/\.(US)$/, "");
     if (k && !fair[k]) fair[k] = v;
   }
-  for (const r of stocks) {
+  for (const r of grouped ? [...stocks, ...merged] : stocks) {
     const tk = String(r.ticker).toUpperCase();
     r.fv = fair[tk] || fair[tk.replace(/\.[A-Z]+$/, "")] || null;
     if (r.fv && !(r.fv.base > 0)) r.fv = null; // a negative / zero "fair value" means nothing – show "—"
@@ -98,7 +103,7 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
     })
     .sort((a, b) => String(b.closeTime).localeCompare(String(a.closeTime)));
 
-  const divRows = dividendRows(stocks, fundamentals);
+  const divRows = dividendRows(merged, fundamentals);
   const divYear = divRows.reduce((s, r) => s + r.annual, 0);
   const divYield = total.value ? (divYear / total.value) * 100 : NaN;
 
@@ -107,13 +112,13 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
     <div className="dash">
       <section className={`card dash-main ${header ? "one-card" : ""}`}>
         {header ? header(<>
-          {rows.length > 0 && <SharePortfolio compact sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
+          {rows.length > 0 && <SharePortfolio compact sectors={sectorsCash} stocks={merged} lang={lang} toast={toast} />}
           <button className="pfs-ico pfs-add" onClick={() => onAddBroker?.()} title={lang === "en" ? "Add broker" : sk("Přidat brokera")} aria-label={lang === "en" ? "Add broker" : sk("Přidat brokera")}>＋</button>
         </>) : (
           <div className="section-head">
             <h2>{t.myStocks}</h2>
             <div className="row-actions dash-acts">
-              {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={stocks} lang={lang} toast={toast} />}
+              {rows.length > 0 && <SharePortfolio sectors={sectorsCash} stocks={merged} lang={lang} toast={toast} />}
               <button className="btn small add-bk" onClick={() => onAddBroker?.()}>＋ {lang === "en" ? "Add broker" : sk("Přidat brokera")}</button>
             </div>
           </div>
@@ -227,7 +232,7 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
           <PortfolioHistory history={pfHistory} baseCcy={baseCcy} lang={lang} />
         </section>
         {total.value > 0 && <section className="card an-outlook"><PfOutlook value={total.value} baseCcy={baseCcy} lang={lang} /></section>}
-        <MyResults stocks={stocks} lang={lang} />
+        <MyResults stocks={merged} lang={lang} />
         <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
         <TaxReport portfolio={fullPortfolio || portfolio} lang={lang} archive={taxArchive} setArchive={setTaxArchive} toast={toast} locked={taxLocked} />
         <section className="card an-sectors">
@@ -244,13 +249,13 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
               sum += Object.values(per).reduce((a, b) => a + b, 0);
             }
             return known ? sum : NaN;
-          })()} divGoal={divGoal} setDivGoal={setDivGoal} stocks={stocks} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
+          })()} divGoal={divGoal} setDivGoal={setDivGoal} stocks={merged} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
         </section>
         <section className="card an-fx">
           <PortfolioFx rows={rows} total={total} ccy={baseCcy} lang={lang} demo={Object.values(quotes).some((q) => q?.demo)} />
         </section>
         <section className="card an-health">
-          <HealthCard rows={rows} sectors={sectors} stocks={stocks} brokers={brokers} divYield={divYield} lang={lang} t={t} />
+          <HealthCard rows={rows} sectors={sectors} stocks={merged} brokers={brokers} divYield={divYield} lang={lang} t={t} />
         </section>
       </div>
     )}
