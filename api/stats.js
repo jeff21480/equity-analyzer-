@@ -6,6 +6,7 @@ import { finnhubKey, isUsSymbol, fhStats } from "./_lib/finnhub.js";
 import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
+import { aboutKey, cacheGet, cachePut } from "./_lib/aiCache.js";
 import { companyAnalysis, askAboutCompany } from "./_lib/analysis.js";
 import { aiAccess, addDeepCredits, claimDeepPayment, claimPremiumPayment, deepPriceFor, planConfig, logAiUse, sb } from "./_lib/push.js";
 import { deepData, deepPart, deepFinal } from "./_lib/deep.js";
@@ -106,10 +107,15 @@ export default async function handler(req, res) {
     }
     try {
       const nm = String(req.query.name || "").slice(0, 80);
+      // "O firmě a výhled": already prepared for this company and period → served from the shared store, no AI cost
+      const ck = req.query.analysis ? null : aboutKey(symbol, req.query.lang, req.query.v);
+      const stored = ck ? await cacheGet(ck) : null;
+      if (stored?.text) { res.status(200).json({ ...stored, shared: true }); return; }
       const d = req.query.analysis ? await companyAnalysis(symbol.toUpperCase().slice(0, 20), nm, req.query.lang) : await companyAbout(symbol, nm, req.query.lang);
       if (d && !d.error && d.text) {
         await logAiUse(acc.user.id, req.query.analysis ? "analysis" : "about", symbol.toUpperCase(), trialRun ? { ai_trial_used: true } : {});
         if (trialRun) d.trialUsed = true;
+        if (ck) await cachePut(ck, d);
       }
       // not cached by the CDN (it does not look at who is asking) – the app keeps the result itself
       res.status(200).json(d);
