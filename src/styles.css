@@ -2880,7 +2880,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .wl3-head, .wl3-cols { display: none; }
 @media (min-width: 1100px) {
   .wl3-list.with-cols:not(.editing) .wl3-row, .wl3-head {
-    grid-template-columns: 52px minmax(190px, 1.6fr) minmax(110px, 1fr) 124px minmax(100px, 1fr) minmax(120px, 1fr) minmax(130px, 1fr) 72px 36px; column-gap: 16px;
+    grid-template-columns: 52px minmax(160px, 1.6fr) minmax(140px, 1fr) 124px minmax(100px, 1fr) minmax(120px, 1fr) minmax(130px, 1fr) 72px 36px; column-gap: 16px;
   }
   .wl3-list.with-cols:not(.editing) .wl3-row { padding: 10px 0; }
   .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > .wl3-mm > span, .wl3-list.with-cols:not(.editing) .wl3-pl, .wl3-list.with-cols:not(.editing) .wl3-chg { display: none; }
@@ -2889,7 +2889,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .wl3-list.with-cols:not(.editing) .wl3-name b { font-size: 13px; font-weight: 500; color: var(--muted); max-width: 100%; }
   .wl3-list.with-cols:not(.editing) .wl3-pill { border: 0; padding: 0; font-size: 16px; font-weight: 800; }
   .wl3-list.with-cols:not(.editing) .wl3-main { gap: 4px; }
-  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > b { grid-column: 3; }
+  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > b { grid-column: 3; padding-right: 40px; }
   .wl3-list.with-cols:not(.editing) .wl3-cols, .wl3-head .wl3-cols { display: contents; }
   .wl3-cols > span { grid-row: 1; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .wl3-list.with-cols .wl3-cols > :nth-child(1), .wl3-head:not(.tbl) .wl3-cols > :nth-child(1) { grid-column: 4; text-align: center; justify-self: center; }
@@ -2910,7 +2910,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .wl3-head { display: grid; gap: 12px; padding: 4px 0 8px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .wl3-head > span { grid-row: 1; }
   .wl3-head > span:nth-child(2) { grid-column: 2; }
-  .wl3-head:not(.tbl) > span:nth-child(3) { grid-column: 3; text-align: right; }
+  .wl3-head:not(.tbl) > span:nth-child(3) { grid-column: 3; text-align: right; padding-right: 40px; }
   .wl3-head.tbl > span:nth-child(4) { grid-column: 4; text-align: right; }
 }
 
