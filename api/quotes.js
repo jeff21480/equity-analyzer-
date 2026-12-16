@@ -56,7 +56,21 @@ export async function yahooTry(sym, ys, fn) {
 async function yahooQuote(sym) {
   const ys = yahooSymbol(sym);
   if (!ys) return null;
-  return yahooTry(sym, ys, (y) => yahooQuoteOne(sym, y));
+  const q = await yahooTry(sym, ys, (y) => yahooQuoteOne(sym, y));
+  // Xetra closes at 17:30, but German listings keep trading in Frankfurt until 22:00 (brokers show
+  // those evening prices) → in the evening use the Frankfurt quote when it is newer
+  if (q && /\.DE$/.test(ys) && germanEvening()) {
+    const f = await yahooQuoteOne(sym, ys.replace(/\.DE$/, ".F")).catch(() => null);
+    if (f && f.time && (!q.time || f.time > q.time + 5 * 60_000)) return { ...f, name: q.name || f.name, evening: true };
+  }
+  return q;
+}
+// weekday 17:30–23:00 Berlin time (Frankfurt trades until 22:00; a little slack for the last prints)
+export function germanEvening(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
+  if (p.weekday === "Sat" || p.weekday === "Sun") return false;
+  const m = Number(p.hour) * 60 + Number(p.minute);
+  return m >= 17 * 60 + 30 && m < 23 * 60;
 }
 async function yahooQuoteOne(sym, ys) {
   const url = (h) => `https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=1d&interval=1d`;
