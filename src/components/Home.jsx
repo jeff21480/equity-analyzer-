@@ -86,8 +86,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
   // "Hot": today's top gainers of the S&P 500 / Nasdaq-100 (server, Yahoo) + rising stocks from my list
   const [movers, setMovers] = useState(null);
   useEffect(() => {
-    if (list !== "hot") return;
-    let alive = true;
+    let alive = true; // loaded always: the "Hot" tile lists today's risers even while folded
     const load = () => fetch("/api/quotes?movers=1").then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!alive) return;
       const mv = d?.movers || [];
@@ -97,7 +96,7 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     load();
     const id = setInterval(load, 5 * 60_000);
     return () => { alive = false; clearInterval(id); };
-  }, [list]);
+  }, []);
 
   // user's own order (drag & drop in "Upravit pořadí"); tickers not in it keep the default order after them
   const [editOrder, setEditOrder] = useState(null); // array of tickers while editing, else null
@@ -343,19 +342,40 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
           const mineSub = heldSet.size && Number.isFinite(total?.value)
             ? <><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>{Number.isFinite(total.dayPct) && <em className={tone(total.day)}>{total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} {fmtPct(Math.abs(total.dayPct), lang, 2, false)}</em>}</>
             : nStocks(heldSet.size);
-          return [
-            ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length)],
-            ["hot", ICON_FLAME, "Hot", lang === "en" ? `${hotN} rising today` : sk`${hotN} dnes roste`],
-            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), mineSub],
-          ].map(([k, ic, l, sub]) => {
-            const open = list === k && !shut;
+          // every stock of the list as a small chip inside its tile (ticker + today's change)
+          const qd = (x) => (quotes[x.symbol] || x.q0)?.changePct;
+          const favL = favTiles;
+          const hotL = hotTiles.filter((x) => qd(x) > 0).sort((a, b) => qd(b) - qd(a)).slice(0, 20);
+          const valOf = (x) => { const r = overview?.rows?.filter((o) => o.ticker === x.ticker); return r?.length ? r.reduce((a, o) => a + (o.valueAcc || 0), 0) : 0; };
+          const mineL = tiles.filter((x) => x.held).sort((a, b) => valOf(b) - valOf(a));
+          const chips = (arr) => arr.map((x) => {
+            const d = qd(x);
             return (
-              <button key={k} className={`wl3-tile${open ? " on" : ""}`} aria-expanded={open}
-                onClick={() => { if (list === k) setShut(!shut); else { setList(k); setShut(false); setSortOpen(false); setOpenAdd(false); } }}>
-                <span className="wl3-ic" aria-hidden="true">{ic}</span>
-                <span className="wl3-tile-t"><span className="wl3-tile-l">{l}</span><span className="wl3-tile-s">{sub}</span></span>
-                <i aria-hidden="true">{open ? "▴" : "▾"}</i>
-              </button>
+              <span key={x.ticker} className="wl3-chip" role={x.market ? undefined : "button"}
+                onClick={x.market ? undefined : (e) => { e.stopPropagation(); onOpen({ ticker: x.ticker, symbol: x.symbol, name: x.name, currency: x.currency }, quotes[x.symbol] || x.q0); }}>
+                <b>{x.market ? x.name : String(x.ticker).replace(/\.[A-Z]+$/, "")}</b>
+                <em className={Number.isFinite(d) ? tone(d) : ""}>{Number.isFinite(d) ? `${d > 0 ? "+" : d < 0 ? "−" : ""}${fmtPct(Math.abs(d), lang, 1, false)}` : "—"}</em>
+              </span>
+            );
+          });
+          return [
+            ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length), favL],
+            ["hot", ICON_FLAME, "Hot", lang === "en" ? `${hotN} rising today` : sk`${hotN} dnes roste`, hotL],
+            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), mineSub, mineL],
+          ].map(([k, ic, l, sub, arr]) => {
+            const open = list === k && !shut;
+            const other = !shut && list !== k; // another tile is open → this one shrinks on phones
+            const toggle = () => { if (list === k) setShut(!shut); else { setList(k); setShut(false); setSortOpen(false); setOpenAdd(false); } };
+            return (
+              <div key={k} className={`wl3-tile${open ? " on" : ""}${other ? " other" : ""}`} role="button" tabIndex={0} aria-expanded={open}
+                onClick={toggle} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}>
+                <div className="wl3-tile-h">
+                  <span className="wl3-ic" aria-hidden="true">{ic}</span>
+                  <span className="wl3-tile-t"><span className="wl3-tile-l">{l}</span><span className="wl3-tile-s">{sub}</span></span>
+                  <i aria-hidden="true">{open ? (lang === "en" ? "Close ▴" : sk("Zavřít ▴")) : (lang === "en" ? "Open ▾" : sk("Otevřít ▾"))}</i>
+                </div>
+                {arr.length > 0 && <div className="wl3-chipset">{chips(arr)}</div>}
+              </div>
             );
           });
         })()}

@@ -104,7 +104,7 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
-const TA_KEYS = ["upload", "morning", "bell", "eye", "data", "account"];
+const TA_KEYS = ["upload", "morning", "events", "sectors", "bell", "data", "account"];
 const OPEN_TABS = ["home", "about"]; // guests: only a preview of the main page (+ legal info)
 
 export default function App() {
@@ -112,6 +112,7 @@ export default function App() {
   const [privacy, setPrivacyState] = usePersisted(KEYS.privacy, false);
   // top panel tiles (Portfolio · Měna · Zprávy · Upozornění · Částky · Data · Účet) in the user's own order
   const [taOrder, setTaOrder] = usePersisted("ea_toolbar_order_v1", TA_KEYS);
+  const [topPop, setTopPop] = useState(null); // "events" | "sectors" – panels opened from the top bar
   const [taEdit, setTaEdit] = useState(false);
   const taDrag = useRef(null);
   const taKeys = [...taOrder.filter((k) => TA_KEYS.includes(k)), ...TA_KEYS.filter((k) => !taOrder.includes(k))];
@@ -891,6 +892,17 @@ export default function App() {
     } finally { setStmtBusy(false); }
   } // broker waiting for "Skutečně odebrat"
   // display currency – offered where the money is (Moje portfolio, Watchlist → Moje akcie), not in the top bar
+  // "Částky" (hide amounts) lives next to the currency switch in Moje akcie and Moje portfolio, not in the top bar
+  const eyeBtn = (
+        <button className={`eye-btn eye-mini ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
+          title={privacy ? (lang === "en" ? "Show amounts" : sk("Zobrazit částky")) : (lang === "en" ? "Hide amounts (for showing the app to others)" : sk("Skrýt částky (když aplikaci ukazujete ostatním)"))}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+            {privacy && <line x1="3" y1="3" x2="21" y2="21" />}
+          </svg>
+          <span className="ta-txt">{privacy ? (lang === "en" ? "Amounts hidden" : sk("Částky skryty")) : (lang === "en" ? "Amounts" : sk("Částky"))}</span>
+        </button>
+  );
   const ccySwitch = (
     <div className="seg ccy-mini" role="group" aria-label={t.displayCcy} title={t.displayCcy}>
       {["CZK", "USD", "EUR"].map((c) => <button key={c} className={baseCcy === c ? "active" : ""} onClick={() => setBaseCcy(c)}>{c}</button>)}
@@ -940,6 +952,7 @@ export default function App() {
               <div className="pfs-top">
                 <h2>{cz ? sk("Moje portfolio") : "My portfolio"}</h2>
                 <div className="pfs-tools">
+                {eyeBtn}
                 {ccySwitch}
                 {actions}
                 <button className={`pfs-eye ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy} title={privacy ? (cz ? sk("Zobrazit částky") : "Show amounts") : (cz ? sk("Skrýt částky") : "Hide amounts")}>
@@ -1117,20 +1130,44 @@ export default function App() {
               <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />
             </div>
           )}
+          <div className={`ta-group ta-events${taEdit ? " ta-editing" : ""}`} {...ta("events")}>{taArrows("events")}
+            <span className="ta-label">{lang === "en" ? "Events" : sk("Události")}</span>
+            <button className={`mc-pill${topPop === "events" ? " on" : ""}`} aria-expanded={topPop === "events"} onClick={() => setTopPop((v) => (v === "events" ? null : "events"))}>📅 <span className="mc-pill-l">{lang === "en" ? "Events" : sk("Události")}</span></button>
+          </div>
+          <div className={`ta-group ta-sectors${taEdit ? " ta-editing" : ""}`} {...ta("sectors")}>{taArrows("sectors")}
+            <span className="ta-label">{lang === "en" ? "Sectors" : sk("Sektory")}</span>
+            <button className={`mc-pill${topPop === "sectors" ? " on" : ""}`} aria-expanded={topPop === "sectors"} onClick={() => setTopPop((v) => (v === "sectors" ? null : "sectors"))}>📊 <span className="mc-pill-l">{lang === "en" ? "Sectors today" : sk("Sektory dnes")}</span></button>
+          </div>
+          {topPop && (
+            <div className="modal-backdrop" onClick={() => setTopPop(null)}>
+              <div className="modal card top-pop" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+                <div className="section-head">
+                  <h2 style={{ fontSize: 18, margin: 0 }}>{topPop === "events" ? `📅 ${lang === "en" ? "Upcoming events" : sk("Nadcházející události")}` : `📊 ${lang === "en" ? "Sectors today" : sk("Sektory dnes")}`}</h2>
+                  <button className="wl-x" onClick={() => setTopPop(null)} aria-label="×">×</button>
+                </div>
+                <div>
+                {topPop === "sectors" ? <SectorPerformance quotes={quotes} lang={lang} onOpen={(...a) => { setTopPop(null); openDetail(...a); }} /> : <Watchlist section="events"
+            onOpen={(...a) => { setTopPop(null); openDetail(...a); }}
+            watchTickers={watchTickers}
+            setWatchTickers={setWatchTickers}
+            saved={saved}
+            setSaved={setSaved}
+            quotes={quotes}
+            fundamentals={fundamentals}
+            portfolio={portfolio}
+            sectorOverrides={sectorsAll}
+            displayCcy={baseCcy}
+            lang={lang}
+            t={t}
+            onLoadSaved={(it) => { setTopPop(null); setDcfPreset({ ...it }); goTab("dcf"); }}
+          />}
+                </div>
+              </div>
+            </div>
+          )}
           <div className={`ta-group ta-bell${taEdit ? " ta-editing" : ""}`} {...ta("bell")}>{taArrows("bell")}
             <span className="ta-label">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>
             <button className={`btn secondary small ib-hbtn${inboxOpen ? " on" : ""}`} aria-expanded={inboxOpen} onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen((o) => !o); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔<span className="ta-txt">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
-          </div>
-          <div className={`ta-group ta-eye${taEdit ? " ta-editing" : ""}`} {...ta("eye")}>{taArrows("eye")}
-            <span className="ta-label">{lang === "en" ? "Amounts" : sk("Částky")}</span>
-            <button className={`eye-btn ${privacy ? "on" : ""}`} onClick={() => setPrivacyState(!privacy)} aria-pressed={privacy}
-              title={privacy ? (lang === "en" ? "Show amounts" : sk("Zobrazit částky")) : (lang === "en" ? "Hide amounts (for showing the app to others)" : sk("Skrýt částky (když aplikaci ukazujete ostatním)"))}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
-                {privacy && <line x1="3" y1="3" x2="21" y2="21" />}
-              </svg>
-              <span className="ta-txt">{privacy ? (lang === "en" ? "Amounts hidden" : sk("Částky skryty")) : (lang === "en" ? "Amounts" : sk("Částky"))}</span>
-            </button>
           </div>
           <div className={`ta-group ta-data${taEdit ? " ta-editing" : ""}`} {...ta("data")}>{taArrows("data")}
             <span className="ta-label">{t.dataLabel}</span>
@@ -1214,7 +1251,7 @@ export default function App() {
         {tab === "home" && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
-          <Home baseCcy={baseCcy} ccySwitch={ccySwitch} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
+          <Home baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}
@@ -1224,22 +1261,7 @@ export default function App() {
             }}
             onValuate={(p) => { setDcfPreset({ ...p, price: Number.isFinite(p.price) ? Math.round(p.price * 100) / 100 : null, base: null }); setDcfReturn(tab); goTab("dcf"); }}
             targets={targets} setTarget={setTarget} buyLevels={buyLevels} setBuyLevel={(tk, v) => setBuyLevels((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; })} watchTickers={watchTickers} setWatchTickers={setWatchTickers} watchOrder={watchOrder} setWatchOrder={setWatchOrder} quotes={quotes} fundamentals={fundamentals} saved={saved} lang={lang} t={t} goTab={goTab}
-            extraSectors={<SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
-            extraEvents={<Watchlist section="events"
-            onOpen={openDetail}
-            watchTickers={watchTickers}
-            setWatchTickers={setWatchTickers}
-            saved={saved}
-            setSaved={setSaved}
-            quotes={quotes}
-            fundamentals={fundamentals}
-            portfolio={portfolio}
-            sectorOverrides={sectorsAll}
-            displayCcy={baseCcy}
-            lang={lang}
-            t={t}
-            onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
-          />} />
+          />
         )}
         {tab === "community" && <Community user={user} avatar={avatar} portfolio={realPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} isAdmin={isAdmin} onOpen={openDetail} onLogin={() => setAuthModal("signin")} toast={toast} />}
         {tab === "trades" && <TradesPage portfolio={portfolio} setPortfolio={setPortfolio} toast={toast} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} pfHistory={historyAll} />}

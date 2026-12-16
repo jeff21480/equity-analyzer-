@@ -190,6 +190,7 @@ export default function Watchlist({
         )}
       </section>}
 
+      {section === "events" && !events.length && <p className="muted" style={{ margin: "8px 0" }}>{lang === "en" ? "No results or dividends coming up for your stocks in the next weeks." : sk("U vašich akcií teď v nejbližších týdnech nejsou žádné výsledky ani dividendy.")}</p>}
       {show("events") && events.length > 0 && (
         <section className="card">
           <h2 style={{ marginBottom: 12 }}>{W.upcoming}</h2>
