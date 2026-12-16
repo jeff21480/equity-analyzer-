@@ -2875,3 +2875,30 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .wl-ext .wl-ext-pct { font-weight: 600; font-variant-numeric: tabular-nums; }
 .wl-ext.up .wl-ext-pct { color: var(--up); } .wl-ext.down .wl-ext-pct { color: var(--down); }
 @media (max-width: 640px) { .wl3 .wl-ext .wl-ext-lbl { display: none; } }
+
+/* "Moje akcie" on a wide screen: a table with price · value · gain/loss · weight (Min / Max hidden) */
+.wl3-head, .wl3-cols { display: none; }
+@media (min-width: 1000px) {
+  .wl3-list.with-cols:not(.editing) .wl3-row, .wl3-head {
+    grid-template-columns: 52px minmax(200px, 1.6fr) 110px minmax(110px, 1fr) minmax(120px, 1fr) minmax(140px, 1fr) 64px 40px;
+  }
+  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > .wl3-mm > span, .wl3-list.with-cols:not(.editing) .wl3-pl { display: none; }
+  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-spark { grid-column: 3; }
+  .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-price > b { grid-column: 4; }
+  .wl3-list.with-cols:not(.editing) .wl3-cols, .wl3-head .wl3-cols { display: contents; }
+  .wl3-cols > span { grid-row: 1; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wl3-cols > :nth-child(1) { grid-column: 5; }
+  .wl3-cols > :nth-child(2) { grid-column: 6; }
+  .wl3-cols > :nth-child(3) { grid-column: 7; }
+  .wl3-list.with-cols:not(.editing) .wl3-row > .wl-act, .wl3-list.with-cols:not(.editing) .wl3-row > .wl3-grip-cell { grid-column: 8; }
+  .wl3-val { font-weight: 700; font-size: 15px; }
+  .wl3-plc { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-weight: 700; font-size: 14.5px; }
+  .wl3-plp { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .wl3-plp.up { color: var(--up); background: rgba(83,197,86,.14); }
+  .wl3-plp.down { color: var(--down); background: rgba(255,107,129,.14); }
+  .wl3-wt { font-weight: 700; color: var(--muted); }
+  .wl3-head { display: grid; gap: 12px; padding: 4px 0 8px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .wl3-head > span { grid-row: 1; }
+  .wl3-head > span:nth-child(2) { grid-column: 2; }
+  .wl3-head > span:nth-child(4) { grid-column: 4; text-align: right; }
+}

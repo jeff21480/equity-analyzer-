@@ -223,6 +223,8 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
     if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
     if (Number.isFinite(r.valueAcc)) sizeBy[r.ticker] = (sizeBy[r.ticker] || 0) + r.valueAcc;
   }
+  const sizeSum = Object.values(sizeBy).reduce((a, b) => a + b, 0);
+  const cols = list === "mine" && heldSet.size > 0; // desktop table columns: value · gain/loss · weight
   const compact = (v) => {
     const a = Math.abs(v), sign = v > 0 ? "+" : v < 0 ? "−" : "";
     const [n, u] = a >= 1e6 ? [a / 1e6, "M"] : a >= 1e3 ? [a / 1e3, "K"] : [a, ""];
@@ -351,7 +353,13 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
       ) : (
         <div className="wl3">
           {editing2 && <p className="wl3-hint">{lang === "en" ? "Drag ≡ to move a stock, or use the arrows." : sk("Chyť ≡ a přetáhni akcii, kam chceš. Nebo použij šipky.")}</p>}
-          <ul className={`wl3-list ${editing2 ? "editing" : ""}`} ref={listRef}>
+          {cols && !editing2 && (
+            <div className="wl3-head" aria-hidden="true">
+              <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span /><span>{lang === "en" ? "Price" : sk("Cena")}</span>
+              <span className="wl3-cols"><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
+            </div>
+          )}
+          <ul className={`wl3-list ${editing2 ? "editing" : ""} ${cols ? "with-cols" : ""}`} ref={listRef}>
             {rowsView.map((it) => {
               const lvl = buyLevels[it.ticker];
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
@@ -398,6 +406,18 @@ export default function Home({ extraSectors, extraEvents, baseCcy = "CZK", secto
                       ? <span className="wl3-mm"><span>Min: {mm(it.q.low)}</span><span>Max: {mm(it.q.high)}</span></span>
                       : <span className="wl3-mm"><span>{exchangeOf(it.symbol, it.q)}</span></span>}
                   </div>
+                  {cols && !editing2 && (() => {
+                    const v = sizeBy[it.ticker], pl = plBy[it.ticker];
+                    const cost = Number.isFinite(v) && Number.isFinite(pl) ? v - pl : NaN;
+                    const plPct = cost > 0 ? (pl / cost) * 100 : NaN;
+                    return (
+                      <div className="wl3-cols">
+                        <span className="wl3-val">{Number.isFinite(v) ? fmtMoney(v, baseCcy, lang, 0) : "—"}</span>
+                        <span className={`wl3-plc ${tone(pl)}`}>{Number.isFinite(pl) ? fmtSignedMoney(pl, baseCcy, lang, 0) : "—"}{Number.isFinite(plPct) && <small className={`wl3-plp ${pl >= 0 ? "up" : "down"}`}>{pl >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(plPct), lang, 1, false)}</small>}</span>
+                        <span className="wl3-wt">{Number.isFinite(v) && sizeSum > 0 ? fmtPct((v / sizeSum) * 100, lang, 1, false) : "—"}</span>
+                      </div>
+                    );
+                  })()}
                   {editing2 ? (
                     <div className="wl3-grip-cell">
                       <button className="wl3-arrow" aria-label="↑" onClick={() => move(it.ticker, -1)}>▲</button>
