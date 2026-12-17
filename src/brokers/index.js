@@ -9,7 +9,7 @@ const lazy = (name) => (...a) => {
 };
 const parseXtb = lazy("parseXtb"), parseRevolutPdf = lazy("parseRevolutPdf"), parseTrading212 = lazy("parseTrading212"),
   mergeT212Sheets = lazy("mergeT212Sheets"), t212Raw = lazy("t212Raw"), combineT212 = lazy("combineT212"), parseEtoro = lazy("parseEtoro"),
-  parseRevolutCsv = lazy("parseRevolutCsv"), parseRevolutCryptoPdf = lazy("parseRevolutCryptoPdf"), parseDegiroPdf = lazy("parseDegiroPdf"),
+  parseRevolutCsv = lazy("parseRevolutCsv"), parseRevolutCryptoPdf = lazy("parseRevolutCryptoPdf"), parseRevolutCryptoSheets = lazy("parseRevolutCryptoSheets"), parseDegiroPdf = lazy("parseDegiroPdf"),
   parseTastytradePdf = lazy("parseTastytradePdf"), combineTastyAll = lazy("combineTastyAll"), parseFioPdf = lazy("parseFioPdf"),
   combineFioStatements = lazy("combineFioStatements");
 
@@ -43,10 +43,10 @@ export const BROKERS = [
     years: { cz: "V aplikaci Revolut u výpisu zvolte období od založení účtu do dneška – celá historie pak bude v jednom souboru. Pokud Revolut dovolí jen kratší období, stáhněte nejdřív nejstarší roky a jako poslední nahrajte výpis až do dneška.", en: "In Revolut pick the period from account opening to today – the whole history is then in one file. If only shorter periods are allowed, upload the oldest years first and the statement up to today last." },
     steps: { cz: ["Otevřete aplikaci Revolut → záložka „Investice“ (Invest).", "Klepněte na „…“ (Více) → „Dokumenty“ (Documents) → „Účet s akciemi“ (Brokerage account).", "Zvolte „Výpis z účtu“ (Account statement) – PDF; nebo „Výpis transakcí“ (Transaction statement) – Excel/CSV.", "Zvolte období od založení účtu a uložte soubor do telefonu.", "Zde nahrajte soubor přes „Nahrát výpis“ u Revolutu (PDF i Excel/CSV)."], en: ["Open the Revolut app → “Invest” tab.", "Tap “…” (More) → “Documents” → “Brokerage account”.", "Choose “Account statement” (PDF) or “Transaction statement” (Excel/CSV).", "Pick the period since account opening and save the file to your phone.", "Upload it here via “Upload statement” next to Revolut (PDF or Excel/CSV)."] },
     howto: { cz: "Aplikace Revolut → Investice → Dokumenty → Výpis z účtu (Account statement, PDF).", en: "Revolut app → Invest → Documents → Account statement (PDF)." } },
-  { id: "revolut_crypto", name: "Revolut Krypto", nameEn: "Revolut Crypto", status: "ready", formats: ".pdf", parseFile: parseRevolutCryptoPdf, crypto: true,
+  { id: "revolut_crypto", name: "Revolut Krypto", nameEn: "Revolut Crypto", status: "ready", formats: ".pdf / .csv / .xlsx", parseFile: parseRevolutCryptoPdf, parse: parseRevolutCryptoSheets, crypto: true,
     years: { cz: "Ve výpisu zvolte období od prvního nákupu kryptoměn do dneška – celá historie je pak v jednom PDF a aplikace z ní spočítá nákupní ceny i zisky z prodejů.", en: "Pick the period from your first crypto purchase until today – the whole history is then in one PDF and purchase prices and sale profits are worked out from it." },
-    steps: { cz: ["Otevřete aplikaci Revolut a přejděte do části „Krypto“.", "Klepněte na „…“ (Více) → „Výpisy“ (Statements).", "Zvolte „Výpis z účtu“ (Account statement) ve formátu PDF.", "Jako období zvolte od prvního nákupu kryptoměn do dneška a výpis uložte do telefonu.", "Zde u „Revolut Krypto“ klikněte na „Nahrát výpis“ a vyberte PDF."], en: ["Open the Revolut app and go to “Crypto”.", "Tap “…” (More) → “Statements”.", "Choose “Account statement” as PDF.", "Pick the period from your first crypto purchase until today and save it.", "Here tap “Upload statement” next to “Revolut Crypto” and pick the PDF."] },
-    howto: { cz: "Aplikace Revolut → Krypto → … → Výpisy → Výpis z účtu (PDF), období od prvního nákupu.", en: "Revolut app → Crypto → … → Statements → Account statement (PDF), since the first purchase." } },
+    steps: { cz: ["Otevřete aplikaci Revolut a přejděte do části „Krypto“.", "Klepněte na „…“ (Více) → „Výpisy“ (Statements).", "Zvolte „Výpis z účtu“ (Account statement) v PDF – nebo „Výpis transakcí“ v Excelu (CSV). Obojí funguje.", "Jako období zvolte od prvního nákupu kryptoměn do dneška a soubor uložte do telefonu.", "Zde u „Revolut Krypto“ klikněte na „Nahrát výpis“ a vyberte soubor přímo tak, jak ho Revolut stáhl."], en: ["Open the Revolut app and go to “Crypto”.", "Tap “…” (More) → “Statements”.", "Choose “Account statement” (PDF) or the transaction statement (Excel/CSV) – both work.", "Pick the period from your first crypto purchase until today and save it.", "Here tap “Upload statement” next to “Revolut Crypto” and pick the file exactly as Revolut saved it."] },
+    howto: { cz: "Aplikace Revolut → Krypto → … → Výpisy → Výpis z účtu (PDF) nebo Excel/CSV, období od prvního nákupu.", en: "Revolut app → Crypto → … → Statements → Account statement (PDF), since the first purchase." } },
   { id: "portu", name: "Portu", status: "soon", formats: ".csv" },
   { id: "manual", name: "Ruční zadání", nameEn: "Manual entry", status: "ready", formats: "" },
 ];
@@ -71,6 +71,12 @@ export async function parseStatement(b, file) {
     return { ...b.parse(sheets, file.map((f) => f.name).join(" + ")), raw: t212Raw(sheets) };
   }
   const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+  // a crypto statement uploaded under "Revolut" (stocks) → read as Revolut Krypto and saved there
+  if (b.id === "revolut") {
+    const c = brokerById("revolut_crypto");
+    try { return { ...(await parseStatement(c, file)), redirect: c.id }; } catch { /* not crypto → stocks */ }
+    return parseStatement({ ...b, id: "revolut_stocks" }, file);
+  }
   if (isPdf) {
     if (b.id === "trading212") throw new Error("Trading 212 PDF neumíme – v Trading 212 dejte Historie → ikona Export → Export CSV a nahrajte ten CSV soubor (je-li účet starší než rok, stáhněte CSV za každý rok a vyberte je zde všechny najednou)");
     if (!b.parseFile) throw new Error(`PDF výpis od ${b.name} zatím neumíme – nahrajte Excel / CSV, nebo nám pošlete ukázkové PDF a doplníme ho`);
@@ -86,7 +92,13 @@ export async function parseStatement(b, file) {
 export async function readSpreadsheet(file) {
   const XLSX = await import("xlsx");
   const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array", cellDates: true });
+  // CSV without a BOM is read as Latin-1 by SheetJS ("€" → "â¬") → decoded as UTF-8 first when it is valid UTF-8
+  let wb = null;
+  if (/\.(csv|txt)$/i.test(file.name || "") || /csv|text\/plain/.test(file.type || "")) {
+    const text = new TextDecoder("utf-8").decode(buf);
+    if (!text.includes("\uFFFD")) wb = XLSX.read(text.replace(/^\uFEFF/, ""), { type: "string", cellDates: true });
+  }
+  wb ||= XLSX.read(buf, { type: "array", cellDates: true });
   const out = {};
   for (const name of wb.SheetNames) {
     out[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: "" });

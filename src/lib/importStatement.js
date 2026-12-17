@@ -1,4 +1,4 @@
-import { parseStatement } from "../brokers/index.js";
+import { parseStatement, brokerById } from "../brokers/index.js";
 import { mergeTrades } from "./trades.js";
 import { reportError } from "./errlog.js";
 import { track } from "./usage.js";
@@ -21,6 +21,7 @@ export async function importStatement(b, file, setPortfolio) {
   let res;
   try { res = await parseStatement(b, file); }
   catch (e) { reportError("import", `${b.id}: ${e?.message || e}`.slice(0, 300), `soubor .${ext}`); throw e; }
+  if (res.redirect && brokerById(res.redirect)) { b = brokerById(res.redirect); delete res.redirect; } // e.g. crypto statement uploaded under Revolut
   // hide account numbers (long digit runs) in the stored file name
   const safeName = (Array.isArray(file) ? file.map((f) => f.name).join(" + ") : file.name).replace(/\d{6,}/g, "•••");
   if (!res.positions.length && !(res.trades || []).length) { reportError("import", `${b.id}: ve výpisu nebyly nalezeny pozice ani obchody`, `soubor .${ext}`); throw new Error("0"); }
