@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
+import EarnAlerts from "./components/EarnAlerts.jsx";
 import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -547,6 +548,13 @@ export default function App() {
   }, [earnTickers, fundamentals]);
   const earnNewKeys = earnKeys.filter((k) => !earnSeen.includes(k));
   const [earnNewShown, setEarnNewShown] = useState(null); // keys marked "NOVÉ" while the panel is open
+  // home screen card: results from the last 4 days not yet seen / closed
+  const earnAlerts = useMemo(() => earnNewKeys.map((key) => {
+    const i = key.lastIndexOf(":"), sym = key.slice(0, i), le = fundamentals[sym]?.lastEarnings;
+    if (!le || (Date.now() - Date.parse(le.date + "T12:00:00")) / 864e5 > 4) return null;
+    return { key, symbol: sym, ticker: sym.replace(/\.US$/, ""), name: quotes[sym]?.name || fundamentals[sym]?.name || "", le };
+  }).filter(Boolean), [earnNewKeys.join("|"), fundamentals, quotes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closeEarn = (keys) => setEarnSeen((s) => [...keys, ...s.filter((k) => !keys.includes(k))].slice(0, 200));
 
   // "Upozornění" on the main screen
   const inboxStocks = useMemo(() => {
@@ -1310,6 +1318,7 @@ export default function App() {
             <button className="btn up-cta-btn" onClick={(e) => { if (guest) return; e.stopPropagation(); uploadPortfolio(); }}>📄 {cz ? sk("Nahrát portfolio") : "Upload portfolio"}</button>
           </section>
         )}
+        {tab === "home" && !homeFocus && earnAlerts.length > 0 && <EarnAlerts items={earnAlerts} lang={lang} onClose={(k) => closeEarn([k])} onCloseAll={() => closeEarn(earnAlerts.map((x) => x.key))} onOpen={(it) => openDetail({ ticker: it.ticker, symbol: it.symbol, name: it.name || it.ticker }, quotes[it.symbol])} />}
         {tab === "home" && !homeFocus && inboxOpen && <InboxBar inbox={inbox} open={inboxOpen} setOpen={setInboxOpen} onHide={() => { inbox.markSeen(); setInboxOpen(false); setInboxHidden(true); }} user={user} lang={lang} onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !homeFocus && premSoon && (
           <section className="card prem-end">

@@ -22,6 +22,7 @@ import { vapidKeys, sb, sendPush, userFromToken, sbUrl, serviceKey, isAdminToken
 import { INVESTORS } from "../src/data/investors.js";
 import { companyNews, rateHeadlines, topForUser } from "./_lib/briefing.js";
 import { monthSummary, monthPush, prevMonth } from "../src/lib/monthSummary.js";
+import { earnSummary } from "../src/lib/earnSummary.js";
 import { taxPush } from "../src/lib/taxDeadline.js";
 import { premiumEndPush } from "../src/lib/premiumEnd.js";
 import { welcomeMail, nudgeMail, mailDue, WELCOME_FROM } from "./_lib/welcome.js";
@@ -274,6 +275,12 @@ export async function check(req, res) {
         if (f && !f.demo && f.nextEarnings === tomorrow) list.push({ key: `earn:${tk}:${tomorrow}`, title: `📣 ${tk} zítra zveřejní výsledky`, body: `Firma ${tk} oznámí hospodářské výsledky ${tomorrow.split("-").reverse().join(". ")}${earnWhen(f.earningsHour) ? ` – ${earnWhen(f.earningsHour)}` : ""}.`, url: "/?inbox=1" });
         // on the day itself (from 8:00 Prague time): a reminder with the time of day
         if (f && !f.demo && f.nextEarnings === pDay && pHour >= 8) list.push({ key: `earnday:${tk}:${pDay}`, title: `📣 ${tk} dnes zveřejní výsledky`, body: `${tk} dnes oznámí hospodářské výsledky${earnWhen(f.earningsHour) ? ` – ${earnWhen(f.earningsHour)}` : ""}. Cena se může výrazně pohnout.`, url: "/?inbox=1" });
+        // results are out (actual numbers in) → a short summary, once per report, within 2 days of it
+        const le = f && !f.demo ? f.lastEarnings : null;
+        if (le?.date && (Number.isFinite(le.epsActual) || Number.isFinite(le.revenueActual)) && (Date.now() - Date.parse(le.date + "T12:00:00Z")) / 864e5 <= 2) {
+          const sm = earnSummary(le);
+          list.push({ key: `earnres:${tk}:${le.date}`, title: `📊 ${tk}: výsledky ${sm.q} – ${sm.head.replace(/^\S+\s/, "")}`.trim(), body: sm.text.slice(0, 170), url: "/" });
+        }
       }
       // statement older than 30 days → remind once per statement (positions and cash are out of date)
       for (const [bid, acc] of Object.entries(d.portfolio?.brokers || {})) {

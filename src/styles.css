@@ -3160,3 +3160,20 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .mc-pill .ev-dot { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #d946ef; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; animation: ev-glow 1.6s ease-in-out infinite; }
 .mc-pill.has-new { position: relative; border-color: rgba(217,70,239,.7); box-shadow: 0 0 12px rgba(217,70,239,.35); }
 @media (max-width: 560px) { .ev-done-btn { grid-template-columns: 84px 1fr auto; } .ev-done-txt { grid-column: 1 / -1; grid-row: 2; } }
+
+/* 📊 new quarterly results on the home screen */
+.earn-al { border: 1px solid color-mix(in srgb, var(--accent, #7c5cff) 45%, transparent); }
+.earn-al-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.earn-al-h .card-title { margin: 0; }
+.earn-al-i { position: relative; margin-top: 10px; padding: 10px 34px 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text, #fff) 5%, transparent); border-left: 4px solid var(--muted, #888); }
+.earn-al-i.beat { border-left-color: var(--up); }
+.earn-al-i.miss { border-left-color: var(--down); }
+.earn-al-i.mixed { border-left-color: #e0a526; }
+.earn-al-x { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: inherit; opacity: .6; font-size: 15px; cursor: pointer; padding: 4px 6px; }
+.earn-al-t { font-size: 14px; }
+.earn-al-v { font-weight: 700; margin-top: 3px; }
+.earn-al-i.beat .earn-al-v { color: var(--up); }
+.earn-al-i.miss .earn-al-v { color: var(--down); }
+.earn-al-b { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; }
+.earn-al-a { display: flex; flex-wrap: wrap; gap: 6px; }
+.earn-al .er-inline { margin-top: 10px; }
