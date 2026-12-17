@@ -3144,3 +3144,19 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 @media (min-width: 1200px) {
   .pf-head, .pf-row { grid-template-columns: 36px minmax(170px, 1.3fr) repeat(6, minmax(96px, 1fr)) 28px; column-gap: 22px; padding-left: 18px; padding-right: 16px; }
 }
+/* Události: published quarterly results */
+.ev-done li { display: block; padding: 0; }
+.ev-done-btn { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 96px 84px 1fr auto; gap: 10px; align-items: start; padding: 11px 4px; }
+.ev-done-btn:hover { background: rgba(255,255,255,.04); }
+.ev-done-btn > i { font-style: normal; color: var(--muted); }
+.ev-done-txt { display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+.ev-badge.done { color: #f5d0fe; background: rgba(217,70,239,.14); border: 1px solid rgba(217,70,239,.4); }
+.ev-done-li.new { background: rgba(217,70,239,.07); border-radius: 10px; }
+.ev-new { font-style: normal; display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .04em; color: #fff; background: #d946ef; border-radius: 6px; padding: 2px 5px; vertical-align: middle; animation: ev-glow 1.6s ease-in-out infinite; }
+@keyframes ev-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,70,239,.6); } 50% { box-shadow: 0 0 10px 2px rgba(217,70,239,.55); } }
+.ev-verdict { font-weight: 700; }
+.ev-rep { padding: 4px 4px 12px; }
+.ev-rep .card { margin: 0 0 8px; }
+.mc-pill .ev-dot { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #d946ef; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; animation: ev-glow 1.6s ease-in-out infinite; }
+.mc-pill.has-new { position: relative; border-color: rgba(217,70,239,.7); box-shadow: 0 0 12px rgba(217,70,239,.35); }
+@media (max-width: 560px) { .ev-done-btn { grid-template-columns: 84px 1fr auto; } .ev-done-txt { grid-column: 1 / -1; grid-row: 2; } }

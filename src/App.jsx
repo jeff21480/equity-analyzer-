@@ -530,6 +530,21 @@ export default function App() {
     for (const tk of watchTickers) s.add(tk);
     return [...s];
   }, [portfolio, watchTickers]);
+  // quarterly results published in the last 14 days for held / watched stocks → "Události" lights up until opened
+  const [earnSeen, setEarnSeen] = usePersisted("ea_earn_seen_v1", []);
+  const earnKeys = useMemo(() => {
+    const out = [];
+    for (const sym of earnTickers) {
+      const f = fundamentals[sym];
+      const le = f?.lastEarnings;
+      if (!le?.date || f.demo) continue;
+      const ago = (Date.now() - Date.parse(le.date + "T12:00:00")) / 864e5;
+      if (ago > -1 && ago <= 14) out.push(`${sym}:${le.date}`);
+    }
+    return out;
+  }, [earnTickers, fundamentals]);
+  const earnNewKeys = earnKeys.filter((k) => !earnSeen.includes(k));
+  const [earnNewShown, setEarnNewShown] = useState(null); // keys marked "NOVÉ" while the panel is open
 
   // "Upozornění" on the main screen
   const inboxStocks = useMemo(() => {
@@ -1172,7 +1187,10 @@ export default function App() {
           )}
           <div className={`ta-group ta-events${taEdit ? " ta-editing" : ""}`} {...ta("events")}>{taArrows("events")}
             <span className="ta-label">{lang === "en" ? "Events" : sk("Události")}</span>
-            <button className={`mc-pill${topPop === "events" ? " on" : ""}`} aria-expanded={topPop === "events"} onClick={() => setTopPop((v) => (v === "events" ? null : "events"))}>📅 <span className="mc-pill-l">{lang === "en" ? "Events" : sk("Události")}</span></button>
+            <button className={`mc-pill${topPop === "events" ? " on" : ""}${earnNewKeys.length ? " has-new" : ""}`} aria-expanded={topPop === "events"} onClick={() => {
+              if (topPop !== "events") { setEarnNewShown(new Set(earnNewKeys)); if (earnNewKeys.length) setEarnSeen([...earnKeys, ...earnSeen.filter((k) => !earnKeys.includes(k))].slice(0, 200)); }
+              setTopPop((v) => (v === "events" ? null : "events"));
+            }} title={earnNewKeys.length ? (lang === "en" ? "New quarterly results" : sk("Nové kvartální výsledky")) : undefined}>📅 <span className="mc-pill-l">{lang === "en" ? "Events" : sk("Události")}</span>{earnNewKeys.length > 0 && <span className="ev-dot">{earnNewKeys.length}</span>}</button>
           </div>
           <div className={`ta-group ta-sectors${taEdit ? " ta-editing" : ""}`} {...ta("sectors")}>{taArrows("sectors")}
             <span className="ta-label">{lang === "en" ? "Sectors" : sk("Sektory")}</span>
@@ -1182,11 +1200,11 @@ export default function App() {
             <div className="modal-backdrop" onClick={() => setTopPop(null)}>
               <div className="modal card top-pop" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
                 <div className="section-head">
-                  <h2 style={{ fontSize: 18, margin: 0 }}>{topPop === "events" ? `📅 ${lang === "en" ? "Upcoming events" : sk("Nadcházející události")}` : `📊 ${lang === "en" ? "Sectors today" : sk("Sektory dnes")}`}</h2>
+                  <h2 style={{ fontSize: 18, margin: 0 }}>{topPop === "events" ? `📅 ${lang === "en" ? "Events" : sk("Události")}` : `📊 ${lang === "en" ? "Sectors today" : sk("Sektory dnes")}`}</h2>
                   <button className="wl-x" onClick={() => setTopPop(null)} aria-label="×">×</button>
                 </div>
                 <div>
-                {topPop === "sectors" ? <SectorPerformance quotes={quotes} lang={lang} onOpen={(...a) => { setTopPop(null); openDetail(...a); }} /> : <Watchlist section="events"
+                {topPop === "sectors" ? <SectorPerformance quotes={quotes} lang={lang} onOpen={(...a) => { setTopPop(null); openDetail(...a); }} /> : <Watchlist section="events" earnNew={earnNewShown}
             onOpen={(...a) => { setTopPop(null); openDetail(...a); }}
             watchTickers={watchTickers}
             setWatchTickers={setWatchTickers}

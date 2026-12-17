@@ -4,19 +4,24 @@
 // NOTE: the Twelve Data endpoints used here (/statistics, /earnings) may require
 // a higher plan; written from public docs, untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
-import { finnhubKey, isUsSymbol, fhStats, fhNextEarnings } from "./_lib/finnhub.js";
+import { finnhubKey, isUsSymbol, fhStats, fhEarningsInfo } from "./_lib/finnhub.js";
 import { isPaidPlan } from "./quotes.js";
 
 const FCACHE = new Map(); // symbol -> { at, v } (12 h)
 async function fhOne(sym) {
   const c = FCACHE.get(sym);
-  if (c && Date.now() - c.at < 43_200_000) return c.v;
-  const [st, next] = await Promise.all([fhStats(sym).catch(() => null), fhNextEarnings(sym).catch(() => undefined)]);
-  if (!st && next === undefined) return null;
+  if (c && Date.now() - c.at < (c.v?.earnNear ? 3_600_000 : 43_200_000)) return c.v; // around a report day: refresh hourly
+  const [st, ei] = await Promise.all([fhStats(sym).catch(() => null), fhEarningsInfo(sym).catch(() => undefined)]);
+  if (!st && ei === undefined) return null;
+  const next = ei?.next, last = ei?.last || null;
   const y = st?.dividendYield || 0, annual = st?.dividendAnnual;
   const freq = y > 0 ? (sym.toUpperCase() === "AGNC" ? 12 : 4) : 0;
   const v = { symbol: sym, nextEarnings: next?.date ?? null, earningsHour: next?.hour ?? null, dividendYield: y, dividendAnnual: Number.isFinite(annual) ? annual : NaN,
-    frequency: freq, dividendPerPayment: freq && Number.isFinite(annual) ? annual / freq : NaN, exDate: null, payDate: null, source: "finnhub" };
+    frequency: freq, dividendPerPayment: freq && Number.isFinite(annual) ? annual / freq : NaN, exDate: null, payDate: null, source: "finnhub",
+    lastEarnings: last };
+  // a report today / yesterday / tomorrow → short cache, so the fresh results show up the same evening
+  const near = (d) => d && Math.abs(Date.parse(d + "T12:00:00Z") - Date.now()) < 1.6 * 86400000;
+  v.earnNear = !!(near(next?.date) || near(last?.date) && Date.now() - Date.parse(last.date + "T12:00:00Z") < 1.6 * 86400000);
   FCACHE.set(sym, { at: Date.now(), v });
   return v;
 }
@@ -57,7 +62,8 @@ export default async function handler(req, res) {
     const us = symbols.filter(isUsSymbol).slice(0, 40);
     const got = await Promise.all(us.map((s) => fhOne(s).catch(() => null)));
     const data = Object.fromEntries(got.filter(Boolean).map((r) => [r.symbol, r]));
-    res.setHeader("Cache-Control", Object.keys(data).length === symbols.length ? "s-maxage=43200, stale-while-revalidate=86400" : "no-store");
+    const near = Object.values(data).some((r) => r.earnNear);
+    res.setHeader("Cache-Control", Object.keys(data).length === symbols.length ? (near ? "s-maxage=1800, stale-while-revalidate=3600" : "s-maxage=43200, stale-while-revalidate=86400") : "no-store");
     res.status(200).json({ data });
     return;
   }

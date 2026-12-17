@@ -82,14 +82,28 @@ export async function fhStats(sym) {
   };
 }
 
-export async function fhNextEarnings(sym) {
-  const today = new Date();
-  const to = new Date(today.getTime() + 120 * 86400000);
+// next earnings date + the last report from the past 14 days (with actual EPS / revenue once it is out)
+export async function fhEarningsInfo(sym) {
+  const now = new Date();
+  const from = new Date(now.getTime() - 14 * 86400000);
+  const to = new Date(now.getTime() + 120 * 86400000);
   const f = (x) => x.toISOString().slice(0, 10);
-  const d = await fh(`/calendar/earnings?from=${f(today)}&to=${f(to)}&symbol=${encodeURIComponent(usBase(sym))}`);
+  const d = await fh(`/calendar/earnings?from=${f(from)}&to=${f(to)}&symbol=${encodeURIComponent(usBase(sym))}`);
   const list = Array.isArray(d?.earningsCalendar) ? d.earningsCalendar : null;
   if (!list) return undefined; // unknown (call failed / over budget)
-  const next = list.filter((e) => e && e.date).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
-  // hour: "bmo" = before the US market opens, "amc" = after it closes, "dmh" = during the session
-  return next ? { date: next.date, hour: /^(bmo|amc|dmh)$/.test(String(next.hour || "")) ? next.hour : null } : null;
+  const today = f(now);
+  const num = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  const hourOf = (e) => (/^(bmo|amc|dmh)$/.test(String(e.hour || "")) ? e.hour : null);
+  const all = list.filter((e) => e && e.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const reported = (e) => num(e.epsActual) != null || num(e.revenueActual) != null;
+  const next = all.find((e) => e.date >= today && !reported(e)) || null;
+  const last = [...all].reverse().find((e) => e.date <= today && reported(e)) || null;
+  return {
+    next: next ? { date: next.date, hour: hourOf(next) } : null,
+    last: last ? { date: last.date, hour: hourOf(last), quarter: num(last.quarter), year: num(last.year), epsActual: num(last.epsActual), epsEstimate: num(last.epsEstimate), revenueActual: num(last.revenueActual), revenueEstimate: num(last.revenueEstimate) } : null,
+  };
+}
+export async function fhNextEarnings(sym) {
+  const r = await fhEarningsInfo(sym);
+  return r === undefined ? undefined : r.next;
 }

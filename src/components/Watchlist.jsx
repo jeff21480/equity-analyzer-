@@ -3,11 +3,13 @@ import { daysUntil, fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../l
 import { buildOverview } from "../lib/portfolio.js";
 import { fxRate, quoteSymbol } from "../data/provider.js";
 import { sk } from "../lib/tr.js";
+import EarningsReport from "./EarningsReport.jsx";
 
 export default function Watchlist({
   onOpen,
-  watchTickers, setWatchTickers, saved, setSaved, quotes, fundamentals, portfolio, sectorOverrides, displayCcy, lang, t, onLoadSaved, section,
+  watchTickers, setWatchTickers, saved, setSaved, quotes, fundamentals, portfolio, sectorOverrides, displayCcy, lang, t, onLoadSaved, section, earnNew,
 }) {
+  const [repOpen, setRepOpen] = useState(null); // ticker whose quarterly report is unfolded under its event
   const [input, setInput] = useState("");
   const [mode, setMode] = useState("watch"); // watch | holdings
   const W = t.wl;
@@ -64,6 +66,16 @@ export default function Watchlist({
     if (dp >= 0 && dp <= 45) events.push({ type: "div", ticker: r.ticker, date: r.f.payDate, days: dp, amount: r.myPayment, perShare: r.f.dividendPerPayment, ccy: r.ccy });
   }
   events.sort((a, b) => a.days - b.days);
+  // quarterly results already published in the last 14 days (newest first, above the upcoming ones)
+  const done = [];
+  for (const r of [...holdings.values(), ...watchTickers.map((tk) => ({ ticker: tk, symbol: tk }))]) { // held + watched, whichever list is shown
+    const f = fundamentals[r.symbol] || fundamentals[r.ticker];
+    const le = f?.lastEarnings;
+    if (!le?.date || f?.demo) continue;
+    const ago = -daysUntil(le.date);
+    if (ago >= 0 && ago <= 14 && !done.some((x) => x.ticker === r.ticker)) done.push({ ...le, ticker: r.ticker, symbol: r.symbol, ago, key: `${r.symbol || r.ticker}:${le.date}` });
+  }
+  done.sort((a, b) => a.ago - b.ago);
   const totalIncome = rows.reduce((s, r) => s + (Number.isFinite(r.myIncome) ? r.myIncome : 0), 0);
   const heldValue = rows.reduce((s, r) => s + (r.held && Number.isFinite(r.myIncome) ? r.held.valueAcc : 0), 0);
 
@@ -190,7 +202,47 @@ export default function Watchlist({
         )}
       </section>}
 
-      {section === "events" && !events.length && <p className="muted" style={{ margin: "8px 0" }}>{lang === "en" ? "No results or dividends coming up for your stocks in the next weeks." : sk("U vašich akcií teď v nejbližších týdnech nejsou žádné výsledky ani dividendy.")}</p>}
+      {section === "events" && !events.length && !done.length && <p className="muted" style={{ margin: "8px 0" }}>{lang === "en" ? "No results or dividends coming up for your stocks in the next weeks." : sk("U vašich akcií teď v nejbližších týdnech nejsou žádné výsledky ani dividendy.")}</p>}
+      {show("events") && done.length > 0 && (
+        <section className="card">
+          <h2 style={{ marginBottom: 12 }}>{lang === "en" ? "Results published" : sk("Zveřejněné výsledky")}</h2>
+          <ul className="events ev-done">
+            {done.map((e) => {
+              const cz = lang !== "en";
+              const surp = Number.isFinite(e.epsActual) && Number.isFinite(e.epsEstimate) && e.epsEstimate !== 0 ? ((e.epsActual - e.epsEstimate) / Math.abs(e.epsEstimate)) * 100 : NaN;
+              const revSurp = Number.isFinite(e.revenueActual) && Number.isFinite(e.revenueEstimate) && e.revenueEstimate ? ((e.revenueActual - e.revenueEstimate) / e.revenueEstimate) * 100 : NaN;
+              const bn = (v) => (v >= 1e9 ? `${fmtNum(v / 1e9, cz ? "cz" : "en", 2)} ${cz ? sk("mld.") : "B"} $` : `${fmtNum(v / 1e6, cz ? "cz" : "en", 0)} ${cz ? sk("mil.") : "M"} $`);
+              const isNew = earnNew?.has(e.key);
+              const open = repOpen === e.ticker;
+              return (
+                <li key={e.key} className={`ev-done-li${isNew ? " new" : ""}`}>
+                  <button className="ev-done-btn" onClick={() => setRepOpen(open ? null : e.ticker)} aria-expanded={open}>
+                    <span className="ev-badge done">{cz ? sk("Výsledky") : "Results"}{e.quarter ? ` Q${e.quarter}` : ""}</span>
+                    <span className="tk">{e.ticker}{isNew && <em className="ev-new">{cz ? sk("NOVÉ") : "NEW"}</em>}</span>
+                    <span className="ev-done-txt">
+                      <span className="muted">{fmtDate(e.date, lang)} · {e.ago === 0 ? (cz ? sk("dnes") : "today") : e.ago === 1 ? (cz ? sk("včera") : "yesterday") : (cz ? sk`před ${e.ago} dny` : `${e.ago} days ago`)}</span>
+                      {Number.isFinite(e.epsActual) && <span>{cz ? sk("Zisk na akcii") : "EPS"} <b>{fmtNum(e.epsActual, cz ? "cz" : "en", 2)} $</b>{Number.isFinite(e.epsEstimate) && <> {cz ? sk("vs. odhad") : "vs. est."} {fmtNum(e.epsEstimate, cz ? "cz" : "en", 2)} $</>}{Number.isFinite(surp) && <b className={tone(surp)}> ({surp > 0 ? "+" : ""}{fmtPct(surp, lang, 1, false)})</b>}</span>}
+                      {Number.isFinite(e.revenueActual) && <span>{cz ? sk("Tržby") : "Revenue"} <b>{bn(e.revenueActual)}</b>{Number.isFinite(revSurp) && <b className={tone(revSurp)}> ({revSurp > 0 ? "+" : ""}{fmtPct(revSurp, lang, 1, false)} {cz ? sk("vs. odhad") : "vs. est."})</b>}</span>}
+                      {Number.isFinite(surp) && (() => {
+                        const mixed = Number.isFinite(revSurp) && Math.sign(revSurp) !== Math.sign(surp) && Math.abs(revSurp) >= 0.1;
+                        if (mixed) return <span className="ev-verdict">{surp > 0 ? (cz ? sk("⚖️ Zisk lepší, tržby horší, než analytici čekali") : "⚖️ EPS beat, revenue missed") : (cz ? sk("⚖️ Tržby lepší, zisk horší, než analytici čekali") : "⚖️ Revenue beat, EPS missed")}</span>;
+                        return <span className={`ev-verdict ${tone(surp)}`}>{surp > 0 ? (cz ? sk("👍 Lepší, než analytici čekali") : "👍 Beat expectations") : surp < 0 ? (cz ? sk("👎 Horší, než analytici čekali") : "👎 Missed expectations") : (cz ? sk("Přesně podle odhadu") : "In line")}</span>;
+                      })()}
+                    </span>
+                    <i aria-hidden="true">{open ? "▴" : "▾"}</i>
+                  </button>
+                  {open && (
+                    <div className="ev-rep">
+                      <EarningsReport symbol={e.symbol || e.ticker} lang={lang} />
+                      {onOpen && <button className="link-btn" onClick={() => onOpen({ ticker: e.ticker, symbol: e.symbol || e.ticker })}>{cz ? sk("Otevřít detail akcie →") : "Open stock detail →"}</button>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {show("events") && events.length > 0 && (
         <section className="card">
           <h2 style={{ marginBottom: 12 }}>{W.upcoming}</h2>
