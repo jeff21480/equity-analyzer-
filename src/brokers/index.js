@@ -75,7 +75,8 @@ export async function parseStatement(b, file) {
   if (b.id === "revolut") {
     const c = brokerById("revolut_crypto");
     try { return { ...(await parseStatement(c, file)), redirect: c.id }; } catch { /* not crypto → stocks */ }
-    return parseStatement({ ...b, id: "revolut_stocks" }, file);
+    try { return await parseStatement({ ...b, id: "revolut_stocks" }, file); }
+    catch (e) { throw new Error(`Tento soubor jsme nepoznali ani jako výpis akcií, ani jako výpis kryptoměn z Revolutu (${e?.message || e}). V Revolutu stáhněte „Výpis z účtu“ (Account statement) – u akcií v části Investice, u kryptoměn v části Krypto.`); }
   }
   if (isPdf) {
     if (b.id === "trading212") throw new Error("Trading 212 PDF neumíme – v Trading 212 dejte Historie → ikona Export → Export CSV a nahrajte ten CSV soubor (je-li účet starší než rok, stáhněte CSV za každý rok a vyberte je zde všechny najednou)");

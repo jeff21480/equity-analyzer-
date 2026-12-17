@@ -72,7 +72,8 @@ export function parseRevolutCryptoLines(lines, rate = (ccy, year) => yearRate(cc
         if (Number.isFinite(qty) && qty > 0) holdings.push({ sym: first, name: o ? l[1] : first, qty, price: czNum(l[2 + o]), value, ccy: ccyOf(l[3 + o]) || "CZK" });
       }
     }
-    if (section === "tx" && SYM.test(first) && l.length >= 4) {
+    // transaction rows are recognised by their shape (Symbol, Typ, …, Datum) anywhere, not only under a "Transakce" heading
+    if (section !== "holdings" && SYM.test(first) && l.length >= 4 && typeOf(l[1])) {
       const type = typeOf(l[1]);
       const last = l[l.length - 1] instanceof Date ? l[l.length - 1].toISOString() : l[l.length - 1];
       const date = czDate(last);
@@ -167,7 +168,12 @@ export async function parseRevolutCryptoPdf(file) {
   const all = plain(lines.map((l) => l.join(" ")).join("\n"));
   const hasSection = lines.some((l) => /^(rozpis portfolia|portfolio breakdown|prehled portfolia|vypis portfolia|portfolio|portfolio statement|portfolio overview|drzena aktiva|aktiva|holdings|assets|zustatky|balances|transakce|transactions|transakcie)$/.test(plain(l[0])));
   const top = plain(lines.slice(0, 15).map((l) => l.join(" ")).join("\n")); // the title ("Výpis z účtu s kryptoměnami", "Crypto account statement")
-  const isCrypto = /krypto|crypto/.test(top) && hasSection;
+  let isCrypto = /krypto|crypto/.test(top) && hasSection;
+  // no recognised title/heading → still crypto when the rows look like crypto transactions (Symbol, Nákup/Buy, …, datum)
+  if (!isCrypto && !/portfolio breakdown/.test(all)) {
+    const r = parseRevolutCryptoLines(lines);
+    if (r.positions.length || r.trades.length) return r;
+  }
   if (!isCrypto) {
     if (/portfolio breakdown/.test(all)) throw new Error("Tohle je výpis akcií z Revolutu – nahrajte ho u „Revolut“, ne u „Revolut Krypto“");
     throw new Error("Revolut Krypto: v PDF nebyl nalezen výpis z účtu s kryptoměnami");
