@@ -74,7 +74,7 @@ export async function parseStatement(b, file) {
   // a crypto statement uploaded under "Revolut" (stocks) → read as Revolut Krypto and saved there
   if (b.id === "revolut") {
     const c = brokerById("revolut_crypto");
-    try { return { ...(await parseStatement(c, file)), redirect: c.id }; } catch { /* not crypto → stocks */ }
+    try { return { ...(await parseStatement(c, file)), redirect: c.id }; } catch (e) { if (e?.hard) throw e; /* not crypto → stocks */ }
     try { return await parseStatement({ ...b, id: "revolut_stocks" }, file); }
     catch (e) { throw new Error(`Tento soubor jsme nepoznali ani jako výpis akcií, ani jako výpis kryptoměn z Revolutu (${e?.message || e}). V Revolutu stáhněte „Výpis z účtu“ (Account statement) – u akcií v části Investice, u kryptoměn v části Krypto.`); }
   }

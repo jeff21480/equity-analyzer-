@@ -164,7 +164,15 @@ export async function parseRevolutCryptoPdf(file) {
   const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   const { pdfToLines } = await import("./pdfLines.js");
-  const lines = await pdfToLines(pdfjs, new Uint8Array(await file.arrayBuffer()));
+  const hard = (msg) => Object.assign(new Error(msg), { hard: true }); // shown as is, also when uploaded under "Revolut"
+  let lines;
+  try { lines = await pdfToLines(pdfjs, new Uint8Array(await file.arrayBuffer())); }
+  catch (e) {
+    if (/password/i.test(e?.name || e?.message || "")) throw hard("PDF je zamčené heslem – v Revolutu ho stáhněte znovu bez hesla, nebo ho otevřete a uložte (vytiskněte) jako nové PDF");
+    throw hard("PDF se nepodařilo otevřít – je možná poškozené nebo nedostažené. Stáhněte ho z Revolutu prosím znovu");
+  }
+  // a photo / scan / screenshot saved as PDF has no text to read
+  if (lines.filter((l) => l.join("").trim()).length < 3) throw hard("V tomhle PDF není žádný text – je to nejspíš obrázek (fotka, snímek obrazovky nebo „tisk“ jako obrázek). Stáhněte v Revolutu přímo výpis: Krypto → … → Výpisy → Výpis z účtu → PDF, nebo zvolte Excel");
   const all = plain(lines.map((l) => l.join(" ")).join("\n"));
   const hasSection = lines.some((l) => /^(rozpis portfolia|portfolio breakdown|prehled portfolia|vypis portfolia|portfolio|portfolio statement|portfolio overview|drzena aktiva|aktiva|holdings|assets|zustatky|balances|transakce|transactions|transakcie)$/.test(plain(l[0])));
   const top = plain(lines.slice(0, 15).map((l) => l.join(" ")).join("\n")); // the title ("Výpis z účtu s kryptoměnami", "Crypto account statement")
