@@ -5,7 +5,7 @@ import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } fro
 import { sk } from "../lib/tr.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, onBackup, onRestore }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -98,6 +98,12 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
             <label className="check weekly-mail">
               <input type="checkbox" checked={!!morningOn} onChange={(e) => { setMorningOn(e.target.checked); toast(e.target.checked ? (cz ? sk("📰 Ranní novinky zapnuty.") : "📰 Morning news on.") : (cz ? sk("Ranní novinky vypnuty.") : "Morning news off.")); }} />
               <span>📰 {cz ? sk("Ranní novinky") : "Morning news"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("všední dny po 7:00: nejdůležitější zprávy o vašich akciích za noc (20:00–7:00)") : "weekdays after 7:00: the most important overnight news about your stocks (8 pm–7 am)"}</span></span>
+            </label>
+          )}
+          {setChatOn && (
+            <label className="check weekly-mail">
+              <input type="checkbox" checked={!!chatOn} onChange={(e) => { setChatOn(e.target.checked); toast(e.target.checked ? (cz ? sk("💬 Upozornění na zprávy v chatu zapnuta.") : "💬 Chat notifications on.") : (cz ? sk("Upozornění na zprávy v chatu vypnuta.") : "Chat notifications off.")); }} />
+              <span>💬 {cz ? sk("Zprávy v chatu Komunity") : "Community chat messages"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("upozornění, když někdo napíše do chatu") : "a notification when someone writes in the chat"}</span></span>
             </label>
           )}
           <div className="push-row">

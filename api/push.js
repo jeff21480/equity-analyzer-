@@ -12,6 +12,7 @@
 //   • paid Premium ends in 7 days / tomorrow (with a link to pay)
 //   • tax return reminders (Jan–May) for people who sold shares or got dividends last year
 //   • monthly summary on the 1st–2nd of the month from 9:00 Prague time (last month, best / worst stock, S&P 500)
+//   • a new message in the Community chat from someone else (one notification per check, newest message; off with chatOff)
 //   • administrator only: new registrations and support messages (push + e-mail via Resend)
 // Each notification is sent at most once (per day / per event), remembered in push_subs.sent
 // as { key: { d: date, at: time, t: title, b: body } } – the app reads it back for its notification list.
@@ -229,6 +230,16 @@ export async function check(req, res) {
     const premUntil = {};
     try { for (const u of await authUsers()) if (u?.app_metadata?.premium_until) premUntil[u.id] = String(u.app_metadata.premium_until); } catch { /* reminders skipped this run */ }
 
+    // Community chat: messages of the last 20 minutes (the check runs every ~15 min)
+    let chat = [];
+    try {
+      const since = new Date(Date.now() - 20 * 60_000).toISOString();
+      chat = (await sb(`chat_messages?select=id,user_id,body,created_at&created_at=gt.${encodeURIComponent(since)}&order=created_at.desc&limit=30`)) || [];
+      const ids = [...new Set(chat.map((m) => m.user_id))];
+      const nick = ids.length ? Object.fromEntries(((await sb(`community_profiles?select=user_id,nickname&user_id=in.(${ids.join(",")})`)) || []).map((x) => [x.user_id, x.nickname])) : {};
+      chat = chat.map((m) => ({ ...m, nick: nick[m.user_id] || "Někdo" }));
+    } catch { chat = []; }
+
     // notifications per user
     const out = {};
     for (const uid of userIds) {
@@ -297,6 +308,13 @@ export async function check(req, res) {
         const had = Object.values(d.portfolio?.brokers || {}).some((acc) => (acc?.trades || []).some((t) => String(t.closeTime || "").startsWith(ly))
           || Object.values(acc?.statements || {}).some((st) => Object.entries(st?.cashSummary?.byMonth || {}).some(([m, x]) => m.startsWith(ly) && x?.div > 0)));
         if (had) list.push({ key: tp.key, title: tp.title, body: tp.body, url: "/" });
+      }
+      if (!d.chatOff) {
+        const mine = chat.filter((m) => m.user_id !== uid);
+        if (mine.length) {
+          const m = mine[0], n = mine.length, txt = String(m.body || "").replace(/\s+/g, " ").trim();
+          list.push({ key: `chat:${m.id}`, title: n === 1 ? "💬 Nová zpráva v Komunitě" : `💬 ${n} ${n < 5 ? "nové zprávy" : "nových zpráv"} v Komunitě`, body: `${m.nick}: ${txt.length > 120 ? txt.slice(0, 120) + "…" : txt}`, url: "/?tab=community" });
+        }
       }
       const br = briefs[uid];
       if (br?.items?.length) list.unshift({ key: morningKey, title: br.title, body: br.body, url: "/?morning=1", items: br.items });

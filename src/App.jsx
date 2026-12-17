@@ -137,7 +137,7 @@ export default function App() {
   const [, setSkReady] = useState(0);
   useEffect(() => { if (lang === "sk") loadSk().then(() => setSkReady((n) => n + 1)); }, [lang]);
   const t = sk(T[lang] || T.cz);
-  const [tab, setTab] = useState("home");
+  const [tab, setTab] = useState(() => { try { return new URLSearchParams(window.location.search).get("tab") === "community" ? "community" : "home"; } catch { return "home"; } }); // a chat notification opens the Community
   const [openBroker, setOpenBroker] = useState(null);
   const [pfView, setPfView] = useState("stocks");
   const [pfsOpen, setPfsOpen] = useState(null); // "closed" | "overall" | null – details under the summary tiles
@@ -185,6 +185,7 @@ export default function App() {
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
   const [morningOff, setMorningOff] = usePersisted("ea_morning_off_v1", false); // weekday morning push (on by default)
+  const [chatOff, setChatOff] = usePersisted("ea_chat_off_v1", false); // Community chat notifications (on by default)
   const [pfHistory, setPfHistory] = usePersisted(KEYS.pfHistory, {});
   const [fundamentals, setFundamentals] = useState({});
   const [quotes, setQuotes] = useState({});
@@ -364,8 +365,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(chatOff ? { chatOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, chatOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -388,6 +389,7 @@ export default function App() {
     if (d.referredBy) setReferredBy(d.referredBy);
     setWeeklyEmail(d.weeklyEmail === true);
     setMorningOff(d.morningOff === true);
+    setChatOff(d.chatOff === true);
     if (d.welcomed) setWelcomed(d.welcomed);
     if (Array.isArray(d.taxArchive)) setTaxArchive(d.taxArchive);
     if (Array.isArray(d.analyses)) setAnalyses(d.analyses);
@@ -472,7 +474,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, chatOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -493,10 +495,10 @@ export default function App() {
     }
   }
 
-  const toast = useCallback((msg) => {
+  const toast = useCallback((msg, ms = 2600) => {
     setToastMsg(msg);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(""), 2600);
+    toastTimer.current = setTimeout(() => setToastMsg(""), ms);
   }, []);
   toastRef.current = toast;
 
@@ -602,11 +604,23 @@ export default function App() {
       if (alive) setChatNew(data.map((m) => ({ id: m.id, at: m.created_at, body: String(m.body || ""), nick: nicks[m.user_id] || "?" })));
     };
     load().catch(() => {});
-    const id = setInterval(() => load().catch(() => {}), 2 * 60_000);
+    const id = setInterval(() => load().catch(() => {}), 60_000);
     const onFocus = () => load().catch(() => {});
     window.addEventListener("focus", onFocus);
     return () => { alive = false; clearInterval(id); window.removeEventListener("focus", onFocus); };
   }, [user, chatSeenAt]);
+  // a new chat message while the app is open → short pop-up (once per message)
+  const chatToastId = useRef(null);
+  useEffect(() => {
+    const m = chatNew[0];
+    if (!m || chatOff || tab === "community") return;
+    if (chatToastId.current === m.id) return;
+    const first = chatToastId.current === null && Date.now() - Date.parse(m.at) > 10 * 60_000; // old unread ones on start → only the badge
+    chatToastId.current = m.id;
+    if (first) return;
+    const text = m.body.length > 80 ? m.body.slice(0, 80) + "…" : m.body;
+    toast(`💬 ${m.nick}: ${text}`, 7000);
+  }, [chatNew]); // eslint-disable-line react-hooks/exhaustive-deps
   // opening the Community tab = messages read
   useEffect(() => {
     if (tab !== "community" || !user) return;
@@ -1163,7 +1177,7 @@ export default function App() {
           </div>
           {/* language + my account: always visible in the top right corner */}
           <div className="tb-right">
-          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} onBackup={backupNow} onRestore={restoreBackup} /></div>}
+          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} /></div>}
           <div className="seg tb-lang" aria-label={t.langLabel}>
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
