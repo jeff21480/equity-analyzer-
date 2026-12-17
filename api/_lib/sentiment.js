@@ -9,16 +9,19 @@ For each numbered item decide how the news is likely to affect the price of the 
 "pos" = good news for the stock (beats, upgrades, growth, big contracts, buybacks, dividend raise, approvals),
 "neg" = bad news (misses, downgrades, lawsuits, probes, layoffs from weakness, guidance cut, dividend cut, sell-offs),
 "neu" = mixed, unclear, or just general information.
-Judge the substance, not the wording style. Answer only with the JSON object.`;
+Judge the substance, not the wording style.
+Also give "cs": each headline translated into natural, short Czech (max ~110 characters; keep company names and tickers,
+numbers in Czech format). Answer only with the JSON object.`;
 
 const SCHEMA = {
   type: "object",
-  properties: { tones: { type: "array", items: { type: "string", enum: ["pos", "neg", "neu"] } } },
-  required: ["tones"],
+  properties: { tones: { type: "array", items: { type: "string", enum: ["pos", "neg", "neu"] } }, cs: { type: "array", items: { type: "string" } } },
+  required: ["tones", "cs"],
   additionalProperties: false,
 };
 
 const memo = new Map(); // headline → tone
+const csMemo = new Map(); // headline → Czech translation
 // last outcome, returned by /api/news as `tone` so a missing label can be explained
 export const toneStatus = { last: "not_run" };
 let client = null;
@@ -43,7 +46,8 @@ export async function addSentiment(items) {
     toneStatus.last = ok === res.length ? `ok ${todo.length}` : `${ok}/${res.length} ok; ${res.find((r) => r !== "ok")}`;
     if (memo.size > 3000) for (const k of [...memo.keys()].slice(0, 1000)) memo.delete(k);
   }
-  return items.map((n) => (memo.has(keyOf(n)) ? { ...n, sentiment: memo.get(keyOf(n)) } : n));
+  if (csMemo.size > 3000) for (const k of [...csMemo.keys()].slice(0, 1000)) csMemo.delete(k);
+  return items.map((n) => { const k = keyOf(n); return memo.has(k) ? { ...n, sentiment: memo.get(k), ...(csMemo.get(k) ? { cs: csMemo.get(k) } : {}) } : n; });
 }
 
 async function rateBatch(todo) {
@@ -51,7 +55,7 @@ async function rateBatch(todo) {
     const list = todo.map((n, i) => `${i + 1}. ${n.ticker ? `[${n.ticker}] ` : ""}${n.headline}${n.summary ? ` — ${String(n.summary).slice(0, 220)}` : ""}`).join("\n");
     const response = await client.beta.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: 2000,
+      max_tokens: 5000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
@@ -60,8 +64,11 @@ async function rateBatch(todo) {
     });
     if (response.stop_reason === "refusal") return "refused";
     const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-    const tones = JSON.parse(text).tones || [];
-    todo.forEach((n, i) => { if (["pos", "neg", "neu"].includes(tones[i])) memo.set(keyOf(n), tones[i]); });
+    const j = JSON.parse(text), tones = j.tones || [], cs = j.cs || [];
+    todo.forEach((n, i) => {
+      if (["pos", "neg", "neu"].includes(tones[i])) memo.set(keyOf(n), tones[i]);
+      if (typeof cs[i] === "string" && cs[i].trim() && cs.length === todo.length) csMemo.set(keyOf(n), cs[i].trim().slice(0, 200));
+    });
     return "ok";
   } catch (e) {
     // the reason (never the key) is shown in the response

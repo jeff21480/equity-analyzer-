@@ -55,7 +55,7 @@ export default async function handler(req, res) {
   const flat = Object.entries(out).flatMap(([sym, list]) => list.map((n) => ({ ...n, ticker: sym.split(".")[0] })));
   const rated = await addSentiment(flat);
   let i = 0;
-  for (const sym of Object.keys(out)) out[sym] = out[sym].map((n) => { const s = rated[i++].sentiment; return s ? { ...n, sentiment: s } : n; });
+  for (const sym of Object.keys(out)) out[sym] = out[sym].map((n) => { const r = rated[i++]; return r.sentiment ? { ...n, sentiment: r.sentiment, ...(r.cs ? { cs: r.cs } : {}) } : n; });
   res.setHeader("Cache-Control", flat.length && !rated.some((n) => n.sentiment) ? "s-maxage=60" : "s-maxage=900, stale-while-revalidate=1800");
   res.status(200).json({ news: out, tone: toneStatus.last });
 }

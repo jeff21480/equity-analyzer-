@@ -3,6 +3,7 @@ import { T } from "./i18n.js";
 import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import EarnAlerts from "./components/EarnAlerts.jsx";
+import DayDigest from "./components/DayDigest.jsx";
 import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -1332,7 +1333,7 @@ export default function App() {
         {tab === "home" && !homeFocus && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !homeFocus && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
-          <Home onFocus={setWlFocus} baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
+          <Home onFocus={setWlFocus} dayPanel={!guest ? <DayDigest user={user} portfolio={portfolio} watchTickers={watchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} buyLevels={buyLevels} lang={lang} onOpen={(...a) => openDetail(...a)} /> : null} baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}

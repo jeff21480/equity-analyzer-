@@ -29,7 +29,7 @@ const ICON_CHART = (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16" stroke="currentColor" strokeWidth="1.8" opacity=".6" /><path d="M7 15l4-4 3 3 5-6" stroke="#22c58b" strokeWidth="2.2" /><path d="M15.5 8H19v3.5" stroke="#22c58b" strokeWidth="2.2" /></svg>
 );
 
-export default function Home({ onFocus, extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, ccySwitch, lang, t }) {
+export default function Home({ onFocus, dayPanel, extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, ccySwitch, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
@@ -41,7 +41,7 @@ export default function Home({ onFocus, extraSectors, extraEvents, baseCcy = "CZ
   const setSort = (v) => setSortRaw((x) => { const n = typeof v === "function" ? v(x) : v; try { localStorage.setItem("ea_watch_sort_v1", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const [editing, setEditing] = useState(null);
   const [tgtEdit, setTgtEdit] = useState(null); // row whose target (sell) price is being edited
-  const [list, setList] = useState("fav"); // fav | hot | mine
+  const [list, setList] = useState("fav"); // fav | hot | mine | day
   const [shut, setShut] = useState(true); // big tiles: every visit starts with only the tiles
   useEffect(() => { onFocus?.(!shut); }, [shut]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onFocus?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -340,16 +340,49 @@ export default function Home({ onFocus, extraSectors, extraEvents, baseCcy = "CZ
         {(() => {
           const nStocks = (n) => (lang === "en" ? `${n} ${n === 1 ? "stock" : "stocks"}` : n === 1 ? sk("1 akcie") : n >= 2 && n <= 4 ? sk`${n} akcie` : sk`${n} akcií`);
           const hotL = hotTiles.filter((x) => (quotes[x.symbol] || x.q0)?.changePct > 0).slice(0, 20);
+          // preview on a closed tile: the stocks ordered from today's biggest riser down
+          const dayOf = (x) => { const q = quotes[x.symbol] || x.q0; return Number.isFinite(q?.changePct) ? q.changePct : NaN; };
+          const ranked = (arr) => arr.map((x) => ({ x, d: dayOf(x) })).filter((r) => Number.isFinite(r.d)).sort((a, b) => b.d - a.d);
+          const pRow = ({ x, d }) => (
+            <li key={x.ticker}>
+              {x.market ? <span className="wl3-pv-mk" style={{ background: x.market.color }}>{x.market.icon}</span> : <TickerLogo ticker={x.ticker} symbol={x.symbol} name={x.name} url={logos[x.symbol]} size={20} />}
+              <b>{String(x.ticker).replace(/\.[A-Z]+$/, "").replace(/\/USD$/, "")}</b>
+              <em className={d > 0 ? "up" : d < 0 ? "down" : ""}>{`${d > 0 ? "+" : d < 0 ? "−" : ""}${fmtPct(Math.abs(d), lang, 2, false)}`}</em>
+            </li>
+          );
+          const PV = 6;
+          const previewList = (arr) => { const r = ranked(arr); return r.length ? <><ul className="wl3-pv">{r.slice(0, PV).map(pRow)}</ul>{r.length > PV && <span className="wl3-pv-more">{lang === "en" ? `+${r.length - PV} more` : r.length - PV === 1 ? sk("a 1 další") : r.length - PV < 5 ? sk`a ${r.length - PV} další` : sk`a ${r.length - PV} dalších`}</span>}</> : null; };
+          const mineR = ranked(tiles.filter((x) => x.held));
+          const ups = mineR.filter((r) => r.d > 0).slice(0, 4), downs = mineR.filter((r) => r.d < 0).reverse().slice(0, 4);
+          const previews = {
+            fav: previewList(favTiles.filter((x) => !x.market)), // markets (BTC, S&P 500…) stay in the opened list
+            hot: previewList(hotL),
+            mine: mineR.length ? (
+              <div className="wl3-pv2">
+                <div><span className="wl3-pv-h up">↗ {lang === "en" ? "Rising" : sk("Rostou")}</span>{ups.length ? <ul className="wl3-pv">{ups.map(pRow)}</ul> : <span className="wl3-pv-more">—</span>}</div>
+                <div><span className="wl3-pv-h down">↘ {lang === "en" ? "Falling" : sk("Klesají")}</span>{downs.length ? <ul className="wl3-pv">{downs.map(pRow)}</ul> : <span className="wl3-pv-more">—</span>}</div>
+              </div>
+            ) : null,
+            day: (
+              <ul className="wl3-pv wl3-pv-day">
+                <li>🧭 <span>{lang === "en" ? "Briefing of the day" : sk("Briefing dne")}</span></li>
+                <li>📰 <span>{lang === "en" ? "News about my stocks" : sk("Zprávy o mých akciích")}</span></li>
+                <li>📡 <span>{lang === "en" ? "Signals for my stocks" : sk("Signály mých akcií")}</span></li>
+              </ul>
+            ),
+          };
           return [
             ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length)],
             ["hot", ICON_FLAME, "Hot", nStocks(hotL.length)],
             ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), nStocks(heldSet.size)],
+            ...(dayPanel ? [["day", <span key="i" style={{ fontSize: 26 }}>📰</span>, lang === "en" ? "Today" : sk("Přehled dne"), lang === "en" ? "briefing · news · signals" : sk("briefing · zprávy · signály")]] : []),
           ].map(([k, ic, l, sub]) => {
             const open = list === k && !shut;
             const other = !shut && list !== k; // another tile is open → this one shrinks on phones
             const toggle = () => {
               if (list === k && !shut) { setShut(true); return; }
               setList(k); setShut(false); setSortOpen(false); setOpenAdd(false);
+              if (!sort.key && k !== "day") setSort({ key: "day", dir: -1 }); // opened list: today's biggest risers first
             };
             return (
               <div key={k} className={`wl3-tile${open ? " on" : ""}${other ? " other" : ""}`} role="button" tabIndex={0} aria-expanded={open}
@@ -359,12 +392,14 @@ export default function Home({ onFocus, extraSectors, extraEvents, baseCcy = "CZ
                   <span className="wl3-tile-t"><span className="wl3-tile-l">{l}</span><span className="wl3-tile-s">{sub}</span></span>
                   <i aria-hidden="true">{open ? (lang === "en" ? "Close ▴" : sk("Zavřít ▴")) : (lang === "en" ? "Open ▾" : sk("Otevřít ▾"))}</i>
                 </div>
+                {shut && previews[k]}
               </div>
             );
           });
         })()}
       </div>
-      {!shut && <>
+      {!shut && list === "day" && <div className="wl3-day">{dayPanel}</div>}
+      {!shut && list !== "day" && <>
       <div className="wl3-tools">
         <div className="wl3-sort">
           <button onClick={() => setSortOpen((v) => !v)} disabled={list === "hot" || editing2}>⇅ {lang === "en" ? "Sort" : sk("Seřadit")}{sort.key ? `: ${{ name: H.colTitle, price: H.colPrice, day: H.colDay, month: H.colMonth, fv: lang === "en" ? "Estimate" : sk("Odhad"), size: lang === "en" ? "Position size" : sk("Velikost pozice") }[sort.key]} ${sort.dir < 0 ? "↓" : "↑"}` : ""}</button>

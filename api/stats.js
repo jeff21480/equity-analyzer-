@@ -2,7 +2,7 @@
 // Twelve Data /statistics (may require a paid plan). Same env vars as /api/quotes.
 // Written from the provider's public docs; untested until a key is configured.
 import { toProviderSymbol } from "./_lib/symbols.js";
-import { finnhubKey, isUsSymbol, fhStats } from "./_lib/finnhub.js";
+import { finnhubKey, isUsSymbol, fhStats, fh, usBase } from "./_lib/finnhub.js";
 import { isPaidPlan } from "./quotes.js";
 import { earningsReport } from "./_lib/earnings.js";
 import { companyAbout } from "./_lib/about.js";
@@ -17,8 +17,29 @@ export const config = { maxDuration: 180 }; // the deep analysis parts can take 
 const num = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const pct = (v) => (num(v) == null ? null : Math.abs(num(v)) <= 5 ? num(v) * 100 : num(v)); // ratios → %
 
+const REC = new Map(); // symbol → { at, v }
+
 export default async function handler(req, res) {
   const key = process.env.DATA_API_KEY;
+  // ?rec=1&symbols=A,B → analysts' recommendations (Finnhub, monthly counts of buy / hold / sell), US stocks only
+  if (req.query.rec) {
+    const syms = String(req.query.symbols || "").split(",").map((x) => x.trim()).filter(Boolean).filter(isUsSymbol).slice(0, 30);
+    const out = {};
+    await Promise.all(syms.map(async (sym) => {
+      const c = REC.get(sym);
+      if (c && Date.now() - c.at < 86_400_000) { if (c.v) out[sym] = c.v; return; }
+      try {
+        const d = await fh(`/stock/recommendation?symbol=${encodeURIComponent(usBase(sym))}`);
+        const r = Array.isArray(d) ? d[0] : null;
+        const v = r ? { strongBuy: r.strongBuy || 0, buy: r.buy || 0, hold: r.hold || 0, sell: r.sell || 0, strongSell: r.strongSell || 0, period: r.period } : null;
+        if (d) REC.set(sym, { at: Date.now(), v });
+        if (v) out[sym] = v;
+      } catch { /* skip */ }
+    }));
+    res.setHeader("Cache-Control", "s-maxage=43200, stale-while-revalidate=86400");
+    res.status(200).json({ rec: out });
+    return;
+  }
   const symbol = String(req.query.symbol || "").trim();
   if (!symbol) {
     res.status(400).json({ error: "no_symbol" });
