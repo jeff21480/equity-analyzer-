@@ -59,7 +59,7 @@ export const STATEMENT_ACCEPT = [".xlsx", ".xls", ".csv", ".pdf", "text/csv", "t
 export const brokerById = (id) => BROKERS.find((b) => b.id === id);
 
 // Picks the right reader by file type: PDF → b.parseFile, spreadsheet/CSV → b.parse.
-export async function parseStatement(b, file) {
+export async function parseStatement(b, file, inner = false) {
   await loadParsers();
   // several files at once (Trading 212: one CSV per year) → merged into one statement
   if (Array.isArray(file)) {
@@ -71,11 +71,19 @@ export async function parseStatement(b, file) {
     return { ...b.parse(sheets, file.map((f) => f.name).join(" + ")), raw: t212Raw(sheets) };
   }
   const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+  // Revolut's "Consolidated statement" (souhrnný výpis všech účtů) has no crypto / stock trades → say which statement to take instead
+  if (!inner && /^revolut/.test(b.id) && /consolidated|souhrnn/i.test(file.name || "")) {
+    try { return await parseStatement(b, file, true); }
+    catch (e) {
+      if (e?.hard) throw e;
+      throw new Error("Tohle je „Souhrnný výpis“ Revolutu (consolidated statement) – je v něm přehled všech účtů, ale ne obchody s akciemi ani s kryptoměnami. Stáhněte výpis přímo z části Krypto: Revolut → Krypto → … (Více) → Výpisy → Výpis z účtu → Excel nebo PDF. U akcií: Investice → … → Dokumenty → Účet s akciemi → Výpis z účtu.");
+    }
+  }
   // a crypto statement uploaded under "Revolut" (stocks) → read as Revolut Krypto and saved there
   if (b.id === "revolut") {
     const c = brokerById("revolut_crypto");
-    try { return { ...(await parseStatement(c, file)), redirect: c.id }; } catch (e) { if (e?.hard) throw e; /* not crypto → stocks */ }
-    try { return await parseStatement({ ...b, id: "revolut_stocks" }, file); }
+    try { return { ...(await parseStatement(c, file, true)), redirect: c.id }; } catch (e) { if (e?.hard) throw e; /* not crypto → stocks */ }
+    try { return await parseStatement({ ...b, id: "revolut_stocks" }, file, true); }
     catch (e) { throw new Error(`Tento soubor jsme nepoznali ani jako výpis akcií, ani jako výpis kryptoměn z Revolutu (${e?.message || e}). V Revolutu stáhněte „Výpis z účtu“ (Account statement) – u akcií v části Investice, u kryptoměn v části Krypto.`); }
   }
   if (isPdf) {
