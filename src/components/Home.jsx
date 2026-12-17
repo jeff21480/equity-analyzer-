@@ -382,7 +382,9 @@ export default function Home({ onFocus, dayPanel, extraSectors, extraEvents, bas
             const toggle = () => {
               if (list === k && !shut) { setShut(true); return; }
               setList(k); setShut(false); setSortOpen(false); setOpenAdd(false);
-              if (!sort.key && k !== "day") setSort({ key: "day", dir: -1 }); // opened list: today's biggest risers first
+              // opened list: "Moje akcie" from the biggest position down, the others from today's biggest riser down
+              if (k === "mine") setSort({ key: "size", dir: -1 });
+              else if (k !== "day") setSort({ key: "day", dir: -1 });
             };
             return (
               <div key={k} className={`wl3-tile${open ? " on" : ""}${other ? " other" : ""}`} role="button" tabIndex={0} aria-expanded={open}
