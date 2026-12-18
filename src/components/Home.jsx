@@ -519,7 +519,7 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                       <span className="wl3-tkline"><span className="wl3-pill">{it.ticker.replace(/\.[A-Z]+$/, "")}</span>
                       {it.fv && Number.isFinite(it.fv.base) && (
                         <span className={`wl3-fvp ${it.up >= 0 ? "up" : "down"}`} title={`${lang === "en" ? "My fair value estimate" : sk("Můj odhad férové ceny")} · ${it.fv.modelName || ""} · ${it.fv.date || ""}`}>
-                          ⚖️ {lang === "en" ? "Fair" : sk("Férová")} {fmtMoney(it.fv.base, it.fv.currency || it.q?.currency || "", lang, it.fv.base < 100 ? 2 : 0)}{Number.isFinite(it.up) && <em> {it.up > 0 ? "+" : it.up < 0 ? "−" : ""}{fmtPct(Math.abs(it.up), lang, 0, false)}</em>}
+                          {lang === "en" ? "My fair" : sk("Moje férová")} <b>{fmtMoney(it.fv.base, it.fv.currency || it.q?.currency || "", lang, it.fv.base < 100 ? 2 : 0)}</b>{Number.isFinite(it.up) && <em> {it.up > 0 ? "+" : it.up < 0 ? "−" : ""}{fmtPct(Math.abs(it.up), lang, 0, false)}</em>}
                         </span>
                       )}</span>
                     </div>
@@ -527,7 +527,7 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                       <span className={`wl3-chg ${tone(it.day)}`}>{Number.isFinite(it.day) ? `${it.day > 0 ? "+" : ""}${fmtPct(it.day, lang, 2, false).replace(/\s/g, "")}` : "—"}</span>
                       {list === "mine" && it.held && Number.isFinite(plBy[it.ticker]) && <span className={`wl3-pl ${plBy[it.ticker] >= 0 ? "up" : "down"}`} title={lang === "en" ? `Profit/loss on the position (${baseCcy})` : sk`Zisk/ztráta na pozici (${baseCcy})`}>{compact(plBy[it.ticker])}</span>}
                     </div>
-                    {it.fv && Number.isFinite(it.fv.base) && <div className={`wl3-fv wl3-fv-m ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>⚖️ {lang === "en" ? "Fair" : sk("Férová")} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}{Number.isFinite(it.up) ? ` (${it.up > 0 ? "+" : it.up < 0 ? "−" : ""}${fmtPct(Math.abs(it.up), lang, 0, false)})` : ""}</div>}
+                    {it.fv && Number.isFinite(it.fv.base) && <div className={`wl3-fv wl3-fv-m ${it.up >= 0 ? "up" : "down"}`} title={`${it.fv.modelName || ""} · ${it.fv.date || ""}`}>{lang === "en" ? "My fair" : sk("Moje férová")} {fmtMoney(it.fv.base, "", lang, it.fv.base < 100 ? 2 : 0)}{Number.isFinite(it.up) ? ` (${it.up > 0 ? "+" : it.up < 0 ? "−" : ""}${fmtPct(Math.abs(it.up), lang, 0, false)})` : ""}</div>}
                     {it.q?.ext && Number.isFinite(it.q.ext.price) && <ExtLine x={it.q.ext} lang={lang} mm={mm} />}
                     {inZone && <div className="wl-buy in">🎯 <b>{H.inZone}</b> · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
                     {nearZone && <div className="wl-buy near">🔔 <b>{lang === "en" ? "Near buy price" : sk("Blízko nákupní ceny")}</b> +{fmtPct(above, lang, 1, false)} · {fmtMoney(lvl, it.q?.currency || "", lang)}</div>}
