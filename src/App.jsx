@@ -56,6 +56,7 @@ import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 const INDEX_SYMS = new Set([...MARKETS, ...WATCH_MARKETS].map((m) => m.symbol).filter((s) => s !== "VTI"));
 import AuthModal from "./components/AuthModal.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
+import GlobalSearch from "./components/GlobalSearch.jsx";
 const SupportModal = later(() => import("./components/SupportModal.jsx"));
 // portfolio, stock detail & co. – not on the first screen; fetched in the background after start (see prefetch below)
 const loadDashboard = () => import("./components/Dashboard.jsx");
@@ -879,6 +880,15 @@ export default function App() {
     navRef.current.querySelector(".tab.active")?.scrollIntoView({ inline: "center", block: "nearest" });
   }));
 
+  const [gsOpen, setGsOpen] = useState(false); // 🔍 search across the app
+  useEffect(() => {
+    const k = (e) => {
+      const typing = e.target.closest?.("input, textarea, select, [contenteditable=true]");
+      if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setGsOpen((v) => !v); }
+      else if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); setGsOpen(true); }
+    };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
   const [lastSub, setLastSub] = useState({}); // last opened page inside Trh / Nástroje
   function goTab(k) {
     if (k === "market" || k === "tools") k = { market: "heat", tools: "dcf" }[k];
@@ -1326,7 +1336,43 @@ export default function App() {
             {isLocked(TAB_GROUPS[k]?.[0] || k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}{k === "community" && chatNew.length > 0 && tab !== "community" && <span className="tab-badge">{chatNew.length > 9 ? "9+" : chatNew.length}</span>}
           </button>
         ))}
+        {!guest && <button className="tab tab-search" onClick={() => setGsOpen(true)} title={cz ? sk("Hledat (Ctrl+K)") : "Search (Ctrl+K)"} aria-label={cz ? sk("Hledat") : "Search"}>🔍<span className="tab-search-l"> {cz ? sk("Hledat") : "Search"}</span></button>}
       </nav>}
+      {!guest && <GlobalSearch open={gsOpen} onClose={() => setGsOpen(false)} lang={lang} portfolio={portfolio} watchTickers={watchTickers} saved={saved} analyses={analyses}
+        onOpenStock={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])}
+        onGo={(g) => {
+          if (g.dcf) { setDcfPreset({ ...g.dcf }); goTab("dcf"); return; }
+          if (g.day) { goTab("news"); return; }
+          if (g.pop) { setTopPop(g.pop); return; }
+          if (g.upload) { uploadPortfolio(); return; }
+          if (g.premium) { setPremiumOpen(true); return; }
+          if (g.support) { setSupportOpen(true); return; }
+          goTab(g.tab);
+          if (g.sect) setTimeout(() => setPfSect(g.sect), 60);
+        }}
+        sections={[
+          ["home", "⭐", "Watchlist", "oblibene hot moje akcie seznam", { tab: "home" }],
+          ["day", "📰", cz ? sk("Přehled dne") : "Daily overview", "zpravy novinky briefing signaly ranni news", { day: true }],
+          ["events", "📅", cz ? sk("Události") : "Events", "vysledky earnings dividendy kalendar terminy", { pop: "events" }],
+          ["pf", "💼", cz ? sk("Moje portfolio") : "My portfolio", "brokeri pozice akcie hodnota", { tab: "dashboard" }],
+          ["perf", "📈", cz ? sk("Výkonnost portfolia") : "Performance", "vyvoj vykonnost graf mesic rok vyhled", { tab: "dashboard", sect: "perf" }],
+          ["mix", "🧩", cz ? sk("Rozložení a riziko") : "Allocation & risk", "sektory rozlozeni riziko zdravi meny diverzifikace", { tab: "dashboard", sect: "mix" }],
+          ["div", "💰", cz ? sk("Dividendy") : "Dividends", "dividendy prijem pasivni cil", { tab: "dashboard", sect: "div" }],
+          ["tax", "🧾", cz ? sk("Daně") : "Taxes", "dane danove priznani casovy test dan", { tab: "dashboard", sect: "tax" }],
+          ["upl", "📄", cz ? sk("Nahrát výpis od brokera") : "Upload statement", "vypis nahrat import broker pdf csv", { upload: true }],
+          ["trades", "🔁", cz ? sk("Obchody") : "Trades", "obchody nakupy prodeje denik journal", { tab: "trades" }],
+          ["heat", "🗺️", cz ? sk("Mapa trhu") : "Market map", "trh mapa heatmapa", { tab: "heat" }],
+          ["sectors", "📊", cz ? sk("Sektory dnes") : "Sectors today", "sektory trh temata", { tab: "sectors" }],
+          ["crypto", "🪙", cz ? sk("Krypto") : "Crypto", "krypto bitcoin btc eth", { tab: "crypto" }],
+          ["smart", "🐳", cz ? sk("Chytré peníze") : "Smart money", "chytre penize investori insideri buffett", { tab: "smart" }],
+          ["dcf", "🧮", cz ? sk("Odhad hodnoty") : "Fair value", "ferova cena odhad hodnoty dcf valuace", { tab: "dcf" }],
+          ["an", "📑", cz ? sk("Analýzy") : "Analyses", "analyzy rozbor ai", { tab: "analyses" }],
+          ["calc", "🧮", cz ? sk("Kalkulačka složeného úročení") : "Compound calculator", "kalkulacka uroceni slozene sporeni", { tab: "calc" }],
+          ["comm", "👥", cz ? sk("Komunita") : "Community", "komunita chat diskuze", { tab: "community" }],
+          ["prem", "👑", "Premium", "premium predplatne platba", { premium: true }],
+          ["sup", "💬", cz ? sk("Napsat podpoře") : "Contact support", "podpora pomoc kontakt", { support: true }],
+          ["about", "ℹ️", cz ? sk("O aplikaci") : "About", "o aplikaci informace", { tab: "about" }],
+        ].map(([id, icon, label, words, go]) => ({ id, icon, label, words, go }))} />}
       {!focusOn && curGroup && <nav className="subtabs" aria-label={t.tabs[curGroup]}>
         {TAB_GROUPS[curGroup].map((k) => (
           <button key={k} className={`subtab${tab === k ? " on" : ""}`} onClick={() => goTab(k)}>{t.tabs[k]}</button>

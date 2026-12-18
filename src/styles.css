@@ -3271,3 +3271,22 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .subtab:hover { color: var(--text); background: rgba(255,255,255,.06); }
 .subtab.on { color: var(--text); border-color: rgba(195,140,255,.55); background: rgba(107,43,255,.22); }
 @media (max-width: 760px) { .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .subtab { flex: 0 0 auto; } }
+
+/* 🔍 search across the app */
+.tabs2 .tab-search { margin-left: auto; }
+.gs-back { align-items: flex-start; }
+.gs { width: min(640px, calc(100vw - 32px)); margin-top: 9vh; padding: 14px; box-sizing: border-box; }
+.gs-box { display: flex; align-items: center; gap: 10px; border: 1px solid rgba(195,140,255,.45); border-radius: 12px; padding: 4px 6px 4px 12px; background: rgba(255,255,255,.04); }
+.gs-box input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 16px; padding: 10px 0; outline: none; }
+.gs-hint { margin: 12px 4px 4px; }
+.gs-res { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; max-height: 60vh; overflow-y: auto; }
+.gs-item { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; }
+.gs-item.on { background: rgba(107,43,255,.22); }
+.gs-ic { width: 24px; text-align: center; flex: none; }
+.gs-main { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; overflow: hidden; }
+.gs-name { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.gs-sect { font-weight: 600; }
+.gs-tag { flex: none; font-size: 12px; color: var(--muted); }
+.gs-none { padding: 12px 6px; }
+.gs-foot { margin: 10px 4px 0; }
+@media (max-width: 760px) { .gs { margin-top: 12px; } .tab-search-l { display: none; } .gs-foot { display: none; } }
