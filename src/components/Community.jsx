@@ -69,6 +69,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   const [missingDb, setMissingDb] = useState(false);
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const warnedRef = useRef(false);
   const [reacts, setReacts] = useState([]); // [{ message_id, user_id, emoji }]
   const [noReact, setNoReact] = useState(false); // reactions table not created yet → hide reactions
   const [pickFor, setPickFor] = useState(null); // message id whose reaction bar is open
@@ -146,6 +147,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
       const row = { holdings, perf_pct: round1(perf?.mine), spx_pct: round1(perf?.spx), avatar: avJson(avatar), updated_at: new Date().toISOString() };
       const { error } = await sb.from("community_profiles").update(row).eq("user_id", user.id);
       if (!error) { setMe((m) => ({ ...m, ...row })); setProfiles((p) => ({ ...p, [user.id]: { ...p[user.id], ...row } })); }
+      else if (!warnedRef.current) { warnedRef.current = true; toast?.((cz ? sk("Sdílené portfolio se nepodařilo uložit: ") : "Shared portfolio not saved: ") + String(error.message || "").slice(0, 120)); }
     }, 2500);
     return () => clearTimeout(t);
   }, [sb, me?.share, holdingsKey, avatar]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -238,7 +240,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     </section>
   );
 
-  const shared = Object.values(profiles).filter((p) => p.share && Array.isArray(p.holdings) && p.holdings.length)
+  const shared = Object.values(profiles).map((p) => (p.user_id === user.id && p.share && holdings.length ? { ...p, holdings, perf_pct: round1(perf?.mine) ?? p.perf_pct, spx_pct: round1(perf?.spx) ?? p.spx_pct } : p)).filter((p) => p.share && Array.isArray(p.holdings) && p.holdings.length)
     .sort((a, b) => (a.user_id === user.id ? -1 : b.user_id === user.id ? 1 : String(b.updated_at).localeCompare(String(a.updated_at))));
 
   return (
