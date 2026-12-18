@@ -7,6 +7,7 @@ import { TargetLine, TargetDialog } from "./TargetPrice.jsx";
 import { brokerById } from "../brokers/index.js";
 import { fmtNum, parseNum } from "../lib/format.js";
 import TickerLogo from "./TickerLogo.jsx";
+import { assetKind, KIND_ORDER } from "../lib/assetKind.js";
 import { WATCH_MARKETS, MAG7, EXCHANGES, exchangeForSymbol, exchangeStatus } from "../data/markets.js";
 import { buildOverview } from "../lib/portfolio.js";
 import { fmtSignedMoney } from "../lib/format.js";
@@ -241,6 +242,14 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
   const preOn = Object.keys(extDayBy).length > 0;
   const extDay = Object.values(extDayBy).reduce((a, b) => a + b, 0);
   const extDayPct = total?.value > 0 ? (extDay / total.value) * 100 : NaN;
+  // what each holding is: stock / ETF / crypto / commodity (same rules as the portfolio summary)
+  const kindBy = {};
+  for (const r of overview?.rows || []) if (!kindBy[r.ticker]) kindBy[r.ticker] = assetKind(r);
+  const kindN = { stock: 0, etf: 0, crypto: 0, commodities: 0, cfd: 0, option: 0 };
+  for (const tk of heldSet) kindN[kindBy[tk] || "stock"]++;
+  const kindLabel = (k, n) => lang === "en"
+    ? { stock: `📈 Stocks (${n})`, etf: `🧺 ETFs (${n})`, crypto: `🪙 Crypto (${n})`, commodities: `🥇 Commodities (${n})`, cfd: `⚡ Leverage / CFD (${n}) – not owned, borrowed money`, option: `🎯 Options (${n}) – contracts, not shares` }[k]
+    : { stock: sk`📈 Akcie (${n})`, etf: sk`🧺 ETF fondy (${n})`, crypto: sk`🪙 Krypto (${n})`, commodities: sk`🥇 Komodity a kovy (${n})`, cfd: sk`⚡ Na páku / CFD (${n}) – nevlastníte, obchod s pákou`, option: sk`🎯 Opce (${n}) – kontrakty, ne nakoupené akcie` }[k];
   const plbOk = list === "mine" && heldSet.size > 0 && !!overview; // "Z čeho je můj zisk" only in Moje akcie
   const sizeSum = Object.values(sizeBy).reduce((a, b) => a + b, 0);
   const cols = list === "mine" && heldSet.size > 0; // desktop table columns: value · gain/loss · weight
@@ -295,6 +304,9 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
     });
     rowsView = [...fixedTop, ...rowsView]; // markets always stay on top
   }
+  // Moje akcie: stocks, ETFs, crypto and commodities in their own groups (each keeps the chosen order)
+  const grouped = list === "mine" && !editOrder && KIND_ORDER.filter((k) => kindN[k] > 0).length > 1;
+  if (grouped) rowsView = [...rowsView].sort((a, b) => KIND_ORDER.indexOf(kindBy[a.ticker] || "stock") - KIND_ORDER.indexOf(kindBy[b.ticker] || "stock"));
 
   const closures = upcomingClosures(EXCHANGES, 3);
   const when = (c) => {
@@ -394,7 +406,7 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
           return [
             ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length)],
             ["hot", ICON_FLAME, "Hot", nStocks(hotL.length)],
-            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), nStocks(heldSet.size)],
+            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), kindN.etf + kindN.crypto + kindN.commodities + kindN.cfd + kindN.option ? [kindN.stock && nStocks(kindN.stock), kindN.etf && `${kindN.etf} ETF`, kindN.crypto && (lang === "en" ? `${kindN.crypto} crypto` : sk`${kindN.crypto} krypto`), kindN.commodities && (lang === "en" ? `${kindN.commodities} commod.` : sk`${kindN.commodities} komod.`), kindN.cfd && `${kindN.cfd} CFD`, kindN.option && (lang === "en" ? `${kindN.option} options` : sk`${kindN.option} opce`)].filter(Boolean).join(" · ") : nStocks(heldSet.size)],
             ...(dayPanel ? [["day", <span key="i" style={{ fontSize: 26 }}>📰</span>, lang === "en" ? "Today" : sk("Přehled dne"), lang === "en" ? "briefing · news · signals" : sk("briefing · zprávy · signály")]] : []),
           ].map(([k, ic, l, sub]) => {
             const open = list === k && !shut;
@@ -467,14 +479,17 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
             </div>
           )}
           <ul className={`wl3-list ${editing2 ? "editing" : ""} ${cols ? "with-cols" : "with-tbl"}`} ref={listRef}>
-            {rowsView.map((it) => {
+            {rowsView.map((it, ri) => {
+              const kk = kindBy[it.ticker] || "stock";
+              const gHead = grouped && (ri === 0 || (kindBy[rowsView[ri - 1].ticker] || "stock") !== kk)
+                ? <li key={"g-" + kk} className="wl3-grp">{kindLabel(kk, kindN[kk])}</li> : null;
               const lvl = buyLevels[it.ticker];
               const inZone = Number.isFinite(lvl) && Number.isFinite(it.price) && it.price <= lvl;
               const dist = Number.isFinite(lvl) && Number.isFinite(it.price) ? (lvl / it.price - 1) * 100 : NaN;
               // price is above the buy level but within 1 % of it
               const nearZone = !inZone && Number.isFinite(dist) && dist > -1;
               const above = Number.isFinite(lvl) && Number.isFinite(it.price) ? (it.price / lvl - 1) * 100 : NaN;
-              return (
+              return [gHead,
                 <li key={it.ticker} data-tk={it.ticker}
                   onPointerDown={(e) => onRowDown(e, it.ticker)} onPointerMove={onRowMove} onPointerUp={cancelPress} onPointerCancel={cancelPress}
                   onContextMenu={(e) => { if (canLiveDrag || liveDrag) e.preventDefault(); }}
@@ -573,8 +588,8 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                     />
                   </div>
                   )}
-                </li>
-              );
+                </li>,
+              ];
             })}
           </ul>
           {tgtEdit && <TargetDialog ticker={tgtEdit.ticker} price={tgtEdit.price} ccy={tgtEdit.q?.currency || ""} value={targets[tgtEdit.ticker]} onSave={(v) => setTarget(tgtEdit.ticker, v)} onClose={() => setTgtEdit(null)} lang={lang} />}

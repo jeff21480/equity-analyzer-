@@ -3297,3 +3297,5 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .dd-bt { display: inline-block; min-width: 40px; margin-right: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wl3-today.wl3-past { opacity: .6; }
 .wl3-today.wl3-pre { border-color: rgba(245,158,11,.45); }
+.wl3-list li.wl3-grp { list-style: none; display: block; padding: 14px 8px 6px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em; border-bottom: 1px solid var(--line2); cursor: default; }
+.wl3-list li.wl3-grp:first-child { padding-top: 4px; }

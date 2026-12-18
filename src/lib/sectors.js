@@ -161,9 +161,15 @@ export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   if (overrides[t]) return overrides[t];
   const b = baseTicker(t);
   if (overrides[b]) return overrides[b];
+  const cat = String(category).toUpperCase();
+  // XTB CFD categories: CRT = crypto, CMD = commodities
+  if (["COMMODITY", "COMMODITIES", "CMD"].includes(cat) || /^X(AU|AG|PT|PD)\//.test(t)) return "commodities";
+  if (["CRYPTO", "CRT", "CRYPTOCURRENCY"].includes(cat)) return "crypto";
   if (MAP[b]) return MAP[b];
-  if (String(category).toLowerCase() === "commodity" || /^X(AU|AG|PT|PD)\//.test(t)) return "commodities";
-  if (String(category).toLowerCase() === "crypto") return "crypto";
+  const plain = !["STC", "STOCK", "ETF", "FUND"].includes(cat); // a real share / fund named like a metal stays what it is
+  if (plain && /^(GOLD|SILVER|PLATINUM|PALLADIUM|OIL|OIL\.WTI|BRENT|NATGAS|COPPER|WHEAT|CORN|SOYBEAN|COFFEE|COCOA|SUGAR|COTTON)$/.test(b)) return "commodities";
+  if (plain && (/^(BITCOIN|ETHEREUM|RIPPLE|LITECOIN|DOGECOIN|CARDANO|SOLANA|POLKADOT|CHAINLINK|STELLAR|TRON|AVALANCHE|BITCOINCASH)$/.test(b) || /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|POL|ATOM|UNI|BCH)[-/]?(USDT?|USD|EUR)$/.test(t))) return "crypto";
+  if (cat === "ETC" && /gold|silver|platin|palladi|commodit|zlat|stříbr|oil|ropa/i.test(String(name))) return "commodities";
   if (["ETF", "ETC", "FUND"].includes(String(category).toUpperCase())) return "etf";
   if (FUND_RE.test(String(name))) return "etf";
   for (const [re, sec] of NAME_RULES) if (re.test(String(name))) return sec;
