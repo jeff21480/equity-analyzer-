@@ -3264,3 +3264,10 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .pfb-tiles.focus:not(:has(.on)) { display: none; }
 .an-only { margin-top: 0; grid-template-columns: minmax(0, 1fr); }
 .pfb-tiles.focus .pfb-sect .pfb-sub { flex: 1 1 100%; }
+
+/* second row of pills under Trh / Nástroje */
+.subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+.subtab { all: unset; cursor: pointer; padding: 6px 13px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line2); background: rgba(255,255,255,.03); }
+.subtab:hover { color: var(--text); background: rgba(255,255,255,.06); }
+.subtab.on { color: var(--text); border-color: rgba(195,140,255,.55); background: rgba(107,43,255,.22); }
+@media (max-width: 760px) { .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .subtab { flex: 0 0 auto; } }

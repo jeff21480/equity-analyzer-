@@ -5,7 +5,7 @@ import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } fro
 import { sk } from "../lib/tr.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore, onAbout }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -77,6 +77,7 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           {syncLabel && <div className={`small sync-txt sync-${syncState}`} style={{ marginTop: 6 }}>{syncLabel}</div>}
           {onPremium && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onPremium(); }}>👑 Premium <span className="muted tiny">{cz ? sk("· teď zdarma") : "· free now"}</span></button>}
           {onFeedback && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onFeedback(); }}>💡 {cz ? sk("Co se mi líbí / nelíbí") : "Give feedback"}</button>}
+          {onAbout && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onAbout(); }}>ℹ️ {cz ? sk("O aplikaci") : "About the app"}</button>}
           {onInvite && <button className="btn small invite-acc-btn" onClick={() => { setOpen(false); onInvite(); }}>🎁 {cz ? sk("Pozvat kamaráda") : "Invite a friend"}</button>}
           {onBackup && (
             <div className="backup-row">

@@ -106,7 +106,7 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
-const TA_KEYS = ["upload", "morning", "events", "sectors", "bell", "data", "account"];
+const TA_KEYS = ["upload", "morning", "events", "bell", "data", "account"];
 const OPEN_TABS = ["home", "about"]; // guests: only a preview of the main page (+ legal info)
 
 export default function App() {
@@ -879,7 +879,10 @@ export default function App() {
     navRef.current.querySelector(".tab.active")?.scrollIntoView({ inline: "center", block: "nearest" });
   }));
 
+  const [lastSub, setLastSub] = useState({}); // last opened page inside Trh / Nástroje
   function goTab(k) {
+    if (k === "market" || k === "tools") k = { market: "heat", tools: "dcf" }[k];
+    { const g = ["heat", "sectors", "crypto", "smart"].includes(k) ? "market" : ["dcf", "analyses", "calc"].includes(k) ? "tools" : null; if (g) setLastSub((m) => ({ ...m, [g]: k })); }
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
     if (k === "watchlist") k = "home"; // the main list is the watchlist now
     if (k === "news") { setTab("home"); setOpenBroker(null); setDayOpenReq((n) => n + 1); toContent("home"); return; } // news live in "Přehled dne"
@@ -1148,7 +1151,12 @@ export default function App() {
             </div>
           );
         }) : null;
-  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "community", "smart", "analyses", "dcf", "calc", "about"];
+  // 6 main tabs; "Trh" and "Nástroje" group several pages under a second row of pills
+  const TAB_GROUPS = { market: ["heat", "sectors", "crypto", "smart"], tools: ["dcf", "analyses", "calc"] };
+  const navItems = ["home", "dashboard", "trades", "market", "tools", "community"];
+  const groupOf = (k) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(k)) || null;
+  const curGroup = groupOf(tab);
+  const tabs = ["home", "dashboard", "trades", ...TAB_GROUPS.market, ...TAB_GROUPS.tools, "community"]; // swipe order
 
   // phone: swipe left/right anywhere on the content to move to the next/previous tab
   const swipeRef = useRef(null);
@@ -1214,7 +1222,7 @@ export default function App() {
           </div>
           {/* language + my account: always visible in the top right corner */}
           <div className="tb-right">
-          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} /></div>}
+          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} onAbout={() => goTab("about")} /></div>}
           <div className="seg tb-lang" aria-label={t.langLabel}>
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
@@ -1242,10 +1250,6 @@ export default function App() {
               if (topPop !== "events") { setEarnNewShown(new Set(earnNewKeys)); if (earnNewKeys.length) setEarnSeen([...earnKeys, ...earnSeen.filter((k) => !earnKeys.includes(k))].slice(0, 200)); }
               setTopPop((v) => (v === "events" ? null : "events"));
             }} title={earnNewKeys.length ? (lang === "en" ? "New quarterly results" : sk("Nové kvartální výsledky")) : undefined}>📅 <span className="mc-pill-l">{lang === "en" ? "Events" : sk("Události")}</span>{earnNewKeys.length > 0 && <span className="ev-dot">{earnNewKeys.length}</span>}</button>
-          </div>
-          <div className={`ta-group ta-sectors${taEdit ? " ta-editing" : ""}`} {...ta("sectors")}>{taArrows("sectors")}
-            <span className="ta-label">{lang === "en" ? "Sectors" : sk("Sektory")}</span>
-            <button className={`mc-pill${topPop === "sectors" ? " on" : ""}`} aria-expanded={topPop === "sectors"} onClick={() => setTopPop((v) => (v === "sectors" ? null : "sectors"))}>📊 <span className="mc-pill-l">{lang === "en" ? "Sectors today" : sk("Sektory dnes")}</span></button>
           </div>
           {topPop && (
             <div className="modal-backdrop" onClick={() => setTopPop(null)}>
@@ -1316,10 +1320,15 @@ export default function App() {
       )}
 
       {!focusOn && <nav className={`tabs2${tab === "home" ? " attached" : ""}`} ref={navRef}>
-        {tabs.map((k) => (
-          <button key={k} className={`tab ${tab === k ? "active" : ""} ${isLocked(k) ? "locked" : ""}`} onClick={() => goTab(k)} title={isLocked(k) ? (cz ? sk("Po registraci zdarma") : "Free after sign-up") : undefined}>
-            {isLocked(k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}{k === "community" && chatNew.length > 0 && tab !== "community" && <span className="tab-badge">{chatNew.length > 9 ? "9+" : chatNew.length}</span>}
+        {navItems.map((k) => (
+          <button key={k} className={`tab ${tab === k || curGroup === k ? "active" : ""} ${isLocked(TAB_GROUPS[k]?.[0] || k) ? "locked" : ""}`} onClick={() => goTab(TAB_GROUPS[k] ? (curGroup === k ? tab : lastSub[k] || TAB_GROUPS[k][0]) : k)} title={isLocked(k) ? (cz ? sk("Po registraci zdarma") : "Free after sign-up") : undefined}>
+            {isLocked(TAB_GROUPS[k]?.[0] || k) && <span className="tab-lock" aria-hidden="true">🔒</span>}{t.tabs[k]}{k === "community" && chatNew.length > 0 && tab !== "community" && <span className="tab-badge">{chatNew.length > 9 ? "9+" : chatNew.length}</span>}
           </button>
+        ))}
+      </nav>}
+      {!focusOn && curGroup && <nav className="subtabs" aria-label={t.tabs[curGroup]}>
+        {TAB_GROUPS[curGroup].map((k) => (
+          <button key={k} className={`subtab${tab === k ? " on" : ""}`} onClick={() => goTab(k)}>{t.tabs[k]}</button>
         ))}
       </nav>}
 
@@ -1442,6 +1451,7 @@ export default function App() {
             onLoadSaved={(it) => { setDcfPreset({ ...it }); goTab("dcf"); }}
           /></>}
         {tab === "analyses" && <Analyses list={analyses} setList={setAnalyses} setRemoved={setAnalysesRemoved} portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} displayCcy={baseCcy} lang={lang} />}
+        {tab === "sectors" && <SectorPerformance quotes={quotes} lang={lang} onOpen={openDetail} />}
         {tab === "heat" && <Heatmap lang={lang} t={t} onOpen={openDetail} />}
         {tab === "crypto" && <Crypto lang={lang} />}
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
@@ -1471,6 +1481,7 @@ export default function App() {
       )}
       <footer className="app-footer">
         <span className="muted tiny">Equity Analyzer · {t.footerNote}</span>
+        <button className="link-btn" onClick={() => goTab("about")}>ℹ️ {lang === "en" ? "About" : sk("O aplikaci")}</button>
         {authConfigured() && <button className="link-btn" onClick={() => setSupportOpen(true)}>💬 {lang === "en" ? "Contact support" : sk("Napsat podpoře")}</button>}
         <button className="link-btn" onClick={() => setLegal("terms")}>{lang === "en" ? "Terms of use" : sk("Podmínky použití")}</button>
         <button className="link-btn" onClick={() => setLegal("privacy")}>{lang === "en" ? "Privacy" : sk("Ochrana osobních údajů")}</button>
