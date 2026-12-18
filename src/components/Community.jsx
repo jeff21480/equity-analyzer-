@@ -10,6 +10,9 @@ import { sk } from "../lib/tr.js";
 // "Komunita": one common chat for logged-in users + portfolios that people chose to share.
 // A shared portfolio shows only stocks and their weight in % – never amounts or prices.
 
+const QUICK = ["👍", "❤️", "😂", "😮", "🚀", "📈", "📉", "🙏"];
+const EMOJIS = ["😀", "😂", "🤣", "😊", "😍", "😎", "🤔", "😮", "😢", "😡", "🙈", "🥳", "👍", "👎", "👏", "🙏", "💪", "🤝", "👀", "🔥", "🚀", "📈", "📉", "💰", "💸", "💎", "🐂", "🐻", "🎯", "✅", "❌", "⚠️", "❤️", "💔", "⭐", "🎉"];
+const sameR = (a, b) => a.message_id === b.message_id && a.user_id === b.user_id && a.emoji === b.emoji;
 const COLS = "user_id,nickname,avatar,share,holdings,perf_pct,spx_pct,updated_at";
 const parseAv = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const avJson = (a) => { const s = a ? JSON.stringify(a) : null; return s && s.length <= 30000 ? s : null; };
@@ -65,6 +68,11 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
   const [openPf, setOpenPf] = useState(null);
   const [missingDb, setMissingDb] = useState(false);
   const endRef = useRef(null);
+  const inputRef = useRef(null);
+  const [reacts, setReacts] = useState([]); // [{ message_id, user_id, emoji }]
+  const [noReact, setNoReact] = useState(false); // reactions table not created yet → hide reactions
+  const [pickFor, setPickFor] = useState(null); // message id whose reaction bar is open
+  const [emojiOpen, setEmojiOpen] = useState(false);
 
   const holdings = useMemo(() => myHoldings(portfolio, quotes, baseCcy), [portfolio, quotes, baseCcy]);
   // this year's performance (since 1 January) vs the S&P 500 – needs last year's closing prices
@@ -104,9 +112,17 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
       setProfiles(map);
       setMe(map[user.id] || null);
       setMsgs((ms || []).reverse());
+      const ids = (ms || []).map((m) => m.id);
+      if (ids.length) {
+        const { data: rs, error: e2 } = await client.from("chat_reactions").select("message_id,user_id,emoji").in("message_id", ids);
+        if (!alive) return;
+        if (e2) setNoReact(true); else setReacts(rs || []);
+      }
       channel = client.channel("ea-chat")
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, ({ new: m }) => setMsgs((x) => (x.some((y) => y.id === m.id) ? x : [...x, m].slice(-300))))
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages" }, ({ old }) => setMsgs((x) => x.filter((y) => y.id !== old.id)))
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_reactions" }, ({ new: r }) => setReacts((x) => (x.some((y) => sameR(y, r)) ? x : [...x, r])))
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_reactions" }, ({ old }) => setReacts((x) => x.filter((y) => !sameR(y, old))))
         .subscribe();
     })();
     return () => { alive = false; if (channel && client) client.removeChannel(channel); };
@@ -162,6 +178,31 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
     const { data, error } = await sb.from("chat_messages").insert({ user_id: user.id, body: body.slice(0, 1000) }).select().single();
     if (error) { setText(body); toast?.(/Moc zpráv/.test(error.message) ? error.message : (cz ? sk("Zprávu se nepodařilo odeslat") : "Message not sent")); return; }
     setMsgs((x) => (x.some((y) => y.id === data.id) ? x : [...x, data]));
+  }
+
+  async function react(m, emoji) {
+    setPickFor(null);
+    if (!sb || noReact) return;
+    const r = { message_id: m.id, user_id: user.id, emoji };
+    const had = reacts.some((y) => sameR(y, r));
+    setReacts((x) => (had ? x.filter((y) => !sameR(y, r)) : [...x, r])); // show it at once
+    const { error } = had
+      ? await sb.from("chat_reactions").delete().match(r)
+      : await sb.from("chat_reactions").insert(r);
+    if (error) {
+      setReacts((x) => (had ? [...x, r] : x.filter((y) => !sameR(y, r))));
+      if (/does not exist|schema cache|relation/i.test(error.message)) setNoReact(true);
+      else toast?.(cz ? sk("Reakci se nepodařilo uložit") : "Reaction not saved");
+    }
+  }
+
+  function addEmoji(em) {
+    const el = inputRef.current;
+    const a = el?.selectionStart ?? text.length, b = el?.selectionEnd ?? text.length;
+    const next = (text.slice(0, a) + em + text.slice(b)).slice(0, 1000);
+    setText(next);
+    setEmojiOpen(false);
+    requestAnimationFrame(() => { try { el?.focus(); el?.setSelectionRange(a + em.length, a + em.length); } catch { /* ignore */ } });
   }
 
   async function remove(m) {
@@ -227,6 +268,25 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
                     {!cont && !mine && <div className="cm-who">{p.nickname || "…"}</div>}
                     <div className="cm-text"><Body text={m.body} onTicker={openTicker} /></div>
                     <div className="cm-meta">{timeLabel(m.created_at, lang)}{(mine || isAdmin) && <button className="cm-del" onClick={() => remove(m)} aria-label={cz ? sk("Smazat") : "Delete"}>✕</button>}</div>
+                    {!noReact && (() => {
+                      const mine2 = reacts.filter((r) => r.message_id === m.id);
+                      const counts = [];
+                      for (const r of mine2) { const c = counts.find((x) => x.e === r.emoji); if (c) { c.n++; if (r.user_id === user.id) c.me = true; } else counts.push({ e: r.emoji, n: 1, me: r.user_id === user.id, who: [] }); }
+                      for (const r of mine2) counts.find((x) => x.e === r.emoji).who.push(profiles[r.user_id]?.nickname || "…");
+                      return (
+                        <div className="cm-reacts">
+                          {counts.map((c) => (
+                            <button key={c.e} type="button" className={`cm-react${c.me ? " me" : ""}`} onClick={() => react(m, c.e)} title={c.who.join(", ")}>{c.e} <span>{c.n}</span></button>
+                          ))}
+                          <button type="button" className="cm-react-add" onClick={() => setPickFor(pickFor === m.id ? null : m.id)} title={cz ? sk("Reagovat") : "React"} aria-label={cz ? sk("Reagovat") : "React"}>{counts.length ? "＋" : "🙂＋"}</button>
+                          {pickFor === m.id && (
+                            <div className="cm-react-bar">
+                              {QUICK.map((e) => <button key={e} type="button" onClick={() => react(m, e)}>{e}</button>)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -234,7 +294,13 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
             <div ref={endRef} />
           </div>
           <form className="cm-send" onSubmit={send}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={cz ? sk("Napiš zprávu… ($TICKER = odkaz)") : "Write a message… ($TICKER = link)"} maxLength={1000} />
+            {emojiOpen && (
+              <div className="cm-emoji-pop">
+                {EMOJIS.map((e) => <button key={e} type="button" onClick={() => addEmoji(e)}>{e}</button>)}
+              </div>
+            )}
+            <button type="button" className="mic-btn cm-emo-btn" onClick={() => setEmojiOpen((v) => !v)} title={cz ? sk("Smajlíky") : "Emoji"} aria-label={cz ? sk("Smajlíky") : "Emoji"}>😊</button>
+            <input ref={inputRef} onFocus={() => setPickFor(null)} value={text} onChange={(e) => setText(e.target.value)} placeholder={cz ? sk("Napiš zprávu… ($TICKER = odkaz)") : "Write a message… ($TICKER = link)"} maxLength={1000} />
             <MicButton lang={lang} value={text} onChange={(v) => setText(v.slice(0, 1000))} />
             <button className="btn primary" type="submit" disabled={!text.trim()}>➤</button>
           </form>

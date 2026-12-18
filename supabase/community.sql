@@ -77,3 +77,5 @@ create trigger chat_rate_limit before insert on public.chat_messages for each ro
 do $$ begin
   alter publication supabase_realtime add table public.chat_messages;
 exception when duplicate_object then null; end $$;
+
+-- 4) Reactions on messages → see chat-reactions.sql

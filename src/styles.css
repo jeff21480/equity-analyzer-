@@ -3316,3 +3316,19 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .mic-btn:hover { background: rgba(255,255,255,.1); }
 .mic-btn.on { background: rgba(244,63,94,.22); border-color: rgba(244,63,94,.6); animation: mic-pulse 1.2s ease-in-out infinite; }
 @keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(244,63,94,.45); } 50% { box-shadow: 0 0 0 8px rgba(244,63,94,0); } }
+/* 😊 emoji + reactions in Komunita */
+.cm-send { position: sticky; }
+.cm-emoji-pop { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 30; display: grid; grid-template-columns: repeat(9, 38px); gap: 2px; padding: 8px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line2); box-shadow: 0 10px 30px rgba(0,0,0,.45); max-width: calc(100vw - 32px); }
+.cm-emoji-pop button, .cm-react-bar button { all: unset; cursor: pointer; font-size: 22px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
+.cm-emoji-pop button:hover, .cm-react-bar button:hover { background: rgba(255,255,255,.1); }
+.cm-reacts { position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.cm-msg.mine .cm-reacts { justify-content: flex-end; }
+.cm-react { all: unset; cursor: pointer; font-size: 13px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid transparent; }
+.cm-react span { font-size: 12px; color: var(--muted); }
+.cm-react.me { border-color: rgba(124,196,255,.7); background: rgba(124,196,255,.16); }
+.cm-react-add { all: unset; cursor: pointer; font-size: 12px; padding: 1px 6px; border-radius: 999px; color: var(--muted); opacity: .45; }
+.cm-msg:hover .cm-react-add, .cm-react-add:focus-visible { opacity: 1; background: rgba(255,255,255,.08); }
+@media (hover: none) { .cm-react-add { opacity: .7; } }
+.cm-react-bar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 14px; margin-top: 2px; background: var(--surface2); border: 1px solid var(--line2); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.cm-msg.mine .cm-react-bar { justify-content: flex-end; }
+@media (max-width: 420px) { .cm-emoji-pop { grid-template-columns: repeat(7, 38px); } .cm-react-bar button { width: 32px; height: 34px; font-size: 19px; } }
