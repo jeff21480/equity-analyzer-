@@ -232,6 +232,15 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
     if (Number.isFinite(r.plAcc)) plBy[r.ticker] = (plBy[r.ticker] || 0) + r.plAcc;
     if (Number.isFinite(r.valueAcc)) sizeBy[r.ticker] = (sizeBy[r.ticker] || 0) + r.valueAcc;
   }
+  // before the US open: the "day" numbers are yesterday's → pre-market move per stock in the base currency
+  const extDayBy = {};
+  for (const r of overview?.rows || []) {
+    const x = quotes[quoteSymbol(r)]?.ext;
+    if (x?.session === "pre" && Number.isFinite(x.changePct) && Number.isFinite(r.valueAcc)) extDayBy[r.ticker] = (extDayBy[r.ticker] || 0) + r.valueAcc * (x.changePct / 100);
+  }
+  const preOn = Object.keys(extDayBy).length > 0;
+  const extDay = Object.values(extDayBy).reduce((a, b) => a + b, 0);
+  const extDayPct = total?.value > 0 ? (extDay / total.value) * 100 : NaN;
   const plbOk = list === "mine" && heldSet.size > 0 && !!overview; // "Z čeho je můj zisk" only in Moje akcie
   const sizeSum = Object.values(sizeBy).reduce((a, b) => a + b, 0);
   const cols = list === "mine" && heldSet.size > 0; // desktop table columns: value · gain/loss · weight
@@ -327,7 +336,8 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
           <div className="wl3-total">
             <b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
             <span>{lang === "en" ? "Gain:" : sk("Zisk:")} <em className={tone(total.pl)}>{fmtSignedMoney(total.pl, baseCcy, lang, 0)}{Number.isFinite(total.plPct) ? ` (${fmtPct(total.plPct, lang)})` : ""}</em></span>
-            <span className={`wl3-today ${tone(total.day)}`}>{lang === "en" ? "Today" : sk("Dnes")} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
+            {preOn && <span className={`wl3-today wl3-pre ${tone(extDay)}`} title={lang === "en" ? "Estimate from pre-market prices of US stocks" : sk("Odhad podle předburzovních cen amerických akcií")}>🌅 {lang === "en" ? "Pre-market" : sk("Před otevřením")} {Number.isFinite(extDayPct) ? `${extDayPct > 0 ? "▲" : extDayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(extDayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(extDay, baseCcy, lang, 0)}</small></span>}
+            <span className={`wl3-today ${tone(total.day)}${preOn ? " wl3-past" : ""}`}>{preOn ? (lang === "en" ? "Yesterday" : sk("Včera")) : lang === "en" ? "Today" : sk("Dnes")} {Number.isFinite(total.dayPct) ? `${total.dayPct > 0 ? "▲" : total.dayPct < 0 ? "▼" : ""} ${fmtPct(Math.abs(total.dayPct), lang, 2, false)}` : "—"} <small>· {fmtSignedMoney(total.day, baseCcy, lang, 0)}</small></span>
             {ccySwitch}
           </div>
           </>
@@ -447,7 +457,7 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
           {cols && !editing2 && (
             <div className="wl3-head" aria-hidden="true">
               <span /><span>{lang === "en" ? "Stock" : sk("Akcie")}</span><span>{lang === "en" ? "Price" : sk("Cena")}</span>
-              <span className="wl3-cols"><span>{lang === "en" ? "Change" : sk("Změna")}</span><span>{lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
+              <span className="wl3-cols"><span>{preOn ? (lang === "en" ? "Yesterday" : sk("Včera")) : lang === "en" ? "Change" : sk("Změna")}</span><span>{preOn ? (lang === "en" ? "🌅 Pre-market" : sk("🌅 Před otevř.")) : lang === "en" ? "Today" : sk("Dnes")}</span><span>{lang === "en" ? "Value" : sk("Hodnota")}</span><span>{lang === "en" ? "Gain / loss" : sk("Zisk / ztráta")}</span><span>{lang === "en" ? "Weight" : sk("Podíl")}</span></span><span />
             </div>
           )}
           {tbl && !editing2 && (
@@ -523,7 +533,9 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                     return (
                       <div className="wl3-cols">
                         <span><em className={`wl3-dp ${it.day >= 0 ? "up" : "down"}`}>{Number.isFinite(it.day) ? `${it.day >= 0 ? "↑" : "↓"} ${it.day > 0 ? "+" : it.day < 0 ? "−" : ""}${fmtPct(Math.abs(it.day), lang, 2, false)}` : "—"}</em></span>
-                        <span className={`wl3-plc ${tone(dayBy[it.ticker])}`}>{Number.isFinite(dayBy[it.ticker]) ? fmtSignedMoney(dayBy[it.ticker], baseCcy, lang, 0) : "—"}</span>
+                        {preOn && Number.isFinite(extDayBy[it.ticker])
+                          ? <span className={`wl3-plc ${tone(extDayBy[it.ticker])}`} title={lang === "en" ? "Pre-market" : sk("Před otevřením")}>{fmtSignedMoney(extDayBy[it.ticker], baseCcy, lang, 0)}</span>
+                          : <span className={`wl3-plc ${tone(dayBy[it.ticker])}`}>{Number.isFinite(dayBy[it.ticker]) ? fmtSignedMoney(dayBy[it.ticker], baseCcy, lang, 0) : "—"}</span>}
                         <span className="wl3-val">{Number.isFinite(v) ? fmtMoney(v, baseCcy, lang, 0) : "—"}</span>
                         <span className={`wl3-plc ${tone(pl)}`}>{Number.isFinite(pl) ? fmtSignedMoney(pl, baseCcy, lang, 0) : "—"}{Number.isFinite(plPct) && <small className={`wl3-plp ${pl >= 0 ? "up" : "down"}`}>{pl >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(plPct), lang, 1, false)}</small>}</span>
                         <span className="wl3-wt">{Number.isFinite(v) && sizeSum > 0 ? fmtPct((v / sizeSum) * 100, lang, 1, false) : "—"}</span>
