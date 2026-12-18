@@ -243,6 +243,14 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
   const extDay = Object.values(extDayBy).reduce((a, b) => a + b, 0);
   const extDayPct = total?.value > 0 ? (extDay / total.value) * 100 : NaN;
   // what each holding is: stock / ETF / crypto / commodity (same rules as the portfolio summary)
+  // my average purchase price per share (all brokers together, same currency only)
+  const buyBy = {};
+  for (const r of overview?.rows || []) {
+    if (!(r.qty > 0) || !(r.avgPrice > 0)) continue;
+    const b = (buyBy[r.ticker] ||= { cost: 0, qty: 0, ccy: r.currency, mixed: false });
+    if (b.ccy !== r.currency) { b.mixed = true; continue; }
+    b.cost += r.avgPrice * r.qty; b.qty += r.qty;
+  }
   const kindBy = {};
   for (const r of overview?.rows || []) if (!kindBy[r.ticker]) kindBy[r.ticker] = assetKind(r);
   const kindN = { stock: 0, etf: 0, crypto: 0, commodities: 0, cfd: 0, option: 0 };
@@ -523,7 +531,13 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                   </div>
                   {list !== "mine" && <div className="wl3-spark"><MiniArea values={(history[it.symbol] || []).map((c) => c[3])} baseline={history[it.symbol]?.[0]?.[0]} width={110} height={34} /></div>}
                   <div className="wl3-price">
-                    <b>{it.q ? mm(it.price) : "—"}<small>{it.q?.currency || it.currency || ""}</small></b>
+                    <b>{it.q ? mm(it.price) : "—"}<small>{it.q?.currency || it.currency || ""}</small>
+                    {list === "mine" && it.held && buyBy[it.ticker]?.qty > 0 && (
+                      <span className={`wl3-buy ${Number.isFinite(it.price) && (it.q?.currency || buyBy[it.ticker].ccy) === buyBy[it.ticker].ccy ? (it.price >= buyBy[it.ticker].cost / buyBy[it.ticker].qty ? "up" : "down") : ""}`} title={lang === "en" ? "My average purchase price per share" : sk("Moje průměrná nákupní cena za kus")}>
+                        {lang === "en" ? "Bought" : sk("Nákup")} {mm(buyBy[it.ticker].cost / buyBy[it.ticker].qty)} {buyBy[it.ticker].ccy}
+                      </span>
+                    )}
+                    </b>
                     {Number.isFinite(it.q?.low) && Number.isFinite(it.q?.high)
                       ? <span className="wl3-mm"><span>Min: {mm(it.q.low)}</span><span>Max: {mm(it.q.high)}</span></span>
                       : <span className="wl3-mm"><span>{exchangeOf(it.symbol, it.q)}</span></span>}
