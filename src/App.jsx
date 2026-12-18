@@ -1259,6 +1259,7 @@ export default function App() {
                   <button className="wl-x" onClick={() => setTopPop(null)} aria-label="×">×</button>
                 </div>
                 <div>
+                {topPop === "events" && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => { setTopPop(null); openDetail(st, quotes[st.symbol] || quotes[st.ticker]); }} />}
                 {topPop === "sectors" ? <SectorPerformance quotes={quotes} lang={lang} onOpen={(...a) => { setTopPop(null); openDetail(...a); }} /> : <Watchlist section="events" earnNew={earnNewShown}
             onOpen={(...a) => { setTopPop(null); openDetail(...a); }}
             watchTickers={watchTickers}
@@ -1364,8 +1365,7 @@ export default function App() {
             {!isPlayApp() && <button className="btn small" onClick={() => setPremiumOpen(true)}>{lang === "en" ? "Extend" : sk("Prodloužit")}</button>}
           </section>
         )}
-        {tab === "home" && !homeFocus && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => document.querySelector(".an-taxrep")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700); }} />}
-        {tab === "home" && !homeFocus && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
+        {tab === "home" && !homeFocus && !guest && !demo && <TaxReminder portfolio={portfolio} lang={lang} onOpenTax={() => { goTab("dashboard"); setTimeout(() => setPfSect("tax"), 60); }} />}
         {tab === "home" && (
           <Home onFocus={setWlFocus} openDayReq={dayOpenReq} morningNews={premiumLocked ? null : morningToday} dayPanel={!guest ? <DayDigest morning={morningToday} locked={premiumLocked} user={user} portfolio={portfolio} watchTickers={watchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} buyLevels={buyLevels} lang={lang} onOpen={(...a) => openDetail(...a)} /> : null} baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
