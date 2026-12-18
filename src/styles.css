@@ -3311,3 +3311,8 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .wl3-fv.wl3-fv-m { white-space: nowrap; }
 @media (max-width: 760px) { .wl3-fvp { display: none; } .wl3-fv-m { display: block; } }
 .wl3-tkline { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
+/* 🎤 dictation */
+.mic-btn { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 18px; border: 1px solid var(--line2); background: rgba(255,255,255,.05); }
+.mic-btn:hover { background: rgba(255,255,255,.1); }
+.mic-btn.on { background: rgba(244,63,94,.22); border-color: rgba(244,63,94,.6); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(244,63,94,.45); } 50% { box-shadow: 0 0 0 8px rgba(244,63,94,0); } }

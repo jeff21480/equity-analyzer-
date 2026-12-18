@@ -4,6 +4,7 @@ import { buildOverview } from "../lib/portfolio.js";
 import { Avatar } from "./AvatarPicker.jsx";
 import { ytdVsSpx, loadYearHistory } from "../lib/benchmark.js";
 import { quoteSymbol } from "../data/provider.js";
+import MicButton from "./MicButton.jsx";
 import { sk } from "../lib/tr.js";
 
 // "Komunita": one common chat for logged-in users + portfolios that people chose to share.
@@ -234,6 +235,7 @@ export default function Community({ user, avatar, portfolio, quotes, baseCcy = "
           </div>
           <form className="cm-send" onSubmit={send}>
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder={cz ? sk("Napiš zprávu… ($TICKER = odkaz)") : "Write a message… ($TICKER = link)"} maxLength={1000} />
+            <MicButton lang={lang} value={text} onChange={(v) => setText(v.slice(0, 1000))} />
             <button className="btn primary" type="submit" disabled={!text.trim()}>➤</button>
           </form>
         </>
