@@ -9,11 +9,12 @@ import { getSupabase } from "../lib/supabase.js";
 
 const localDate = () => new Date().toLocaleDateString("en-CA");
 
-export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen, user, morningOff, locked = false }) {
+export default function MorningCard({ portfolio, quotes = {}, fundamentals = {}, lang, onOpen, user, morningOff, locked = false, onOpenDigest }) {
   const cz = lang !== "en";
   const forced = (() => { try { return new URLSearchParams(window.location.search).has("morning"); } catch { return false; } })();
   // a small button in the top bar; the news opens in a window (or straight away with ?morning=1 from the push)
-  const [open, setOpen] = useState(forced);
+  const [open, setOpen] = useState(forced && !onOpenDigest);
+  useEffect(() => { if (forced && onOpenDigest) onOpenDigest(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [days, setDays] = useState(null); // null = loading, [{ date, items }] newest first
   const [pick, setPick] = useState(0);
   const [news, setNews] = useState(null); // manual headlines: null, "busy", {}
@@ -49,9 +50,10 @@ export default function MorningCard({ portfolio, quotes = {}, fundamentals = {},
     return () => { alive = false; clearTimeout(slow); };
   }, [user]);
 
-  if (!held.length) return null;
+  if (!held.length && !onOpenDigest) return null;
 
-  const toggle = () => setOpen((o) => !o);
+  // the news now live in "Přehled dne" on the home screen → the button (and ?morning=1 from the push) opens it
+  const toggle = () => (onOpenDigest ? onOpenDigest() : setOpen((o) => !o));
   const today = localDate();
   const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString("en-CA");
   const f = (h) => fundamentals[h.symbol] || fundamentals[h.ticker] || {};

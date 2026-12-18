@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { getNews, quoteSymbol } from "../data/provider.js";
+import { getNews, getMarketNews, quoteSymbol } from "../data/provider.js";
 import { WATCH_MARKETS } from "../data/markets.js";
-import { getSupabase } from "../lib/supabase.js";
+import { pragueDay } from "../lib/useMorning.js";
 import { earnSummary } from "../lib/earnSummary.js";
 import { fmtPct, tone } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
@@ -10,7 +10,6 @@ import TickerLogo from "./TickerLogo.jsx";
 // "📰 Přehled dne" on the home screen: a short briefing of the day, news about my stocks (Czech titles,
 // good / bad tone) and signals for each of my stocks (fair price estimate, analysts, buy price, results).
 const L = (lang, cz, en) => (lang === "en" ? en : sk(cz));
-const pragueDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Prague" });
 const hhmm = (t, lang) => {
   const d = new Date(t);
   const today = d.toDateString() === new Date().toDateString();
@@ -18,7 +17,7 @@ const hhmm = (t, lang) => {
 };
 const pctTxt = (v, lang, d = 1) => (Number.isFinite(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtPct(Math.abs(v), lang, d, false)}`.replace(/ /g, "\u00a0") : "—");
 
-export default function DayDigest({ user, portfolio, watchTickers = [], quotes = {}, fundamentals = {}, saved = [], buyLevels = {}, lang, onOpen }) {
+export default function DayDigest({ morning = null, locked = false, user, portfolio, watchTickers = [], quotes = {}, fundamentals = {}, saved = [], buyLevels = {}, lang, onOpen }) {
   // my stocks: held first, then watched
   const stocks = useMemo(() => {
     const m = new Map();
@@ -50,24 +49,10 @@ export default function DayDigest({ user, portfolio, watchTickers = [], quotes =
     fetch(`/api/stats?rec=1&symbols=${encodeURIComponent(syms.join(","))}`).then((r) => (r.ok ? r.json() : null)).then((d) => alive && d?.rec && setRec(d.rec)).catch(() => {});
     return () => { alive = false; };
   }, [symKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the AI morning news (stored by the server in the user's push_subs rows under "morning:<date>")
-  const [morning, setMorning] = useState(null);
+  // the AI morning news (loaded once in the app, see lib/useMorning.js)
   useEffect(() => {
-    if (!user) { setMorning([]); return undefined; }
-    let alive = true;
-    getSupabase().then(async (sb) => {
-      if (!sb) { if (alive) setMorning([]); return; }
-      const { data } = await sb.from("push_subs").select("sent").eq("user_id", user.id);
-      let best = null;
-      for (const r of data || []) for (const [k, v] of Object.entries(r.sent || {})) {
-        if (!k.startsWith("morning:") || !Array.isArray(v?.items)) continue;
-        const date = k.slice(8);
-        if (!best || date > best.date || (date === best.date && v.items.length > best.items.length)) best = { date, items: v.items.slice(0, 5) };
-      }
-      if (alive) setMorning(best && best.date === pragueDay() ? best.items : []);
-    }).catch(() => alive && setMorning([]));
-    return () => { alive = false; };
-  }, [user]);
+    if (morning?.length && !locked) try { localStorage.setItem("ea_morning_read_v1", pragueDay()); } catch { /* private mode */ } // read → the top-bar badge goes off
+  }, [morning, locked]);
 
   // ---------- briefing ----------
   const day = (s) => { const q = quotes[s.symbol] || quotes[s.ticker]; return Number.isFinite(q?.changePct) ? q.changePct : Number.isFinite(q?.price) && q?.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN; };
@@ -93,10 +78,17 @@ export default function DayDigest({ user, portfolio, watchTickers = [], quotes =
     const sm = earnSummary(le);
     if (sm) brief.push({ ic: "📊", t: `${s.ticker} ${sm.q}: ${lang === "en" ? sm.head.replace(/^\S+\s/, "") : sk(sm.head).replace(/^\S+\s/, "")}. ${sm.text}`, s });
   }
-  for (const x of morning || []) brief.push({ ic: x.tone === "pos" ? "▲" : x.tone === "neg" ? "▼" : "•", cls: x.tone === "pos" ? "up" : x.tone === "neg" ? "down" : "", t: `${x.tk ? `${x.tk}: ` : ""}${x.s}`, url: x.url, s: x.tk ? byTicker.get(String(x.tk).toUpperCase()) : null });
+  for (const x of locked ? [] : morning || []) brief.push({ ic: x.tone === "pos" ? "▲" : x.tone === "neg" ? "▼" : "•", cls: x.tone === "pos" ? "up" : x.tone === "neg" ? "down" : "", t: `${x.tk ? `${x.tk}: ` : ""}${x.s}`, url: x.url, s: x.tk ? byTicker.get(String(x.tk).toUpperCase()) : null });
 
   // ---------- news ----------
   const [nf, setNf] = useState("all");
+  const [mNews, setMNews] = useState(null); // general market headlines, loaded when "Trh" is picked
+  useEffect(() => {
+    if (nf !== "market" || mNews) return undefined;
+    let alive = true;
+    getMarketNews().then((d) => alive && setMNews(d || [])).catch(() => alive && setMNews([]));
+    return () => { alive = false; };
+  }, [nf]); // eslint-disable-line react-hooks/exhaustive-deps
   const [nMore, setNMore] = useState(false);
   const items = useMemo(() => {
     const out = [], seen = new Set();
@@ -108,7 +100,8 @@ export default function DayDigest({ user, portfolio, watchTickers = [], quotes =
     }
     return out.sort((a, b) => b.time - a.time);
   }, [news, byTicker]);
-  const shownNews = items.filter((n) => nf === "all" || (nf === "held" && n.s.held) || (nf === "watch" && !n.s.held) || n.sentiment === nf);
+  const mItems = (mNews || []).map((n) => ({ ...n, s: null })).sort((a, b) => b.time - a.time);
+  const shownNews = nf === "market" ? mItems : items.filter((n) => nf === "all" || (nf === "held" && n.s.held) || (nf === "watch" && !n.s.held) || n.sentiment === nf);
   const nList = shownNews.slice(0, nMore ? 40 : 10);
 
   // ---------- signals ----------
@@ -154,24 +147,25 @@ export default function DayDigest({ user, portfolio, watchTickers = [], quotes =
             ))}
           </ul>
         ) : <p className="muted small">{L(lang, "Načítám…", "Loading…")}</p>}
-        {user && morning && !morning.length && <p className="muted tiny">{L(lang, "AI výběr nočních zpráv o vašich akciích přibude každý všední den po 7:00.", "AI picks of overnight news about your stocks arrive every weekday after 7:00.")}</p>}
+        {locked && <p className="muted tiny">🔒 {L(lang, "AI výběr nočních zpráv o vašich akciích je součástí Premium.", "AI picks of overnight news are part of Premium.")} <button className="dd-more" style={{ marginTop: 0 }} onClick={() => window.dispatchEvent(new Event("ea-premium"))}>👑 Premium</button></p>}
+        {!locked && user && morning && !morning.length && <p className="muted tiny">{L(lang, "AI výběr nočních zpráv o vašich akciích přibude každý všední den po 7:00.", "AI picks of overnight news about your stocks arrive every weekday after 7:00.")}</p>}
       </section>
 
       <section className="card dd-news">
         <div className="dd-h">
           <h3 className="card-title">📰 {L(lang, "Zprávy o mých akciích", "News about my stocks")}</h3>
           <div className="dd-chips">
-            {[["all", L(lang, "Vše", "All")], ["held", L(lang, "Portfolio", "Portfolio")], ["watch", "Watchlist"], ["pos", L(lang, "▲ Dobré", "▲ Good")], ["neg", L(lang, "▼ Špatné", "▼ Bad")]].map(([k, l]) => (
+            {[["all", L(lang, "Vše", "All")], ["held", L(lang, "Portfolio", "Portfolio")], ["watch", "Watchlist"], ["pos", L(lang, "▲ Dobré", "▲ Good")], ["neg", L(lang, "▼ Špatné", "▼ Bad")], ["market", L(lang, "🌍 Trh", "🌍 Market")]].map(([k, l]) => (
               <button key={k} className={nf === k ? "on" : ""} onClick={() => { setNf(k); setNMore(false); }}>{l}</button>
             ))}
           </div>
         </div>
-        {news === null ? <p className="muted small">{L(lang, "Načítám zprávy…", "Loading news…")}</p> : !nList.length ? <p className="muted small">{L(lang, "Žádné zprávy za posledních 7 dní.", "No news in the last 7 days.")}</p> : (
+        {(nf === "market" ? mNews === null : news === null) ? <p className="muted small">{L(lang, "Načítám zprávy…", "Loading news…")}</p> : !nList.length ? <p className="muted small">{L(lang, "Žádné zprávy za posledních 7 dní.", "No news in the last 7 days.")}</p> : (
           <ul className="dd-nl">
             {nList.map((n, i) => (
               <li key={i}>
                 <span className="dd-time">{hhmm(n.time, lang)}</span>
-                <button className="dd-pill" onClick={() => open(n.s)}>{n.s.ticker.replace(/\.[A-Z]+$/, "")}</button>
+                {n.s ? <button className="dd-pill" onClick={() => open(n.s)}>{n.s.ticker.replace(/\.[A-Z]+$/, "")}</button> : <span className="dd-pill dd-pill-m">{L(lang, "Trh", "Market")}</span>}
                 <span className={`dd-tone ${n.sentiment === "pos" ? "up" : n.sentiment === "neg" ? "down" : "muted"}`} title={n.sentiment === "pos" ? L(lang, "Dobrá zpráva", "Good news") : n.sentiment === "neg" ? L(lang, "Špatná zpráva", "Bad news") : ""}>{n.sentiment === "pos" ? "▲" : n.sentiment === "neg" ? "▼" : "•"}</span>
                 <a className="dd-hl" href={n.url} target="_blank" rel="noopener noreferrer">{lang !== "en" && n.cs ? n.cs : n.headline}</a>
               </li>

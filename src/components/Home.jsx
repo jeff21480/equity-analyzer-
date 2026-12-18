@@ -29,7 +29,7 @@ const ICON_CHART = (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16" stroke="currentColor" strokeWidth="1.8" opacity=".6" /><path d="M7 15l4-4 3 3 5-6" stroke="#22c58b" strokeWidth="2.2" /><path d="M15.5 8H19v3.5" stroke="#22c58b" strokeWidth="2.2" /></svg>
 );
 
-export default function Home({ onFocus, dayPanel, extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, ccySwitch, lang, t }) {
+export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = null, extraSectors, extraEvents, baseCcy = "CZK", sectorOverrides, portfolio, watchTickers, setWatchTickers, watchOrder = [], setWatchOrder, quotes, fundamentals, saved, onOpen: onOpenRaw, buyLevels = {}, setBuyLevel, targets = {}, setTarget, notes = {}, setNote, alerts = {}, setAlert, onValuate, pfHistory, ccySwitch, lang, t }) {
   const H = t.home;
   const onOpen = (...a) => { if (!editOrderRef.current && !suppressClick.current) onOpenRaw(...a); };
   const editOrderRef = useRef(null);
@@ -45,6 +45,7 @@ export default function Home({ onFocus, dayPanel, extraSectors, extraEvents, bas
   const [shut, setShut] = useState(true); // big tiles: every visit starts with only the tiles
   useEffect(() => { onFocus?.(!shut); }, [shut]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onFocus?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (openDayReq > 0 && dayPanel) { setList("day"); setShut(false); } }, [openDayReq]); // eslint-disable-line react-hooks/exhaustive-deps
   const [extra, setExtra] = useState(null); // "sectors" | "events" | null – small drawers above the list
   // tiny coin prices (FLOKI 0.00012) → significant digits instead of "0,000"
   const mm = (v) => Math.abs(v) > 0 && Math.abs(v) < 1
@@ -363,7 +364,16 @@ export default function Home({ onFocus, dayPanel, extraSectors, extraEvents, bas
                 <div><span className="wl3-pv-h down">↘ {lang === "en" ? "Falling" : sk("Klesají")}</span>{downs.length ? <ul className="wl3-pv">{downs.map(pRow)}</ul> : <span className="wl3-pv-more">—</span>}</div>
               </div>
             ) : null,
-            day: (
+            day: morningNews?.length ? (
+              <>
+                <span className="wl3-pv-h">☀️ {lang === "en" ? "This morning's news" : sk("Ranní zprávy")}</span>
+                <ul className="wl3-pv wl3-pv-news">
+                  {morningNews.slice(0, 5).map((x, i) => (
+                    <li key={i}><span className={`wl3-pv-t ${x.tone === "pos" ? "up" : x.tone === "neg" ? "down" : ""}`}>{x.tone === "pos" ? "▲" : x.tone === "neg" ? "▼" : "•"}</span><span>{x.tk ? <b>{x.tk} </b> : null}{x.s}</span></li>
+                  ))}
+                </ul>
+              </>
+            ) : (
               <ul className="wl3-pv wl3-pv-day">
                 <li>🧭 <span>{lang === "en" ? "Briefing of the day" : sk("Briefing dne")}</span></li>
                 <li>📰 <span>{lang === "en" ? "News about my stocks" : sk("Zprávy o mých akciích")}</span></li>

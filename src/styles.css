@@ -3248,3 +3248,10 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
   .dd-sr .dd-sn { grid-column: 1 / -1; }
   .dd-sr > span[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-weight: 400; font-size: 12.5px; }
 }
+/* "Přehled dne" tile: today's 5 morning news */
+.wl3-pv-news li { align-items: flex-start; font-size: 13px; line-height: 1.35; }
+.wl3-pv-news li > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text); }
+.wl3-pv-news li b { white-space: nowrap; }
+.wl3-pv-t { flex: 0 0 12px; font-size: 11px; padding-top: 2px; }
+.wl3-pv-t.up { color: var(--up); } .wl3-pv-t.down { color: var(--down); }
+@media (max-width: 760px) { .wl3-pv-news li:nth-child(n+5) { display: flex; } } /* all 5 news also on phones */

@@ -4,6 +4,7 @@ import { KEYS, load, save } from "./lib/storage.js";
 import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import EarnAlerts from "./components/EarnAlerts.jsx";
 import DayDigest from "./components/DayDigest.jsx";
+import { useMorningToday } from "./lib/useMorning.js";
 import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -18,7 +19,6 @@ const SectorPerformance = later(() => import("./components/SectorPerformance.jsx
 import Watchlist from "./components/Watchlist.jsx";
 const Valuation = later(() => import("./components/Valuation.jsx"));
 const About = later(() => import("./components/About.jsx"));
-const News = later(() => import("./components/News.jsx"));
 const Analyses = later(() => import("./components/Analyses.jsx"));
 import Home from "./components/Home.jsx";
 const Community = later(() => import("./components/Community.jsx"));
@@ -548,6 +548,8 @@ export default function App() {
     return out;
   }, [earnTickers, fundamentals]);
   const earnNewKeys = earnKeys.filter((k) => !earnSeen.includes(k));
+  const morningToday = useMorningToday(user && !demoOn ? user : null); // today's 5 AI morning news (home tile + Přehled dne)
+  const [dayOpenReq, setDayOpenReq] = useState(0); // "Zprávy" in the top bar → opens the "Přehled dne" tile
   const [earnNewShown, setEarnNewShown] = useState(null); // keys marked "NOVÉ" while the panel is open
   // home screen card: results from the last 4 days not yet seen / closed
   const earnAlerts = useMemo(() => earnNewKeys.map((key) => {
@@ -880,6 +882,7 @@ export default function App() {
   function goTab(k) {
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
     if (k === "watchlist") k = "home"; // the main list is the watchlist now
+    if (k === "news") { setTab("home"); setOpenBroker(null); setDayOpenReq((n) => n + 1); toContent("home"); return; } // news live in "Přehled dne"
     if (isLocked(k === "portfolio" ? "dashboard" : k)) { setAuthModal("signin"); return; } // guests: register first
     if (k === "portfolio") { setTab("dashboard"); setPfView("brokers"); setOpenBroker(null); toContent("dashboard"); return; }
     if (k === "dashboard") setPfView("stocks");
@@ -1120,7 +1123,7 @@ export default function App() {
             </div>
           );
         }) : null;
-  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "community", "smart", "news", "analyses", "dcf", "calc", "about"];
+  const tabs = ["home", "heat", "crypto", "dashboard", "trades", "community", "smart", "analyses", "dcf", "calc", "about"];
 
   // phone: swipe left/right anywhere on the content to move to the next/previous tab
   const swipeRef = useRef(null);
@@ -1205,7 +1208,7 @@ export default function App() {
           {user && !demoOn && (
             <div className={`ta-group ta-morning${taEdit ? " ta-editing" : ""}`} {...ta("morning")}>{taArrows("morning")}
               <span className="ta-label">{lang === "en" ? "News" : sk("Zprávy")}</span>
-              <MorningCard locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />
+              <MorningCard onOpenDigest={() => { goTab("home"); setDayOpenReq((n) => n + 1); }} locked={premiumLocked} portfolio={portfolio} quotes={quotes} fundamentals={fundamentals} lang={lang} onOpen={(...a) => openDetail(...a)} user={user} morningOff={morningOff} />
             </div>
           )}
           <div className={`ta-group ta-events${taEdit ? " ta-editing" : ""}`} {...ta("events")}>{taArrows("events")}
@@ -1333,7 +1336,7 @@ export default function App() {
         {tab === "home" && !homeFocus && !guest && !demo && <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && !homeFocus && !guest && <EarningsWeek portfolio={portfolio} watchTickers={watchTickers} fundamentals={fundamentals} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />}
         {tab === "home" && (
-          <Home onFocus={setWlFocus} dayPanel={!guest ? <DayDigest user={user} portfolio={portfolio} watchTickers={watchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} buyLevels={buyLevels} lang={lang} onOpen={(...a) => openDetail(...a)} /> : null} baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
+          <Home onFocus={setWlFocus} openDayReq={dayOpenReq} morningNews={premiumLocked ? null : morningToday} dayPanel={!guest ? <DayDigest morning={morningToday} locked={premiumLocked} user={user} portfolio={portfolio} watchTickers={watchTickers} quotes={quotes} fundamentals={fundamentals} saved={saved} buyLevels={buyLevels} lang={lang} onOpen={(...a) => openDetail(...a)} /> : null} baseCcy={baseCcy} ccySwitch={<>{eyeBtn}{ccySwitch}</>} sectorOverrides={sectorsAll} onOpen={openDetail} portfolio={portfolio} pfHistory={historyAll}
             notes={notes}
             setNote={(tk, n) => setNotes((o) => { const x = { ...o }; if (n == null) delete x[tk]; else x[tk] = n; return x; })}
             alerts={alerts}
@@ -1397,9 +1400,6 @@ export default function App() {
             }}
           />
           </div>
-        )}
-        {tab === "news" && (
-          <News portfolio={portfolio} quotes={quotes} sectorOverrides={sectorsAll} watchTickers={watchTickers} displayCcy={baseCcy} lang={lang} t={t} goTab={goTab} />
         )}
         {tab === "dcf" && <><Valuation lang={lang} toast={toast} onSave={saveDcf} saveLimit={dcfUnlimited ? null : { used: saved.length, max: FREE_DCF }} preset={dcfPreset} backLabel={dcfReturn ? ({ dashboard: cz ? sk("Moje portfolio") : "My portfolio", home: "Watchlist", crypto: cz ? sk("Krypto") : "Crypto", trades: cz ? sk("Obchody") : "Trades", smart: cz ? sk("Chytré peníze") : "Smart money" }[dcfReturn] || (cz ? sk("zpět") : "back")) : null} onBack={dcfReturn ? () => { const r = dcfReturn; setDcfReturn(null); goTab(r); } : null} quotes={quotes} fundamentals={fundamentals} /><Watchlist section="saved"
             onOpen={openDetail}
