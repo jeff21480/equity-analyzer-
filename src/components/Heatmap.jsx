@@ -29,6 +29,9 @@ function colorFor(p) {
   return NEUTRAL;
 }
 
+// before the open / after the close: colour by the pre-market / after-hours move
+const pct = (q) => (q?.ext && Number.isFinite(q.ext.changePct) ? q.ext.changePct : q?.changePct);
+
 export default function Heatmap({ lang, t, onOpen }) {
   const Hm = t.heat;
   const [quotes, setQuotes] = useState({});
@@ -65,7 +68,7 @@ export default function Heatmap({ lang, t, onOpen }) {
     for (const s of Object.values(m)) {
       // cap-weighted daily change of the sector
       let w = 0, sum = 0;
-      for (const it of s.items) { const c = quotes[it.ticker]?.changePct; if (Number.isFinite(c)) { sum += c * it.value; w += it.value; } }
+      for (const it of s.items) { const c = pct(quotes[it.ticker]); if (Number.isFinite(c)) { sum += c * it.value; w += it.value; } }
       s.change = w ? sum / w : NaN;
     }
     return Object.values(m);
@@ -84,17 +87,23 @@ export default function Heatmap({ lang, t, onOpen }) {
     return out;
   }, [sectors, zoom, size]);
 
-  const all = SP500.map(([tk]) => quotes[tk]?.changePct).filter(Number.isFinite);
+  const all = SP500.map(([tk]) => pct(quotes[tk])).filter(Number.isFinite);
   const up = all.filter((c) => c > 0).length;
   const avg = (() => {
     let w = 0, s = 0;
-    for (const [tk, , cap] of SP500) { const c = quotes[tk]?.changePct; if (Number.isFinite(c)) { s += c * cap; w += cap; } }
+    for (const [tk, , cap] of SP500) { const c = pct(quotes[tk]); if (Number.isFinite(c)) { s += c * cap; w += cap; } }
     return w ? s / w : NaN;
   })();
   const h = hover ? quotes[hover.ticker] : null;
+  const extList = Object.values(quotes).filter((q) => q?.ext);
+  const extN = extList.length;
+  const extSess = extN ? extList[0].ext.session : null;
 
   return (
     <section className="card">
+      {extSess && <p className={`heat-ext ${extSess}`}>{extSess === "pre"
+        ? (lang === "en" ? `🌅 Pre-market – colours show the move since yesterday's close (${extN} of ${SP500.length} stocks)` : sk`🌅 Před otevřením burzy – barvy ukazují pohyb od včerejšího závěru (${extN} z ${SP500.length} akcií)`)
+        : (lang === "en" ? `🌙 After hours – colours show the move since today's close (${extN} of ${SP500.length} stocks)` : sk`🌙 Po zavření burzy – barvy ukazují pohyb od dnešního závěru (${extN} z ${SP500.length} akcií)`)}</p>}
       {zoom && <button className="link-btn" style={{ marginBottom: 8 }} onClick={() => setZoom(null)}>← {Hm.allSectors}</button>}
       <div className="heat-wrap" ref={box} style={{ height: size.h }} onMouseLeave={() => setHover(null)}>
         <svg className="hm-svg" width={size.w} height={size.h} role="img" aria-label={Hm.title}>
@@ -108,12 +117,12 @@ export default function Heatmap({ lang, t, onOpen }) {
               </g>
             ) : (
               <g key={n.key} onMouseEnter={() => setHover(n)} onClick={() => onOpen({ ticker: n.ticker, symbol: n.ticker, name: n.ticker, currency: "USD" }, quotes[n.ticker])} className="heat-tile">
-                <rect x={n.x + 1} y={n.y + 1} width={Math.max(0, n.w - 2)} height={Math.max(0, n.h - 2)} rx="3" fill={colorFor(quotes[n.ticker]?.changePct)} stroke={hover?.key === n.key ? "#fff" : "none"} strokeWidth="1.5" />
+                <rect x={n.x + 1} y={n.y + 1} width={Math.max(0, n.w - 2)} height={Math.max(0, n.h - 2)} rx="3" fill={colorFor(pct(quotes[n.ticker]))} stroke={hover?.key === n.key ? "#fff" : "none"} strokeWidth="1.5" />
                 {n.w > 34 && n.h > 18 && (
                   <text x={n.x + n.w / 2} y={n.y + n.h / 2 - (n.h > 38 ? 4 : -4)} textAnchor="middle" className="heat-tk" style={{ fontSize: Math.min(18, Math.max(10, Math.sqrt(n.w * n.h) / 7)) }}>{n.ticker}</text>
                 )}
                 {n.w > 44 && n.h > 38 && (
-                  <text x={n.x + n.w / 2} y={n.y + n.h / 2 + 13} textAnchor="middle" className="heat-pct">{fmtPct(quotes[n.ticker]?.changePct, lang, 2)}</text>
+                  <text x={n.x + n.w / 2} y={n.y + n.h / 2 + 13} textAnchor="middle" className="heat-pct">{fmtPct(pct(quotes[n.ticker]), lang, 2)}</text>
                 )}
               </g>
             )
@@ -122,7 +131,10 @@ export default function Heatmap({ lang, t, onOpen }) {
         {hover && h && (
           <div className="heat-tip" style={{ left: Math.min(size.w - 190, Math.max(0, hover.x + hover.w / 2 - 90)), top: Math.max(0, hover.y - 64) }}>
             <b>{hover.ticker}</b> · {sk(SP_SECTORS[hover.sector][lang] || SP_SECTORS[hover.sector].cz)}
-            <div>{h.price?.toFixed(2)} $ <span className={h.changePct > 0 ? "up" : h.changePct < 0 ? "down" : ""}>{fmtPct(h.changePct, lang, 2)}</span></div>
+            {h.ext ? <>
+              <div>{h.ext.session === "pre" ? (lang === "en" ? "Pre-market" : sk("Před otevřením")) : (lang === "en" ? "After hours" : sk("Po zavření"))}: {h.ext.price?.toFixed(2)} $ <span className={h.ext.changePct > 0 ? "up" : h.ext.changePct < 0 ? "down" : ""}>{fmtPct(h.ext.changePct, lang, 2)}</span></div>
+              <div className="muted tiny">{h.ext.session === "pre" ? (lang === "en" ? "Yesterday's close" : sk("Včerejší závěr")) : (lang === "en" ? "Today's close" : sk("Dnešní závěr"))} {h.ext.base?.toFixed(2)} $</div>
+            </> : <div>{h.price?.toFixed(2)} $ <span className={h.changePct > 0 ? "up" : h.changePct < 0 ? "down" : ""}>{fmtPct(h.changePct, lang, 2)}</span></div>}
           </div>
         )}
       </div>

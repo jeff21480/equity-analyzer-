@@ -38,3 +38,24 @@ export async function yahooExt(ys) {
   if (!r || !r.ok) return null;
   return parseExt(await r.json().catch(() => null));
 }
+
+/** many symbols at once (Yahoo spark, 20 per call) → { ys: ext } ; symbols it did not return are simply missing */
+export async function yahooExtMany(list) {
+  const out = {};
+  const opts = { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } };
+  const chunks = [];
+  for (let i = 0; i < list.length; i += 20) chunks.push(list.slice(i, i + 20));
+  await Promise.all(chunks.map(async (ch) => {
+    const url = (h) => `https://${h}.finance.yahoo.com/v7/finance/spark?symbols=${encodeURIComponent(ch.join(","))}&range=1d&interval=5m&includePrePost=true`;
+    let r = await fetch(url("query1"), opts).catch(() => null);
+    if (!r || !r.ok) r = await fetch(url("query2"), opts).catch(() => null);
+    if (!r || !r.ok) return;
+    const j = await r.json().catch(() => null);
+    for (const it of j?.spark?.result || []) {
+      const resp = it?.response?.[0];
+      const x = resp ? parseExt({ chart: { result: [resp] } }) : null;
+      if (x && it.symbol) out[it.symbol] = x;
+    }
+  }));
+  return out;
+}

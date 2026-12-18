@@ -11,7 +11,7 @@
 
 import { toProviderSymbol } from "./_lib/symbols.js";
 import { finnhubKey, isUsSymbol, fhQuote } from "./_lib/finnhub.js";
-import { usExtSession, yahooExt } from "./_lib/extHours.js";
+import { usExtSession, yahooExt, yahooExtMany } from "./_lib/extHours.js";
 import { topGainers } from "./_lib/movers.js";
 import { cryptoBase } from "./_lib/symbols.js";
 
@@ -253,16 +253,32 @@ export default async function handler(req, res) {
   }
 
   // US stocks before the open / after the close → the extended-hours price as well (Yahoo, refreshed every 2 min)
-  const ext = bulk ? null : usExtSession();
+  // market map (bulk): many symbols → Yahoo spark in batches, then single charts for what it skipped
+  const ext = usExtSession();
   if (ext) {
     const us = symbols.filter((sym) => isUsSymbol(sym) && !SPECIAL[sym.toUpperCase()] && !/[/=^]/.test(sym));
-    const need = us.filter((sym) => !(EXT.has(sym) && Date.now() - EXT.get(sym).at < 120_000)).slice(0, 30);
-    const got = await Promise.all(need.map((sym) => yahooExt(yahooSymbol(sym) || sym).catch(() => null)));
-    got.forEach((x, i) => EXT.set(need[i], { at: Date.now(), x }));
+    const ttl = bulk ? 300_000 : 120_000;
+    const need = us.filter((sym) => !(EXT.has(sym) && Date.now() - EXT.get(sym).at < ttl)).slice(0, bulk ? 120 : 30);
+    if (bulk && need.length) {
+      const ysOf = Object.fromEntries(need.map((sym) => [sym, yahooSymbol(sym) || sym]));
+      const many = await yahooExtMany(Object.values(ysOf)).catch(() => ({}));
+      const left = [];
+      for (const sym of need) { const x = many[ysOf[sym]]; if (x) EXT.set(sym, { at: Date.now(), x }); else left.push(sym); }
+      const one = left.slice(0, 25);
+      const got = await Promise.all(one.map((sym) => yahooExt(ysOf[sym]).catch(() => null)));
+      got.forEach((x, i) => { if (x) EXT.set(one[i], { at: Date.now(), x }); });
+    } else if (need.length) {
+      const got = await Promise.all(need.map((sym) => yahooExt(yahooSymbol(sym) || sym).catch(() => null)));
+      got.forEach((x, i) => EXT.set(need[i], { at: Date.now(), x }));
+    }
   }
 
   const quotes = {};
   for (const s of symbols) if (CACHE.has(s) && now - CACHE.get(s).at < 86_400_000) quotes[s] = CACHE.get(s).q;
+  if (ext && bulk) for (const s of symbols) { // market map: a pre-market price is enough even without today's regular quote
+    const x = EXT.get(s)?.x;
+    if (!quotes[s] && x && x.session === ext && x.base > 0) quotes[s] = { symbol: s, price: x.base, prevClose: x.base, changePct: 0, currency: "USD", source: "yahoo" };
+  }
   if (ext) for (const s of Object.keys(quotes)) {
     const x = EXT.get(s)?.x;
     if (x && x.session === ext && Date.now() - x.time < 6 * 3600_000) quotes[s] = { ...quotes[s], ext: x };
