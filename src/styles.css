@@ -3302,3 +3302,11 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .wl3-buy { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .wl3-buy.up::before { content: "▲ "; color: var(--up); font-size: 9px; }
 .wl3-buy.down::before { content: "▼ "; color: var(--down); font-size: 9px; }
+/* my fair value estimate next to the ticker (wide screens); on phones it stays in the small line below */
+.wl3-fvp { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--line2); background: rgba(255,255,255,.04); }
+.wl3-fvp em { font-style: normal; font-weight: 700; }
+.wl3-fvp.up em { color: var(--up); } .wl3-fvp.down em { color: var(--down); }
+.wl3-fv-m { display: none; }
+.wl3-fv.wl3-fv-m { white-space: nowrap; }
+@media (max-width: 760px) { .wl3-fvp { display: none; } .wl3-fv-m { display: block; } }
+.wl3-tkline { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
