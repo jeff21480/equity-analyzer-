@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { BROKERS, brokerById, STATEMENT_ACCEPT } from "../brokers/index.js";
 import { buildRows, cashTotal, convertRows, FX_FEE, sectorBreakdown, withCash } from "../lib/portfolio.js";
 import { fxRate } from "../data/provider.js";
-import HealthCard from "./HealthCard.jsx";
 import BrokerBanner from "./BrokerBanner.jsx";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import TradesSection from "./TradesSection.jsx";
@@ -10,7 +9,6 @@ import { importStatement } from "../lib/importStatement.js";
 import StatementsBar from "./StatementsBar.jsx";
 import { fmtMoney, fmtPct, fmtSignedMoney, parseNum, tone } from "../lib/format.js";
 import PositionsTable from "./PositionsTable.jsx";
-import SectorDonut from "./SectorDonut.jsx";
 import StatTiles from "./StatTiles.jsx";
 import { sk } from "../lib/tr.js";
 
@@ -133,15 +131,6 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
             onAvgChange={(sym, v) => setAvg(setPortfolio, openBroker, sym, v)}
             onRemove={b.id === "manual" ? (r) => removeManual(setPortfolio, r) : null}
           />
-        </div>
-
-        <div className="detail-bottom">
-          <div className="panel">
-            <HealthCard rows={rows} sectors={sectors} lang={lang} t={t} />
-          </div>
-          <div className="panel">
-            <SectorDonut data={withCash(sectors, cashTotal([acc], displayCcy))} rows={rows} currency={displayCcy} lang={lang} title={t.sectors} />
-          </div>
         </div>
 
         </>

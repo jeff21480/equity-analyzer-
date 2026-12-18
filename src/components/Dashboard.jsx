@@ -11,7 +11,6 @@ import TaxCard from "./TaxCard.jsx";
 import TaxReport from "./TaxReport.jsx";
 import PortfolioHistory from "./PortfolioHistory.jsx";
 import PfOutlook from "./PfOutlook.jsx";
-import { MyResults } from "./EarningsReport.jsx";
 import TickerLogo from "./TickerLogo.jsx";
 import { fxRate } from "../data/provider.js";
 import { brokerById } from "../brokers/index.js";
@@ -23,7 +22,7 @@ import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
 import { TargetLine } from "./TargetPrice.jsx";
 
-export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget, taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ only = null, perfExtra = null, mixExtra = null, divGoal, setDivGoal, targets = {}, setTarget, taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -124,7 +123,7 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
           </div>
         )}
 
-        {!rows.length ? (
+        {only ? null : !rows.length ? (
           <p className="muted">{t.noPortfolio}</p>
         ) : (
           <>
@@ -226,19 +225,28 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
       </section>
 
     </div>
-    {rows.length > 0 && (
-      <div className="analysis">
-        <section className="card an-history">
-          <PortfolioHistory history={pfHistory} baseCcy={baseCcy} lang={lang} />
-        </section>
-        {total.value > 0 && <section className="card an-outlook"><PfOutlook value={total.value} baseCcy={baseCcy} lang={lang} /></section>}
-        <MyResults stocks={merged} lang={lang} />
-        <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
-        <TaxReport portfolio={fullPortfolio || portfolio} lang={lang} archive={taxArchive} setArchive={setTaxArchive} toast={toast} locked={taxLocked} />
-        <section className="card an-sectors">
-          <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} onSectorChange={onSectorChange} />
-        </section>
-        <section className="card an-divs">
+    {rows.length > 0 && only && (
+      <div className={`analysis an-only an-${only}`}>
+        {only === "perf" && <>
+          <section className="card an-history">
+            <PortfolioHistory history={pfHistory} baseCcy={baseCcy} lang={lang} />
+          </section>
+          {perfExtra}
+          {total.value > 0 && <section className="card an-outlook"><PfOutlook value={total.value} baseCcy={baseCcy} lang={lang} /></section>}
+        </>}
+        {only === "mix" && <>
+          <section className="card an-sectors">
+            <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} onSectorChange={onSectorChange} />
+          </section>
+          {mixExtra}
+          <section className="card an-health">
+            <HealthCard rows={rows} sectors={sectors} stocks={merged} brokers={brokers} divYield={divYield} lang={lang} t={t} />
+          </section>
+          <section className="card an-fx">
+            <PortfolioFx rows={rows} total={total} ccy={baseCcy} lang={lang} demo={Object.values(quotes).some((q) => q?.demo)} />
+          </section>
+        </>}
+        {only === "div" && <section className="card an-divs">
           <Dividends received={(() => {
             // dividends actually received in the last 12 months (statements uploaded with the newer import)
             const from = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 7);
@@ -250,13 +258,11 @@ export default function Dashboard({ divGoal, setDivGoal, targets = {}, setTarget
             }
             return known ? sum : NaN;
           })()} divGoal={divGoal} setDivGoal={setDivGoal} stocks={merged} fundamentals={fundamentals} baseCcy={baseCcy} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
-        </section>
-        <section className="card an-fx">
-          <PortfolioFx rows={rows} total={total} ccy={baseCcy} lang={lang} demo={Object.values(quotes).some((q) => q?.demo)} />
-        </section>
-        <section className="card an-health">
-          <HealthCard rows={rows} sectors={sectors} stocks={merged} brokers={brokers} divYield={divYield} lang={lang} t={t} />
-        </section>
+        </section>}
+        {only === "tax" && <>
+          <TaxCard portfolio={portfolio} quotes={quotes} lang={lang} onOpen={(st) => onOpen(st, quotes[st.symbol])} />
+          <TaxReport portfolio={fullPortfolio || portfolio} lang={lang} archive={taxArchive} setArchive={setTaxArchive} toast={toast} locked={taxLocked} />
+        </>}
       </div>
     )}
     </>

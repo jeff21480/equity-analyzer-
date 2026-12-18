@@ -3255,3 +3255,12 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .wl3-pv-t { flex: 0 0 12px; font-size: 11px; padding-top: 2px; }
 .wl3-pv-t.up { color: var(--up); } .wl3-pv-t.down { color: var(--down); }
 @media (max-width: 760px) { .wl3-pv-news li:nth-child(n+5) { display: flex; } } /* all 5 news also on phones */
+
+/* Moje portfolio: section tiles (Výkonnost / Rozložení / Dividendy / Daně) */
+.pfb-sects { margin-top: 2px; }
+.pfb-sects .pfb-tile { min-height: 0; }
+@media (min-width: 761px) { .pfb-sects .pfb-tile { min-height: 84px; } }
+.pfb-sect .pfb-sub { font-weight: 500; }
+.pfb-tiles.focus:not(:has(.on)) { display: none; }
+.an-only { margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+.pfb-tiles.focus .pfb-sect .pfb-sub { flex: 1 1 100%; }
