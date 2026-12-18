@@ -104,5 +104,5 @@ export function topForUser(rated, heldTickers, lang = "cz", n = 5) {
     .sort((a, b) => b.imp - a.imp || b.time - a.time)
     .filter((x) => { const k = x.s[lang].toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, n)
-    .map((x) => ({ tk: x.ticker || "", s: x.s[lang], tone: x.tone, url: x.url, imp: x.imp }));
+    .map((x) => ({ tk: x.ticker || "", s: x.s[lang], tone: x.tone, url: x.url, imp: x.imp, t: x.time }));
 }

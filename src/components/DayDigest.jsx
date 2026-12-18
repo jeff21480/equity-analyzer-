@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getNews, getMarketNews, quoteSymbol } from "../data/provider.js";
+import { getNews, getMarketNews, getQuotes, quoteSymbol } from "../data/provider.js";
 import { WATCH_MARKETS } from "../data/markets.js";
 import { pragueDay } from "../lib/useMorning.js";
 import { earnSummary } from "../lib/earnSummary.js";
@@ -15,7 +15,22 @@ const hhmm = (t, lang) => {
   const today = d.toDateString() === new Date().toDateString();
   return today ? d.toLocaleTimeString(lang === "en" ? "en-GB" : "cs-CZ", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString(lang === "en" ? "en-GB" : "cs-CZ", { day: "numeric", month: "numeric" });
 };
+// briefing time: "13:32", "včera 22:15", else the date
+const bTime = (t, lang) => {
+  const d = new Date(t), hm = d.toLocaleTimeString(lang === "en" ? "en-GB" : "cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === new Date().toDateString()) return hm;
+  if (d.toDateString() === new Date(Date.now() - 864e5).toDateString()) return `${L(lang, "včera", "yest.")} ${hm}`;
+  return hhmm(t, lang);
+};
 const pctTxt = (v, lang, d = 1) => (Number.isFinite(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtPct(Math.abs(v), lang, d, false)}`.replace(/ /g, "\u00a0") : "—");
+
+// New York: "pre" (before the open), "open", "after" (after the close), "wknd" – picks "today" vs "yesterday" in the briefing
+function usPhase(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now).map((x) => [x.type, x.value]));
+  if (p.weekday === "Sat" || p.weekday === "Sun") return { ph: "wknd", mon: false };
+  const m = (Number(p.hour) % 24) * 60 + Number(p.minute);
+  return { ph: m < 570 ? "pre" : m < 960 ? "open" : "after", mon: p.weekday === "Mon" };
+}
 
 export default function DayDigest({ morning = null, locked = false, user, portfolio, watchTickers = [], quotes = {}, fundamentals = {}, saved = [], buyLevels = {}, lang, onOpen }) {
   // my stocks: held first, then watched
@@ -54,16 +69,40 @@ export default function DayDigest({ morning = null, locked = false, user, portfo
     if (morning?.length && !locked) try { localStorage.setItem("ea_morning_read_v1", pragueDay()); } catch { /* private mode */ } // read → the top-bar badge goes off
   }, [morning, locked]);
 
+  // pre-market / after-hours move of the whole market (SPY, QQQ carry the extended-hours price)
+  const [{ ph, mon }, setPh] = useState(() => usPhase());
+  const [idx, setIdx] = useState({});
+  useEffect(() => {
+    let alive = true;
+    const load = () => { const p = usPhase(); setPh(p); if (p.ph === "pre" || p.ph === "after") getQuotes(["SPY", "QQQ"]).then((r) => alive && setIdx(r?.source === "demo" ? {} : r?.quotes || {})).catch(() => {}); };
+    load(); const id = setInterval(load, 120_000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+
   // ---------- briefing ----------
   const day = (s) => { const q = quotes[s.symbol] || quotes[s.ticker]; return Number.isFinite(q?.changePct) ? q.changePct : Number.isFinite(q?.price) && q?.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN; };
   const brief = [];
   const mkt = WATCH_MARKETS.filter((m) => /S&P|Nasdaq/i.test(m.name)).map((m) => { const q = quotes[m.symbol]; const ch = Number.isFinite(q?.changePct) ? q.changePct : q?.previousClose > 0 ? (q.price / q.previousClose - 1) * 100 : NaN; return Number.isFinite(ch) ? `${m.name} ${pctTxt(ch, lang)}` : null; }).filter(Boolean);
-  if (mkt.length) brief.push({ ic: "🌍", t: L(lang, "Trh dnes: ", "Market today: ") + mkt.join(", ") + "." });
+  // before the open (and at the weekend) the regular-session numbers are from the last trading day
+  const past = ph === "pre" || ph === "wknd";
+  const lastDay = ph === "wknd" || mon ? L(lang, "v pátek", "on Friday") : L(lang, "včera", "yesterday");
+  const extIdx = [["S&P 500", "SPY"], ["Nasdaq", "QQQ"]].map(([n, sy]) => { const x = idx[sy]?.ext; return x && Number.isFinite(x.changePct) ? `${n} ${pctTxt(x.changePct, lang)}` : null; }).filter(Boolean);
+  if (extIdx.length) brief.push({ ic: ph === "pre" ? "🌅" : "🌙", t: (ph === "pre" ? L(lang, "Před otevřením burzy: ", "Pre-market: ") : L(lang, "Po zavření burzy: ", "After hours: ")) + extIdx.join(", ") + "." });
+  const heldExt = stocks.filter((s) => s.held).map((s) => ({ ...s, x: (quotes[s.symbol] || quotes[s.ticker])?.ext })).filter((s) => s.x && Number.isFinite(s.x.changePct));
+  if (heldExt.length) {
+    const up = heldExt.filter((s) => s.x.changePct > 0).length, dn = heldExt.filter((s) => s.x.changePct < 0).length;
+    const srt = [...heldExt].sort((a, b) => b.x.changePct - a.x.changePct), best = srt[0], worst = srt[srt.length - 1];
+    const lead = ph === "pre" ? L(lang, "Vaše akcie před otevřením", "Your stocks pre-market") : L(lang, "Vaše akcie po zavření", "Your stocks after hours");
+    brief.push({ ic: up >= dn ? "📈" : "📉", t: `${lead}: ${lang === "en" ? `${up} up, ${dn} down. Best ${best.ticker} ${pctTxt(best.x.changePct, lang)}${worst !== best ? `, worst ${worst.ticker} ${pctTxt(worst.x.changePct, lang)}` : ""}` : sk`rostoucích ${up}, klesajících ${dn}. Nejlépe ${best.ticker} ${pctTxt(best.x.changePct, lang)}${worst !== best ? sk`, nejhůř ${worst.ticker} ${pctTxt(worst.x.changePct, lang)}` : ""}`}.` });
+  }
+  if (mkt.length) brief.push({ ic: "🌍", cls: past ? "dd-past" : "", t: (past ? (lang === "en" ? `Market ${lastDay}: ` : sk`Trh ${lastDay}: `) : L(lang, "Trh dnes: ", "Market today: ")) + mkt.join(", ") + "." });
   const held = stocks.filter((s) => s.held).map((s) => ({ ...s, ch: day(s) })).filter((s) => Number.isFinite(s.ch));
   if (held.length) {
     const up = held.filter((s) => s.ch > 0).length, dn = held.filter((s) => s.ch < 0).length;
     const best = [...held].sort((a, b) => b.ch - a.ch)[0], worst = [...held].sort((a, b) => a.ch - b.ch)[0];
-    brief.push({ ic: up >= dn ? "📈" : "📉", t: lang === "en"
+    brief.push({ ic: up >= dn ? "📈" : "📉", cls: past ? "dd-past" : "", t: past
+      ? (lang === "en" ? `Your stocks ${lastDay}: ${up} up, ${dn} down. Best ${best.ticker} ${pctTxt(best.ch, lang)}${worst !== best ? `, worst ${worst.ticker} ${pctTxt(worst.ch, lang)}` : ""}.` : sk`Vaše akcie ${lastDay}: rostoucích ${up}, klesajících ${dn}. Nejlépe ${best.ticker} ${pctTxt(best.ch, lang)}${worst !== best ? sk`, nejhůř ${worst.ticker} ${pctTxt(worst.ch, lang)}` : ""}.`)
+      : lang === "en"
       ? `Your stocks today: ${up} up, ${dn} down. Best ${best.ticker} ${pctTxt(best.ch, lang)}${worst !== best ? `, worst ${worst.ticker} ${pctTxt(worst.ch, lang)}` : ""}.`
       : sk`Vaše akcie dnes: rostoucích ${up}, klesajících ${dn}. Nejlépe ${best.ticker} ${pctTxt(best.ch, lang)}${worst !== best ? sk`, nejhůř ${worst.ticker} ${pctTxt(worst.ch, lang)}` : ""}.` });
   }
@@ -78,7 +117,18 @@ export default function DayDigest({ morning = null, locked = false, user, portfo
     const sm = earnSummary(le);
     if (sm) brief.push({ ic: "📊", t: `${s.ticker} ${sm.q}: ${lang === "en" ? sm.head.replace(/^\S+\s/, "") : sk(sm.head).replace(/^\S+\s/, "")}. ${sm.text}`, s });
   }
-  for (const x of locked ? [] : morning || []) brief.push({ ic: x.tone === "pos" ? "▲" : x.tone === "neg" ? "▼" : "•", cls: x.tone === "pos" ? "up" : x.tone === "neg" ? "down" : "", t: `${x.tk ? `${x.tk}: ` : ""}${x.s}`, url: x.url, s: x.tk ? byTicker.get(String(x.tk).toUpperCase()) : null });
+  // the newest headlines about my stocks (last 12 h) – the briefing stays fresh during the day
+  const mUrls = new Set((morning || []).map((x) => x.url).filter((u) => u && u.length > 8));
+  const fresh = Object.entries(news || {}).flatMap(([sym, list]) => (list || []).map((n) => ({ ...n, sym })))
+    .filter((n) => n?.headline && Date.now() - n.time < 12 * 3600_000 && !mUrls.has(n.url))
+    .sort((a, b) => b.time - a.time).filter((n, i, a) => a.findIndex((y) => y.headline === n.headline) === i).slice(0, 4);
+  if (fresh.length) {
+    brief.push({ head: L(lang, "🆕 Nejnovější zprávy", "🆕 Latest news") });
+    for (const n of fresh) { const s = byTicker.get(n.sym.split(".")[0].toUpperCase()); brief.push({ ic: n.sentiment === "pos" ? "▲" : n.sentiment === "neg" ? "▼" : "•", cls: n.sentiment === "pos" ? "up" : n.sentiment === "neg" ? "down" : "", time: n.time, t: `${s?.ticker || n.sym}: ${(lang !== "en" && n.cs) || n.headline}`, url: n.url, s }); }
+  }
+  const mList = locked ? [] : morning || [];
+  if (mList.length) brief.push({ head: L(lang, "☀️ AI výběr přes noc (20:00–7:00)", "☀️ AI picks overnight (20:00–7:00)") });
+  for (const x of mList) brief.push({ ic: x.tone === "pos" ? "▲" : x.tone === "neg" ? "▼" : "•", cls: x.tone === "pos" ? "up" : x.tone === "neg" ? "down" : "", time: x.t, t: `${x.tk ? `${x.tk}: ` : ""}${x.s}`, url: x.url, s: x.tk ? byTicker.get(String(x.tk).toUpperCase()) : null });
 
   // ---------- news ----------
   const [nf, setNf] = useState("all");
@@ -139,10 +189,10 @@ export default function DayDigest({ morning = null, locked = false, user, portfo
         <h3 className="card-title">🧭 {L(lang, "Briefing dne", "Daily briefing")}</h3>
         {brief.length ? (
           <ul className="dd-bl">
-            {brief.map((b, i) => (
-              <li key={i}>
+            {brief.map((b, i) => b.head ? <li key={i} className="dd-bh">{b.head}</li> : (
+              <li key={i} className={b.cls === "dd-past" ? "dd-past" : ""}>
                 <span className={`dd-ic ${b.cls || ""}`}>{b.ic}</span>
-                <span>{b.s ? <button className="dd-tk" onClick={() => open(b.s)}>{b.t}</button> : b.t}{b.url && <> <a className="muted tiny" href={b.url} target="_blank" rel="noopener noreferrer">{L(lang, "zdroj", "source")}</a></>}</span>
+                <span>{b.time > 0 && <span className="dd-bt">{bTime(b.time, lang)}</span>}{b.s ? <button className="dd-tk" onClick={() => open(b.s)}>{b.t}</button> : b.t}{b.url && <> <a className="muted tiny" href={b.url} target="_blank" rel="noopener noreferrer">{L(lang, "zdroj", "source")}</a></>}</span>
               </li>
             ))}
           </ul>
