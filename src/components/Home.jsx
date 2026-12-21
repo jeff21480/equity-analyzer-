@@ -317,6 +317,10 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
   if (grouped) rowsView = [...rowsView].sort((a, b) => KIND_ORDER.indexOf(kindBy[a.ticker] || "stock") - KIND_ORDER.indexOf(kindBy[b.ticker] || "stock"));
 
   const closures = upcomingClosures(EXCHANGES, 3);
+  // ✕ hides the notice until a new holiday comes up (the key = the dates shown)
+  const closKey = [...new Set(closures.map((c) => c.date))].join(",");
+  const [closHidden, setClosHidden] = useState(() => { try { return localStorage.getItem("ea_closures_hidden_v1") || ""; } catch { return ""; } });
+  const hideClosures = () => { try { localStorage.setItem("ea_closures_hidden_v1", closKey); } catch { /* private mode */ } setClosHidden(closKey); };
   const when = (c) => {
     const d = new Date(c.date + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : sk("cs-CZ"), { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
     return c.inDays === 0 ? `${H.todayCap} (${d})` : c.inDays === 1 ? `${H.tomorrowCap} (${d})` : d;
@@ -324,8 +328,9 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
 
   return (
     <>
-    {closures.length > 0 && shut && (
+    {closures.length > 0 && shut && closHidden !== closKey && (
       <div className="closure-box">
+        <button type="button" className="closure-x" onClick={hideClosures} aria-label={lang === "en" ? "Close" : sk("Zavřít")} title={lang === "en" ? "Close" : sk("Zavřít")}>✕</button>
         {closures.map((c, i) => (
           <div key={i} className="closure-row">
             <span className="closure-ico" aria-hidden="true">{c.closed ? "⛔" : "⏰"}</span>

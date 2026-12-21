@@ -3332,3 +3332,6 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .cm-react-bar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 14px; margin-top: 2px; background: var(--surface2); border: 1px solid var(--line2); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 .cm-msg.mine .cm-react-bar { justify-content: flex-end; }
 @media (max-width: 420px) { .cm-emoji-pop { grid-template-columns: repeat(7, 38px); } .cm-react-bar button { width: 32px; height: 34px; font-size: 19px; } }
+.closure-box { position: relative; padding-right: 44px; }
+.closure-x { all: unset; cursor: pointer; position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 15px; color: var(--muted); background: rgba(255,255,255,.06); }
+.closure-x:hover { background: rgba(255,255,255,.14); color: var(--text); }
