@@ -100,7 +100,7 @@ function euronext(y) {
       [iso(y, 12, 25)]: { cz: "Vánoce", en: "Christmas" },
       [iso(y, 12, 26)]: { cz: "Druhý svátek vánoční", en: "Boxing Day" },
     },
-    early: { [iso(y, 12, 24)]: "14:05", [iso(y, 12, 31)]: "14:05" },
+    early: { [iso(y, 12, 24)]: { time: "14:05", name: { cz: "Štědrý den", en: "Christmas Eve" } }, [iso(y, 12, 31)]: { time: "14:05", name: { cz: "Silvestr", en: "New Year's Eve" } } },
   };
 }
 // London Stock Exchange (main English bank holidays, approximated for Mondays)
@@ -119,7 +119,7 @@ function lse(y) {
       [iso(y, 12, 25)]: { cz: "Vánoce", en: "Christmas" },
       [iso(y, 12, 26)]: { cz: "Druhý svátek vánoční", en: "Boxing Day" },
     },
-    early: { [iso(y, 12, 24)]: "12:30", [iso(y, 12, 31)]: "12:30" },
+    early: { [iso(y, 12, 24)]: { time: "12:30", name: { cz: "Štědrý den", en: "Christmas Eve" } }, [iso(y, 12, 31)]: { time: "12:30", name: { cz: "Silvestr", en: "New Year's Eve" } } },
   };
 }
 
@@ -139,7 +139,10 @@ export function localDate(tz, date = new Date()) {
 export function dayInfo(exId, isoDate) {
   const c = calendar(exId, Number(isoDate.slice(0, 4)));
   if (c.closed[isoDate]) return { closed: true, name: c.closed[isoDate] };
-  if (c.early[isoDate]) return { early: c.early[isoDate].time, name: c.early[isoDate].name };
+  if (c.early[isoDate]) {
+    const e = c.early[isoDate];
+    return typeof e === "string" ? { early: e, name: { cz: "", en: "" } } : { early: e.time, name: e.name || { cz: "", en: "" } };
+  }
   return null;
 }
 

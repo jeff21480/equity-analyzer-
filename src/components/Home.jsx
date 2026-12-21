@@ -332,7 +332,7 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
             <span>
               <b>{when(c)}</b>{" "}
               {c.closed ? H.exClosed(c.ex.label) : H.exEarly(c.ex.label, c.early)}
-              {" – "}{sk(c.name[lang] || c.name.cz)}
+              {(c.name?.[lang] || c.name?.cz) ? <>{" – "}{sk(c.name[lang] || c.name.cz)}</> : null}
             </span>
           </div>
         ))}
