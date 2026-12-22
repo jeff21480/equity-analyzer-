@@ -4,6 +4,7 @@ import { stockHealth, vsSector } from "../lib/stockHealth.js";
 import { sectorOf, sectorLabel } from "../lib/sectors.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
+import { quoteToPosition, quoteCcyOf } from "../lib/portfolio.js";
 import FinancialFlow from "./FinancialFlow.jsx";
 import { sk } from "../lib/tr.js";
 import TickerLogo from "./TickerLogo.jsx";
@@ -26,7 +27,14 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
   const sym = stock.symbol || stock.ticker;
   const sector = sectorOf(sym, {}, stock.category, stock.name);
   const price = quote?.price;
-  const ccy = quote?.currency || stock.currency || "USD";
+  const ccy = quoteCcyOf(quote, stock.ticker || sym, stock.currency || "USD");
+  // my position can be in another currency than the quote (Revolut: Bitcoin bought in CZK, quote in USD;
+  // XTB: SK Hynix in USD, quote in EUR) → position numbers in the holding's currency, the chart in the quote's
+  const qk = holding?.currency && Number.isFinite(price) ? quoteToPosition(quoteCcyOf(quote, stock.ticker || sym, holding.currency), holding.currency) : 1;
+  const priceHold = Number.isFinite(price) ? price * qk : price;
+  const chartLots = holding?.lots?.length && qk !== 1 ? holding.lots.map((l) => ({ ...l, price: Number(l.price) / qk })) : holding?.lots || [];
+  const chartAvg = Number.isFinite(holding?.avgPrice) ? holding.avgPrice / qk : holding?.avgPrice;
+  const chartCcy = qk !== 1 ? ccy : holding?.currency || ccy;
 
   useEffect(() => {
     setStats(null);
@@ -85,10 +93,10 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
         {stats?.demo && <div className="hint-box" style={{ margin: "10px 0" }}>{D.demo}</div>}
 
         <div className="panel" style={{ marginTop: 12 }}>
-          <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} onExpand={() => setFull(true)} lots={holding?.lots || []} avgPrice={holding?.avgPrice} fairValue={fair?.base} />
+          <PriceChart symbol={sym} price={price} currency={chartCcy} lang={lang} t={t} onExpand={() => setFull(true)} lots={chartLots} avgPrice={chartAvg} fairValue={fair?.base} />
         </div>
 
-        {holding && <MyBuys holding={holding} price={price} lang={lang} D={D} target={target} onSetTarget={onSetTarget} ticker={stock.ticker} qccy={quote?.currency || holding.currency} />}
+        {holding && <MyBuys holding={holding} price={priceHold} qprice={price} lang={lang} D={D} target={target} onSetTarget={onSetTarget} ticker={stock.ticker} qccy={quoteCcyOf(quote, stock.ticker || sym, holding.currency)} />}
 
         {!/crypt/i.test(stock.category || "") && !/^(BTC|ETH|SOL|XRP|DOGE|ADA)([-/]|$)/i.test(stock.ticker || "") && (
           <CompanyAbout symbol={sym} name={stock.name} nextEarnings={nextEarnings} auto={!!holding} lang={lang} />
@@ -162,7 +170,7 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
               <h2>{stock.name || stock.ticker} <span className="muted small">{stock.ticker}</span></h2>
               <button className="wl-x" onClick={() => setFull(false)} aria-label={D.close}>×</button>
             </div>
-            <PriceChart symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} t={t} tall lots={holding?.lots || []} avgPrice={holding?.avgPrice} fairValue={fair?.base} />
+            <PriceChart symbol={sym} price={price} currency={chartCcy} lang={lang} t={t} tall lots={chartLots} avgPrice={chartAvg} fairValue={fair?.base} />
           </div>
         </div>
       )}
@@ -171,7 +179,7 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
 }
 
 // The user's own purchases of this stock (from imported statements).
-function MyBuys({ holding, price, lang, D, target, onSetTarget, ticker, qccy }) {
+function MyBuys({ holding, price, qprice = price, lang, D, target, onSetTarget, ticker, qccy }) {
   const [tgtOpen, setTgtOpen] = useState(false);
   const ccy = holding.currency;
   const value = Number.isFinite(price) ? holding.qty * price : NaN;
@@ -193,11 +201,11 @@ function MyBuys({ holding, price, lang, D, target, onSetTarget, ticker, qccy }) 
       </div>
       {onSetTarget && (
         <div className="sd-target">
-          {Number.isFinite(target) ? <TargetLine price={price} target={target} ccy={qccy} lang={lang} /> : <span className="muted small">🏁 {lang === "en" ? "No target price yet – the price at which you want to sell." : sk("Zatím bez cílové ceny – za kolik chcete akcii prodat.")}</span>}
+          {Number.isFinite(target) ? <TargetLine price={qprice} target={target} ccy={qccy} lang={lang} /> : <span className="muted small">🏁 {lang === "en" ? "No target price yet – the price at which you want to sell." : sk("Zatím bez cílové ceny – za kolik chcete akcii prodat.")}</span>}
           <button className="btn secondary small" onClick={() => setTgtOpen(true)}>{Number.isFinite(target) ? (lang === "en" ? "Change" : sk("Změnit")) : (lang === "en" ? "🏁 Set target price" : sk("🏁 Nastavit cílovou cenu"))}</button>
         </div>
       )}
-      {tgtOpen && <TargetDialog ticker={ticker} price={price} ccy={qccy} value={target} onSave={onSetTarget} onClose={() => setTgtOpen(false)} lang={lang} />}
+      {tgtOpen && <TargetDialog ticker={ticker} price={qprice} ccy={qccy} value={target} onSave={onSetTarget} onClose={() => setTgtOpen(false)} lang={lang} />}
       {lots.length ? (
         <div className="table-wrap" style={{ marginTop: 10 }}>
           <table className="positions">

@@ -36,7 +36,9 @@ export function positionCurrency(p, accCcy) {
 
 // Brokers that convert a foreign-currency position into the account currency with a fee
 // (XTB: 0.5 % currency conversion when the shares are sold) → value = what you would really get.
-const COIN_Q = /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC|FLOKI|PEPE|MEW|BONK|WIF|SUI|TON|NEAR|APT|ARB|OP)([-/.]?(USDT?|USD|CRYPTO|CC))?$/i;
+export const COIN_Q = /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC|FLOKI|PEPE|MEW|BONK|WIF|SUI|TON|NEAR|APT|ARB|OP)([-/.]?(USDT?|USD|CRYPTO|CC))?$/i;
+// currency of a quote: its own, else USD for a coin (BTC/USD comes without one), else the fallback
+export const quoteCcyOf = (q, ticker, fallback) => q?.currency || (COIN_Q.test(String(ticker || "")) ? "USD" : fallback);
 export const FX_FEE = { xtb: 0.005 };
 
 export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}, fxFee = 0) {
