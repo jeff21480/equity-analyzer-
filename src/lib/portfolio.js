@@ -36,6 +36,7 @@ export function positionCurrency(p, accCcy) {
 
 // Brokers that convert a foreign-currency position into the account currency with a fee
 // (XTB: 0.5 % currency conversion when the shares are sold) → value = what you would really get.
+const COIN_Q = /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC|FLOKI|PEPE|MEW|BONK|WIF|SUI|TON|NEAR|APT|ARB|OP)([-/.]?(USDT?|USD|CRYPTO|CC))?$/i;
 export const FX_FEE = { xtb: 0.005 };
 
 export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverrides = {}, fxFee = 0) {
@@ -46,7 +47,9 @@ export function buildRows(positions, quotes, accCcy, sectorOverrides, riskOverri
     // the quote can be in another currency than the position (XTB: SK Hynix in USD, quote HY9H.DE in EUR;
     // London quotes in pence) → convert the quote into the position currency first
     const ccy = positionCurrency(p, accCcy);
-    const qk = q && !fake ? quoteToPosition(q.currency, ccy) : 1;
+    // a coin quote without a currency is in USD (BTC/USD) – never read it as the position currency (CZK)
+    const qCcy = q?.currency || (q && COIN_Q.test(String(p.ticker || p.brokerSymbol || "")) ? "USD" : undefined);
+    const qk = q && !fake ? quoteToPosition(qCcy, ccy) : 1;
     const price = q && !fake && Number.isFinite(q.price) ? q.price * qk : p.statementPrice;
     const prev = q && !fake && Number.isFinite(q.previousClose) ? q.previousClose * qk : NaN;
     // prefer the current quoted FX rate; fall back to the rate implied by the statement

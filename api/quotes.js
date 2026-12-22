@@ -118,7 +118,8 @@ async function twelveData(symbols, key) {
     quotes[map[pSym] ?? pSym] = {
       symbol: map[pSym] ?? pSym,
       name: q.name,
-      currency: q.currency,
+      // crypto / FX ("BTC/USD") come without a currency code → the part after the slash
+      currency: q.currency || (/^[A-Z0-9]+\/([A-Z]{3})$/.test(pSym) ? pSym.split("/")[1] : undefined),
       price,
       previousClose: prev,
       change: Number(q.change),
