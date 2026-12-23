@@ -109,7 +109,7 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
-const TA_KEYS = ["upload", "morning", "events", "bell", "data", "account"];
+const TA_KEYS = ["upload", "morning", "events", "bell", "invite", "data", "account"];
 const OPEN_TABS = ["home", "about"]; // guests: only a preview of the main page (+ legal info)
 
 export default function App() {
@@ -1296,6 +1296,12 @@ export default function App() {
             <span className="ta-label">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>
             <button className={`btn secondary small ib-hbtn${inboxOpen ? " on" : ""}`} aria-expanded={inboxOpen} onClick={() => { goTab("home"); setInboxHidden(false); setInboxOpen((o) => !o); }} aria-label={lang === "en" ? "Notifications" : sk("Upozornění")} title={lang === "en" ? "Notifications" : sk("Upozornění")}>🔔<span className="ta-txt">{lang === "en" ? "Alerts" : sk("Upozornění")}</span>{inbox.unread > 0 && <span className="fresh-dot">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}</button>
           </div>
+          {user && !demoOn && (
+            <div className={`ta-group ta-invite${taEdit ? " ta-editing" : ""}`} {...ta("invite")}>{taArrows("invite")}
+              <span className="ta-label">{lang === "en" ? "Invite" : sk("Pozvánka")}</span>
+              <button className="btn secondary small invite-top-btn" onClick={() => { track("top:invite"); setInviteOpen(true); }} title={lang === "en" ? "Invite a friend – how it works" : sk("Pozvat kamaráda – návod")}>🎁 <span className="inv-short">{lang === "en" ? "Invite" : sk("Pozvat")}</span><span className="ta-txt inv-long">{lang === "en" ? " a friend" : sk(" kamaráda")}</span></button>
+            </div>
+          )}
           <div className={`ta-group ta-data${taEdit ? " ta-editing" : ""}`} {...ta("data")}>{taArrows("data")}
             <span className="ta-label">{t.dataLabel}</span>
             <div className="ta-row">

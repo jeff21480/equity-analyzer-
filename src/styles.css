@@ -3382,3 +3382,11 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .tr-bh { font-weight: 700; font-size: 14px; }
 .tr-br { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
 .tr-br-n { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+/* invite: step-by-step guide + top bar button */
+.invite-how { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: 14px; }
+.invite-how h3 { margin: 0 0 8px; font-size: 15px; }
+.invite-how ol { margin: 2px 0 8px; padding-left: 22px; display: flex; flex-direction: column; gap: 5px; }
+.ih-who { font-weight: 700; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.invite-top-btn { position: relative; }
+.invite-top-btn { white-space: nowrap; background: linear-gradient(135deg, rgba(255,196,77,.22), rgba(255,120,170,.18)) !important; border-color: rgba(255,196,77,.45) !important; }
+.invite-top-btn .inv-short { font-weight: 700; }

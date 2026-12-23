@@ -38,6 +38,24 @@ export default function Invite({ user, lang, onClose, toast, refPaid = 0 }) {
           <a className="btn secondary" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer">📘 Facebook</a>
           <button className="btn secondary" onClick={copy}>{copied ? "✓ " : "📋 "}{cz ? sk("Kopírovat") : "Copy"}</button>
         </div>
+        <div className="invite-how">
+          <h3>📋 {cz ? sk("Jak to funguje – krok za krokem") : "How it works – step by step"}</h3>
+          <div className="ih-who">{cz ? sk("Vy:") : "You:"}</div>
+          <ol>
+            <li>{cz ? sk("Klepněte výše na Sdílet, WhatsApp nebo Kopírovat a pošlete kamarádovi odkaz. Je v něm váš osobní kód – podle něj aplikace pozná, že je od vás.") : "Tap Share, WhatsApp or Copy above and send the link. It carries your personal code."}</li>
+          </ol>
+          <div className="ih-who">{cz ? sk("Kamarád:") : "Your friend:"}</div>
+          <ol start="2">
+            <li>{cz ? sk("Otevře přesně ten odkaz, který dostal (ne aplikaci hledanou sám).") : "Opens exactly the link you sent (not the app found by themselves)."}</li>
+            <li>{cz ? sk("Ve stejném telefonu a prohlížeči se zaregistruje: vpravo nahoře Přihlásit → Registrovat. Musí to být nový účet.") : "Signs up in the same phone and browser: Sign in (top right) → Sign up. It must be a new account."}</li>
+            <li>{cz ? sk("Nahraje výpis od svého brokera: nahoře tlačítko 📄 Nahrát portfolio → vybere brokera (XTB, Trading 212, Revolut…) → nahraje soubor, který si stáhne z aplikace brokera. U každého brokera aplikace ukáže, kde výpis najít.") : "Uploads a broker statement: 📄 Upload portfolio at the top → picks the broker → uploads the file from the broker's app. The app shows where to find it."}</li>
+          </ol>
+          <div className="ih-who">{cz ? sk("Odměna:") : "Reward:"}</div>
+          <ol start="5">
+            <li>{cz ? sk("Připíše se vám sama hned po registraci kamaráda – nic dalšího dělat nemusíte.") : "It is added automatically as soon as your friend signs up."}</li>
+          </ol>
+          <p className="muted tiny">💡 {cz ? sk("Když kamarád odkaz otevře a zaregistruje se až později v jiném prohlížeči nebo na jiném zařízení, pozvánka se nezapočítá.") : "If your friend opens the link but signs up later in another browser or device, the invitation is not counted."}</p>
+        </div>
       </div>
     </div>
   );
