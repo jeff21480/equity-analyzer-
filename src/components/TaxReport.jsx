@@ -135,6 +135,36 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
           </>
         )}
         {r.proceedsExempt > 0 && taxable.length > 0 && <p className="muted small">{cz ? sk`Prodeje osvobozené časovým testem (${czk(r.proceedsExempt)}) se do limitu ani do přiznání nepočítají.` : ""}</p>}
+        {taxable.length > 0 && (() => {
+          // per broker: lets the user check that every account (and its losses) is in the total
+          const by = {};
+          for (const x of taxable) {
+            const b = (by[x.brokerId] ||= { id: x.brokerId, n: 0, win: 0, loss: 0, result: 0, first: x.close, last: x.close });
+            b.n++; b.result += Number.isFinite(x.result) ? x.result : 0;
+            if (x.result > 0) b.win += x.result; else if (x.result < 0) b.loss += x.result;
+            if (String(x.close) < String(b.first)) b.first = x.close;
+            if (String(x.close) > String(b.last)) b.last = x.close;
+          }
+          const list = Object.values(by).sort((p, q) => q.n - p.n);
+          const bn = (id) => BROKERS.find((b) => b.id === id)?.name || id;
+          return (
+            <div className="tr-brokers">
+              <div className="tr-bh">{cz ? sk("Z čeho se rozdíl skládá – podle brokerů") : "What the difference is made of – by broker"}</div>
+              {list.map((b) => (
+                <div key={b.id} className="tr-br">
+                  <div><b>{bn(b.id)}</b> <span className="muted">· {b.n} {cz ? sk("prodejů") : "sales"} · {fmtDate(b.first, lang)} – {fmtDate(b.last, lang)}</span></div>
+                  <div className="tr-br-n">
+                    <span className="up">{cz ? sk("zisky") : "gains"} {fmtSignedMoney(b.win, "CZK", lang, 0)}</span>
+                    <span className="down">{cz ? sk("ztráty") : "losses"} {fmtSignedMoney(b.loss, "CZK", lang, 0)}</span>
+                    <b className={tone(b.result)}>= {fmtSignedMoney(b.result, "CZK", lang, 0)}</b>
+                  </div>
+                  {String(b.first).slice(5, 10) > "02-15" && <div className="tr-warn tiny">⚠️ {cz ? sk`Prodeje od tohoto brokera začínají až ${fmtDate(b.first, lang)} – pokud jste prodával i dřív, nahrajte výpis za celý rok.` : `Sales start only on ${fmtDate(b.first, lang)} – upload a full-year statement.`}</div>}
+                </div>
+              ))}
+              <div className="muted tiny">{cz ? sk("Ztráty z prodejů jsou v rozdílu už odečtené. Nepočítají se akcie, které stále držíte (ztráta „na papíře“), ani prodeje po 3 letech držby.") : "Losses from sales are already deducted. Shares you still hold and sales after 3 years are not included."}</div>
+            </div>
+          );
+        })()}
       </div>
 
       {r.sales.length > 0 && String(r.sales[0].close).slice(5, 10) > "02-15" && (

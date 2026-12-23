@@ -3378,3 +3378,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .fx-list { display: flex; flex-direction: column; gap: 2px; font-style: normal; }
 .fx-list i { font-style: normal; font-weight: 700; }
 .fx-list small { display: block; color: var(--muted); font-size: 11.5px; }
+.tr-brokers { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.tr-bh { font-weight: 700; font-size: 14px; }
+.tr-br { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.tr-br-n { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
