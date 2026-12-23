@@ -8,6 +8,17 @@ import { sk } from "../lib/tr.js";
 
 // "Podklady k daňovému přiznání": one year of sales (příloha č. 2) and foreign dividends by country (příloha č. 4, § 16a), with PDF and CSV export.
 // archive: saved reports [{ id, year, savedAt, r }] (synced with the account), setArchive: updater
+function TaxEstimate({ result, cz }) {
+  if (!(result > 0)) return null;
+  const tax = Math.round(result * 0.15);
+  return (
+    <div className="tr-est">
+      <div>🧮 <b>{cz ? sk("Odhad daně z prodejů") : "Estimated tax on sales"}: {fmtMoney(tax, "CZK", cz ? "cs" : "en", 0)}</b> <span className="muted">{cz ? sk("(15 % z rozdílu)") : "(15 % of the difference)"}</span></div>
+      <div className="muted tiny">{cz ? sk("Jen pro představu. Pokud vaše příjmy za rok celkem (mzda + tyto zisky) přesáhnou 36násobek průměrné mzdy, část nad tím se daní 23 %. Daň naopak sníží nezdanitelné částky a slevy (např. sleva na poplatníka), pokud jste je nevyčerpal jinde. Nejde o daňové poradenství.") : "Rough idea only: income above 36× the average wage is taxed at 23 %; allowances and credits lower the tax. Not tax advice."}</div>
+    </div>
+  );
+}
+
 export default function TaxReport({ portfolio, lang, archive = [], setArchive, toast, locked = false }) {
   // after the beta the downloads are a Premium feature (the overview stays free)
   const gate = (fn) => (...a) => (locked ? window.dispatchEvent(new Event("ea-premium")) : fn(...a));
@@ -119,6 +130,7 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
               <div><span>{cz ? sk("Výdaje") : "Expenses"}</span><b>{czk(r.costTaxable)}</b></div>
               <div><span>{cz ? sk("Rozdíl") : "Difference"}</span><b className={tone(r.resultTaxable)}>{fmtSignedMoney(r.resultTaxable, "CZK", lang, 0)}</b></div>
             </div>
+            <TaxEstimate result={r.resultTaxable} cz={cz} />
             {r.resultTaxable < 0 && <p className="muted small">{cz ? sk("Celkově jsou vaše prodeje ve ztrátě – ztrátu lze započíst jen proti ziskům z jiných prodejů ve stejném roce, ne proti mzdě. Daň z prodejů tedy neplatíte.") : "Overall loss – no tax on sales."}</p>}
           </>
         )}
@@ -286,6 +298,7 @@ function CryptoTax({ c, year, lang, czk, print = false }) {
         <div><span>{cz ? sk("Výdaje") : "Expenses"}</span> <b>{czk(c.costTaxable)}</b></div>
         <div><span>{cz ? sk("Rozdíl") : "Difference"}</span> <b className={tone(c.resultTaxable)}>{fmtSignedMoney(c.resultTaxable, "CZK", lang, 0)}</b></div>
       </div>
+      {!print && <TaxEstimate result={c.resultTaxable} cz={cz} />}
     </>
   );
   return (
