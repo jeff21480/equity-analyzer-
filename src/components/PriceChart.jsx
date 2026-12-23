@@ -41,7 +41,12 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
   const C = t.detail;
   const [period, setPeriod] = useState(lots.length ? "1R" : "3M");
   const [mode, setMode] = useState("line");
-  const [show, setShow] = useState({ s50: true, s200: true, buys: true, fair: true });
+  const [show, setShowRaw] = useState(() => {
+    let vp = true;
+    try { vp = localStorage.getItem("ea_vprofile_v1") !== "0"; } catch { /* private mode */ }
+    return { s50: true, s200: true, buys: true, fair: true, vp };
+  });
+  const setShow = (v) => { setShowRaw(v); try { localStorage.setItem("ea_vprofile_v1", v.vp ? "1" : "0"); } catch { /* private mode */ } };
   const [series, setSeries] = useState(null);
   const [daily, setDaily] = useState([]);
   const [hover, setHover] = useState(null);
@@ -112,6 +117,36 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
   const change = n > 1 ? (cnd[n - 1].c / cnd[0].o - 1) * 100 : NaN;
   const up = change >= 0;
   const ticks = [max, (max + min) / 2, min];
+  // Volume profile: how many shares changed hands at each price over the shown period.
+  // Every day's volume is spread evenly over its low–high range, into horizontal price bands.
+  const prof = (() => {
+    if (!show.vp || !daily.length) return null;
+    const NB = tall ? 40 : 28, bh = span / NB, bins = new Array(NB).fill(0);
+    let total = 0;
+    for (const d of daily) {
+      const v = Number(d.v) || 0;
+      if (!(v > 0)) continue;
+      const lo = Math.max(min, Math.min(d.l ?? d.c, d.c)), hi = Math.min(max, Math.max(d.h ?? d.c, d.c));
+      const a = Math.max(0, Math.min(NB - 1, Math.floor((lo - min) / bh))), b = Math.max(0, Math.min(NB - 1, Math.floor((hi - min) / bh)));
+      if (hi <= lo || a === b) { bins[a] += v; total += v; continue; }
+      for (let k = a; k <= b; k++) {
+        const ov = Math.min(hi, min + (k + 1) * bh) - Math.max(lo, min + k * bh);
+        if (ov > 0) bins[k] += (v * ov) / (hi - lo);
+      }
+      total += v;
+    }
+    if (!(total > 0)) return null;
+    let poc = 0;
+    bins.forEach((v, k) => { if (v > bins[poc]) poc = k; });
+    // value area = the bands around the busiest price that hold 70 % of all volume
+    const va = new Set([poc]);
+    let got = bins[poc], lo = poc, hi = poc;
+    while (got < total * 0.7 && (lo > 0 || hi < NB - 1)) {
+      const dn = lo > 0 ? bins[lo - 1] : -1, upv = hi < NB - 1 ? bins[hi + 1] : -1;
+      if (upv >= dn) { hi++; va.add(hi); got += bins[hi]; } else { lo--; va.add(lo); got += bins[lo]; }
+    }
+    return { bins, bh, poc, va, maxB: bins[poc], pocPrice: min + (poc + 0.5) * bh };
+  })();
   const fd = (d) => (d ? fmtDate(d, lang) : "");
 
   function onMove(e) {
@@ -143,6 +178,8 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
         {lots.length > 0 && (
           <label className="pt-toggle"><input type="checkbox" checked={show.buys} onChange={(e) => setShow({ ...show, buys: e.target.checked })} /><span className="buy-mark-legend">▲</span>{C.myBuys}</label>
         )}
+        <label className="pt-toggle" title={lang === "en" ? "Horizontal bars: how much was traded at each price in the shown period" : sk("Vodorovné sloupce: kolik se obchodovalo při jaké ceně za zobrazené období")}><input type="checkbox" checked={show.vp} onChange={(e) => setShow({ ...show, vp: e.target.checked })} /><i className="pt-vp-i" />{lang === "en" ? "Volume profile" : sk("Profil objemu")}</label>
+        {prof && <span className="pt-avg pt-poc"><i />{lang === "en" ? "Most traded at" : sk("Nejvíc obchodů při ceně")}: {fmtNum(prof.pocPrice, lang, 2)} {currency}</span>}
         {lots.length > 0 && show.buys && Number.isFinite(avgPrice) && <span className="pt-avg"><i />{C.avgBuy}: {fmtNum(avgPrice, lang, 2)} {currency}</span>}
         {Number.isFinite(fairValue) && (
           <label className="pt-toggle"><input type="checkbox" checked={show.fair} onChange={(e) => setShow({ ...show, fair: e.target.checked })} /><i className="pt-fair-i" /><span>
@@ -172,6 +209,18 @@ export default function PriceChart({ symbol, price, currency, lang, t, tall = fa
                 <text x={w - padR + 6} y={y(v) + 4} className="pc-axis">{fmtNum(v, lang, v < 100 ? 2 : 0)}</text>
               </g>
             ))}
+            {prof && (
+              <g className="vprofile">
+                {prof.bins.map((v, k) => {
+                  if (!(v > 0)) return null;
+                  const yTop = y(min + (k + 1) * prof.bh), yBot = y(min + k * prof.bh);
+                  const len = (v / prof.maxB) * (w - padL - padR) * 0.3;
+                  return <rect key={k} x={w - padR - len} y={yTop + 0.5} width={len} height={Math.max(1, yBot - yTop - 1)} rx="1.5"
+                    className={k === prof.poc ? "vp-poc" : prof.va.has(k) ? "vp-va" : "vp-out"} />;
+                })}
+                <line x1={padL} x2={w - padR} y1={y(prof.pocPrice)} y2={y(prof.pocPrice)} className="vp-poc-line" />
+              </g>
+            )}
             {mode === "line" ? (
               <>
                 <path d={area} fill={`url(#pg-${up ? "u" : "d"})`} />

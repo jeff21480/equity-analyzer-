@@ -3367,3 +3367,9 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .arec-list em { font-style: normal; text-align: right; font-size: 13px; }
 .arec-list .arec-zero { opacity: .45; }
 @media (max-width: 420px) { .arec-main { justify-content: center; } .arec-list { flex-basis: 100%; } }
+/* volume profile in the price chart */
+.vprofile .vp-va { fill: rgba(120,160,255,.30); } .vprofile .vp-out { fill: rgba(120,160,255,.14); }
+.vprofile .vp-poc { fill: rgba(255,196,77,.55); }
+.vp-poc-line { stroke: rgba(255,196,77,.6); stroke-width: 1; stroke-dasharray: 2 3; }
+.pt-vp-i { width: 12px !important; height: 10px !important; border-radius: 2px; background: linear-gradient(90deg, transparent 30%, rgba(120,160,255,.7) 30%) !important; }
+.pt-poc i { border-top-color: rgba(255,196,77,.9) !important; }
