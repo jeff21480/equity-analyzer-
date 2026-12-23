@@ -86,3 +86,39 @@ export async function loadYearHistory(symbols) {
   }
   return out;
 }
+
+// ── Currency effect THIS YEAR on the positions still held ──────────────────────────────────────
+// For each purchase still held: how much of its value in the base currency comes from the exchange
+// rate moving since 1 January (bought before) or since the purchase day (bought this year).
+// The exposure currency is the quote's (Bitcoin bought in CZK at Revolut still moves with USD).
+// fxHist: { "USD/CZK": rows, "EUR/CZK": rows, … } (rows as above).
+export const fxPair = (c) => `${c}/CZK`;
+export function fxEffectYtd(portfolio, quotes, baseCcy, fxHist, quoteCcy) {
+  const y0 = yearStart();
+  const rateOn = (c, day, strict) => (c === "CZK" ? 1 : closeOn(fxHist?.[fxPair(c)] || [], day, strict));
+  const rateNow = (c) => { if (c === "CZK") return 1; const rows = fxHist?.[fxPair(c)]; return rows?.length ? rows[rows.length - 1][3] : NaN; };
+  const { rows } = buildOverview(portfolio, quotes, baseCcy, {});
+  const by = {};
+  let total = 0, missing = 0;
+  for (const r of rows) {
+    if (!(Number.isFinite(r.valueAcc) && r.valueAcc > 0 && r.qty > 0)) continue;
+    const ccy = String(quoteCcy(r) || r.currency || "").toUpperCase().replace("GBX", "GBP");
+    if (!ccy || ccy === baseCcy) continue;
+    const nowK = rateNow(ccy) / rateNow(baseCcy);
+    if (!(nowK > 0)) { missing++; continue; }
+    const perShare = r.valueAcc / r.qty;
+    let eff = 0, ok = true;
+    for (const l of heldLots(r)) {
+      const day = l.date ? String(l.date).slice(0, 10) : null;
+      const bought = day && day >= y0;
+      const refK = bought ? rateOn(ccy, day) / rateOn(baseCcy, day) : rateOn(ccy, y0, true) / rateOn(baseCcy, y0, true);
+      if (!(refK > 0)) { ok = false; break; }
+      eff += perShare * l.qty * (1 - refK / nowK);
+    }
+    if (!ok) { missing++; continue; }
+    const b = (by[ccy] ||= { ccy, effect: 0, value: 0, from: rateOn(ccy, y0, true) / rateOn(baseCcy, y0, true), now: nowK });
+    b.effect += eff; b.value += r.valueAcc; total += eff;
+  }
+  const list = Object.values(by).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
+  return list.length ? { total, list, missing } : null;
+}

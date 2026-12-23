@@ -3374,3 +3374,7 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .pt-vp-i { width: 12px !important; height: 10px !important; border-radius: 2px; background: linear-gradient(90deg, transparent 30%, rgba(120,160,255,.7) 30%) !important; }
 .pt-poc i { border-top-color: rgba(255,196,77,.9) !important; }
 .tr-est { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; background: rgba(255,196,77,.1); border: 1px solid rgba(255,196,77,.3); display: flex; flex-direction: column; gap: 4px; }
+/* tile: currency effect this year */
+.fx-list { display: flex; flex-direction: column; gap: 2px; font-style: normal; }
+.fx-list i { font-style: normal; font-weight: 700; }
+.fx-list small { display: block; color: var(--muted); font-size: 11.5px; }

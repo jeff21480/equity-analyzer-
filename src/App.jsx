@@ -5,6 +5,7 @@ import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import EarnAlerts from "./components/EarnAlerts.jsx";
 import DayDigest from "./components/DayDigest.jsx";
 import { useMorningToday } from "./lib/useMorning.js";
+import FxEffect from "./components/FxEffect.jsx";
 import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
 import { backfill, readCache, saveCache, signature } from "./lib/backfill.js";
@@ -1146,6 +1147,7 @@ export default function App() {
                       <em>{cz ? sk("prodeje letos, po poplatcích") : "sold this year, after fees"}</em></div>}
                     <div className={`pfs-overall pfs-click${pfsOpen === "overall" ? " on" : ""}`} role="button" tabIndex={0} aria-expanded={pfsOpen === "overall"} onClick={() => setPfsOpen((v) => (v === "overall" ? null : "overall"))} onKeyDown={(e) => e.key === "Enter" && setPfsOpen((v) => (v === "overall" ? null : "overall"))}><span>{cz ? sk("Celkový výsledek") : "Overall result"} {hasTrades ? curYear : ""} {pfsOpen === "overall" ? "▴" : "▾"}</span><b className={tone(overall)}>{!Number.isFinite(total.pl) && !hasTrades ? "—" : fmtSignedMoney(overall, baseCcy, lang, 0)}</b>
                       <em>{hasTrades ? (cz ? sk("otevřené + uzavřené letos") : "open + closed this year") : (cz ? sk("zatím jen otevřené") : "open only")}</em></div>
+                    {(!pfSect || pfSect === "perf") && !demoOn && <FxEffect portfolio={pfPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} />}
                     <div><span>{cz ? sk("Dividendy za rok") : "Dividends / year"}</span><b className={divYear > 0 ? "up" : ""}>{divYear > 0 ? `≈ ${fmtMoney(divYear, baseCcy, lang, 0)}` : "—"}</b>
                       <em>{divYear > 0 ? `${fmtPct((divYear / (total.value || 1)) * 100, lang, 2, false)} ${cz ? sk("výnos") : "yield"} · ≈ ${fmtMoney(divYear / 12, baseCcy, lang, 0)} / ${cz ? sk("měs.") : "mo"}${divDemo ? (cz ? sk(" · odhad") : " · est.") : ""}` : (cz ? sk("žádné dividendové akcie") : "no dividend payers")}</em></div>
                   </div>
