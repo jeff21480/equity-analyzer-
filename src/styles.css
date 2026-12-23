@@ -3390,3 +3390,6 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .invite-top-btn { position: relative; }
 .invite-top-btn { white-space: nowrap; background: linear-gradient(135deg, rgba(255,196,77,.22), rgba(255,120,170,.18)) !important; border-color: rgba(255,196,77,.45) !important; }
 .invite-top-btn .inv-short { font-weight: 700; }
+.tr-fees { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.tr-fee-list > div, .tr-fee-items > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.tr-fee-items { max-height: 260px; overflow: auto; font-size: 12.5px; }

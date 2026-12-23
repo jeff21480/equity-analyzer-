@@ -212,8 +212,28 @@ export function taxReport(portfolio, year) {
     proceedsAll: sum(cryptoSales, "proceeds"), resultAll: sum(cryptoSales, "result"),
     underLimit: year >= CRYPTO_RULES_FROM && cProceeds <= YEAR_LIMIT_CZK,
   };
+  // other fees charged by brokers this year (cash operations not tied to one trade) – for information only
+  const fees = { known: false, items: [], total: 0 };
+  for (const [brokerId, acc] of Object.entries(portfolio.brokers || {})) {
+    const seen = new Set();
+    for (const st of Object.values(acc.statements || {})) {
+      const list = st.cashSummary?.feeList;
+      if (!Array.isArray(list)) continue;
+      fees.known = true;
+      for (const f of list) {
+        if (!String(f.date || "").startsWith(String(year)) || !(Number(f.amount) > 0)) continue;
+        const key = `${f.date}|${f.type}|${f.amount}`;
+        if (seen.has(key)) continue; // the same fee in two overlapping statements → once
+        seen.add(key);
+        const czk = Number(f.amount) * yearRate(f.ccy || acc.accountCurrency || "CZK", year).k;
+        fees.items.push({ brokerId, date: f.date, type: f.type || "fee", amount: czk });
+        fees.total += czk;
+      }
+    }
+  }
+  fees.items.sort((x, y) => x.date.localeCompare(y.date));
   return {
-    year, sales, rates, crypto,
+    year, sales, rates, crypto, fees,
     proceedsTaxable, costTaxable: sum(taxable, "cost"), resultTaxable: sum(taxable, "result"),
     proceedsExempt: sum(sales.filter((s) => s.exempt), "proceeds"),
     underLimit: proceedsTaxable <= YEAR_LIMIT_CZK,

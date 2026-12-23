@@ -19,6 +19,45 @@ function TaxEstimate({ result, cz }) {
   );
 }
 
+// Other fees of the year (not tied to one sale) – shown for information, never counted in the tax estimate
+function OtherFees({ fees, year, cz, lang }) {
+  const [open, setOpen] = useState(false);
+  if (!fees) return null;
+  const byType = {};
+  for (const f of fees.items) {
+    const k = `${f.brokerId}|${f.type}`;
+    const t = (byType[k] ||= { brokerId: f.brokerId, type: f.type, n: 0, sum: 0 });
+    t.n++; t.sum += f.amount;
+  }
+  const groups = Object.values(byType).sort((a, b) => b.sum - a.sum);
+  const bn = (id) => BROKERS.find((b) => b.id === id)?.name || id;
+  return (
+    <div className="tr-fees">
+      <div className="tr-bh">🧾 {cz ? sk`Ostatní poplatky u brokerů za rok ${year}` : `Other broker fees in ${year}`}{fees.items.length > 0 && <>: <b>{fmtMoney(fees.total, "CZK", lang, 0)}</b></>}</div>
+      {!fees.known ? (
+        <p className="muted small">{cz ? sk("Rozpis uvidíte po novém nahrání výpisu (XTB, CSV z Revolutu) – starší nahrání poplatky jednotlivě neukládalo.") : "Upload your statement again (XTB, Revolut CSV) to see the list."}</p>
+      ) : !fees.items.length ? (
+        <p className="muted small">{cz ? sk("Podle nahraných výpisů vám letos žádné další poplatky nestrhli.") : "No other fees this year in the uploaded statements."}</p>
+      ) : (
+        <>
+          <div className="tr-fee-list">
+            {groups.map((g) => (
+              <div key={`${g.brokerId}|${g.type}`}><span><b>{bn(g.brokerId)}</b> · {g.type} <span className="muted">({g.n}×)</span></span><b>{fmtMoney(g.sum, "CZK", lang, 0)}</b></div>
+            ))}
+          </div>
+          <button type="button" className="link-btn small" onClick={() => setOpen((v) => !v)}>{open ? (cz ? sk("Skrýt jednotlivé poplatky") : "Hide items") : (cz ? sk`Zobrazit jednotlivé poplatky (${fees.items.length})` : `Show items (${fees.items.length})`)}</button>
+          {open && (
+            <div className="tr-fee-items">
+              {fees.items.map((f, i) => <div key={i}><span>{fmtDate(f.date, lang)} · {bn(f.brokerId)} · {f.type}</span><span>{fmtMoney(f.amount, "CZK", lang, 2)}</span></div>)}
+            </div>
+          )}
+        </>
+      )}
+      <p className="muted tiny">{cz ? sk("Jen pro informaci – do odhadu daně se nepočítají. Poplatky přímo za nákup a prodej (komise, převod měny u obchodu) už jsou ve výdajích. Jestli lze odečíst i tyto, posoudí daňový poradce. Pozor: položka „commission“ může být komise za obchod, která už je ve výdajích započtená.") : "For information only – not in the tax estimate."}</p>
+    </div>
+  );
+}
+
 export default function TaxReport({ portfolio, lang, archive = [], setArchive, toast, locked = false }) {
   // after the beta the downloads are a Premium feature (the overview stays free)
   const gate = (fn) => (...a) => (locked ? window.dispatchEvent(new Event("ea-premium")) : fn(...a));
@@ -166,6 +205,8 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
           );
         })()}
       </div>
+
+      <OtherFees fees={r.fees} year={year} cz={cz} lang={lang} />
 
       {r.sales.length > 0 && String(r.sales[0].close).slice(5, 10) > "02-15" && (
         <p className="tr-warn">⚠️ {cz ? sk`Nahrané výpisy obsahují prodeje v roce ${year} až od ${fmtDate(r.sales[0].close, lang)}. Pokud máte i dřívější prodeje, stáhněte z XTB výpis za celý rok (od 1. 1.), jinak budou čísla neúplná.` : `Sales only from ${fmtDate(r.sales[0].close, lang)} – upload a full-year statement.`}</p>

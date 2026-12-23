@@ -58,9 +58,10 @@ export function parseRevolutCsv(sheets) {
     }
     else if (ty.includes("top-up") || ty.includes("top up") || ty.includes("deposit")) { cash.deposits += total; bal[ccy] = (bal[ccy] || 0) + total; flows.push([monthKey(t), "dep", total, ccy]); }
     else if (ty.includes("withdrawal")) { cash.withdrawals += total; bal[ccy] = (bal[ccy] || 0) - total; flows.push([monthKey(t), "wd", total, ccy]); }
-    else if (ty.includes("fee")) { cash.fees += total; bal[ccy] = (bal[ccy] || 0) - total; }
+    else if (ty.includes("fee")) { cash.fees += total; bal[ccy] = (bal[ccy] || 0) - total; if (dayKey(t)) (cash.feeList ||= []).push({ date: dayKey(t), type: String(r[C.type] ?? "").trim(), amount: Math.abs(total), ccy }); }
     else if (ty.includes("split")) { const p = pos.get(tk); const q = parseNum(r[C.qty]); if (p && Number.isFinite(q)) p.qty += q; }
   }
+  cash.feeList ||= []; // present (maybe empty) = this upload lists fees one by one
   const ccys = Object.keys(bal);
   const accountCurrency = ccys.length === 1 ? ccys[0] : "USD";
   const byMonth = {};

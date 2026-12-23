@@ -267,14 +267,19 @@ export function parseXtbCash(sheets) {
     const amt = parseNum(r?.[iAmt]);
     if (!type || !Number.isFinite(amt) || type === "total") continue;
     all += amt; ops.push([r?.[iTime], type]);
-    if (type === "sec fee" || type === "commission" || type.includes("fee")) s.fees += -amt;
+    if (type === "sec fee" || type === "commission" || type.includes("fee")) {
+      s.fees += -amt;
+      // each fee as its own item → the tax page lists this year's other fees (date, kind, amount)
+      const d = dayKey(r?.[iTime]);
+      if (d) (s.feeList ||= []).push({ date: d, type: String(r?.[iType] ?? "").trim(), amount: -amt });
+    }
     else if (type.includes("tax")) { s.taxes += -amt; if (!type.includes("interest")) { bump(r, "tax", -amt); const d = divRow(r); if (d) d.tax += -amt; } } // interest tax is not dividend withholding
     else if (type.startsWith("divid")) { s.dividends += amt; bump(r, "div", amt); const d = divRow(r); if (d) d.gross += amt; }
     else if (type.includes("interest")) s.interest += amt;
     else if (type === "deposit") { s.deposits += amt; bump(r, "dep", amt); }
     else if (type.includes("withdraw")) { s.withdrawals += -amt; bump(r, "wd", -amt); }
   }
-  if (iTime >= 0 && ops.length) { s.byMonth = byMonth; s.divs = [...divMap.values()].filter((d) => d.gross > 0); } // may be empty = "statement has no dividends"
+  if (iTime >= 0 && ops.length) { s.feeList ||= []; s.byMonth = byMonth; s.divs = [...divMap.values()].filter((d) => d.gross > 0); } // may be empty = "statement has no dividends"
   const first = ops.map(([d, ty]) => [toTs(d), ty]).filter(([d]) => Number.isFinite(d)).sort((a, b) => a[0] - b[0])[0];
   if (first && first[1] === "deposit" && all > 0.5) s.balance = Math.round(all * 100) / 100;
   return s;
