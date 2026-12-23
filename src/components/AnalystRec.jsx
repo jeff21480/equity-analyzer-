@@ -34,13 +34,13 @@ function Donut({ rec, n, pct, label, L }) {
   );
 }
 
-export default function AnalystRec({ symbol, lang }) {
+export default function AnalystRec({ symbol, name, lang }) {
   const en = lang === "en";
   const [rec, setRec] = useState(() => CACHE.get(symbol));
   useEffect(() => {
     if (!symbol || CACHE.has(symbol)) { setRec(CACHE.get(symbol)); return undefined; }
     let alive = true;
-    fetch(`/api/stats?rec=1&symbols=${encodeURIComponent(symbol)}`).then((r) => (r.ok ? r.json() : null))
+    fetch(`/api/stats?rec=1&symbols=${encodeURIComponent(symbol)}${name ? `&name=${encodeURIComponent(name)}` : ""}`).then((r) => (r.ok ? r.json() : null))
       .then((d) => { const v = d?.rec?.[symbol] || null; CACHE.set(symbol, v); if (alive) setRec(v); })
       .catch(() => alive && setRec(null));
     return () => { alive = false; };
@@ -64,6 +64,7 @@ export default function AnalystRec({ symbol, lang }) {
         {v && <span className={`arec-badge arec-${v}`}>{L[v]}</span>}
       </div>
       <div className="arec-sub">{L.of(n)} · {en ? `${buyPct}% say buy` : sk`${buyPct} % doporučuje nákup`}{rec.period ? ` · ${L.asOf} ${month(rec.period)}` : ""}</div>
+      {rec.via && <div className="arec-sub" style={{ marginTop: -6 }}>{en ? `Analysts follow the US share ${rec.via} – the same company.` : sk`Analytici sledují americkou akcii ${rec.via} – stejná firma.`}</div>}
       <div className="arec-main">
         <Donut rec={rec} n={n} pct={buyPct} label={en ? "buy" : sk("nákup")} L={L} />
         <div className="arec-list">

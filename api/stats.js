@@ -17,14 +17,40 @@ export const config = { maxDuration: 180 }; // the deep analysis parts can take 
 const num = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const pct = (v) => (num(v) == null ? null : Math.abs(num(v)) <= 5 ? num(v) * 100 : num(v)); // ratios → %
 
-const REC = new Map(); // symbol → { at, v }
+const REC = new Map();
+// company name → its US share symbol (Yahoo search), or null when it has none
+const US_EX = new Set(["NMS", "NYQ", "NGM", "NCM", "ASE", "PCX", "BTS", "NAS", "NYS"]);
+const US_LISTING = new Map();
+async function usListing(name) {
+  const k = name.toLowerCase();
+  if (US_LISTING.has(k)) return US_LISTING.get(k);
+  const opts = { headers: { "User-Agent": "Mozilla/5.0", accept: "application/json" } };
+  const url = (h) => `https://${h}.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(name)}&quotesCount=10&newsCount=0`;
+  let r = await fetch(url("query2"), opts).catch(() => null);
+  if (!r || !r.ok) r = await fetch(url("query1"), opts).catch(() => null);
+  if (!r || !r.ok) return null; // try again next time
+  const list = (await r.json())?.quotes || [];
+  const hit = list.find((q) => q.quoteType === "EQUITY" && US_EX.has(q.exchange) && q.symbol && !q.symbol.includes("."));
+  const sym = hit ? hit.symbol : null;
+  US_LISTING.set(k, sym);
+  return sym;
+} // symbol → { at, v }
 
 export default async function handler(req, res) {
   const key = process.env.DATA_API_KEY;
   // ?rec=1&symbols=A,B → analysts' recommendations (Finnhub, monthly counts of buy / hold / sell), US stocks only
   if (req.query.rec) {
-    const syms = String(req.query.symbols || "").split(",").map((x) => x.trim()).filter(Boolean).filter(isUsSymbol).slice(0, 30);
+    const all = String(req.query.symbols || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const syms = all.filter(isUsSymbol).slice(0, 30);
     const out = {};
+    // one European listing of a US company (Main Street Capital "13M.DE" in Frankfurt) + its name →
+    // the analysts follow the US share (MAIN): find it by the name and answer with its numbers
+    const via = {};
+    const name = String(req.query.name || "").trim().slice(0, 80);
+    if (all.length === 1 && !syms.length && name) {
+      const us = await usListing(name).catch(() => null);
+      if (us) { syms.push(us); via[us] = all[0]; }
+    }
     await Promise.all(syms.map(async (sym) => {
       const c = REC.get(sym);
       if (c && Date.now() - c.at < 86_400_000) { if (c.v) out[sym] = c.v; return; }
@@ -38,6 +64,7 @@ export default async function handler(req, res) {
         if (v) out[sym] = v;
       } catch { /* skip */ }
     }));
+    for (const [us, orig] of Object.entries(via)) if (out[us]) { out[orig] = { ...out[us], via: us }; delete out[us]; }
     res.setHeader("Cache-Control", "s-maxage=43200, stale-while-revalidate=86400");
     res.status(200).json({ rec: out });
     return;

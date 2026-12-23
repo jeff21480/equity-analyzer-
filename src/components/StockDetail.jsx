@@ -97,7 +97,7 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
           <PriceChart symbol={sym} price={price} currency={chartCcy} lang={lang} t={t} onExpand={() => setFull(true)} lots={chartLots} avgPrice={chartAvg} fairValue={fair?.base} />
         </div>
 
-        <AnalystRec symbol={sym} lang={lang} />
+        <AnalystRec symbol={sym} name={stock.name} lang={lang} />
 
         {holding && <MyBuys holding={holding} price={priceHold} qprice={price} lang={lang} D={D} target={target} onSetTarget={onSetTarget} ticker={stock.ticker} qccy={quoteCcyOf(quote, stock.ticker || sym, holding.currency)} />}
 
