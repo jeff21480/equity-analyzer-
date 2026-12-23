@@ -12,6 +12,28 @@ export const recTotal = (r) => KEYS.reduce((a, k) => a + (Number(r?.[k]) || 0), 
 export const recScore = (r) => { const n = recTotal(r); return n ? KEYS.reduce((a, k, i) => a + (i + 1) * (Number(r[k]) || 0), 0) / n : NaN; };
 export const recVerdict = (m) => (!Number.isFinite(m) ? null : m <= 1.5 ? "strongBuy" : m <= 2.5 ? "buy" : m <= 3.5 ? "hold" : m <= 4.5 ? "sell" : "strongSell");
 
+// ring chart: one arc per answer, a small gap between them, the share saying "buy" in the middle
+function Donut({ rec, n, pct, label, L }) {
+  const R = 52, W = 16, C = 2 * Math.PI * R;
+  const parts = KEYS.filter((k) => rec[k] > 0);
+  const gap = parts.length > 1 ? 3 : 0;
+  let off = 0;
+  return (
+    <svg className="arec-donut" viewBox="0 0 140 140" role="img" aria-label={KEYS.map((k) => `${L[k]} ${rec[k]}`).join(", ")}>
+      <circle cx="70" cy="70" r={R} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth={W} />
+      {parts.map((k) => {
+        const len = (rec[k] / n) * C;
+        const el = <circle key={k} cx="70" cy="70" r={R} fill="none" stroke={COLORS[k]} strokeWidth={W}
+          strokeDasharray={`${Math.max(len - gap, 1)} ${C}`} strokeDashoffset={-off} transform="rotate(-90 70 70)"><title>{`${L[k]}: ${rec[k]}`}</title></circle>;
+        off += len;
+        return el;
+      })}
+      <text x="70" y="70" textAnchor="middle" className="arec-dn-pct">{pct} %</text>
+      <text x="70" y="90" textAnchor="middle" className="arec-dn-lbl">{label}</text>
+    </svg>
+  );
+}
+
 export default function AnalystRec({ symbol, lang }) {
   const en = lang === "en";
   const [rec, setRec] = useState(() => CACHE.get(symbol));
@@ -42,13 +64,13 @@ export default function AnalystRec({ symbol, lang }) {
         {v && <span className={`arec-badge arec-${v}`}>{L[v]}</span>}
       </div>
       <div className="arec-sub">{L.of(n)} · {en ? `${buyPct}% say buy` : sk`${buyPct} % doporučuje nákup`}{rec.period ? ` · ${L.asOf} ${month(rec.period)}` : ""}</div>
-      <div className="arec-bar" role="img" aria-label={KEYS.map((k) => `${L[k]} ${rec[k]}`).join(", ")}>
-        {KEYS.filter((k) => rec[k] > 0).map((k) => <span key={k} style={{ flexGrow: rec[k], background: COLORS[k] }} title={`${L[k]}: ${rec[k]}`} />)}
-      </div>
-      <div className="arec-legend">
-        {KEYS.map((k) => (
-          <div key={k} className={rec[k] ? "" : "arec-zero"}><i style={{ background: COLORS[k] }} /><span>{L[k]}</span><b>{rec[k]}</b></div>
-        ))}
+      <div className="arec-main">
+        <Donut rec={rec} n={n} pct={buyPct} label={en ? "buy" : sk("nákup")} L={L} />
+        <div className="arec-list">
+          {KEYS.map((k) => (
+            <div key={k} className={rec[k] ? "" : "arec-zero"}><i style={{ background: COLORS[k] }} /><span>{L[k]}</span><b>{rec[k]}</b><em>{Math.round((rec[k] / n) * 100)} %</em></div>
+          ))}
+        </div>
       </div>
       {hist.length > 1 && (
         <div className="arec-trend">
