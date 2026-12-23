@@ -2632,7 +2632,8 @@ body.has-ticker .install-pop { bottom: calc(60px + env(safe-area-inset-bottom));
 .pfs-taxres.ok { background: rgba(61,220,132,.10); border: 1px solid rgba(61,220,132,.3); }
 .pfs-taxres.pay { background: rgba(255,170,60,.10); border: 1px solid rgba(255,170,60,.35); }
 .pfs-taxbtn { margin-top: 4px; }
-.pfs-yr { margin-left: auto; } .pfs-yr button { padding: 4px 10px; font-size: 13px; }
+.pfs-yr { margin-left: auto; flex: 0 0 auto; overflow: visible; } .pfs-yr button { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+.pfs-dhead { flex-wrap: wrap; row-gap: 8px; }
 .pfs-all { background: rgba(255,255,255,.02); }
 .ytd-bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.85rem;margin:8px 0 6px;padding:7px 10px;border-radius:10px;background:rgba(127,127,127,.08)}
 .ytd-bar .ytd-year{color:var(--muted,#9aa3b2)}
