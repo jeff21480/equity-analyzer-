@@ -30,8 +30,10 @@ export default async function handler(req, res) {
       if (c && Date.now() - c.at < 86_400_000) { if (c.v) out[sym] = c.v; return; }
       try {
         const d = await fh(`/stock/recommendation?symbol=${encodeURIComponent(usBase(sym))}`);
+        const one = (r) => ({ strongBuy: r.strongBuy || 0, buy: r.buy || 0, hold: r.hold || 0, sell: r.sell || 0, strongSell: r.strongSell || 0, period: r.period });
         const r = Array.isArray(d) ? d[0] : null;
-        const v = r ? { strongBuy: r.strongBuy || 0, buy: r.buy || 0, hold: r.hold || 0, sell: r.sell || 0, strongSell: r.strongSell || 0, period: r.period } : null;
+        // + the previous months (newest first) → the detail shows how the view changed
+        const v = r ? { ...one(r), hist: d.slice(0, 4).map(one) } : null;
         if (d) REC.set(sym, { at: Date.now(), v });
         if (v) out[sym] = v;
       } catch { /* skip */ }

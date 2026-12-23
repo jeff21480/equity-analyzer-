@@ -4,6 +4,7 @@ import { stockHealth, vsSector } from "../lib/stockHealth.js";
 import { sectorOf, sectorLabel } from "../lib/sectors.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
+import AnalystRec from "./AnalystRec.jsx";
 import { quoteToPosition, quoteCcyOf } from "../lib/portfolio.js";
 import FinancialFlow from "./FinancialFlow.jsx";
 import { sk } from "../lib/tr.js";
@@ -95,6 +96,8 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
         <div className="panel" style={{ marginTop: 12 }}>
           <PriceChart symbol={sym} price={price} currency={chartCcy} lang={lang} t={t} onExpand={() => setFull(true)} lots={chartLots} avgPrice={chartAvg} fairValue={fair?.base} />
         </div>
+
+        <AnalystRec symbol={sym} lang={lang} />
 
         {holding && <MyBuys holding={holding} price={priceHold} qprice={price} lang={lang} D={D} target={target} onSetTarget={onSetTarget} ticker={stock.ticker} qccy={quoteCcyOf(quote, stock.ticker || sym, holding.currency)} />}
 

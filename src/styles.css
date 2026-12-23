@@ -3335,3 +3335,23 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .closure-box { position: relative; padding-right: 44px; }
 .closure-x { all: unset; cursor: pointer; position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 15px; color: var(--muted); background: rgba(255,255,255,.06); }
 .closure-x:hover { background: rgba(255,255,255,.14); color: var(--text); }
+/* 🎯 analysts' recommendation (stock detail) */
+.arec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.arec-badge { font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 999px; }
+.arec-strongBuy { background: rgba(31,168,85,.22); color: #47d47f; } .arec-buy { background: rgba(111,211,107,.18); color: #8fe38b; }
+.arec-hold { background: rgba(242,182,50,.18); color: #f5c75a; } .arec-sell { background: rgba(255,138,92,.18); color: #ffa27e; } .arec-strongSell { background: rgba(255,77,106,.2); color: #ff7088; }
+.arec-sub { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+.arec-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px; background: rgba(255,255,255,.06); }
+.arec-bar span { min-width: 4px; }
+.arec-legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.arec-legend div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--muted); text-align: center; }
+.arec-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.arec-legend b { font-size: 16px; color: var(--text); }
+.arec-legend .arec-zero { opacity: .45; }
+.arec-trend { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.arec-tl { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.arec-months { display: flex; gap: 14px; align-items: flex-end; }
+.arec-m { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; color: var(--muted); }
+.arec-col { width: 22px; height: 56px; display: flex; flex-direction: column; border-radius: 5px; overflow: hidden; gap: 1px; }
+.arec-mp { color: var(--text); font-weight: 700; }
+@media (max-width: 420px) { .arec-legend span { font-size: 10.5px; } }
