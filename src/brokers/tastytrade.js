@@ -209,16 +209,22 @@ export function combineTastyStatements(stmts) {
     return [x.stats?.from || ds[0], ds[ds.length - 1] > (x.end ? x.end.toISOString().slice(0, 10) : "") ? ds[ds.length - 1] : x.end.toISOString().slice(0, 10)];
   });
   const inCsv = (d) => csvSpans.some(([a, b]) => String(d) >= a && String(d) <= b);
-  for (const t of list.flatMap((s) => s.txs)) {
-    if (!t.symbol && inCsv(t.date)) continue;
-    const k = `${t.date}|${t.side}|${+Number(t.qty).toFixed(6)}|${Number(t.price).toFixed(2)}`;
-    const n = (seenTx.get(k) || []);
-    const fromCsv = !!t.symbol;
-    // keep one copy per source kind: an identical row repeated within one source is a real second fill
-    const same = n.find((x) => !!x.symbol !== fromCsv);
-    if (same) { if (fromCsv) { n[n.indexOf(same)] = t; } continue; }
-    n.push(t); seenTx.set(k, n);
-  }
+  // CSV histories: an identical row repeated within ONE file is a real second fill (e.g. 2× "Bought 50 AMR"),
+  // but the same row in two uploaded files (overlapping periods, the same file twice) counts once →
+  // per row key the most copies any single file has. PDF trades only outside the CSV periods.
+  const txKey = (t) => `${t.date}|${t.side}|${+Number(t.qty).toFixed(6)}|${Number(t.price).toFixed(2)}`;
+  const bestOf = (lists) => {
+    const best = new Map();
+    for (const rows of lists) {
+      const cnt = new Map();
+      for (const t of rows) { const k = txKey(t); (cnt.get(k) || cnt.set(k, []).get(k)).push(t); }
+      for (const [k, c] of cnt) if (!best.has(k) || best.get(k).length < c.length) best.set(k, c);
+    }
+    return best;
+  };
+  const csvBest = bestOf(list.filter((x) => x.csv).map((x) => x.txs));
+  const pdfBest = bestOf(list.filter((x) => !x.csv).map((x) => x.txs.filter((t) => !inCsv(t.date))));
+  for (const [k, c] of [...pdfBest, ...csvBest]) seenTx.set(k, [...(seenTx.get(k) || []), ...c]);
   const txs = [...seenTx.values()].flat().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   // name → symbol from the holdings tables (transactions show only the name and CUSIP)
   const symByName = {};
