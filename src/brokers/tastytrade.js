@@ -191,7 +191,15 @@ export function combineTastyStatements(stmts) {
   const last = list[list.length - 1];
   // the same trade in a PDF statement and in the CSV history (or in two overlapping CSVs) → once (the CSV row knows the ticker)
   const seenTx = new Map();
+  // the CSV history is complete for its period → PDF trades inside that period are left out
+  // (the PDF may list one order as several fills or the other way round, so they cannot be matched one by one)
+  const csvSpans = list.filter((x) => x.csv && x.txs.length).map((x) => {
+    const ds = x.txs.map((t) => String(t.date)).sort();
+    return [x.stats?.from || ds[0], ds[ds.length - 1] > (x.end ? x.end.toISOString().slice(0, 10) : "") ? ds[ds.length - 1] : x.end.toISOString().slice(0, 10)];
+  });
+  const inCsv = (d) => csvSpans.some(([a, b]) => String(d) >= a && String(d) <= b);
   for (const t of list.flatMap((s) => s.txs)) {
+    if (!t.symbol && inCsv(t.date)) continue;
     const k = `${t.date}|${t.side}|${+Number(t.qty).toFixed(6)}|${Number(t.price).toFixed(2)}`;
     const n = (seenTx.get(k) || []);
     const fromCsv = !!t.symbol;
@@ -294,7 +302,7 @@ function applyNames(res, found = {}) {
   return res;
 }
 // statement as it is kept with the portfolio (so a later upload is combined with it)
-const keep = (s) => ({ holdings: s.holdings, txs: s.txs, end: s.end ? s.end.toISOString() : null, cash: Number.isFinite(s.cash) ? s.cash : null, isTasty: s.isTasty, ...(s.csv ? { csv: true, divs: s.divs || [] } : {}) });
+const keep = (s) => ({ holdings: s.holdings, txs: s.txs, end: s.end ? s.end.toISOString() : null, cash: Number.isFinite(s.cash) ? s.cash : null, isTasty: s.isTasty, ...(s.csv ? { csv: true, divs: s.divs || [], stats: s.stats || null } : {}) });
 
 // everything uploaded so far (this and earlier uploads) → one account, like Fio
 export function combineTastyAll(stmts, isinMap = {}) {
