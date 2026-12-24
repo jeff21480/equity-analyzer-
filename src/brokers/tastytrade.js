@@ -197,7 +197,7 @@ export function combineTastyStatements(stmts) {
   const byEnd = new Map();
   stmts.forEach((s, i) => { const end = s.end ? new Date(s.end) : null; const v = { ...s, end: end && !isNaN(end) ? end : null }; byEnd.set(v.end ? `${v.csv ? "csv:" + v.txs.length + ":" : ""}${v.end.toISOString().slice(0, 10)}` : `x${i}`, v); });
   stmts = [...byEnd.values()];
-  const list = stmts.filter((s) => s.holdings.length || s.txs.length).sort((a, b) => (a.end?.getTime() || 0) - (b.end?.getTime() || 0));
+  const list = stmts.filter((s) => s.holdings.length || s.txs.length || (s.opts || []).length || (s.divs || []).length).sort((a, b) => (a.end?.getTime() || 0) - (b.end?.getTime() || 0));
   if (!list.length) throw new Error("Tastytrade: ve výpisu nebyly nalezeny žádné pozice ani obchody.");
   const last = list[list.length - 1];
   // the same trade in a PDF statement and in the CSV history (or in two overlapping CSVs) → once (the CSV row knows the ticker)
@@ -249,8 +249,17 @@ export function combineTastyStatements(stmts) {
   }
 
   // options (CSV history): one result per contract once it is closed, expired or assigned – booked under the underlying stock
-  const optRows = new Map();
-  for (const st of list) for (const o of st.opts || []) optRows.set(`${o.date}|${o.sym}|${o.cash}|${o.qty}|${o.desc}`, o);
+  // the same row in two uploads counts once, but identical rows within one upload are separate fills (e.g. 3× "Sold 3 @ 2.16")
+  const most = (lists, keyOf) => {
+    const best = new Map();
+    for (const rows of lists) {
+      const cnt = new Map();
+      for (const o of rows) { const k = keyOf(o); const c = (cnt.get(k) || []); c.push(o); cnt.set(k, c); }
+      for (const [k, c] of cnt) if (!best.has(k) || best.get(k).length < c.length) best.set(k, c);
+    }
+    return [...best.values()].flat();
+  };
+  const optRows = { values: () => most(list.map((st) => st.opts || []), (o) => `${o.date}|${o.sym}|${o.cash}|${o.qty}|${o.desc}`) };
   const lastDay = list.reduce((m, st) => (st.end && st.end.toISOString().slice(0, 10) > m ? st.end.toISOString().slice(0, 10) : m), "");
   const bySym = {};
   for (const o of [...optRows.values()].sort((a, b) => a.date.localeCompare(b.date))) (bySym[o.sym] ||= []).push(o);
@@ -306,9 +315,7 @@ export function combineTastyStatements(stmts) {
     cash: base === last && Number.isFinite(last.cash) ? { USD: last.cash } : {},
     trades: closed, cashSummary: (() => {
       // dividends from the CSV history (the PDF statements are not read for them); the same payment in two CSVs → once
-      const dv = new Map();
-      for (const st of list) for (const d of st.divs || []) dv.set(`${d.date}|${d.ticker}|${d.gross}`, d);
-      const divs = [...dv.values()];
+      const divs = most(list.map((st) => st.divs || []), (d) => `${d.date}|${d.ticker}|${d.gross}`);
       const cs = { fees, taxes: divs.reduce((x, d) => x + (d.tax || 0), 0), dividends: divs.reduce((x, d) => x + d.gross, 0), interest: 0, deposits: 0, withdrawals: 0 };
       if (list.some((st) => st.csv)) { cs.divs = divs; cs.byMonth = {}; for (const d of divs) { const m = d.date.slice(0, 7); const b = (cs.byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); b.div += d.gross; b.tax += d.tax || 0; } }
       return cs;
