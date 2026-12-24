@@ -3400,6 +3400,6 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 div.acc-cr-row { cursor: default; }
 .acc-cr-row b { white-space: nowrap; }
 /* floating "← Zpět" in an open portfolio tile */
-.float-back { position: fixed; left: 10px; bottom: 64px; z-index: 150; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(167,139,250,.45); background: rgba(124,92,255,.22); color: rgba(255,255,255,.85); font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; opacity: .55; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); transition: opacity .2s, background .2s; }
+.float-back { position: fixed; right: 10px; bottom: 64px; z-index: 150; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(167,139,250,.45); background: rgba(124,92,255,.22); color: rgba(255,255,255,.85); font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; opacity: .55; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); transition: opacity .2s, background .2s; }
 .float-back:hover, .float-back:focus-visible, .float-back:active { opacity: 1; background: rgba(124,92,255,.85); color: #fff; }
 .float-back:active { transform: scale(.97); }
