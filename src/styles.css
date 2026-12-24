@@ -3399,3 +3399,6 @@ li:has(.rm-pop), .wl3-row:has(.rm-pop), .wl-row:has(.rm-pop) { position: relativ
 .acc-cr-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; background: none; border: 0; padding: 3px 0; color: inherit; text-align: left; cursor: pointer; font-family: inherit; }
 div.acc-cr-row { cursor: default; }
 .acc-cr-row b { white-space: nowrap; }
+/* floating "← Zpět" in an open portfolio tile */
+.float-back { position: fixed; left: 14px; bottom: 64px; z-index: 150; padding: 11px 18px; border-radius: 999px; border: 1px solid rgba(167,139,250,.6); background: linear-gradient(135deg, #7c5cff, #5b3fd6); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; font-family: inherit; }
+.float-back:active { transform: scale(.97); }

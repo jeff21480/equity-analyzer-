@@ -5,6 +5,7 @@ import InboxBar, { useInbox, mergeSeen } from "./components/Inbox.jsx";
 import EarnAlerts from "./components/EarnAlerts.jsx";
 import DayDigest from "./components/DayDigest.jsx";
 import { useMorningToday } from "./lib/useMorning.js";
+import FloatBack from "./components/FloatBack.jsx";
 import FxEffect from "./components/FxEffect.jsx";
 import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
@@ -922,6 +923,7 @@ export default function App() {
   const [pfSect, setPfSect] = useState(null); // Moje portfolio: open section tile (perf | mix | div | tax)
   useEffect(() => { if (tab === "dashboard") { setPfTileOpen(false); setPfSect(null); } }, [tab]); // entering Moje portfolio → only the tiles
   const pfFolded = !pfTileOpen && !pfSect && !openBroker && pfView === "stocks";
+
   // focus mode: an opened tile (Watchlist list or a broker) fills the page – no top bar, menu, other tiles or cards
   const [wlFocus, setWlFocus] = useState(false);
   const homeFocus = tab === "home" && wlFocus && !guest;
@@ -1570,6 +1572,7 @@ export default function App() {
         intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
         note={guest && (authModal === "signin" || authModal === "signup") ? (cz ? sk("Přihlaste se do svého účtu – pak se vám otevře celá aplikace (akcie, krypto, portfolio, obchody, odhad hodnoty…). Nemáte účet? Založte si ho zdarma – klikněte nahoře na „Registrovat“.") : "Sign in to your account to use the whole app. No account? Sign up for free.") : null} />}
       {legal && <LegalModal doc={legal} lang={lang} onSwitch={setLegal} onClose={() => setLegal(null)} />}
+      <FloatBack lang={lang} />
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>
   );
