@@ -233,14 +233,22 @@ export function combineTastyStatements(stmts) {
     const q = (book[k] ||= []);
     if (t.side === "BUY") { q.push({ date: t.date, qty: t.qty, cost: t.amount, price: t.price }); continue; }
     let left = t.qty, basis = 0, known = true;
+    // cash flows of this sale in USD by day (for the tax summary at the ČNB rate of each day):
+    // + gross proceeds and − sale fees on the sale day, − cost of each FIFO lot on its purchase day
+    const sellFee = Math.max(0, t.qty * t.price - t.amount);
+    const flows = [{ date: t.date, amt: t.qty * t.price }, ...(sellFee > 0 ? [{ date: t.date, amt: -sellFee }] : [])];
+    let firstBuy = null;
     while (left > 1e-9) {
       const l = q[0];
       if (!l) { known = false; break; }
       const take = Math.min(l.qty, left), part = l.cost * (take / l.qty);
       basis += part; l.cost -= part; l.qty -= take; left -= take;
+      flows.push({ date: l.date, amt: -part });
+      if (l.date && (!firstBuy || l.date < firstBuy)) firstBuy = l.date;
       if (l.qty < 1e-9) q.shift();
     }
     closed.push({
+      openTime: firstBuy ? `${firstBuy}T16:00:00.000Z` : null, flows: known ? flows : null,
       key: k, name: t.name, cusip: t.cusip, side: "BUY", dir: "long", closeTime: t.date ? `${t.date}T16:00:00.000Z` : null, qty: t.qty,
       openPrice: known ? basis / t.qty : NaN, closePrice: t.price, currency: "USD",
       pl: known ? t.amount - basis : NaN, gross: known ? t.qty * t.price - basis : NaN,
@@ -276,6 +284,7 @@ export function combineTastyStatements(stmts) {
     closed.push({
       key: f.under, name: `${f.under} – opce ${label}`.trim(), cusip: null, option: true, side: "BUY", dir: "long",
       openTime: `${f.date}T16:00:00.000Z`, closeTime: `${l.date}T16:00:00.000Z`, qty: maxOpen || f.qty || 1,
+      flows: rows.map((o) => ({ date: o.date, amt: o.cash })),
       openPrice: NaN, closePrice: NaN, currency: "USD", pl, gross: pl, fees: 0, costAcc: paid, priceEffect: pl, fxEffect: 0,
     });
   }

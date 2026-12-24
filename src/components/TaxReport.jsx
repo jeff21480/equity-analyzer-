@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { taxReport, taxYears, YEAR_LIMIT_CZK, CRYPTO_RULES_FROM } from "../lib/tax.js";
+import { taxReport, taxYears, YEAR_LIMIT_CZK, CRYPTO_RULES_FROM, UNIFIED_RATES } from "../lib/tax.js";
+import { loadCnbYear, makeRateOn } from "../lib/cnb.js";
 import { BROKERS } from "../brokers/index.js";
 import { COUNTRY_NAMES } from "../lib/divTax.js";
 import { fmtDate, fmtMoney, fmtNum, fmtSignedMoney, tone } from "../lib/format.js";
@@ -66,6 +67,23 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
   const [year, setYear] = useState(years[0]);
   const [all, setAll] = useState(false);
   const [printing, setPrinting] = useState(null); // { r, year, savedAt? } being printed
+  // foreign-currency accounts (e.g. Tastytrade in USD): daily ČNB rates or the unified yearly rate
+  const foreign = Object.values(portfolio.brokers || {}).some((a) => a.accountCurrency && a.accountCurrency !== "CZK" && (a.trades || []).length);
+  const [modeBy, setModeBy] = useState({}); // year → "daily" | "unified" chosen by the user
+  const mode = modeBy[year] || (UNIFIED_RATES[year] ? "unified" : "daily");
+  const [cnb, setCnb] = useState({}); // year → ČNB daily rates
+  useEffect(() => {
+    if (!foreign || mode !== "daily") return;
+    let alive = true;
+    // purchases may be from earlier years → their rates too (up to 4 years back)
+    const ys = [year, year - 1, year - 2, year - 3, year - 4].filter((y) => !(y in cnb));
+    Promise.all(ys.map((y) => loadCnbYear(y).then((r) => [y, r]))).then((list) => {
+      if (alive) setCnb((c) => ({ ...c, ...Object.fromEntries(list) }));
+    });
+    return () => { alive = false; };
+  }, [foreign, mode, year]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rateOn = cnb[year] ? makeRateOn(cnb) : null;
+  const opts = { mode: rateOn ? mode : "unified", rateOn };
   // "Stáhnout PDF": the print view below + the browser's print dialog ("Uložit jako PDF")
   useEffect(() => {
     if (!printing) return;
@@ -84,14 +102,14 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
       if (e.detail) e.detail.handled = true;
       if (locked) { window.dispatchEvent(new Event("ea-premium")); return; }
       const y = e.detail?.year ?? year;
-      setYear(y); setPrinting({ r: taxReport(portfolio, y), year: y });
+      setYear(y); setPrinting({ r: taxReport(portfolio, y, y === year ? opts : {}), year: y });
     };
     window.addEventListener("ea-tax-pdf", h);
     return () => window.removeEventListener("ea-tax-pdf", h);
-  }, [portfolio, locked, year]);
+  }, [portfolio, locked, year, mode, cnb]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasTrades = Object.values(portfolio.brokers || {}).some((a) => (a.trades || []).length);
   if (!hasTrades && !archive.length) return null;
-  const r = taxReport(portfolio, year);
+  const r = taxReport(portfolio, year, opts);
   const czk = (v) => fmtMoney(v, "CZK", lang, 0);
   const held = (d) => (d == null ? "—" : d >= 365 ? `${(d / 365.25).toFixed(1).replace(".", ",")} r.` : `${d} d.`);
   const shown = all ? r.sales : r.sales.slice(0, 8);
@@ -153,6 +171,16 @@ export default function TaxReport({ portfolio, lang, archive = [], setArchive, t
       <div className="tr-years">
         {years.map((y) => <button key={y} className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>)}
       </div>
+      {foreign && (
+        <div className="tr-rate">
+          <span className="muted small">{cz ? sk("Přepočet obchodů v dolarech / eurech:") : "Converting USD / EUR trades:"}</span>
+          <div className="tr-years tr-rate-sw">
+            <button className={mode === "daily" ? "on" : ""} onClick={() => setModeBy((m) => ({ ...m, [year]: "daily" }))}>{cz ? sk("denní kurz ČNB") : "ČNB daily rate"}</button>
+            <button className={mode === "unified" ? "on" : ""} onClick={() => setModeBy((m) => ({ ...m, [year]: "unified" }))}>{cz ? sk("jednotný kurz") : "unified rate"}{!UNIFIED_RATES[year] ? (cz ? sk(" (zatím dnešní)") : " (today's for now)") : ""}</button>
+          </div>
+          {mode === "daily" && !rateOn && <span className="muted tiny">{cz ? sk("Načítám kurzy ČNB…") : "Loading ČNB rates…"}</span>}
+        </div>
+      )}
 
       <div className={`tr-verdict ${!taxable.length || r.underLimit ? "ok" : "todo"}`}>
         {!r.sales.length ? (
@@ -275,6 +303,8 @@ function rateNote(r, cz) {
   if (!cz) return "";
   const base = sk("Obchody na účtech v korunách jsou přepočtené kurzem brokera v den obchodu (jak je uvádí výpis).");
   if (!list.length) return base;
+  const day = list.filter(([, x]) => x.daily).map(([c]) => c);
+  if (day.length) return sk`${base} Účty vedené v cizí měně (${day.join(", ")}) jsou přepočtené denním kurzem ČNB: příjem kurzem ke dni prodeje, výdaj kurzem ke dni každého nákupu (párování FIFO).`;
   const uni = list.filter(([, x]) => x.unified).map(([c, x]) => `${c} ${String(x.k).replace(".", ",")} Kč`);
   const cur = list.filter(([, x]) => !x.unified).map(([c]) => c);
   return sk`${base} Účty vedené v cizí měně jsou přepočtené ${uni.length ? sk`jednotným kurzem za rok ${r.year} (${uni.join(", ")})` : ""}${uni.length && cur.length ? sk(" a ") : ""}${cur.length ? sk`dnešním kurzem ČNB (${cur.join(", ")}) – jednotný kurz za rok ${r.year} zatím nebyl vyhlášen, finanční správa ho zveřejní v lednu` : ""}.`;

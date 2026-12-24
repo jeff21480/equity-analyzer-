@@ -1,3 +1,4 @@
+import { cnbHandler } from "./_lib/cnb.js";
 // Vercel serverless function: GET /api/history?symbols=AAPL,META
 // Daily closes for the last ~month (oldest → newest) for sparklines.
 // Same env vars as /api/quotes. Untested until a key is configured.
@@ -63,6 +64,8 @@ async function divs(req, res) {
 }
 
 export default async function handler(req, res) {
+  // ČNB daily exchange rates for the tax summary (kept here: the Hobby plan allows 12 functions)
+  if (req.query.cnb) return cnbHandler(req, res);
   if (req.query.divs) return divs(req, res);
   const key = process.env.DATA_API_KEY || "";
   const symbols = String(req.query.symbols || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 60);

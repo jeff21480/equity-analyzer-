@@ -111,7 +111,11 @@ export function yearSales(portfolio, year = new Date().getFullYear()) {
  * dividends (§ 8 – příloha č. 3) from the broker statements. Informational only.
  * Rates: the broker's own exchange rates at the time of the trade (≈ daily rates), as in its statement.
  */
-export function taxReport(portfolio, year) {
+// opts.rateOn(ccy, date): ČNB daily rate (src/lib/cnb.js); with opts.mode "daily" the trades of accounts
+// kept in a foreign currency are converted at the rate of each trade day – the sale at the sale day,
+// every purchase at its own day (§ 38 ZDP allows daily rates or the unified yearly rate).
+export function taxReport(portfolio, year, opts = {}) {
+  const daily = opts.mode === "daily" && typeof opts.rateOn === "function" ? opts.rateOn : null;
   const sales = [], cryptoSales = [];
   let divGross = 0, divTax = 0, divKnown = false;
   const divList = []; // individual payments (newer statements) → by country for příloha č. 3
@@ -127,7 +131,8 @@ export function taxReport(portfolio, year) {
     // an account kept in EUR/USD: its amounts are converted with that year's unified rate
     const yr = yearRate(acc.accountCurrency || "CZK", year);
     const k = yr.k;
-    let used = false;
+    const foreign = acc.accountCurrency && acc.accountCurrency !== "CZK";
+    let used = false, usedDaily = false;
     for (const t of acc.trades || []) {
       const close = toDate(t.closeTime);
       if (!close || close.getFullYear() !== year) continue;
@@ -136,10 +141,24 @@ export function taxReport(portfolio, year) {
       let proceeds = Math.abs(t.qty || 0) * (Number.isFinite(t.closePrice) ? t.closePrice : NaN) * fx;
       const result = Number.isFinite(t.pl) ? t.pl * k : NaN; // net of fees, as the broker reports it
       if (!Number.isFinite(proceeds) && Number.isFinite(t.costAcc) && Number.isFinite(t.pl)) proceeds = (t.costAcc + t.pl) * k;
-      const cost = Number.isFinite(proceeds) && Number.isFinite(result) ? proceeds - result : Number.isFinite(t.costAcc) ? t.costAcc * k : NaN;
+      let cost = Number.isFinite(proceeds) && Number.isFinite(result) ? proceeds - result : Number.isFinite(t.costAcc) ? t.costAcc * k : NaN;
+      let res = result;
+      // daily ČNB rates: each cash flow at the rate of its own day
+      if (daily && foreign) {
+        const ccy = acc.accountCurrency;
+        let p = NaN, c = NaN;
+        if (Array.isArray(t.flows) && t.flows.length) {
+          p = 0; c = 0;
+          for (const f of t.flows) { const r = daily(ccy, f.date); const v = f.amt * r; if (f.amt >= 0) p += v; else c -= v; }
+        } else if (Number.isFinite(t.pl) && Number.isFinite(t.costAcc)) {
+          const rc = daily(ccy, t.closeTime), ro = t.openTime ? daily(ccy, t.openTime) : rc;
+          p = (t.costAcc + t.pl) * rc; c = t.costAcc * ro;
+        }
+        if (Number.isFinite(p) && Number.isFinite(c)) { proceeds = p; cost = c; res = p - c; usedDaily = true; }
+      }
       used = true;
       const f = freeFrom(t.openTime);
-      (isCryptoTrade(t) ? cryptoSales : sales).push({ brokerId, ticker: t.ticker, name: t.name, qty: Math.abs(t.qty || 0), open: t.openTime, close: t.closeTime, proceeds, cost, result, exempt: !!(f && f <= close) && (!isCryptoTrade(t) || year >= CRYPTO_RULES_FROM), heldDays: toDate(t.openTime) ? Math.round((close - toDate(t.openTime)) / DAY) : null });
+      (isCryptoTrade(t) ? cryptoSales : sales).push({ brokerId, ticker: t.ticker, name: t.name, qty: Math.abs(t.qty || 0), open: t.openTime, close: t.closeTime, proceeds, cost, result: res, exempt: !!(f && f <= close) && (!isCryptoTrade(t) || year >= CRYPTO_RULES_FROM), heldDays: toDate(t.openTime) ? Math.round((close - toDate(t.openTime)) / DAY) : null });
     }
     // dividends by month (from statements uploaded with the newer import)
     const seen = {};
@@ -178,7 +197,7 @@ export function taxReport(portfolio, year) {
     const listMonths = new Set();
     for (const st of Object.values(acc.statements || {})) if (Array.isArray(st.cashSummary?.divs)) for (const m of Object.keys(st.cashSummary.byMonth || {})) listMonths.add(m);
     for (const [m, x] of Object.entries(seen)) if (!hasList || !listMonths.has(m)) { divGross += x.div; divTax += x.tax; }
-    if (used && acc.accountCurrency && acc.accountCurrency !== "CZK") rates[acc.accountCurrency] = yr;
+    if (used && foreign) rates[acc.accountCurrency] = usedDaily ? { ...yr, daily: true } : yr;
   }
   sales.sort((a, b) => String(a.close).localeCompare(String(b.close)));
   // dividends by country: Czech tax 15 %, foreign tax credited up to 15 % of the gross dividend

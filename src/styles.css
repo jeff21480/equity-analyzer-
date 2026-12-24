@@ -3403,3 +3403,7 @@ div.acc-cr-row { cursor: default; }
 .float-back { position: fixed; right: 10px; bottom: 64px; z-index: 150; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(167,139,250,.45); background: rgba(124,92,255,.22); color: rgba(255,255,255,.85); font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; opacity: .55; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); transition: opacity .2s, background .2s; }
 .float-back:hover, .float-back:focus-visible, .float-back:active { opacity: 1; background: rgba(124,92,255,.85); color: #fff; }
 .float-back:active { transform: scale(.97); }
+
+/* tax summary: daily ČNB rate / unified rate switch */
+.tr-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 10px; }
+.tr-rate .tr-years { margin: 0; }
