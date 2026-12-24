@@ -31,7 +31,7 @@ const Heatmap = later(() => import("./components/Heatmap.jsx"));
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 const Crypto = later(() => import("./components/Crypto.jsx"));
 import { brokerById, STATEMENT_ACCEPT, loadParsers } from "./brokers/index.js";
-import { importStatement } from "./lib/importStatement.js";
+import { importStatement, recombineStored } from "./lib/importStatement.js";
 import Invite, { refCode } from "./components/Invite.jsx";
 import InviteTicker from "./components/InviteTicker.jsx";
 import { track, setUsageSkip } from "./lib/usage.js";
@@ -157,6 +157,14 @@ export default function App() {
   const demo = demoOn && !realHasBrokers;
   const DEMO_PF = useMemo(() => demoPortfolio(), []);
   const portfolio = demo ? DEMO_PF : realPortfolio;
+  // an improved statement reader (Tastytrade) → the stored uploads are combined again, no new upload needed
+  const tastyV = realPortfolio.brokers?.tastytrade?.recombinedV;
+  const hasTasty = !!realPortfolio.brokers?.tastytrade;
+  useEffect(() => {
+    if (!hasTasty) return;
+    const t = setTimeout(() => { recombineStored(realPortfolio, setRealPortfolio).catch(() => {}); }, 1500);
+    return () => clearTimeout(t);
+  }, [hasTasty, tastyV]); // eslint-disable-line react-hooks/exhaustive-deps
   const toastRef = useRef(null);
   const setPortfolio = useCallback((v) => {
     if (!demo) return setRealPortfolio(v);

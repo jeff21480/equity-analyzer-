@@ -1,4 +1,4 @@
-import { parseStatement, brokerById } from "../brokers/index.js";
+import { parseStatement, brokerById, loadParsers } from "../brokers/index.js";
 import { mergeTrades } from "./trades.js";
 import { reportError } from "./errlog.js";
 import { track } from "./usage.js";
@@ -44,7 +44,7 @@ export async function importStatement(b, file, setPortfolio) {
             ...p.brokers,
             [b.id]: {
               ...prev, accountCurrency: full.accountCurrency, positions: keepManualAvg(prev.positions, full.positions), reportDate: full.reportDate, cash: full.cash || null,
-              fileName: safeName, trades: mergeTrades(full.trades, keepHandTrades(prev.trades, full.reportDate)), isinMap, importedAt: new Date().toISOString(),
+              fileName: safeName, trades: mergeTrades(full.trades, keepHandTrades(prev.trades, full.reportDate)), isinMap, importedAt: new Date().toISOString(), recombinedV: RECOMBINE_V,
               // the combined result already holds all uploads → its cash totals are kept once, not added per file
               statements: full.cashSummary ? Object.fromEntries(Object.entries(statements).map(([k, v]) => [k, { ...v, cashSummary: k === safeName ? full.cashSummary : v.raw ? null : v.cashSummary }])) : statements,
             },
@@ -70,4 +70,37 @@ export async function importStatement(b, file, setPortfolio) {
     };
   });
   return res;
+}
+
+// Brokers whose uploads are always read together (Tastytrade): when the reader improves, the account
+// is combined again from the uploads kept with the portfolio – the user does not have to upload again.
+// v2: the same trade in two overlapping CSV histories counts once; trades carry dated cash flows (ČNB daily rates).
+export const RECOMBINE_V = 2;
+export async function recombineStored(portfolio, setPortfolio, brokerId = "tastytrade") {
+  const b = brokerById(brokerId);
+  const prev = portfolio?.brokers?.[brokerId];
+  if (!b?.combine || !prev || prev.recombinedV === RECOMBINE_V) return false;
+  const raws = Object.values(prev.statements || {}).flatMap((s) => s.raw || []);
+  if (!raws.length) return false;
+  await loadParsers();
+  let full;
+  try { full = b.combine(raws, prev.isinMap || {}); } catch (e) { reportError("recombine", `${brokerId}: ${e?.message || e}`.slice(0, 300)); return false; }
+  if (!full || !full.positions) return false;
+  setPortfolio((p) => {
+    const cur = p.brokers?.[brokerId];
+    if (!cur) return p;
+    const holder = cur.fileName && cur.statements?.[cur.fileName] ? cur.fileName : Object.keys(cur.statements || {}).pop();
+    const statements = full.cashSummary ? Object.fromEntries(Object.entries(cur.statements || {}).map(([k, v]) => [k, { ...v, cashSummary: k === holder ? full.cashSummary : v.raw ? null : v.cashSummary }])) : cur.statements;
+    return {
+      ...p,
+      brokers: {
+        ...p.brokers,
+        [brokerId]: {
+          ...cur, accountCurrency: full.accountCurrency, positions: keepManualAvg(cur.positions, full.positions), reportDate: full.reportDate, cash: full.cash || null,
+          trades: mergeTrades(full.trades, keepHandTrades(cur.trades, full.reportDate)), statements, recombinedV: RECOMBINE_V,
+        },
+      },
+    };
+  });
+  return true;
 }
