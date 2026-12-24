@@ -5,12 +5,29 @@ import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } fro
 import { sk } from "../lib/tr.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore, onAbout }) {
+export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore, onAbout, dcfLeft, onAnalyses }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
   const [push, setPush] = useState("off"); // off | on | denied | unsupported | busy
   useEffect(() => { if (open) pushState().then(setPush).catch(() => setPush("unsupported")); }, [open]);
+  // credits for the AI stock research (asked when the menu opens; the server is the source of truth)
+  const [cred, setCred] = useState(null);
+  useEffect(() => {
+    if (!open || !user) return undefined;
+    let live = true;
+    (async () => {
+      try {
+        const sb = await getSupabase();
+        const token = sb ? (await sb.auth.getSession())?.data?.session?.access_token : null;
+        if (!token) return;
+        const r = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } });
+        const d = r.ok ? await r.json().catch(() => null) : null;
+        if (live && d) setCred(d);
+      } catch { /* offline */ }
+    })();
+    return () => { live = false; };
+  }, [open, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const cz = lang !== "en";
   async function togglePush() {
     if (isIos() && !isStandalone()) { toast(cz ? sk("Na iPhonu nejdřív přidejte aplikaci na plochu (Sdílet → Přidat na plochu) a otevřete ji z ikony.") : "On iPhone, first add the app to the Home Screen and open it from the icon."); return; }
@@ -75,6 +92,23 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           <div className="muted tiny">{A.signedInAs}</div>
           <div className="strong" style={{ wordBreak: "break-all" }}>{user.email}</div>
           {syncLabel && <div className={`small sync-txt sync-${syncState}`} style={{ marginTop: 6 }}>{syncLabel}</div>}
+          <div className="acc-credits">
+            <div className="acc-cr-h">🎟️ {cz ? sk("Moje kredity") : "My credits"}</div>
+            <button type="button" className="acc-cr-row" onClick={() => { setOpen(false); onAnalyses?.(); }} title={cz ? sk("Otevřít Analýzy") : "Open Analyses"}>
+              <span>📑 {cz ? sk("Hloubková analýza akcie") : "Deep stock analysis"}</span>
+              <b className={cred && !(cred.admin || cred.deep < 0 || cred.deep > 0) ? "down" : "up"}>{!cred ? "…" : cred.admin || cred.deep < 0 ? (cz ? sk("bez omezení") : "unlimited") : cred.deep > 0 ? (cz ? (cred.deep === 1 ? sk("1 kredit") : cred.deep <= 4 ? sk`${cred.deep} kredity` : sk`${cred.deep} kreditů`) : `${cred.deep} credit${cred.deep > 1 ? "s" : ""}`) : (cz ? sk("0 – dokoupit") : "0 – buy more")}</b>
+            </button>
+            <button type="button" className="acc-cr-row" onClick={() => { setOpen(false); onAnalyses?.(); }} title={cz ? sk("Otevřít Analýzy") : "Open Analyses"}>
+              <span>🔬 {cz ? sk("Běžná analýza akcie") : "Quick stock analysis"}</span>
+              <b className={cred && !(cred.admin || cred.allowed || cred.trial) ? "down" : "up"}>{!cred ? "…" : cred.admin || cred.allowed ? (cz ? sk("k dispozici") : "available") : cred.trial ? (cz ? sk("1 zdarma na vyzkoušení") : "1 free trial") : (cz ? sk("vyčerpáno") : "used up")}</b>
+            </button>
+            {dcfLeft !== undefined && (
+              <div className="acc-cr-row">
+                <span>🧮 {cz ? sk("Výpočty férové ceny") : "Fair-value estimates"}</span>
+                <b className={dcfLeft === 0 ? "down" : "up"}>{dcfLeft === null ? (cz ? sk("bez omezení") : "unlimited") : cz ? sk`zbývá ${dcfLeft}` : `${dcfLeft} left`}</b>
+              </div>
+            )}
+          </div>
           {onPremium && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onPremium(); }}>👑 Premium <span className="muted tiny">{cz ? sk("· teď zdarma") : "· free now"}</span></button>}
           {onFeedback && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onFeedback(); }}>💡 {cz ? sk("Co se mi líbí / nelíbí") : "Give feedback"}</button>}
           {onAbout && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onAbout(); }}>ℹ️ {cz ? sk("O aplikaci") : "About the app"}</button>}
