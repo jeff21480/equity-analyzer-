@@ -304,6 +304,7 @@ export default function App() {
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
   // people the administrator allowed (Správa aplikace → Povolit AI analýzy) – also unlimited saved valuations
   const [aiAllowed, setAiAllowed] = useState(null);
+  const [accessInfo, setAccessInfo] = useState(null); // the whole /api/stats?access answer (credits for the profile menu)
   // 👑 Premium status from the server ({paid, until, beta, active, month, year, ...}); null = not known yet
   const [plan, setPlan] = useState(null);
   const [invited, setInvited] = useState(0); // new members who came through my invitation (+5 valuations each)
@@ -317,6 +318,7 @@ export default function App() {
       const token = r?.data?.session?.access_token;
       if (!token) return;
       const d = await fetch("/api/stats?access=1&symbol=-", { headers: { Authorization: `Bearer ${token}` } }).then((x) => x.json()).catch(() => null);
+      if (live && d && !d.error) setAccessInfo(d);
       if (live && d) { setAiAllowed(d.allowed === true); if (typeof d.invited === "number") setInvited(d.invited); if (typeof d.refPaid === "number") setRefPaid(d.refPaid); if (d.premium) setPlan({ ...d.premium, account: d.pay?.account || "", code: d.pay?.code || "", auto: d.pay?.auto === true }); }
     });
     return () => { live = false; };
@@ -1235,7 +1237,7 @@ export default function App() {
           </div>
           {/* language + my account: always visible in the top right corner */}
           <div className="tb-right">
-          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} onAbout={() => goTab("about")} dcfLeft={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} onAnalyses={() => goTab("analyses")} /></div>}
+          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} onAbout={() => goTab("about")} dcfLeft={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} accessInfo={accessInfo} isAdmin={isAdmin} onAnalyses={() => goTab("analyses")} /></div>}
           <div className="seg tb-lang" aria-label={t.langLabel}>
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
