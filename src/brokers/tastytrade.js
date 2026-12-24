@@ -94,24 +94,109 @@ function parseStatement(pages) {
   return { holdings, txs, end: end && !isNaN(end) ? end : null, cash, isTasty: all.some((i) => /Apex Clearing/i.test(i.s)) };
 }
 
+
+// ── "Transactions history" export (CSV) from tastytrade (Activity → History → Download CSV) ──
+// Columns (current export): Date, Type, Sub Type, Action, Symbol, Instrument Type, Description, Value,
+// Quantity, Average Price, Commissions, Fees, Multiplier, …, Total, Currency. Older exports lack some.
+const lc = (x) => String(x ?? "").trim().toLowerCase();
+function csvDay(v) {
+  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 10);
+  if (typeof v === "number" && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const t = String(v ?? "").trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  m = t.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return null;
+}
+const cnum = (v) => (typeof v === "number" ? v : num(String(v ?? "").replace(/^--$/, "")));
+
+export function parseTastyCsvRows(rows) {
+  const h = rows.findIndex((r) => { const x = (r || []).map(lc); return x.includes("date") && x.includes("type") && x.includes("symbol") && (x.includes("quantity") || x.includes("description")); });
+  if (h < 0) return null;
+  const head = rows[h].map(lc);
+  const col = (k) => head.indexOf(k);
+  const C = { date: col("date"), type: col("type"), sub: col("sub type"), action: col("action"), sym: col("symbol"), inst: col("instrument type"), desc: col("description"),
+    value: col("value"), qty: col("quantity"), avg: col("average price"), comm: col("commissions"), fees: col("fees"), mult: col("multiplier"), under: col("underlying symbol") };
+  const txs = []; const divs = []; let end = null, fees = 0, dividends = 0, interest = 0, deposits = 0, withdrawals = 0;
+  for (const r of rows.slice(h + 1)) {
+    if (!r || !r.length) continue;
+    const date = csvDay(r[C.date]);
+    if (!date) continue;
+    if (!end || date > end) end = date;
+    const type = lc(r[C.type]), sub = lc(r[C.sub]), desc = String(r[C.desc] ?? "").trim();
+    const value = cnum(r[C.value]);
+    const cost = Math.abs(cnum(r[C.comm]) || 0) + Math.abs(cnum(r[C.fees]) || 0);
+    if (type === "trade" || type === "receive deliver") {
+      const inst = lc(r[C.inst]);
+      if (inst && inst !== "equity") continue; // options, futures, crypto: not read here
+      const sym = String(r[C.sym] ?? "").trim().toUpperCase();
+      if (!TICKER.test(sym)) continue;
+      const action = lc(r[C.action]).replace(/\s+/g, "_");
+      const dm = desc.match(/^(BOUGHT|SOLD)\s+([\d,.]+)\s+(?:[A-Z./]+\s+)?@\s*([\d,.]+)/i);
+      let side = /^buy/.test(action) ? "BUY" : /^sell/.test(action) ? "SELL" : dm ? (/^bought/i.test(dm[1]) ? "BUY" : "SELL") : Number.isFinite(value) ? (value < 0 ? "BUY" : "SELL") : null;
+      if (!side) continue;
+      const short = action === "sell_to_open" || action === "buy_to_close";
+      const qty = Math.abs(cnum(r[C.qty])) || (dm ? num(dm[2]) : NaN);
+      const price = Math.abs(cnum(r[C.avg])) || (dm ? num(dm[3]) : NaN) || (Number.isFinite(value) && qty ? Math.abs(value) / qty : NaN);
+      if (!(qty > 0) || !(price > 0)) continue;
+      const gross = Number.isFinite(value) && value !== 0 ? Math.abs(value) : qty * price;
+      fees += cost;
+      txs.push({ side, short, date, name: sym, symbol: sym, cusip: null, qty, price, amount: side === "BUY" ? gross + cost : gross - cost });
+    } else if (type === "money movement") {
+      if (!Number.isFinite(value)) continue;
+      if (sub.includes("dividend") || /dividend/i.test(desc)) { dividends += value; if (value > 0) divs.push({ date, ticker: String(r[C.sym] ?? "").trim().toUpperCase(), gross: value, tax: 0 }); }
+      else if (sub.includes("withholding") || /withhold|tax/i.test(desc)) { const d = divs.find((x) => x.date === date && x.ticker === String(r[C.sym] ?? "").trim().toUpperCase()); if (d) d.tax += -value; }
+      else if (sub.includes("interest") || /interest/i.test(desc)) interest += value;
+      else if (sub.includes("deposit") || (sub.includes("transfer") && value > 0)) deposits += value;
+      else if (sub.includes("withdrawal") || (sub.includes("transfer") && value < 0)) withdrawals += -value;
+      else if (sub.includes("fee") || /fee/i.test(desc)) fees += -value;
+    }
+  }
+  return { holdings: [], txs, end: end ? new Date(end + "T12:00:00Z") : null, cash: NaN, isTasty: true, csv: true, divs };
+}
+
+async function readCsvRows(file) {
+  const XLSX = await import("xlsx");
+  const buf = await file.arrayBuffer();
+  let wb = null;
+  if (/\.(csv|txt)$/i.test(file.name || "") || /csv|text\/plain/.test(file.type || "")) {
+    const text = new TextDecoder("utf-8").decode(buf);
+    if (!text.includes("\uFFFD")) wb = XLSX.read(text.replace(/^\uFEFF/, ""), { type: "string", cellDates: true, raw: true });
+  }
+  wb ||= XLSX.read(buf, { type: "array", cellDates: true });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+}
+
 // several monthly statements → one account (newest holdings, all transactions in date order)
 export function combineTastyStatements(stmts) {
   // statements stored with the portfolio come back with the date as text; the same month uploaded twice counts once
   const byEnd = new Map();
-  stmts.forEach((s, i) => { const end = s.end ? new Date(s.end) : null; const v = { ...s, end: end && !isNaN(end) ? end : null }; byEnd.set(v.end ? v.end.toISOString().slice(0, 10) : `x${i}`, v); });
+  stmts.forEach((s, i) => { const end = s.end ? new Date(s.end) : null; const v = { ...s, end: end && !isNaN(end) ? end : null }; byEnd.set(v.end ? `${v.csv ? "csv:" + v.txs.length + ":" : ""}${v.end.toISOString().slice(0, 10)}` : `x${i}`, v); });
   stmts = [...byEnd.values()];
   const list = stmts.filter((s) => s.holdings.length || s.txs.length).sort((a, b) => (a.end?.getTime() || 0) - (b.end?.getTime() || 0));
   if (!list.length) throw new Error("Tastytrade: ve výpisu nebyly nalezeny žádné pozice ani obchody.");
   const last = list[list.length - 1];
-  const txs = list.flatMap((s) => s.txs).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  // the same trade in a PDF statement and in the CSV history (or in two overlapping CSVs) → once (the CSV row knows the ticker)
+  const seenTx = new Map();
+  for (const t of list.flatMap((s) => s.txs)) {
+    const k = `${t.date}|${t.side}|${+Number(t.qty).toFixed(6)}|${Number(t.price).toFixed(2)}`;
+    const n = (seenTx.get(k) || []);
+    const fromCsv = !!t.symbol;
+    // keep one copy per source kind: an identical row repeated within one source is a real second fill
+    const same = n.find((x) => !!x.symbol !== fromCsv);
+    if (same) { if (fromCsv) { n[n.indexOf(same)] = t; } continue; }
+    n.push(t); seenTx.set(k, n);
+  }
+  const txs = [...seenTx.values()].flat().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   // name → symbol from the holdings tables (transactions show only the name and CUSIP)
   const symByName = {};
   for (const s of list) for (const h of s.holdings) symByName[h.name.toUpperCase()] = h.symbol;
-  const keyOf = (t) => symByName[t.name.toUpperCase()] || (t.cusip ? `CUSIP:${t.cusip}` : t.name);
+  const keyOf = (t) => t.symbol || symByName[String(t.name).toUpperCase()] || (t.cusip ? `CUSIP:${t.cusip}` : t.name);
 
   // FIFO lots per instrument + realized trades
   const book = {}; const closed = [];
   for (const t of txs) {
+    if (t.short) continue; // short sells / covers are not long positions
     const k = keyOf(t);
     const q = (book[k] ||= []);
     if (t.side === "BUY") { q.push({ date: t.date, qty: t.qty, cost: t.amount, price: t.price }); continue; }
@@ -131,26 +216,48 @@ export function combineTastyStatements(stmts) {
     });
   }
 
-  const positions = last.holdings.map((h) => {
-    const q = book[h.symbol] || [];
+  // holdings: the newest PDF statement, then the trades after it (CSV history); CSV only → net of all its trades
+  const base = [...list].reverse().find((s) => s.holdings.length);
+  const baseEnd = base?.end ? base.end.toISOString().slice(0, 10) : "";
+  const hold = new Map();
+  for (const h of base?.holdings || []) hold.set(h.symbol, { qty: h.qty, price: h.price, name: h.name });
+  for (const t of txs) {
+    if (base && !(String(t.date) > baseEnd)) continue;
+    if (t.short) continue;
+    const k = keyOf(t);
+    const x = hold.get(k) || { qty: 0, price: t.price, name: t.name };
+    x.qty += t.side === "BUY" ? t.qty : -t.qty; x.price = t.price;
+    hold.set(k, x);
+  }
+  const positions = [...hold.entries()].filter(([k, h]) => h.qty > 1e-6 && TICKER.test(k)).map(([sym, h]) => {
+    const q = book[sym] || [];
     const held = q.reduce((s, l) => s + l.qty, 0);
     const explained = Math.abs(held - h.qty) <= Math.max(1e-6, h.qty * 1e-6);
     const cost = q.reduce((s, l) => s + l.cost, 0);
-    const cusip = txs.find((t) => keyOf(t) === h.symbol && t.cusip)?.cusip;
+    const cusip = txs.find((t) => keyOf(t) === sym && t.cusip)?.cusip;
     return {
-      ticker: h.symbol, brokerSymbol: h.symbol, name: titleCase(h.name), isin: cusipToIsin(cusip) || undefined, category: "STOCK",
+      ticker: sym, brokerSymbol: sym, name: titleCase(h.name), isin: cusipToIsin(cusip) || undefined, category: "STOCK",
       qty: h.qty, avgPrice: explained && held > 0 ? cost / held : NaN, avgFromTrades: explained,
       currency: "USD", statementPrice: h.price, statementFx: 1,
       lots: explained ? q.map((l) => ({ date: l.date ? `${l.date}T16:00:00.000Z` : null, qty: l.qty, price: l.cost / l.qty, side: "BUY" })) : [],
     };
   });
 
+
   const fees = closed.reduce((s, t) => s + (t.fees || 0), 0) + txs.filter((t) => t.side === "BUY").reduce((s, t) => s + Math.max(0, t.amount - t.qty * t.price), 0);
   return {
     accountCurrency: "USD", positions,
     reportDate: last.end ? last.end.toISOString() : null,
-    cash: Number.isFinite(last.cash) ? { USD: last.cash } : {},
-    trades: closed, cashSummary: { fees, taxes: 0, dividends: 0, interest: 0, deposits: 0, withdrawals: 0 },
+    cash: base === last && Number.isFinite(last.cash) ? { USD: last.cash } : {},
+    trades: closed, cashSummary: (() => {
+      // dividends from the CSV history (the PDF statements are not read for them); the same payment in two CSVs → once
+      const dv = new Map();
+      for (const st of list) for (const d of st.divs || []) dv.set(`${d.date}|${d.ticker}|${d.gross}`, d);
+      const divs = [...dv.values()];
+      const cs = { fees, taxes: divs.reduce((x, d) => x + (d.tax || 0), 0), dividends: divs.reduce((x, d) => x + d.gross, 0), interest: 0, deposits: 0, withdrawals: 0 };
+      if (list.some((st) => st.csv)) { cs.divs = divs; cs.byMonth = {}; for (const d of divs) { const m = d.date.slice(0, 7); const b = (cs.byMonth[m] ||= { dep: 0, wd: 0, div: 0, tax: 0 }); b.div += d.gross; b.tax += d.tax || 0; } }
+      return cs;
+    })(),
   };
 }
 
@@ -174,7 +281,7 @@ function applyNames(res, found = {}) {
   return res;
 }
 // statement as it is kept with the portfolio (so a later upload is combined with it)
-const keep = (s) => ({ holdings: s.holdings, txs: s.txs, end: s.end ? s.end.toISOString() : null, cash: Number.isFinite(s.cash) ? s.cash : null, isTasty: s.isTasty });
+const keep = (s) => ({ holdings: s.holdings, txs: s.txs, end: s.end ? s.end.toISOString() : null, cash: Number.isFinite(s.cash) ? s.cash : null, isTasty: s.isTasty, ...(s.csv ? { csv: true, divs: s.divs || [] } : {}) });
 
 // everything uploaded so far (this and earlier uploads) → one account, like Fio
 export function combineTastyAll(stmts, isinMap = {}) {
@@ -187,12 +294,24 @@ export function parseTastyPages(pagesList) {
 
 export async function parseTastytradePdf(files) {
   const list = Array.isArray(files) ? files : [files];
-  const pdfjs = await import("pdfjs-dist");
-  const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const pagesList = [];
-  for (const f of list) pagesList.push(await pdfItemsFrom(pdfjs, new Uint8Array(await f.arrayBuffer())));
-  const stmts = pagesList.map(parseStatement);
+  let pdfjsP = null;
+  const pdfjsLoad = () => (pdfjsP ||= (async () => {
+    const pdfjs = await import("pdfjs-dist");
+    pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+    return pdfjs;
+  })());
+  const stmts = [];
+  for (const f of list) {
+    const isPdf = /\.pdf$/i.test(f.name || "") || f.type === "application/pdf";
+    if (!isPdf) {
+      const st = parseTastyCsvRows(await readCsvRows(f));
+      if (!st) throw new Error("Tastytrade: tahle tabulka nevypadá jako historie transakcí z tastytrade (chybí sloupce Date, Type, Symbol). Stáhněte ji v tastytrade: Activity → History → Download CSV, nebo nahrajte měsíční PDF výpisy.");
+      if (!st.txs.length && !(st.divs || []).length) throw new Error("Tastytrade: v tabulce nejsou žádné obchody s akciemi. Zkontrolujte, že je v tastytrade nastavené období od založení účtu (Activity → History → období → Download CSV).");
+      stmts.push(st);
+      continue;
+    }
+    stmts.push(parseStatement(await pdfItemsFrom(await pdfjsLoad(), new Uint8Array(await f.arrayBuffer()))));
+  }
   if (!stmts.some((s) => s.isTasty || s.holdings.length)) throw new Error("Tastytrade: tohle nevypadá jako měsíční výpis od Tastytrade (Apex Clearing).");
   const res = combineTastyStatements(stmts);
   const isinMap = await lookupTickers(res);
