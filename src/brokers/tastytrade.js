@@ -118,27 +118,29 @@ export function parseTastyCsvRows(rows) {
   const C = { date: col("date"), type: col("type"), sub: col("sub type"), action: col("action"), sym: col("symbol"), inst: col("instrument type"), desc: col("description"),
     value: col("value"), qty: col("quantity"), avg: col("average price"), comm: col("commissions"), fees: col("fees"), mult: col("multiplier"), under: col("underlying symbol") };
   const txs = []; const divs = []; let end = null, fees = 0, dividends = 0, interest = 0, deposits = 0, withdrawals = 0;
+  const stats = { rows: 0, opt: 0, other: 0, from: null };
   for (const r of rows.slice(h + 1)) {
     if (!r || !r.length) continue;
     const date = csvDay(r[C.date]);
     if (!date) continue;
     if (!end || date > end) end = date;
+    stats.rows++; if (!stats.from || date < stats.from) stats.from = date;
     const type = lc(r[C.type]), sub = lc(r[C.sub]), desc = String(r[C.desc] ?? "").trim();
     const value = cnum(r[C.value]);
     const cost = Math.abs(cnum(r[C.comm]) || 0) + Math.abs(cnum(r[C.fees]) || 0);
     if (type === "trade" || type === "receive deliver") {
       const inst = lc(r[C.inst]);
-      if (inst && inst !== "equity") continue; // options, futures, crypto: not read here
+      if (inst && inst !== "equity") { stats.opt++; continue; } // options, futures, crypto: not read here
       const sym = String(r[C.sym] ?? "").trim().toUpperCase();
-      if (!TICKER.test(sym)) continue;
+      if (!TICKER.test(sym)) { stats.other++; continue; }
       const action = lc(r[C.action]).replace(/\s+/g, "_");
       const dm = desc.match(/^(BOUGHT|SOLD)\s+([\d,.]+)\s+(?:[A-Z./]+\s+)?@\s*([\d,.]+)/i);
       let side = /^buy/.test(action) ? "BUY" : /^sell/.test(action) ? "SELL" : dm ? (/^bought/i.test(dm[1]) ? "BUY" : "SELL") : Number.isFinite(value) ? (value < 0 ? "BUY" : "SELL") : null;
-      if (!side) continue;
+      if (!side) { stats.other++; continue; }
       const short = action === "sell_to_open" || action === "buy_to_close";
       const qty = Math.abs(cnum(r[C.qty])) || (dm ? num(dm[2]) : NaN);
       const price = Math.abs(cnum(r[C.avg])) || (dm ? num(dm[3]) : NaN) || (Number.isFinite(value) && qty ? Math.abs(value) / qty : NaN);
-      if (!(qty > 0) || !(price > 0)) continue;
+      if (!(qty > 0) || !(price > 0)) { stats.other++; continue; }
       const gross = Number.isFinite(value) && value !== 0 ? Math.abs(value) : qty * price;
       fees += cost;
       txs.push({ side, short, date, name: sym, symbol: sym, cusip: null, qty, price, amount: side === "BUY" ? gross + cost : gross - cost });
@@ -152,7 +154,7 @@ export function parseTastyCsvRows(rows) {
       else if (sub.includes("fee") || /fee/i.test(desc)) fees += -value;
     }
   }
-  return { holdings: [], txs, end: end ? new Date(end + "T12:00:00Z") : null, cash: NaN, isTasty: true, csv: true, divs };
+  return { holdings: [], txs, end: end ? new Date(end + "T12:00:00Z") : null, cash: NaN, isTasty: true, csv: true, divs, stats: { ...stats, to: end } };
 }
 
 async function readCsvRows(file) {
@@ -161,10 +163,21 @@ async function readCsvRows(file) {
   let wb = null;
   if (/\.(csv|txt)$/i.test(file.name || "") || /csv|text\/plain/.test(file.type || "")) {
     const text = new TextDecoder("utf-8").decode(buf);
-    if (!text.includes("\uFFFD")) wb = XLSX.read(text.replace(/^\uFEFF/, ""), { type: "string", cellDates: true, raw: true });
+    if (!text.includes("\uFFFD")) {
+      const t = text.replace(/^\uFEFF/, "");
+      const first = t.split(/\r?\n/, 1)[0];
+      const semi = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length; // a localized export: "a;b;c" with decimal commas
+      wb = XLSX.read(t, { type: "string", cellDates: true, raw: true, ...(semi ? { FS: ";" } : {}) });
+      if (semi) wb.__decimalComma = true;
+    }
   }
   wb ||= XLSX.read(buf, { type: "array", cellDates: true });
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+  if (wb.__decimalComma) for (const r of rows) for (let i = 0; i < r.length; i++) {
+    const v = r[i];
+    if (typeof v === "string" && /^[-+(]?\$?[\d\s.\u00a0]*,\d+\)?$/.test(v.trim())) r[i] = v.trim().replace(/[\s.\u00a0]/g, "").replace(",", ".");
+  }
+  return rows;
 }
 
 // several monthly statements → one account (newest holdings, all transactions in date order)
@@ -315,5 +328,16 @@ export async function parseTastytradePdf(files) {
   if (!stmts.some((s) => s.isTasty || s.holdings.length)) throw new Error("Tastytrade: tohle nevypadá jako měsíční výpis od Tastytrade (Apex Clearing).");
   const res = combineTastyStatements(stmts);
   const isinMap = await lookupTickers(res);
-  return { ...applyNames(res, isinMap), raw: stmts.map(keep), isinMap };
+  // what the CSV history gave (shown after the upload, so the user sees whether the whole year came in)
+  let note = null;
+  const cs = stmts.filter((x) => x.csv && x.stats);
+  if (cs.length) {
+    const t = cs.flatMap((x) => x.txs);
+    const buys = t.filter((x) => x.side === "BUY").length, sells = t.length - buys;
+    const from = cs.map((x) => x.stats.from).filter(Boolean).sort()[0], to = cs.map((x) => x.stats.to).filter(Boolean).sort().pop();
+    const d = (v) => (v ? `${+v.slice(8, 10)}. ${+v.slice(5, 7)}. ${v.slice(0, 4)}` : "?");
+    const opt = cs.reduce((a, x) => a + x.stats.opt, 0);
+    note = `Tastytrade: z tabulky načteno ${t.length} obchodů s akciemi (${buys} nákupů, ${sells} prodejů) za období ${d(from)} – ${d(to)}.${opt ? ` Přeskočeno ${opt} řádků s opcemi.` : ""} Pozice a prodeje najdete v dlaždici Tastytrade a v Obchodech.`;
+  }
+  return { ...applyNames(res, isinMap), raw: stmts.map(keep), isinMap, note };
 }

@@ -956,7 +956,7 @@ export default function App() {
     setStmtBusy(true);
     try {
       const res = await importStatement(b, files.length > 1 ? files : files[0], setPortfolio);
-      toast(t.importOk(res.positions.length));
+      toast(res.note || t.importOk(res.positions.length), res.note ? 12000 : undefined);
     } catch (err) {
       toast(`${t.importFail}${err?.message && err.message !== "0" ? ": " + err.message : ""}`);
     } finally { setStmtBusy(false); }
