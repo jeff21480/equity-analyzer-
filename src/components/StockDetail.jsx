@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { exchangeOf, getStats, newsLinks } from "../data/provider.js";
 import { stockHealth, vsSector } from "../lib/stockHealth.js";
+import PriceAlert from "./PriceAlert.jsx";
 import { sectorOf, sectorLabel } from "../lib/sectors.js";
 import { fmtDate, fmtMoney, fmtNum, fmtPct, tone, fmtQty } from "../lib/format.js";
 import PriceChart from "./PriceChart.jsx";
@@ -21,7 +22,7 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, sectorOverrides, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail({ stock, sectorOverrides, alert, onSaveAlert, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
@@ -102,6 +103,7 @@ export default function StockDetail({ stock, sectorOverrides, quote, holding, ta
         </div>
 
         <AnalystRec symbol={sym} name={stock.name} lang={lang} />
+        {onSaveAlert && <PriceAlert key={stock.ticker} price={price} ccy={ccy} alert={alert} onSave={onSaveAlert} lang={lang} />}
 
         {holding && <MyBuys holding={holding} price={priceHold} qprice={price} lang={lang} D={D} target={target} onSetTarget={onSetTarget} ticker={stock.ticker} qccy={quoteCcyOf(quote, stock.ticker || sym, holding.currency)} />}
 

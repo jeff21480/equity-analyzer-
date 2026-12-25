@@ -97,7 +97,7 @@ export const T = {
       thesisLabel: "Investiční teze – proč akcii držím / sleduji", thesisPh: "Např. růst cloudových tržeb, silná marže, levná vůči konkurenci…",
       noteLabel: "Poznámka", notePh: "Cokoli si chcete poznamenat…", updated: "Upraveno", save: "Uložit",
       above: "Upozornit, když cena stoupne nad", below: "Upozornit, když cena klesne pod",
-      alertNote: "Upozornění se zatím zobrazí jen ve chvíli, kdy máte aplikaci otevřenou (a případně jako oznámení prohlížeče). Prázdná pole = upozornění smazat.",
+      alertNote: "Upozornění přijde do telefonu (když máte v profilu zapnutá upozornění) a zobrazí se i v aplikaci. Cena se kontroluje zhruba každých 15 minut. Prázdná pole = upozornění smazat.",
       alertFired: (tk, p, lvl, up) => sk`${tk}: cena ${p} ${up ? sk("stoupla nad") : sk("klesla pod")} ${lvl}`,
     },
     smart: {
@@ -404,7 +404,7 @@ export const T = {
       thesisLabel: "Investment thesis – why I hold / follow it", thesisPh: "E.g. cloud revenue growth, strong margins, cheap vs peers…",
       noteLabel: "Note", notePh: "Anything you want to remember…", updated: "Updated", save: "Save",
       above: "Alert when price rises above", below: "Alert when price falls below",
-      alertNote: "For now alerts show only while the app is open (and as a browser notification if allowed). Empty fields = remove alert.",
+      alertNote: "The alert comes to your phone (when notifications are on in your profile) and shows in the app. The price is checked about every 15 minutes. Empty fields = remove alert.",
       alertFired: (tk, p, lvl, up) => `${tk}: price ${p} ${up ? "rose above" : "fell below"} ${lvl}`,
     },
     smart: {

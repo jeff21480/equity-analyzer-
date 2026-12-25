@@ -1297,6 +1297,13 @@ export default function App() {
             fundamentals={fundamentals}
             portfolio={portfolio}
             sectorOverrides={sectorsAll}
+          alert={alerts[detail.stock.ticker]}
+          onSaveAlert={guest ? null : (a) => {
+            const st = detail.stock;
+            setAlerts((o) => { const x = { ...o }; if (a == null) delete x[st.ticker]; else x[st.ticker] = { ...a, symbol: st.symbol || st.ticker }; return x; });
+            if (a && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+            toast(a ? (lang === "en" ? "🔔 Price alert saved" : sk("🔔 Hlídání ceny uloženo")) : (lang === "en" ? "Price alert removed" : sk("Hlídání ceny zrušeno")));
+          }}
             displayCcy={baseCcy}
             lang={lang}
             t={t}

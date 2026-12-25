@@ -10,6 +10,7 @@ import { importStatement } from "../lib/importStatement.js";
 import TradeCalendar from "./TradeCalendar.jsx";
 import TradesInsights from "./TradesInsights.jsx";
 import FeesByBroker from "./FeesByBroker.jsx";
+import AllTransactions from "./AllTransactions.jsx";
 import { buildOverview } from "../lib/portfolio.js";
 import { brokerColor, periodOf } from "../lib/brokerUi.js";
 import { fmtSignedMoney, tone } from "../lib/format.js";
@@ -66,7 +67,7 @@ export default function TradesPage({ onFocus, portfolio, setPortfolio, toast, qu
   const cz = lang !== "en";
   const openTile = (k) => {
     if (openT === k) { setOpenT(null); return; }
-    if (k !== "fees" && k !== "calc") { setBroker(k); setView((v) => (v === "fees" || v === "calc" ? "closed" : v)); }
+    if (k !== "fees" && k !== "calc" && k !== "tx") { setBroker(k); setView((v) => (v === "fees" || v === "calc" || v === "tx" ? "closed" : v)); }
     else setView(k);
     setOpenT(k);
     window.scrollTo({ top: 0 });
@@ -79,6 +80,7 @@ export default function TradesPage({ onFocus, portfolio, setPortfolio, toast, qu
       return { k: id, bk: brokerColor(id), name: <><i />{brokerById(id)?.name || id}</>, val: <b className={`pfb-val ${tone(net)}`}>{fmtSignedMoney(net, displayCcy, lang, 0)}</b>,
         sub: <><span className="muted">{n} {cz ? (n === 1 ? sk("obchod") : n >= 2 && n <= 4 ? sk("obchody") : sk("obchodů")) : "trades"}</span>{periodOf(acc.fileName) && <span className="muted">📅 {periodOf(acc.fileName)}</span>}</> };
     }),
+    { k: "tx", bk: "#2aa8ff", name: <>📋 {cz ? sk("Všechny transakce") : "All transactions"}</>, val: null, sub: <span className="muted">{cz ? sk("každý nákup, prodej a dividenda") : "every buy, sale and dividend"}</span> },
     { k: "fees", bk: "#f59e0b", name: <>💸 {cz ? sk("Poplatky") : "Fees"}</>, val: null, sub: <span className="muted">{cz ? sk("kolik jste zaplatili brokerům") : "what you paid your brokers"}</span> },
     { k: "calc", bk: "#22c55e", name: <>🧮 {cz ? sk("Kalkulačka obchodu") : "Trade calculator"}</>, val: null, sub: <span className="muted">{cz ? sk("spočítejte si obchod předem") : "plan a trade in advance"}</span> },
   ];
@@ -97,7 +99,7 @@ export default function TradesPage({ onFocus, portfolio, setPortfolio, toast, qu
       })}
     </div>
   );
-  const isB = openT && openT !== "fees" && openT !== "calc";
+  const isB = openT && openT !== "fees" && openT !== "calc" && openT !== "tx";
 
   return (
     <section className="card">
@@ -138,6 +140,8 @@ export default function TradesPage({ onFocus, portfolio, setPortfolio, toast, qu
         <>
           <TradeCalendar key={broker} trades={trades} openings={openings} ccy={displayCcy} lang={lang} />
         </>
+      ) : view === "tx" ? (
+        <AllTransactions portfolio={portfolio} ccy={displayCcy} lang={lang} />
       ) : view === "fees" ? (
         <FeesByBroker portfolio={portfolio} quotes={quotes} ccy={displayCcy} lang={lang} />
       ) : view === "calc" ? (

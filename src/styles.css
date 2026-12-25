@@ -3410,3 +3410,44 @@ div.acc-cr-row { cursor: default; }
 /* Watchlist Min / Max: bigger and brighter (was small and grey) */
 .wl3-mm, .wl3-mm > span, .wl3-row > .wl3-price > .wl3-mm > span, .wl3-mmc { color: var(--text) !important; font-size: 14.5px !important; font-weight: 600; opacity: .92; }
 @media (max-width: 560px) { .wl3-mm, .wl3-mm > span, .wl3-row > .wl3-price > .wl3-mm > span, .wl3-mmc { font-size: 13px !important; } }
+/* 📋 Všechny transakce */
+.atx-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 8px; }
+.atx-q { flex: 1 1 220px; min-width: 0; background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 15px; }
+.atx-filters select { width: auto; flex: 0 0 auto; background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
+.atx-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 14.5px; margin: 4px 0 10px; }
+.atx-sum .btn { margin-left: auto; }
+.atx-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.atx-row { display: grid; grid-template-columns: 100px 110px minmax(0, 1.2fr) 80px 110px 130px 140px; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.atx-row:last-child { border-bottom: 0; }
+.atx-head { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: rgba(255,255,255,.03); }
+.atx-row .num { text-align: right; }
+.atx-stock { display: flex; flex-direction: column; min-width: 0; }
+.atx-stock small { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 5px; }
+.atx-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.atx-type { font-style: normal; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.atx-type.t-buy { color: #8cc8ff; background: rgba(42,168,255,.14); }
+.atx-type.t-sell { color: #ffb0b8; background: rgba(255,92,108,.14); }
+.atx-type.t-div { color: #7af0a8; background: rgba(31,201,95,.14); }
+.atx-type.t-opt { color: #f2b544; background: rgba(245,165,36,.14); }
+@media (max-width: 760px) {
+  .atx-row { grid-template-columns: 92px minmax(0, 1fr) auto; grid-template-areas: "d s a" "t s p"; row-gap: 2px; }
+  .atx-row > :nth-child(1) { grid-area: d; font-size: 13px; } .atx-row > :nth-child(2) { grid-area: t; } .atx-row > :nth-child(3) { grid-area: s; }
+  .atx-row > :nth-child(4), .atx-row > :nth-child(5) { display: none; }
+  .atx-row > :nth-child(6) { grid-area: a; } .atx-row > :nth-child(7) { grid-area: p; }
+  .atx-head { display: none; }
+  .atx-sum .btn { margin-left: 0; }
+}
+/* 🔔 Hlídat cenu (stock detail) */
+.palert { margin-top: 12px; }
+.palert-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.palert-on { font-size: 14.5px; font-weight: 600; color: var(--up); margin-bottom: 4px; }
+.palert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.palert-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+.palert-in { display: flex; align-items: center; gap: 6px; }
+.palert-in input { flex: 1; min-width: 0; background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 16px; }
+.palert-in em { font-style: normal; color: var(--muted); font-size: 13.5px; }
+.palert-q { display: flex; gap: 6px; flex-wrap: wrap; }
+.palert-q button { all: unset; cursor: pointer; font-size: 13px; font-weight: 600; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line2); color: var(--text); }
+.palert-q button:hover { background: rgba(255,255,255,.06); }
+.palert-act { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+@media (max-width: 560px) { .palert-grid { grid-template-columns: 1fr; } }
