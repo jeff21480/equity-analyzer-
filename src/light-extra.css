@@ -21,3 +21,13 @@ html.light .day-pill.up { background: rgba(15,122,51,.12); }
 html.light .day-pill.down { background: rgba(197,31,61,.1); }
 html.light .wl3-row { font-weight: 600; }
 html.light .pf-head, html.light .wl3-cols { color: rgba(15,11,38,.85); font-weight: 700; }
+/* Přehled dne / briefing: larger, darker text in day mode */
+html.light .dd-bl li, html.light .dd-nl li { font-size: 15.5px; font-weight: 500; color: #0f0b26; }
+html.light .dd-bl li.dd-past { color: rgba(15,11,38,.82); }
+html.light .dd-bl li.dd-bh { font-size: 14px; color: #0f0b26; }
+html.light .dd-time, html.light .dd-bt { font-size: 13.5px; color: rgba(15,11,38,.82); font-weight: 600; }
+html.light .dd-bl a.muted, html.light .dd-nl a.muted { color: #1d4ed8; }
+html.light .dd-tk { color: #0f0b26; font-weight: 500; }
+html.light .small { font-size: 13.5px; }
+html.light .tiny { font-size: 12.5px; }
+html.light .card-title { font-size: 15.5px; color: #0f0b26; font-weight: 700; }
