@@ -21,12 +21,12 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail({ stock, sectorOverrides, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
-  const sym = stock.symbol || stock.ticker;
-  const sector = sectorOf(sym, {}, stock.category, stock.name);
+  // one canonical symbol (XTB "NVDA.US" = "NVDA") → the same numbers, analysis and charts from every list
+  const sym = String(stock.symbol || stock.ticker || "").replace(/\.US$/i, "");
   const price = quote?.price;
   const ccy = quoteCcyOf(quote, stock.ticker || sym, stock.currency || "USD");
   // my position can be in another currency than the quote (Revolut: Bitcoin bought in CZK, quote in USD;
@@ -49,6 +49,10 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
     return () => window.removeEventListener("keydown", esc);
   }, [full, onClose]);
 
+  // the same sector everywhere (it sets the "vs sector" comparison and the valuation part of the health):
+  // the app's sector settings, else the US share's sector for a European listing (NVD.DE → NVDA)
+  const sector0 = sectorOf(sym, sectorOverrides || {}, stock.category, stock.name);
+  const sector = sector0 === "unknown" && stats?.via ? sectorOf(stats.via, sectorOverrides || {}) : sector0;
   const h = stockHealth(stats, sector);
   const total = h?.total;
   const R = 46, CIRC = 2 * Math.PI * R;

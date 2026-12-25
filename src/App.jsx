@@ -1536,6 +1536,7 @@ export default function App() {
        <ErrorBoundary lang={lang} overlay resetKey={detail.stock.ticker} onBack={() => setDetail(null)}>
         <StockDetail
           stock={detail.stock}
+          sectorOverrides={sectorsAll}
           holding={holdingFor(detail.stock.ticker)}
           target={targets[detail.stock.ticker]}
           onSetTarget={(v) => setTarget(detail.stock.ticker, v)}
