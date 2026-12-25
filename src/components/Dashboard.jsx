@@ -21,8 +21,9 @@ import { quoteSymbol } from "../data/provider.js";
 import { fmtDate, fmtQty, cleanName } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
 import { TargetLine } from "./TargetPrice.jsx";
+import TargetMix from "./TargetMix.jsx";
 
-export default function Dashboard({ only = null, perfExtra = null, mixExtra = null, divGoal, setDivGoal, targets = {}, setTarget, taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
+export default function Dashboard({ only = null, perfExtra = null, mixExtra = null, mixGoal, setMixGoal, divGoal, setDivGoal, targets = {}, setTarget, taxLocked = false, taxArchive, setTaxArchive, onSectorChange, header, pfHistory, fullPortfolio, saved = [], onRemovePosition, toast, onAddBroker, onOpenBroker, onRemoveBroker, onAvgChange, onAddBuy, onOpen, grouped = false, portfolio, quotes, sectorOverrides, riskOverrides, watchTickers, fundamentals, baseCcy, lang, t, goTab }) {
   const { rows, total } = buildOverview(portfolio, quotes, baseCcy, sectorOverrides, riskOverrides);
   const sectors = sectorBreakdown(rows);
   const brokers = Object.keys(portfolio.brokers || {}).length;
@@ -238,6 +239,7 @@ export default function Dashboard({ only = null, perfExtra = null, mixExtra = nu
           <section className="card an-sectors">
             <SectorDonut data={sectorsCash} rows={rows} currency={baseCcy} lang={lang} title={t.sectors} onSectorChange={onSectorChange} />
           </section>
+          {setMixGoal && <section className="card an-tmix"><TargetMix rows={rows} cash={cash} baseCcy={baseCcy} lang={lang} goal={mixGoal} setGoal={setMixGoal} /></section>}
           {mixExtra}
           <section className="card an-health">
             <HealthCard rows={rows} sectors={sectors} stocks={merged} brokers={brokers} divYield={divYield} lang={lang} t={t} />

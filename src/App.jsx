@@ -187,6 +187,7 @@ export default function App() {
   const [buyLevels, setBuyLevels] = usePersisted(KEYS.buyLevels, {});
   const [targets, setTargets] = usePersisted(KEYS.targets, {});
   const [divGoal, setDivGoal] = usePersisted(KEYS.divGoal, null);
+  const [mixGoal, setMixGoal] = usePersisted("ea_mix_goal_v1", null); // 🎯 target allocation { mode, sector: {key: %}, stock: {ticker: %} }
   const setTarget = (tk, v) => setTargets((o) => { const n = { ...o }; if (v == null) delete n[tk]; else n[tk] = v; return n; });
   const [notes, setNotes] = usePersisted(KEYS.notes, {});
   const [alerts, setAlerts] = usePersisted(KEYS.alerts, {});
@@ -385,8 +386,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(chatOff ? { chatOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, chatOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), ...(mixGoal ? { mixGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(chatOff ? { chatOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, mixGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, chatOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -401,6 +402,7 @@ export default function App() {
     if (d.buyLevels) setBuyLevels(d.buyLevels);
     if (d.targets) setTargets(d.targets);
     if (d.divGoal) setDivGoal(d.divGoal);
+    if (d.mixGoal) setMixGoal(d.mixGoal);
     if (d.notes) setNotes(d.notes);
     if (d.alerts) setAlerts(d.alerts);
     if (d.baseCcy) setBaseCcy(d.baseCcy);
@@ -494,7 +496,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, chatOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, mixGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, chatOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -1476,7 +1478,7 @@ export default function App() {
           <button className="pfs-ico pfs-add" onClick={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} title={lang === "en" ? "Add broker" : sk("Přidat brokera")} aria-label={lang === "en" ? "Add broker" : sk("Přidat brokera")}>＋</button>
         )}</section>}
         {tab === "dashboard" && hasBrokers && pfView === "stocks" && !openBroker && !pfFolded && (
-          <Dashboard only={pfSect} perfExtra={!demo && <>
+          <Dashboard mixGoal={mixGoal} setMixGoal={demo ? null : setMixGoal} only={pfSect} perfExtra={!demo && <>
             <YearReview portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} toast={toast} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />
             <MonthSummary portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} pfHistory={historyAll} lang={lang} onOpen={(st) => openDetail(st, quotes[st.symbol] || quotes[st.ticker])} />
           </>} mixExtra={!demo && <RiskSpread portfolio={portfolio} quotes={quotes} baseCcy={baseCcy} sectorOverrides={sectorsAll} lang={lang} onDetails={() => document.querySelector(".an-health")?.scrollIntoView({ behavior: "smooth", block: "start" })} />} divGoal={divGoal} setDivGoal={setDivGoal} targets={targets} setTarget={setTarget} taxLocked={premiumLocked} taxArchive={taxArchive} setTaxArchive={setTaxArchive} grouped={pfSel === "all"} onSectorChange={setSectorOverride} header={pfHeader} pfHistory={historyAll} fullPortfolio={portfolio} saved={saved} toast={toast} onAddBroker={() => { setPfView("brokers"); setTimeout(() => window.dispatchEvent(new Event("ea-add-broker")), 60); }} onRemoveBroker={(id, name) => {
