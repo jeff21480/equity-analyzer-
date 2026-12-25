@@ -200,6 +200,7 @@ export default function App() {
   const [analyses, setAnalyses] = usePersisted("ea_analyses_v1", []); // "Moje analýzy" (synced)
   const [analysesRemoved, setAnalysesRemoved] = usePersisted("ea_analyses_removed_v1", {}); // symbol → deleted at (so a deletion wins on other devices)
   const [inboxSeen, setInboxSeen] = usePersisted("ea_inbox_seen_v1", { at: "", keys: [] }); // notifications already seen (synced)
+  const [tourSeen, setTourSeen] = usePersisted("ea_tour_seen_v1", null); // date the app tour was first shown (synced → once per account, not per device)
   const [welcomed, setWelcomed] = usePersisted("ea_welcomed_v1", null); // date the welcome message was shown (synced)
   const [weeklyEmail, setWeeklyEmail] = usePersisted("ea_weekly_mail_v1", false); // Sunday e-mail summary (opt-in)
   const [morningOff, setMorningOff] = usePersisted("ea_morning_off_v1", false); // weekday morning push (on by default)
@@ -386,8 +387,8 @@ export default function App() {
   const saveTimer = useRef(null);
 
   const snapshot = useCallback(
-    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), ...(mixGoal ? { mixGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(chatOff ? { chatOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
-    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, mixGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, chatOff, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]
+    () => ({ portfolio: realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, ...(Object.keys(targets || {}).length ? { targets } : {}), ...(divGoal ? { divGoal } : {}), ...(mixGoal ? { mixGoal } : {}), notes, alerts, baseCcy, lang, avatar, pfHistory, ...(weeklyEmail ? { weeklyEmail: true } : {}), ...(morningOff ? { morningOff: true } : {}), ...(chatOff ? { chatOff: true } : {}), ...(welcomed ? { welcomed } : {}), ...(tourSeen ? { tourSeen } : {}), ...(inboxSeen?.keys?.length ? { inboxSeen } : {}), ...(taxArchive?.length ? { taxArchive } : {}), ...(analyses?.length ? { analyses } : {}), ...(Object.keys(analysesRemoved || {}).length ? { analysesRemoved } : {}), ...(referredBy ? { referredBy } : {}) }),
+    [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, mixGoal, notes, alerts, baseCcy, lang, avatar, pfHistory, referredBy, weeklyEmail, morningOff, chatOff, welcomed, tourSeen, inboxSeen, taxArchive, analyses, analysesRemoved]
   );
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
@@ -413,6 +414,7 @@ export default function App() {
     setMorningOff(d.morningOff === true);
     setChatOff(d.chatOff === true);
     if (d.welcomed) setWelcomed(d.welcomed);
+    if (d.tourSeen) setTourSeen(d.tourSeen);
     if (Array.isArray(d.taxArchive)) setTaxArchive(d.taxArchive);
     if (Array.isArray(d.analyses)) setAnalyses(d.analyses);
     if (d.analysesRemoved) setAnalysesRemoved(d.analysesRemoved);
@@ -496,7 +498,7 @@ export default function App() {
         .catch(() => setSyncState("error"));
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, mixGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, chatOff, referredBy, welcomed, inboxSeen, taxArchive, analyses, analysesRemoved]);
+  }, [realPortfolio, saved, watchTickers, watchOrder, sectorOverrides, riskOverrides, buyLevels, targets, divGoal, mixGoal, notes, alerts, baseCcy, avatar, pfHistory, weeklyEmail, morningOff, chatOff, referredBy, welcomed, tourSeen, inboxSeen, taxArchive, analyses, analysesRemoved]);
 
   function onSignedOut(clearLocal) {
     syncedFor.current = null;
@@ -504,7 +506,7 @@ export default function App() {
     setSyncState("off");
     if (clearLocal) {
       setRealPortfolio({ brokers: {} }); setDemoOn(false);
-      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setInboxSeen({ at: "", keys: [] }); setTaxArchive([]); setAnalyses([]); setAnalysesRemoved({});
+      setSaved([]); setWeeklyEmail(false); setReferredBy(null); setWelcomed(null); setTourSeen(null); setInboxSeen({ at: "", keys: [] }); setTaxArchive([]); setAnalyses([]); setAnalysesRemoved({});
       setWatchTickers([]);
       setWatchOrder([]);
       setSectorOverrides({});
@@ -956,10 +958,12 @@ export default function App() {
   // 🧭 app tour: once per user, after the welcome and the upload guide are out of the way
   const [tourOpen, setTourOpen] = useState(false);
   useEffect(() => {
-    if (!user || !synced || showWelcome || obOpen || tourOpen || tourDone(user.id)) return;
-    const id = setTimeout(() => setTourOpen(true), 1500);
+    if (!user || !synced || showWelcome || obOpen || tourOpen || tourSeen || tourDone(user.id)) return;
+    // only for a fresh account (older accounts know the app); remembered as soon as it is shown – never again on any device
+    if (Date.now() - new Date(user.created_at || 0) > 30 * 864e5) { setTourSeen(new Date().toISOString().slice(0, 10)); markTourDone(user.id); return; }
+    const id = setTimeout(() => { setTourOpen(true); setTourSeen(new Date().toISOString().slice(0, 10)); markTourDone(user.id); }, 1500);
     return () => clearTimeout(id);
-  }, [user, synced, showWelcome, obOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, synced, showWelcome, obOpen, tourSeen]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeTour = () => { setTourOpen(false); if (user) markTourDone(user.id); };
   useEffect(() => {
     if (synced && !showWelcome && !realHasBrokers && !demoOn && !onboardingSnoozed(user.id)) setObOpen(true);
@@ -1356,6 +1360,7 @@ export default function App() {
                   🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : sk("Správa")}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
                 </button>
               )}
+              {user && <button className="btn secondary small theme-btn" onClick={() => { setTourOpen(true); goTab("home"); }} title={lang === "en" ? "App tour – what is where" : sk("Prohlídka aplikace – co kde najdete")} aria-label={lang === "en" ? "App tour" : sk("Prohlídka aplikace")}>🧭</button>}
               <button className="btn secondary small theme-btn" onClick={() => { const n = theme === "light" ? "dark" : "light"; setThemeState(n); setTheme(n); track(`theme:${n}`); }}
                 title={theme === "light" ? (lang === "en" ? "Night mode (dark)" : sk("Noční režim (tmavý)")) : (lang === "en" ? "Day mode (light)" : sk("Denní režim (světlý)"))}
                 aria-label={theme === "light" ? (lang === "en" ? "Night mode" : sk("Noční režim")) : (lang === "en" ? "Day mode" : sk("Denní režim"))}>{theme === "light" ? "🌙" : "☀️"}</button>
