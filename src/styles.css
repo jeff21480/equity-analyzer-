@@ -3466,3 +3466,13 @@ div.acc-cr-row { cursor: default; }
 .tour-dots i.done { background: rgba(160,140,255,.6); } .tour-dots i.on { background: #fff; width: 22px; border-radius: 4px; }
 .tour-act { display: flex; justify-content: space-between; gap: 8px; }
 html.light .tour-card { background: linear-gradient(160deg, #3b2bb0, #22186b); color: #fff; }
+/* portfolio vs S&P 500 – table by period */
+.ph-table { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ph-tr { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.2fr; gap: 8px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ph-tr:last-of-type { border-bottom: 0; }
+.ph-tr > :not(:first-child) { text-align: right; }
+.ph-tr.on { background: rgba(107,77,255,.16); }
+.ph-tr:not(.ph-th):hover { background: rgba(255,255,255,.04); }
+.ph-th { cursor: default; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: rgba(255,255,255,.03); }
+.ph-tr .up { color: var(--up); font-weight: 600; } .ph-tr .down { color: var(--down); font-weight: 600; }
+@media (max-width: 560px) { .ph-tr { font-size: 14px; padding: 8px 10px; grid-template-columns: 1fr .9fr .9fr 1.1fr; } }

@@ -139,7 +139,7 @@ export async function backfill(portfolio, quotes) {
       if (Number.isFinite(x.inv)) inv += x.inv;
     }
     const cf = flows.reduce((s2, [fd, fv]) => (fd <= d ? s2 + fv : s2), 0);
-    if (known && known >= total * 0.6) { const sp = spy(d), usd = fx.USD?.(d); points[d] = { v: Math.round(v), inv: Math.round(inv), rl: Math.round(rl), cf: Math.round(cf), bf: 1, ...(Number.isFinite(sp) ? { spy: sp } : {}), ...(Number.isFinite(usd) ? { usd: +usd.toFixed(4) } : {}) }; }
+    if (known && known === total) { /* a day where a held stock has no price would look like a crash → left out */ const sp = spy(d), usd = fx.USD?.(d); points[d] = { v: Math.round(v), inv: Math.round(inv), rl: Math.round(rl), cf: Math.round(cf), bf: 1, ...(Number.isFinite(sp) ? { spy: sp } : {}), ...(Number.isFinite(usd) ? { usd: +usd.toFixed(4) } : {}) }; }
   }
   const missing = syms.filter((s) => !covered.has(s));
   return { points, missing, first };

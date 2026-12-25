@@ -5,7 +5,31 @@ import { sk } from "../lib/tr.js";
 
 // Portfolio value over time from daily snapshots { "YYYY-MM-DD": { v, inv, spy } } (CZK),
 // and time-weighted performance vs the S&P 500 (SPY).
-const RANGES = [["1M", 31], ["3M", 92], ["1R", 366], ["Vše", 0]];
+const RANGES = [["1M", 31], ["3M", 92], ["Letos", -1], ["1R", 366], ["Vše", 0]];
+const sinceOf = (days) => (days === -1 ? `${new Date().getFullYear()}-01-01` : days ? new Date(Date.now() - days * 86400000).toISOString().slice(0, 10) : "");
+// S&P 500 in CZK chained day by day, with the same glitch guard as the portfolio
+export function benchSeries(pts) {
+  const usdNow = fxRate("USD", "CZK");
+  const czk = pts.map((p) => (p.spy > 0 ? p.spy * (p.usd > 0 ? p.usd : usdNow) : NaN));
+  if (!czk.some((v) => v > 0)) return null;
+  const out = []; let idx = 1, prev = NaN;
+  for (const v of czk) {
+    if (v > 0 && prev > 0) { const r = v / prev; if (r > 0.8 && r < 1.2) idx *= r; }
+    if (v > 0) prev = v;
+    out.push(Number.isFinite(prev) ? (idx - 1) * 100 : NaN);
+  }
+  return out;
+}
+/** portfolio vs S&P 500 for each period: [{ label, mine, spx }] */
+export function periodTable(all) {
+  return RANGES.map(([label, days]) => {
+    const since = sinceOf(days);
+    const pts = all.filter((p) => p.d >= since);
+    if (pts.length < 2) return { label, mine: NaN, spx: NaN };
+    const t = twr(pts), b = benchSeries(pts);
+    return { label, mine: t[t.length - 1], spx: b ? b[b.length - 1] : NaN, from: pts[0].d };
+  });
+}
 
 export function twr(points) {
   // daily return excluding deposits / withdrawals (change in invested amount)
@@ -19,7 +43,8 @@ export function twr(points) {
     if (Number.isFinite(b.rl) && Number.isFinite(a.rl)) flow -= b.rl - a.rl;
     if (Number.isFinite(b.cf) && Number.isFinite(a.cf)) flow = b.cf - a.cf; // rebuilt days: flows at the same prices
     const r = a.v > 0 ? (b.v - flow) / a.v : 1;
-    idx *= Number.isFinite(r) && r > 0 ? r : 1;
+    // a jump of more than ±25 % in one day is a data glitch (a missing price, a mixed-up snapshot), not the market
+    idx *= Number.isFinite(r) && r > 0.75 && r < 1.25 ? r : 1;
     out.push((idx - 1) * 100);
   }
   return out;
@@ -28,11 +53,11 @@ export function twr(points) {
 export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
   const cz = lang !== "en";
   const [range, setRange] = useState("3M");
-  const [mode, setMode] = useState("value");
+  const [mode, setMode] = useState("perf");
   const [hover, setHover] = useState(null);
   const all = Object.entries(history).filter(([, x]) => x && x.v > 0).sort(([a], [b]) => a.localeCompare(b)).map(([d, x]) => ({ d, ...x }));
   const days = RANGES.find((r) => r[0] === range)[1];
-  const since = days ? new Date(Date.now() - days * 86400000).toISOString().slice(0, 10) : "";
+  const since = sinceOf(days);
   const pts = all.filter((p) => p.d >= since);
   const k = fxRate("CZK", baseCcy);
   const W = 640, H = 200, pad = 6;
@@ -42,10 +67,7 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
   else {
     series = twr(pts);
     // S&P 500 converted to CZK (USD/CZK of that day), so it compares like-for-like with the portfolio in CZK
-    const usdNow = fxRate("USD", "CZK");
-    const spyCzk = (p) => (p.spy > 0 ? p.spy * (p.usd > 0 ? p.usd : usdNow) : NaN);
-    const s0 = pts.map(spyCzk).find((v) => v > 0);
-    bench = s0 ? pts.map((p) => (spyCzk(p) > 0 ? (spyCzk(p) / s0 - 1) * 100 : NaN)) : null;
+    bench = benchSeries(pts);
   }
   const inv = mode === "value" ? pts.map((p) => (Number.isFinite(p.inv) ? p.inv * k : NaN)) : null;
   const vals = [...series, ...(bench || []), ...(inv || [])].filter(Number.isFinite);
@@ -67,7 +89,7 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
             <button className={mode === "value" ? "active" : ""} onClick={() => setMode("value")}>{cz ? sk("Hodnota") : "Value"}</button>
             <button className={mode === "perf" ? "active" : ""} onClick={() => setMode("perf")}>{cz ? sk("vs S&P 500") : "vs S&P 500"}</button>
           </div>
-          <div className="seg">{RANGES.map(([l]) => <button key={l} className={range === l ? "active" : ""} onClick={() => setRange(l)}>{cz ? l : l === "Vše" ? "All" : l.replace("R", "Y")}</button>)}</div>
+          <div className="seg">{RANGES.map(([l]) => <button key={l} className={range === l ? "active" : ""} onClick={() => setRange(l)}>{cz ? sk(l) : l === "Vše" ? "All" : l === "Letos" ? "YTD" : l.replace("R", "Y")}</button>)}</div>
         </div>
       </div>
       {pts.length < 2 ? (
@@ -107,6 +129,28 @@ export default function PortfolioHistory({ history = {}, baseCcy, lang }) {
               : <><span><i style={{ background: up ? "#3ddc84" : "#ff5c6c" }} />{cz ? sk("moje portfolio (bez vkladů)") : "my portfolio"}</span><span><i style={{ background: "#f2a600" }} />{cz ? sk("S&P 500 (v Kč)") : "S&P 500 (in CZK)"}</span></>}
             <span>{cz ? sk`${fmtNum(pts.length, lang, 0)} dní` : `${pts.length} days`}</span>
           </div>
+          {(() => {
+            const rows = periodTable(all).filter((r) => Number.isFinite(r.mine)).filter((r, i, a) => !a.slice(i + 1).some((q) => q.from === r.from) || r.label === "Vše").sort((a, b) => b.from.localeCompare(a.from));
+            if (rows.length < 1 || !rows.some((r) => Number.isFinite(r.spx))) return null;
+            const L = (l) => (cz ? sk(l === "Vše" ? "Celkem" : l === "1R" ? "1 rok" : l === "1M" ? "1 měsíc" : l === "3M" ? "3 měsíce" : l) : l === "Vše" ? "All" : l === "Letos" ? "YTD" : l.replace("R", "Y"));
+            return (
+              <div className="ph-table">
+                <div className="ph-tr ph-th"><span>{cz ? sk("Období") : "Period"}</span><span>{cz ? sk("Moje portfolio") : "My portfolio"}</span><span>S&P 500</span><span>{cz ? sk("Rozdíl") : "Difference"}</span></div>
+                {rows.map((r) => {
+                  const d = r.mine - r.spx;
+                  return (
+                    <div key={r.label} className={`ph-tr${r.label === range ? " on" : ""}`} onClick={() => setRange(r.label)} role="button" tabIndex={0}>
+                      <span>{L(r.label)}{r.label === "Vše" && <small className="muted" style={{ display: "block", fontSize: 12 }}>{cz ? sk`od ${fmtDate(r.from, lang)}` : `since ${fmtDate(r.from, lang)}`}</small>}</span>
+                      <b className={tone(r.mine)}>{fmtPct(r.mine, lang, 1)}</b>
+                      <b className={tone(r.spx)}>{Number.isFinite(r.spx) ? fmtPct(r.spx, lang, 1) : "—"}</b>
+                      <span className={Number.isFinite(d) ? (d >= 0 ? "up" : "down") : ""}>{Number.isFinite(d) ? `${d >= 0 ? "🏆 +" : "−"}${fmtNum(Math.abs(d), lang, 1)} ${cz ? sk("p. b.") : "pp"}` : "—"}</span>
+                    </div>
+                  );
+                })}
+                <p className="muted tiny" style={{ margin: "6px 2px 0" }}>{cz ? sk("Výnos portfolia je bez vlivu vkladů a výběrů (časově vážený), S&P 500 je přepočtený na koruny. „p. b.“ = procentní body. Nejde o investiční doporučení.") : "Portfolio return excludes deposits and withdrawals (time-weighted), S&P 500 converted to CZK. Not investment advice."}</p>
+              </div>
+            );
+          })()}
         </>
       )}
     </>
