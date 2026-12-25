@@ -6,6 +6,7 @@ import EarnAlerts from "./components/EarnAlerts.jsx";
 import DayDigest from "./components/DayDigest.jsx";
 import { useMorningToday } from "./lib/useMorning.js";
 import FloatBack from "./components/FloatBack.jsx";
+import { getTheme, setTheme } from "./lib/theme.js";
 import FxEffect from "./components/FxEffect.jsx";
 import YtdBar from "./components/YtdBar.jsx";
 import MorningCard from "./components/MorningCard.jsx";
@@ -304,6 +305,7 @@ export default function App() {
   const isAdmin = isAdminReal && !previewFree;
   const [adminOpenMsgs, setAdminOpenMsgs] = useState(0);
   // people the administrator allowed (Správa aplikace → Povolit AI analýzy) – also unlimited saved valuations
+  const [theme, setThemeState] = useState(getTheme);
   const [aiAllowed, setAiAllowed] = useState(null);
   const [accessInfo, setAccessInfo] = useState(null); // the whole /api/stats?access answer (credits for the profile menu)
   // 👑 Premium status from the server ({paid, until, beta, active, month, year, ...}); null = not known yet
@@ -1327,6 +1329,9 @@ export default function App() {
                   🛡️ <span className="admin-btn-label">{lang === "en" ? "Admin" : sk("Správa")}</span>{adminOpenMsgs > 0 && <span className="fresh-dot">{adminOpenMsgs}</span>}
                 </button>
               )}
+              <button className="btn secondary small theme-btn" onClick={() => { const n = theme === "light" ? "dark" : "light"; setThemeState(n); setTheme(n); track(`theme:${n}`); }}
+                title={theme === "light" ? (lang === "en" ? "Night mode (dark)" : sk("Noční režim (tmavý)")) : (lang === "en" ? "Day mode (light)" : sk("Denní režim (světlý)"))}
+                aria-label={theme === "light" ? (lang === "en" ? "Night mode" : sk("Noční režim")) : (lang === "en" ? "Day mode" : sk("Denní režim"))}>{theme === "light" ? "🌙" : "☀️"}</button>
               <button className="btn secondary small" onClick={() => setSupportOpen(true)} title={lang === "en" ? "Contact support" : sk("Napsat podpoře")} aria-label={lang === "en" ? "Contact support" : sk("Napsat podpoře")}>💬<span className="ta-txt">{lang === "en" ? "Support" : sk("Podpora")}</span></button>
               </div>
             </div>

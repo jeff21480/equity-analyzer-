@@ -1,0 +1,6 @@
+/* Light theme: hand-made fixes on top of the generated light.css */
+html.light, html.light body { min-height: 100%; }
+html.light { background: var(--bg1); }
+/* heat map keeps its dark look (coloured tiles with white labels) */
+html.light .heat-sec-label { color: rgba(255,255,255,.75); }
+html.light .heat-wrap, html.light .heat-tip { color: #f2efff; }
