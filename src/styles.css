@@ -3501,3 +3501,12 @@ html.light .tour-card { background: linear-gradient(160deg, #3b2bb0, #22186b); c
 .cmp-th { font-size: 14px; font-weight: 800; background: rgba(255,255,255,.03); }
 @media (max-width: 560px) { .cmp-tr { font-size: 14px; padding: 8px 10px; grid-template-columns: 1.3fr 1fr 1fr; } .cmp-head b { font-size: 19px; } .cmp-form .btn { width: 100%; } }
 .yr-reopen { margin: 0 0 12px; }
+/* dividend calendar: selectable months */
+.div-month[role=button] { cursor: pointer; border-radius: 8px; }
+.div-month[role=button]:hover { background: rgba(255,255,255,.05); }
+.div-month.sel { background: rgba(107,77,255,.2); outline: 1px solid rgba(160,140,255,.6); }
+.div-month.sel .dm-lbl { color: var(--text); font-weight: 800; }
+.div-sel { margin: 8px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); }
+.div-sel .div-up li small { font-weight: 500; }
+.div-months.past .dm-bar span { background: linear-gradient(180deg, #8f7bff, #5b3fe0); }
+@media (max-width: 560px) { .div-sel .div-up li small { display: none; } }

@@ -31,6 +31,25 @@ const L = {
 };
 
 import { isoLocal, dividendRows } from "../lib/divRows.js";
+
+// "📲 do kalendáře": the expected payments of the next 12 months as an .ics file (one all-day event each)
+function downloadIcs(months, ccy, lang) {
+  const cz = lang !== "en";
+  const d8 = (d) => isoLocal(d).replace(/-/g, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const ev = months.flatMap((m) => m.items.map((x) => {
+    const next = new Date(x.date.getFullYear(), x.date.getMonth(), x.date.getDate() + 1);
+    const amt = fmtMoney(x.net, ccy, lang, 0);
+    return ["BEGIN:VEVENT", `UID:div-${x.ticker}-${d8(x.date)}@equity-analyzer`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(x.date)}`, `DTEND;VALUE=DATE:${d8(next)}`,
+      `SUMMARY:💰 ${cz ? sk("Dividenda") : "Dividend"} ${x.ticker} ≈ ${amt}`,
+      `DESCRIPTION:${cz ? sk("Odhad z Equity Analyzer – přesný den a částku potvrdí výpis od brokera.") : "Estimate from Equity Analyzer – the broker statement confirms the exact day and amount."}`, "END:VEVENT"].join("\r\n");
+  }));
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Equity Analyzer//Dividends//CS", "CALSCALE:GREGORIAN", ...ev, "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  a.download = "dividendy.ics"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 export { dividendRows };
 
 // past dividend payments per symbol (cached for a day)
@@ -58,10 +77,11 @@ export function useDivHistory(symbols) {
   return hist;
 }
 
-export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen, received, divGoal, setDivGoal }) {
+export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen, received, receivedByMonth = {}, divGoal, setDivGoal }) {
   const T = sk(L[lang] || L.cz);
   const cz = lang !== "en";
   const [per, setPer] = useState("year");
+  const [selM0, setSelM] = useState(null);
   const hist = useDivHistory(stocks.filter((r) => r.sector !== "crypto").map((r) => quoteSymbol(r)));
   const rows = dividendRows(stocks, fundamentals, hist);
   const anyReal = rows.some((r) => r.real && r.annual > 0);
@@ -87,7 +107,13 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
     for (let j = 0; j < 12; j += step) {
       const d = new Date(first.getFullYear(), first.getMonth() + j, first.getDate());
       const idx = (d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth();
-      if (idx >= 0 && idx < 12) { months[idx].v += per1; months[idx].items.push(r.ticker); }
+      if (idx >= 0 && idx < 12) {
+        const c = divCountry({ ticker: r.ticker, symbol: quoteSymbol(r), isin: r.isin });
+        months[idx].v += per1; months[idx].net = (months[idx].net || 0) + per1 * netShare(c);
+        const same = months[idx].items.find((x) => x.ticker === r.ticker);
+        if (same) { same.gross += per1; same.net += per1 * netShare(c); }
+        else months[idx].items.push({ ticker: r.ticker, r, date: d, gross: per1, net: per1 * netShare(c) });
+      }
       if (j === 0) upcoming.push({ ticker: r.ticker, r, date: d, amount: per1 });
       if (idx === 0 || idx === 1) {
         const c = divCountry({ ticker: r.ticker, symbol: quoteSymbol(r), isin: r.isin });
@@ -101,6 +127,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
   soon.sort((a, b) => a.date - b.date);
   upcoming.sort((a, b) => a.date - b.date);
   const maxM = Math.max(1, ...months.map((m) => m.v));
+  const selM = selM0 ?? Math.max(0, months.findIndex((m) => m.items.length));
 
   return (
     <div className="divs">
@@ -109,6 +136,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
         <>
           <div className="div-kpis">
             <div className="div-kpi main"><span>{T.year}</span><b>{fmtMoney(totalYear, baseCcy, lang, 0)}</b></div>
+            <div className="div-kpi"><span>{cz ? sk("Ročně po zdanění") : "Per year after tax"}</span><b className="up">≈ {fmtMoney(netYear, baseCcy, lang, 0)}</b></div>
             <div className="div-kpi"><span>{T.month}</span><b>{fmtMoney(totalYear / 12, baseCcy, lang, 0)}</b></div>
             <div className="div-kpi"><span>{T.yield}</span><b>{fmtPct(totalValue ? (totalYear / totalValue) * 100 : NaN, lang, 2, false)}</b></div>
             {Number.isFinite(received) && received > 0 && <div className="div-kpi"><span>{lang === "en" ? "Received, last 12 months" : sk("Skutečně přijato za 12 měs.")}</span><b className="up">{fmtMoney(received, baseCcy, lang, 0)}</b></div>}
@@ -132,7 +160,7 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
           <h4 className="mini-title">{T.byMonth}</h4>
           <div className="div-months">
             {months.map((m, i) => (
-              <div key={i} className="div-month" title={`${fmtMoney(m.v, baseCcy, lang, 0)}${m.items.length ? " · " + m.items.join(", ") : ""}`}>
+              <div key={i} className={`div-month${selM === i ? " sel" : ""}`} role="button" tabIndex={0} onClick={() => setSelM(i)} onKeyDown={(e) => e.key === "Enter" && setSelM(i)} title={`${fmtMoney(m.v, baseCcy, lang, 0)}${m.items.length ? " · " + m.items.map((x) => x.ticker).join(", ") : ""}`}>
                 <span className="dm-val">{m.v > 0 ? fmtMoney(m.v, "", lang, 0) : ""}</span>
                 <span className="dm-bar"><span style={{ height: `${(m.v / maxM) * 100}%` }} /></span>
                 <span className="dm-lbl">{T.months[m.d.getMonth()]}</span>
@@ -140,30 +168,49 @@ export default function Dividends({ stocks, fundamentals, baseCcy, lang, onOpen,
             ))}
           </div>
 
-          <h4 className="mini-title">{cz ? sk("📅 Tento a příští měsíc") : "📅 This month and next"}</h4>
-          {!soon.length ? <p className="muted small">{cz ? sk("Tento ani příští měsíc nečekáme žádnou výplatu dividendy.") : "No dividend payment expected this month or next."}</p> : (
-            <div className="div-soon">
-              {[0, 1].map((mi) => {
-                const list = soon.filter((x) => x.idx === mi);
-                if (!list.length) return null;
-                const sumG = list.reduce((t, x) => t + x.gross, 0), sumN = list.reduce((t, x) => t + x.net, 0);
-                const mName = months[mi].d.toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { month: "long" });
-                return (
-                  <div key={mi} className="div-soon-m">
-                    <div className="dsm-head"><b>{mName}</b><span>{cz ? sk("po zdanění") : "after tax"} <b className="up">≈ {fmtMoney(sumN, baseCcy, lang, 0)}</b> <span className="muted">({cz ? sk("před zdaněním") : "before tax"} {fmtMoney(sumG, baseCcy, lang, 0)})</span></span></div>
-                    <ul className="div-up">
-                      {list.map((x, i) => (
-                        <li key={x.ticker + i} onClick={() => onOpen?.({ ticker: x.r.ticker, symbol: quoteSymbol(x.r), name: x.r.name, currency: x.r.currency })} title={`${COUNTRY_NAMES[x.country] || x.country}: ${cz ? sk("daň celkem asi") : "total tax approx."} ${Math.round((1 - netShare(x.country)) * 100)} %`}>
-                          <b>{x.ticker}</b><span className="muted">{cz ? sk("kolem") : "around"} {fmtDate(isoLocal(x.date), lang)}</span><span className="up">+{fmtMoney(x.net, baseCcy, lang, 0)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-              <p className="muted tiny">{cz ? sk("Po zdanění = odhad, kolik vám zůstane po srážkové dani v zahraničí a české dani 15 % (u akcií z USA s formulářem W-8BEN celkem 15 %, Německo asi 26 %, Švýcarsko 35 %). Přesný den výplaty určuje firma. Informativní výpočet, ne daňové poradenství.") : "After tax = estimate after foreign withholding and Czech 15 % tax. Informational only, not tax advice."}</p>
-            </div>
-          )}
+          {(() => {
+            const m = months[selM];
+            const mName = m.d.toLocaleDateString(cz ? sk("cs-CZ") : "en-GB", { month: "long", year: "numeric" });
+            const list = [...m.items].sort((a, b) => a.date - b.date);
+            return (
+              <div className="div-sel">
+                <div className="dsm-head"><b>📅 {mName}</b>{m.v > 0 && <span>{cz ? sk("po zdanění") : "after tax"} <b className="up">≈ {fmtMoney(m.net || 0, baseCcy, lang, 0)}</b> <span className="muted">({cz ? sk("před zdaněním") : "before tax"} {fmtMoney(m.v, baseCcy, lang, 0)})</span></span>}</div>
+                {!list.length ? <p className="muted small" style={{ margin: "4px 0 0" }}>{cz ? sk("V tomto měsíci nečekáme žádnou výplatu. Klepněte na jiný měsíc.") : "No payment expected this month. Tap another month."}</p> : (
+                  <ul className="div-up">
+                    {list.map((x) => (
+                      <li key={x.ticker} onClick={() => onOpen?.({ ticker: x.r.ticker, symbol: quoteSymbol(x.r), name: x.r.name, currency: x.r.currency })}>
+                        <b>{x.ticker}</b><span className="muted">{cz ? sk("kolem") : "around"} {fmtDate(isoLocal(x.date), lang)}</span><span className="up">+{fmtMoney(x.net, baseCcy, lang, 0)} <small className="muted">({fmtMoney(x.gross, baseCcy, lang, 0)})</small></span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="muted tiny" style={{ margin: "6px 0 0" }}>{cz ? sk("👆 Klepněte na sloupec měsíce a uvidíte jeho výplaty. Částka = po zdanění (v závorce před zdaněním).") : "👆 Tap a month to see its payments. Amount after tax (before tax in brackets)."}</p>
+              </div>
+            );
+          })()}
+          <button className="btn secondary small" style={{ margin: "10px 0 4px" }} onClick={() => downloadIcs(months, baseCcy, lang)}>📲 {cz ? sk("Přidat výplaty do kalendáře v telefonu") : "Add payments to my calendar"}</button>
+
+          {Object.keys(receivedByMonth).length > 0 && (() => {
+            const past = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; return { d, v: receivedByMonth[key] || 0 }; });
+            const mx = Math.max(1, ...past.map((x) => x.v)), sum = past.reduce((a, x) => a + x.v, 0);
+            return (
+              <>
+                <h4 className="mini-title">{cz ? sk("💰 Skutečně přijato za posledních 12 měsíců") : "💰 Actually received, last 12 months"} <span className="up" style={{ fontWeight: 700 }}>{fmtMoney(sum, baseCcy, lang, 0)}</span></h4>
+                <div className="div-months past">
+                  {past.map((m, i) => (
+                    <div key={i} className="div-month" title={fmtMoney(m.v, baseCcy, lang, 0)}>
+                      <span className="dm-val">{m.v > 0 ? fmtMoney(m.v, "", lang, 0) : ""}</span>
+                      <span className="dm-bar"><span style={{ height: `${(m.v / mx) * 100}%` }} /></span>
+                      <span className="dm-lbl">{T.months[m.d.getMonth()]}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="muted tiny">{cz ? sk("Podle nahraných výpisů od brokerů (hrubé dividendy).") : "From the uploaded broker statements (gross)."}</p>
+              </>
+            );
+          })()}
+
+          <p className="muted tiny">{cz ? sk("Po zdanění = odhad, kolik vám zůstane po srážkové dani v zahraničí a české dani 15 % (u akcií z USA s formulářem W-8BEN celkem 15 %, Německo asi 26 %, Švýcarsko 35 %). Přesný den výplaty určuje firma. Informativní výpočet, ne daňové poradenství.") : "After tax = estimate after foreign withholding and Czech 15 % tax. Informational only, not tax advice."}</p>
 
           <h4 className="mini-title">{T.upcoming}</h4>
           <ul className="div-up">

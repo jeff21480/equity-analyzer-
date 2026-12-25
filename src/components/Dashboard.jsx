@@ -247,9 +247,18 @@ export default function Dashboard({ only = null, perfExtra = null, mixExtra = nu
           </section>
         </>}
         {only === "div" && <section className="card an-divs">
-          <Dividends received={(() => {
+          <Dividends receivedByMonth={(() => {
+            // per month, last 12 months (same source as the total below)
+            const from = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 11); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; })(), out = {};
+            for (const acc of Object.values((fullPortfolio || portfolio).brokers || {})) {
+              const k = fxRate(acc.accountCurrency, baseCcy), per = {};
+              for (const st of Object.values(acc.statements || {})) for (const [m, x] of Object.entries(st.cashSummary?.byMonth || {})) if (m >= from) per[m] = Math.max(per[m] || 0, (x.div || 0) * k);
+              for (const [m, v] of Object.entries(per)) out[m] = (out[m] || 0) + v;
+            }
+            return out;
+          })()} received={(() => {
             // dividends actually received in the last 12 months (statements uploaded with the newer import)
-            const from = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 7);
+            const from = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 11); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; })();
             let sum = 0, known = false;
             for (const acc of Object.values((fullPortfolio || portfolio).brokers || {})) {
               const k = fxRate(acc.accountCurrency, baseCcy), per = {};
