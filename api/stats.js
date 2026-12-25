@@ -193,10 +193,17 @@ export default async function handler(req, res) {
     }
     return;
   }
-  // free source first: Finnhub key metrics for US stocks
-  if (finnhubKey() && isUsSymbol(symbol)) {
+  // free source first: Finnhub key metrics for US stocks; a European listing of a US company
+  // ("NVD.DE" + its name) → the numbers of its US share, so both show the same company health
+  let statSym = symbol, via = null;
+  if (finnhubKey() && !isUsSymbol(symbol) && req.query.name) {
+    const us = await usListing(String(req.query.name).trim().slice(0, 80)).catch(() => null);
+    if (us) { statSym = us; via = us; }
+  }
+  if (finnhubKey() && isUsSymbol(statSym)) {
     try {
-      const st = await fhStats(symbol);
+      const st0 = await fhStats(statSym);
+      const st = st0 && via ? { ...st0, symbol, via } : st0;
       if (st) {
         res.setHeader("Cache-Control", "s-maxage=43200, stale-while-revalidate=86400");
         res.status(200).json(st);

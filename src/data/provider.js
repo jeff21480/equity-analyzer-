@@ -239,32 +239,55 @@ export async function getInsiders(tickers) {
 
 // Key statistics for the stock detail. /api/stats, else demo (marked demo: true).
 let statsLive = null;
-export async function getStats(symbol, price) {
+const STATS_MEMO = new Map(); // symbol → { at, p } – the detail and the revenue flow share one request
+export function getStats(symbol, price, name) {
+  const k = String(symbol).toUpperCase(), c = STATS_MEMO.get(k);
+  if (c && Date.now() - c.at < 10 * 60_000) return c.p;
+  const p = loadStats(symbol, price, name).then((d) => { if (!d || d.demo) STATS_MEMO.delete(k); return d; });
+  STATS_MEMO.set(k, { at: Date.now(), p });
+  return p;
+}
+async function loadStats(symbol, price, name) {
   if (statsLive !== false) {
-    try {
-      const r = await fetch(`/api/stats?symbol=${encodeURIComponent(symbol)}`);
-      const ct = r.headers.get("content-type") || "";
-      if (r.ok && ct.includes("application/json")) { statsLive = true; return await r.json(); }
-      // 501 can be per symbol (free source covers US stocks only) → keep trying for other symbols
-      if (!ct.includes("application/json")) statsLive = false;
-    } catch {
-      statsLive = false;
+    // a failed attempt (slow start of the server, a dropped connection) is tried once more; only a missing
+    // API (local preview without a server) switches to demo numbers – never a single hiccup for the whole session
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(`/api/stats?symbol=${encodeURIComponent(symbol)}${name ? `&name=${encodeURIComponent(name)}` : ""}`);
+        const ct = r.headers.get("content-type") || "";
+        if (r.ok && ct.includes("application/json")) { statsLive = true; return await r.json(); }
+        if (r.status === 404 && !ct.includes("application/json") && statsLive !== true) { statsLive = false; break; }
+        if (ct.includes("application/json")) break; // 501 not_configured / not covered for this symbol
+      } catch { /* retry */ }
+      await new Promise((ok) => setTimeout(ok, 1200));
     }
   }
   return demoStats(symbol, price);
 }
 
 let finLive = null;
-export async function getFinancials(symbol, price, period = "annual") {
+export async function getFinancials(symbol, price, period = "annual", name) {
   if (finLive !== false) {
     try {
       const r = await fetch(`/api/financials?symbol=${encodeURIComponent(symbol)}&period=${period}`);
       const ct = r.headers.get("content-type") || "";
       if (r.ok && ct.includes("application/json")) { finLive = true; return await r.json(); }
       if (r.status === 501 || !ct.includes("application/json")) finLive = false;
-    } catch {
-      finLive = false;
-    }
+    } catch { /* below */ }
+  }
+  // no statements from the provider → the last 12 months from the real key statistics (the same numbers as
+  // the company health above), so the flow never contradicts them; made-up demo numbers only without any data
+  const st = await getStats(symbol, price, name).catch(() => null);
+  const rev = st && !st.demo && st.marketCap > 0 && st.ps > 0 ? st.marketCap / st.ps : null;
+  if (rev && Number.isFinite(st.netMargin)) {
+    const gross = Number.isFinite(st.grossMargin) ? rev * st.grossMargin / 100 : null;
+    const net = rev * st.netMargin / 100;
+    const opInc = Number.isFinite(st.opMargin) ? rev * st.opMargin / 100 : null;
+    return {
+      symbol, currency: "USD", period: "ttm", ttm: true, segments: null,
+      periods: [{ date: "TTM", revenue: rev, costOfRevenue: gross != null ? rev - gross : null, grossProfit: gross,
+        rnd: null, sga: null, otherOpex: null, operatingIncome: opInc ?? net, tax: opInc != null ? opInc - net : null, netIncome: net }],
+    };
   }
   return demoFinancials(symbol, price, period);
 }

@@ -39,7 +39,7 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
 
   useEffect(() => {
     setStats(null);
-    getStats(sym, price).then(setStats);
+    getStats(sym, price, stock.name).then(setStats);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sym]);
 
@@ -160,7 +160,7 @@ export default function StockDetail({ stock, quote, holding, target, onSetTarget
         </div>
 
         <div style={{ marginTop: 14 }}>
-          <FinancialFlow symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} />
+          <FinancialFlow symbol={sym} price={price} currency={holding?.currency || ccy} lang={lang} name={stock.name} />
         </div>
 
         <p className="muted tiny" style={{ marginTop: 12 }}>{D.disclaimer}</p>

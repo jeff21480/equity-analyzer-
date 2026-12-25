@@ -12,7 +12,7 @@ const L = {
     segments: "Odkud tržby přicházejí", history: "Tržby a čistý zisk v čase",
     revenue: "Tržby", cogs: "Náklady na tržby", gross: "Hrubý zisk", opex: "Provozní náklady", op: "Provozní zisk", opLoss: "Provozní ztráta",
     net: "Čistý zisk", netLoss: "Čistá ztráta", taxOther: "Daně a ostatní", rnd: "Výzkum a vývoj", sga: "Prodej a správa", otherOpex: "Ostatní provozní",
-    margin: "marže", demo: "UKÁZKOVÁ data (vymyšlená) – skutečné výkazy se zobrazí po připojení datového poskytovatele.",
+    margin: "marže", ttm: "Posl. 12 měsíců", ttmNote: "Posledních 12 měsíců – spočteno z tržeb, marží a čistého zisku firmy (stejná čísla jako v ukazatelích výše). Podrobný výkaz po letech se zobrazí po připojení datového poskytovatele.", demo: "UKÁZKOVÁ data (vymyšlená) – skutečné výkazy se zobrazí po připojení datového poskytovatele.",
     segDemo: "Rozdělení tržeb je ukázkové.", noSeg: "Rozdělení tržeb podle segmentů zatím není k dispozici.",
     bn: "mld.", mn: "mil.", fy: "Rok", q: "Q",
   },
@@ -23,7 +23,7 @@ const L = {
     segments: "Where revenue comes from", history: "Revenue and net income over time",
     revenue: "Revenue", cogs: "Cost of revenue", gross: "Gross profit", opex: "Operating expenses", op: "Operating income", opLoss: "Operating loss",
     net: "Net income", netLoss: "Net loss", taxOther: "Taxes & other", rnd: "R&D", sga: "Sales & admin", otherOpex: "Other operating",
-    margin: "margin", demo: "DEMO data (made up) – real statements appear once a data provider is connected.",
+    margin: "margin", ttm: "Last 12 months", ttmNote: "Last 12 months – computed from the company's revenue, margins and net income (the same numbers as the ratios above). Year-by-year statements appear once a data provider is connected.", demo: "DEMO data (made up) – real statements appear once a data provider is connected.",
     segDemo: "Revenue split is demo data.", noSeg: "Revenue by segment is not available yet.",
     bn: "bn", mn: "m", fy: "FY", q: "Q",
   },
@@ -39,6 +39,7 @@ function money(v, cur, lang, T) {
   return `${s}${fmtNum(a, lang, 0)} ${cur}`;
 }
 function periodLabel(date, period, T) {
+  if (date === "TTM") return T.ttm;
   const d = new Date(String(date) + "T00:00:00");
   if (period === "quarterly") return `${T.q}${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
   return String(d.getFullYear());
@@ -91,7 +92,7 @@ function Flow({ nodes, links, cur, lang, T }) {
   );
 }
 
-export default function FinancialFlow({ symbol, price, currency, lang }) {
+export default function FinancialFlow({ symbol, price, currency, lang, name }) {
   const T = sk(L[lang] || L.cz);
   const [period, setPeriod] = useState("annual");
   const [data, setData] = useState(null);
@@ -99,7 +100,7 @@ export default function FinancialFlow({ symbol, price, currency, lang }) {
   useEffect(() => {
     let on = true;
     setData(null);
-    getFinancials(symbol, price, period).then((d) => { if (on) { setData(d); setIdx((d?.periods?.length || 0) - 1); } });
+    getFinancials(symbol, price, period, name).then((d) => { if (on) { setData(d); setIdx((d?.periods?.length || 0) - 1); } });
     return () => { on = false; };
   }, [symbol, period]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -158,10 +159,10 @@ export default function FinancialFlow({ symbol, price, currency, lang }) {
           )}
         </div>
         <div className="ff-ctrl">
-          <div className="seg small">
+          {!data?.ttm && <div className="seg small">
             <button className={period === "annual" ? "active" : ""} onClick={() => setPeriod("annual")}>{T.years}</button>
             <button className={period === "quarterly" ? "active" : ""} onClick={() => setPeriod("quarterly")}>{T.quarters}</button>
-          </div>
+          </div>}
           {hist.length > 1 && (
             <select className="ff-sel" value={idx} onChange={(e) => setIdx(Number(e.target.value))}>
               {hist.map((x, i) => <option key={i} value={i}>{periodLabel(x.date, period, T)}</option>)}
@@ -207,6 +208,7 @@ export default function FinancialFlow({ symbol, price, currency, lang }) {
         </div>
       )}
       {data?.demo && <p className="demo-inline">{T.demo}</p>}
+      {data?.ttm && <p className="muted tiny">{T.ttmNote}</p>}
     </div>
   );
 }

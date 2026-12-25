@@ -72,6 +72,7 @@ export async function fhStats(sym) {
     evEbitda: pick(m, ["evEbitdaTTM", "ev/ebitdaTTM", "currentEv/ebitdaTTM"]), evSales: pick(m, ["evRevenueTTM", "currentEv/revenueTTM"]),
     roe: pick(m, ["roeTTM", "roeRfy"]), netMargin: pick(m, ["netProfitMarginTTM", "netProfitMarginAnnual"]),
     grossMargin: pick(m, ["grossMarginTTM", "grossMarginAnnual"]), fcfMargin,
+    opMargin: pick(m, ["operatingMarginTTM", "operatingMarginAnnual"]),
     eps, fcfPerShare, pfcf,
     revGrowth: pick(m, ["revenueGrowthQuarterlyYoy", "revenueGrowthTTMYoy"]),
     epsGrowth: pick(m, ["epsGrowthQuarterlyYoy", "epsGrowthTTMYoy"]),
