@@ -3407,3 +3407,6 @@ div.acc-cr-row { cursor: default; }
 /* tax summary: daily ČNB rate / unified rate switch */
 .tr-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 10px; }
 .tr-rate .tr-years { margin: 0; }
+/* Watchlist Min / Max: bigger and brighter (was small and grey) */
+.wl3-mm, .wl3-mm > span, .wl3-row > .wl3-price > .wl3-mm > span, .wl3-mmc { color: var(--text) !important; font-size: 14.5px !important; font-weight: 600; opacity: .92; }
+@media (max-width: 560px) { .wl3-mm, .wl3-mm > span, .wl3-row > .wl3-price > .wl3-mm > span, .wl3-mmc { font-size: 13px !important; } }
