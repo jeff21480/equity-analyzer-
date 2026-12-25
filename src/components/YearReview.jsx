@@ -9,6 +9,7 @@ import { periodSummary } from "../lib/monthSummary.js";
 import { feesByBroker } from "./FeesByBroker.jsx";
 import { fmtMoney, fmtSignedMoney } from "../lib/format.js";
 import { sk } from "../lib/tr.js";
+import { allTransactions } from "../lib/transactions.js";
 
 const CLOSED = "ea_year_closed_v1";
 const pct = (v, lang) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toLocaleString(lang === "en" ? "en-US" : "cs-CZ", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
@@ -130,6 +131,20 @@ export default function YearReview({ portfolio, quotes, baseCcy, pfHistory, lang
   };
   useEffect(() => { if (shareOpen && cv.current && pic) draw(cv.current, pic, lang); });
 
+  // buys / sales of the year and the biggest dividend payer (from all statements)
+  const tx = useMemo(() => {
+    if (hidden) return null;
+    const list = allTransactions(portfolio).filter((r) => r.date.startsWith(year));
+    const conv = (r, v) => (Number.isFinite(v) ? v * fxRate(r.ccy, baseCcy) : 0);
+    const buys = list.filter((r) => r.type === "buy"), sells = list.filter((r) => r.type === "sell");
+    const divBy = {};
+    for (const r of list) if (r.type === "div") divBy[r.ticker] = (divBy[r.ticker] || 0) + conv(r, r.amount);
+    const topDiv = Object.entries(divBy).sort((a, b) => b[1] - a[1])[0];
+    return { buys: buys.length, buyAmt: buys.reduce((a, r) => a + conv(r, r.amount), 0), sells: sells.length, topDiv };
+  }, [hidden, portfolio, year, baseCcy]);
+  if (ry && closed === year && rows.length) {
+    return <button className="btn secondary small yr-reopen" onClick={() => { try { localStorage.removeItem(CLOSED); } catch { /* private mode */ } setClosed(null); }}>🎉 {en ? `Show your ${year}` : sk`Zobrazit Váš rok ${year}`}</button>;
+  }
   if (hidden || !rows.length || !s) return null;
   const k = fxRate("CZK", baseCcy); // daily snapshots are in CZK
   const d = Number.isFinite(mine) && Number.isFinite(s.spx) ? mine - s.spx : NaN;
@@ -172,6 +187,9 @@ export default function YearReview({ portfolio, quotes, baseCcy, pfHistory, lang
       <div className="ms-tiles">
         {money.n > 0 && <div className="ms-tile"><span>🔁 {en ? "Closed trades" : sk("Uzavřené obchody")}</span><b className={money.pl >= 0 ? "up" : "down"}>{fmtSignedMoney(money.pl, baseCcy, lang, 0)}</b><small className="muted">{money.n} · {Math.round((money.wins / money.n) * 100)} % {en ? "in profit" : sk("v zisku")}</small></div>}
         {money.divKnown && <div className="ms-tile"><span>💰 {en ? "Dividends received" : sk("Přijaté dividendy")}</span><b className="up">{m(money.div)}</b>{money.tax > 0 && <small className="muted">{en ? "tax withheld" : sk("sražená daň")} {m(money.tax)}</small>}</div>}
+        {tx?.buys > 0 && <div className="ms-tile"><span>📥 {en ? "Buys" : sk("Nákupy")}</span><b>{tx.buys}×</b><small className="muted">{en ? "for" : sk("za")} {m(tx.buyAmt)}</small></div>}
+        {tx?.sells > 0 && <div className="ms-tile"><span>📤 {en ? "Sales" : sk("Prodeje")}</span><b>{tx.sells}×</b></div>}
+        {tx?.topDiv && tx.topDiv[1] > 0 && <div className="ms-tile"><span>👑 {en ? "Top dividend payer" : sk("Nejvíc dividend vyplatila")}</span><b>{tx.topDiv[0]}</b><small className="muted">{m(tx.topDiv[1])}</small></div>}
         {money.fees > 0 && <div className="ms-tile"><span>💸 {en ? "Fees" : sk("Poplatky")}</span><b>{m(money.fees)}</b></div>}
         {s.best && <button className="ms-tile ms-click" onClick={() => open(s.best)}><span>🥇 {en ? "Best stock" : sk("Nejlepší akcie")}</span><b>{s.best.ticker} <small className={s.best.ret >= 0 ? "up" : "down"}>{pct(s.best.ret, lang)}</small></b></button>}
         {s.worst && <button className="ms-tile ms-click" onClick={() => open(s.worst)}><span>🥶 {en ? "Worst stock" : sk("Nejhorší akcie")}</span><b>{s.worst.ticker} <small className={s.worst.ret >= 0 ? "up" : "down"}>{pct(s.worst.ret, lang)}</small></b></button>}

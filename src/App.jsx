@@ -55,6 +55,7 @@ import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
 import Onboarding, { onboardingSnoozed, snoozeOnboarding } from "./components/Onboarding.jsx";
 import AppTour, { tourDone, markTourDone } from "./components/AppTour.jsx";
+import CompareStocks from "./components/CompareStocks.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 // indices / commodities of the market strip – no company data (earnings, logos) to look up
 const INDEX_SYMS = new Set([...MARKETS, ...WATCH_MARKETS].map((m) => m.symbol).filter((s) => s !== "VTI"));
@@ -908,7 +909,7 @@ export default function App() {
   const [lastSub, setLastSub] = useState({}); // last opened page inside Trh / Nástroje
   function goTab(k) {
     if (k === "market" || k === "tools") k = { market: "heat", tools: "dcf" }[k];
-    { const g = ["heat", "sectors", "crypto", "smart"].includes(k) ? "market" : ["dcf", "analyses", "calc"].includes(k) ? "tools" : null; if (g) setLastSub((m) => ({ ...m, [g]: k })); }
+    { const g = ["heat", "sectors", "crypto", "smart"].includes(k) ? "market" : ["dcf", "analyses", "compare", "calc"].includes(k) ? "tools" : null; if (g) setLastSub((m) => ({ ...m, [g]: k })); }
     // "portfolio" (brokers) now lives inside the "My portfolio" tab
     if (k === "watchlist") k = "home"; // the main list is the watchlist now
     if (k === "news") { setTab("home"); setOpenBroker(null); setDayOpenReq((n) => n + 1); toContent("home"); return; } // news live in "Přehled dne"
@@ -1188,7 +1189,7 @@ export default function App() {
           );
         }) : null;
   // 6 main tabs; "Trh" and "Nástroje" group several pages under a second row of pills
-  const TAB_GROUPS = { market: ["heat", "sectors", "crypto", "smart"], tools: ["dcf", "analyses", "calc"] };
+  const TAB_GROUPS = { market: ["heat", "sectors", "crypto", "smart"], tools: ["dcf", "analyses", "compare", "calc"] };
   const navItems = ["home", "dashboard", "trades", "market", "tools", "community"];
   const groupOf = (k) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].includes(k)) || null;
   const curGroup = groupOf(tab);
@@ -1409,6 +1410,7 @@ export default function App() {
           ["smart", "🐳", cz ? sk("Chytré peníze") : "Smart money", "chytre penize investori insideri buffett", { tab: "smart" }],
           ["dcf", "🧮", cz ? sk("Odhad hodnoty") : "Fair value", "ferova cena odhad hodnoty dcf valuace", { tab: "dcf" }],
           ["an", "📑", cz ? sk("Analýzy") : "Analyses", "analyzy rozbor ai", { tab: "analyses" }],
+          ["compare", "⚖️", cz ? sk("Srovnání akcií") : "Compare stocks", "srovnani porovnani akcii vedle sebe versus vs", { tab: "compare" }],
           ["calc", "🧮", cz ? sk("Kalkulačka složeného úročení") : "Compound calculator", "kalkulacka uroceni slozene sporeni", { tab: "calc" }],
           ["comm", "👥", cz ? sk("Komunita") : "Community", "komunita chat diskuze", { tab: "community" }],
           ["prem", "👑", "Premium", "premium predplatne platba", { premium: true }],
@@ -1543,6 +1545,8 @@ export default function App() {
         {tab === "heat" && <Heatmap lang={lang} t={t} onOpen={openDetail} />}
         {tab === "crypto" && <Crypto lang={lang} />}
         {tab === "smart" && <SmartMoney portfolio={portfolio} watchTickers={watchTickers} setWatchTickers={setWatchTickers} lang={lang} t={t} toast={toast} />}
+        {tab === "compare" && <CompareStocks lang={lang} sectorOverrides={sectorsAll} onOpen={(st) => openDetail(st, quotes[st.symbol])}
+          suggestions={[...watchTickers, ...Object.values(portfolio.brokers || {}).flatMap((a) => (a?.positions || []).map((p) => p.ticker))]} />}
         {tab === "calc" && <CompoundCalc lang={lang} t={t} displayCcy={baseCcy} />}
         {tab === "about" && <About lang={lang} t={t} />}
        </ErrorBoundary>

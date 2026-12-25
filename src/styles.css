@@ -3476,3 +3476,28 @@ html.light .tour-card { background: linear-gradient(160deg, #3b2bb0, #22186b); c
 .ph-th { cursor: default; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: rgba(255,255,255,.03); }
 .ph-tr .up { color: var(--up); font-weight: 600; } .ph-tr .down { color: var(--down); font-weight: 600; }
 @media (max-width: 560px) { .ph-tr { font-size: 14px; padding: 8px 10px; grid-template-columns: 1fr .9fr .9fr 1.1fr; } }
+/* ⚖️ Srovnání akcií */
+.cmp-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 8px; }
+.cmp-form input { flex: 1 1 120px; min-width: 0; background: rgba(0,0,0,.25); color: var(--text); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 17px; font-weight: 700; text-transform: uppercase; }
+.cmp-swap { all: unset; cursor: pointer; font-size: 20px; padding: 4px 8px; color: var(--muted); }
+.cmp-pairs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.cmp-pairs button { all: unset; cursor: pointer; font-size: 13.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line2); }
+.cmp-pairs button:hover { background: rgba(255,255,255,.06); }
+.cmp-heads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cmp-head { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); border-top: 4px solid var(--c); background: rgba(255,255,255,.03); min-width: 0; }
+.cmp-head b { font-size: 22px; color: var(--c); }
+.cmp-head .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-price { font-size: 18px; font-weight: 700; }
+.cmp-open { color: var(--accent2, #8ab4ff); font-weight: 600; }
+.cmp-verdict { margin: 14px 0 0; font-size: 16px; font-weight: 600; }
+.cmp-chart { margin-top: 14px; }
+.cmp-table { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cmp-tr { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cmp-tr:last-child { border-bottom: 0; }
+.cmp-tr > span:first-child { display: flex; flex-direction: column; }
+.cmp-tr > span:first-child small { font-size: 12.5px; }
+.cmp-tr > span:not(:first-child) { text-align: right; font-weight: 600; }
+.cmp-tr .win { color: var(--up); font-weight: 800; }
+.cmp-th { font-size: 14px; font-weight: 800; background: rgba(255,255,255,.03); }
+@media (max-width: 560px) { .cmp-tr { font-size: 14px; padding: 8px 10px; grid-template-columns: 1.3fr 1fr 1fr; } .cmp-head b { font-size: 19px; } .cmp-form .btn { width: 100%; } }
+.yr-reopen { margin: 0 0 12px; }
