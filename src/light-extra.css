@@ -4,3 +4,10 @@ html.light { background: var(--bg1); }
 /* heat map keeps its dark look (coloured tiles with white labels) */
 html.light .heat-sec-label { color: rgba(255,255,255,.75); }
 html.light .heat-wrap, html.light .heat-tip { color: #f2efff; }
+/* stronger contrast: faded text (low opacity) is easier to read on light background */
+html.light { --up: #0f7a33; --down: #c51f3d; }
+html.light .muted, html.light small, html.light .hint, html.light .note { color: rgba(24, 20, 52, 0.82); }
+html.light :is(input, select, textarea)::placeholder { color: rgba(24, 20, 52, 0.6); }
+html.light :is(input, select, textarea) { color: #181434; }
+html.light .btn:disabled { opacity: .6; }
+html.light :is(.wl3-mm, .wl3-mmc, .wl3-mm > span) { color: #2a2550; font-weight: 500; }

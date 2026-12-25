@@ -40,7 +40,7 @@ function rgb(h, s, l) {
   return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
 }
 const out = (r, g, b, a) => (a >= 0.999 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${+a.toFixed(3)})`);
-const INK = [24, 20, 52]; // deep text / overlay colour of the light theme
+const INK = [15, 11, 38]; // deep text / overlay colour of the light theme
 
 // is this colour a "real" colour (buttons, gains, accents) rather than a surface / text tone?
 const vivid = (c) => { const [, s, l] = hsl(c); return s > 0.35 && l > 0.25 && l < 0.8; };
@@ -66,9 +66,9 @@ function mapColor(c, kind, ctx) {
     return null;
   }
   // text (color / fill / stroke)
-  if (l >= 0.85) return ctx.onVivid ? null : out(...INK, a);
-  if (l >= 0.6 && s > 0.25) { if (ctx.onVivid) return null; const [R, G, B] = rgb(h, Math.min(1, s), 0.36); return out(R, G, B, a); }
-  if (l >= 0.55 && s <= 0.25) return ctx.onVivid ? null : out(...INK, Math.max(0.6, a * 0.85));
+  if (l >= 0.85) return ctx.onVivid ? null : out(...INK, Math.max(0.8, a));
+  if (l >= 0.45 && s > 0.25) { if (ctx.onVivid) return null; const [R, G, B] = rgb(h, Math.min(1, s), 0.32); return out(R, G, B, Math.max(0.9, a)); }
+  if (l >= 0.5 && s <= 0.25) return ctx.onVivid ? null : out(...INK, Math.max(0.78, a));
   return null;
 }
 
@@ -132,7 +132,7 @@ html.light {
   color-scheme: light;
   --bg0: #f6f7fc; --bg1: #eef0f8; --surface: #ffffff; --surface2: #f3f3fa;
   --line: rgba(24, 20, 52, 0.12); --line2: rgba(107, 43, 255, 0.28);
-  --text: #181434; --muted: rgba(24, 20, 52, 0.72); --muted2: rgba(24, 20, 52, 0.55);
+  --text: #0f0b26; --muted: rgba(15, 11, 38, 0.86); --muted2: rgba(15, 11, 38, 0.78);
   --up: #15913f; --down: #d92d4b; --warn: #b77800;
   --shadow: 0 10px 30px rgba(24, 20, 52, 0.12); --focus: 0 0 0 3px rgba(42, 120, 255, 0.3);
 }
