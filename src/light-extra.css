@@ -11,3 +11,13 @@ html.light :is(input, select, textarea)::placeholder { color: rgba(24, 20, 52, 0
 html.light :is(input, select, textarea) { color: #181434; }
 html.light .btn:disabled { opacity: .6; }
 html.light :is(.wl3-mm, .wl3-mmc, .wl3-mm > span) { color: #2a2550; font-weight: 500; }
+/* Moje portfolio + watchlist: larger, bolder numbers in day mode */
+html.light .pf-row { font-weight: 600; }
+html.light .pf-row .sub { font-size: 13px; font-weight: 600; }
+html.light .pf-id .sub { font-weight: 500; }
+html.light .day-pill { font-size: 13.5px; font-weight: 700; }
+html.light .day-pill.small { font-size: 12.5px; }
+html.light .day-pill.up { background: rgba(15,122,51,.12); }
+html.light .day-pill.down { background: rgba(197,31,61,.1); }
+html.light .wl3-row { font-weight: 600; }
+html.light .pf-head, html.light .wl3-cols { color: rgba(15,11,38,.85); font-weight: 700; }
