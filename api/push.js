@@ -26,6 +26,7 @@ import { earnSummary } from "../src/lib/earnSummary.js";
 import { taxPush } from "../src/lib/taxDeadline.js";
 import { premiumEndPush } from "../src/lib/premiumEnd.js";
 import { welcomeMail, nudgeMail, mailDue, WELCOME_FROM } from "./_lib/welcome.js";
+import { weeklyMailHtml } from "./_lib/weeklyMail.js";
 
 // the morning briefing waits for one Claude call that rates the overnight headlines
 export const config = { maxDuration: 120 };
@@ -61,7 +62,10 @@ export function weekly(d, fund = {}, symOf = (t) => t, held = new Map()) {
   const kc = (v) => `${v >= 0 ? "+" : "−"}${Math.round(Math.abs(v)).toLocaleString("cs-CZ").replace(/\u00a0/g, " ")} Kč`;
   const in7 = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10), t0 = today();
   const earn = [...held.keys()].filter((tk) => { const ne = fund[symOf(tk)]?.nextEarnings; return ne && ne > t0 && ne <= in7; }).slice(0, 4);
+  const week = pts.filter(([dd]) => dd >= prev[0]).map(([dd, x]) => ({ d: dd, v: x.v }));
+  const earnList = [...held.keys()].map((tk) => ({ tk, d: fund[symOf(tk)]?.nextEarnings })).filter((x) => x.d && x.d > t0 && x.d <= in7).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 6);
   return {
+    ch, pct, value: x1.v, week, earnList,
     title: `📊 Váš týden: ${kc(ch)} (${pct >= 0 ? "+" : "−"}${cz(Math.abs(pct).toFixed(1))} %)`,
     body: `Portfolio má teď ${kc(x1.v).slice(1)}.${earn.length ? ` Příští týden výsledky: ${earn.join(", ")}.` : ""} Klepněte pro podrobnosti.`,
   };
@@ -495,16 +499,14 @@ async function weeklyMails(base) {
   });
   const syms = [...symsAll].slice(0, 40);
   const fund = syms.length ? (await getJson(base, `/api/fundamentals?symbols=${encodeURIComponent(syms.join(","))}`))?.data || {} : {};
+  // the week of each held stock + S&P 500 → best / worst of the week and the comparison with the market
+  const hist = (await getJson(base, `/api/history?days=12&symbols=${encodeURIComponent(["SPX", ...syms].slice(0, 41).join(","))}`))?.history || {};
   let sent = 0, errors = 0;
   for (const { r, d, held } of plans) {
     const to = emailOf[r.user_id];
     const w = weekly(d, fund, (tk) => held.get(tk) || tk, held);
     if (!to || !w) continue;
-    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1830;max-width:560px">
-<h2 style="margin:0 0 10px;font-size:20px">${esc(w.title)}</h2>
-<p style="margin:0 0 16px;line-height:1.5">${esc(w.body.replace(" Klepněte pro podrobnosti.", ""))}</p>
-<p style="margin:0 0 22px"><a href="https://equity-analyzer-omega.vercel.app/" style="display:inline-block;background:#6b4dff;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px">Otevřít moje portfolio</a></p>
-<p style="margin:0;color:#777;font-size:12px;line-height:1.4">Tento přehled jste si zapnuli v aplikaci Equity Analyzer. Vypnete ho v menu účtu (vaše jméno vpravo nahoře) → „Týdenní přehled e-mailem“. Nejde o investiční doporučení.</p></div>`;
+    const html = weeklyMailHtml({ w, held, hist, spx: hist.SPX, lang: d.lang });
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST", headers: { Authorization: `Bearer ${keyR}`, "Content-Type": "application/json" },

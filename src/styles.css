@@ -3451,3 +3451,18 @@ div.acc-cr-row { cursor: default; }
 .palert-q button:hover { background: rgba(255,255,255,.06); }
 .palert-act { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 @media (max-width: 560px) { .palert-grid { grid-template-columns: 1fr; } }
+/* 🧭 Prohlídka aplikace */
+.tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; display: flex; justify-content: center; padding: 0 12px calc(62px + env(safe-area-inset-bottom)); pointer-events: none; }
+.tour-card { pointer-events: auto; width: min(560px, 100%); background: linear-gradient(160deg, #2a1f66, #171233); color: #f2efff; border: 1px solid rgba(160,140,255,.55); border-radius: 18px; padding: 16px 18px 14px; box-shadow: 0 18px 60px rgba(0,0,0,.6), 0 0 0 4px rgba(107,77,255,.18); animation: tourIn .25s ease; }
+@keyframes tourIn { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tour-top { display: flex; justify-content: space-between; align-items: center; }
+.tour-step { font-size: 13px; font-weight: 700; color: #b9adff; }
+.tour-x { all: unset; cursor: pointer; font-size: 16px; padding: 2px 6px; color: #cfc8ff; }
+.tour-card h3 { margin: 6px 0 6px; font-size: 19px; }
+.tour-e { font-size: 22px; }
+.tour-card p { margin: 0; font-size: 15.5px; line-height: 1.5; color: rgba(242,239,255,.92); }
+.tour-dots { display: flex; gap: 6px; margin: 12px 0 10px; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.22); cursor: pointer; }
+.tour-dots i.done { background: rgba(160,140,255,.6); } .tour-dots i.on { background: #fff; width: 22px; border-radius: 4px; }
+.tour-act { display: flex; justify-content: space-between; gap: 8px; }
+html.light .tour-card { background: linear-gradient(160deg, #3b2bb0, #22186b); color: #fff; }

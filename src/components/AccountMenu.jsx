@@ -5,7 +5,7 @@ import { pushState, enablePush, disablePush, testPush, isIos, isStandalone } fro
 import { sk } from "../lib/tr.js";
 
 // Header button: "Přihlásit" or the signed-in user's menu.
-export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore, onAbout, dcfLeft, onAnalyses, accessInfo, isAdmin }) {
+export default function AccountMenu({ onTour, user, syncState, onLogin, onSignedOut, toast, t, avatar, setAvatar, lang, onInvite, onFeedback, onPremium, weeklyEmail, setWeeklyEmail, morningOn, setMorningOn, chatOn, setChatOn, onBackup, onRestore, onAbout, dcfLeft, onAnalyses, accessInfo, isAdmin }) {
   const A = t.auth;
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -118,6 +118,7 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           </div>
           {onPremium && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onPremium(); }}>👑 Premium <span className="muted tiny">{cz ? sk("· teď zdarma") : "· free now"}</span></button>}
           {onFeedback && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onFeedback(); }}>💡 {cz ? sk("Co se mi líbí / nelíbí") : "Give feedback"}</button>}
+          {onTour && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onTour(); }}>🧭 {cz ? sk("Prohlídka aplikace") : "App tour"}</button>}
           {onAbout && <button className="btn small secondary invite-acc-btn" onClick={() => { setOpen(false); onAbout(); }}>ℹ️ {cz ? sk("O aplikaci") : "About the app"}</button>}
           {onInvite && <button className="btn small invite-acc-btn" onClick={() => { setOpen(false); onInvite(); }}>🎁 {cz ? sk("Pozvat kamaráda") : "Invite a friend"}</button>}
           {onBackup && (
@@ -133,7 +134,7 @@ export default function AccountMenu({ user, syncState, onLogin, onSignedOut, toa
           {setWeeklyEmail && (
             <label className="check weekly-mail">
               <input type="checkbox" checked={!!weeklyEmail} onChange={(e) => { setWeeklyEmail(e.target.checked); toast(e.target.checked ? (cz ? sk("📧 Každou neděli vám přijde přehled portfolia e-mailem.") : "📧 You'll get a weekly summary every Sunday.") : (cz ? sk("Týdenní e-mail vypnut.") : "Weekly e-mail off.")); }} />
-              <span>📧 {cz ? sk("Týdenní přehled e-mailem") : "Weekly e-mail summary"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("v neděli: výsledek za týden a výsledky firem na další týden") : "Sundays: your week and next week's earnings"}</span></span>
+              <span>📧 {cz ? sk("Týdenní přehled e-mailem") : "Weekly e-mail summary"}<span className="muted tiny" style={{ display: "block" }}>{cz ? sk("v neděli: výsledek za týden, srovnání s S&P 500, nejlepší a nejhorší akcie a výsledky firem na další týden") : "Sundays: your week and next week's earnings"}</span></span>
             </label>
           )}
           {setMorningOn && (

@@ -54,6 +54,7 @@ import PfSearch from "./components/PfSearch.jsx";
 import WhyApp from "./components/WhyApp.jsx";
 import { demoPortfolio } from "./data/demoPortfolio.js";
 import Onboarding, { onboardingSnoozed, snoozeOnboarding } from "./components/Onboarding.jsx";
+import AppTour, { tourDone, markTourDone } from "./components/AppTour.jsx";
 import { MARKETS, MAG7, WATCH_MARKETS } from "./data/markets.js";
 // indices / commodities of the market strip – no company data (earnings, logos) to look up
 const INDEX_SYMS = new Set([...MARKETS, ...WATCH_MARKETS].map((m) => m.symbol).filter((s) => s !== "VTI"));
@@ -949,6 +950,14 @@ export default function App() {
   const [fbAsked, setFbAsked] = usePersisted("ea_fb_asked_v1", false);
   const fbAsk = synced && !fbAsked && !feedbackOpen && !obOpen && !!welcomed && Date.now() - new Date(welcomed) > 6 * 864e5 && tab === "home";
   const closeWelcome = () => setWelcomed(new Date().toISOString().slice(0, 10));
+  // 🧭 app tour: once per user, after the welcome and the upload guide are out of the way
+  const [tourOpen, setTourOpen] = useState(false);
+  useEffect(() => {
+    if (!user || !synced || showWelcome || obOpen || tourOpen || tourDone(user.id)) return;
+    const id = setTimeout(() => setTourOpen(true), 1500);
+    return () => clearTimeout(id);
+  }, [user, synced, showWelcome, obOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closeTour = () => { setTourOpen(false); if (user) markTourDone(user.id); };
   useEffect(() => {
     if (synced && !showWelcome && !realHasBrokers && !demoOn && !onboardingSnoozed(user.id)) setObOpen(true);
   }, [user, syncState, realHasBrokers, demoOn, showWelcome]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1249,7 +1258,7 @@ export default function App() {
           </div>
           {/* language + my account: always visible in the top right corner */}
           <div className="tb-right">
-          {authConfigured() && <div className="tb-acc"><AccountMenu avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} onAbout={() => goTab("about")} dcfLeft={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} accessInfo={accessInfo} isAdmin={isAdmin} onAnalyses={() => goTab("analyses")} /></div>}
+          {authConfigured() && <div className="tb-acc"><AccountMenu onTour={() => { setTourOpen(true); goTab("home"); }} avatar={avatar} setAvatar={setAvatar} lang={lang} user={user} syncState={syncState} onLogin={() => setAuthModal("signin")} onSignedOut={onSignedOut} toast={toast} t={t} onInvite={() => { track("invite"); setInviteOpen(true); }} onFeedback={() => setFeedbackOpen(true)} onPremium={() => setPremiumOpen(true)} weeklyEmail={!!weeklyEmail} setWeeklyEmail={setWeeklyEmail} morningOn={!morningOff} setMorningOn={(v) => setMorningOff(!v)} chatOn={!chatOff} setChatOn={(v) => setChatOff(!v)} onBackup={backupNow} onRestore={restoreBackup} onAbout={() => goTab("about")} dcfLeft={dcfUnlimited ? null : Math.max(0, FREE_DCF - saved.length)} accessInfo={accessInfo} isAdmin={isAdmin} onAnalyses={() => goTab("analyses")} /></div>}
           <div className="seg tb-lang" aria-label={t.langLabel}>
             <button className={lang === "cz" ? "active" : ""} onClick={() => setLang("cz")}>CZ</button>
             <button className={lang === "sk" ? "active" : ""} onClick={() => setLang("sk")}>SK</button>
@@ -1588,6 +1597,7 @@ export default function App() {
         onFeedback={() => { closeWelcome(); if (!realHasBrokers) snoozeOnboarding(user.id); setFeedbackOpen(true); }}
         onUpload={() => { closeWelcome(); setObOpen(true); }}
         onDemo={() => { closeWelcome(); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} />}
+      {tourOpen && user && !showWelcome && !obOpen && <AppTour lang={lang} goTab={goTab} onClose={closeTour} />}
       {obOpen && user && !showWelcome && <Onboarding user={user} setPortfolio={setRealPortfolio} onDemo={() => { setObOpen(false); setDemoOn(true); setPfView("stocks"); setOpenBroker(null); goTab("dashboard"); }} lang={lang} t={t} onClose={() => setObOpen(false)} onDone={() => { setObOpen(false); goTab("dashboard"); }} />}
       {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} lang={lang} t={t}
         intro={guest && (authModal === "signin" || authModal === "signup") ? <WhyApp lang={lang} compact /> : null}
