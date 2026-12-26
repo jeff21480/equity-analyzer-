@@ -1317,13 +1317,6 @@ export default function App() {
             fundamentals={fundamentals}
             portfolio={portfolio}
             sectorOverrides={sectorsAll}
-          alert={alerts[detail.stock.ticker]}
-          onSaveAlert={guest ? null : (a) => {
-            const st = detail.stock;
-            setAlerts((o) => { const x = { ...o }; if (a == null) delete x[st.ticker]; else x[st.ticker] = { ...a, symbol: st.symbol || st.ticker }; return x; });
-            if (a && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
-            toast(a ? (lang === "en" ? "🔔 Price alert saved" : sk("🔔 Hlídání ceny uloženo")) : (lang === "en" ? "Price alert removed" : sk("Hlídání ceny zrušeno")));
-          }}
             displayCcy={baseCcy}
             lang={lang}
             t={t}
@@ -1569,6 +1562,13 @@ export default function App() {
           stock={detail.stock}
           sectorOverrides={sectorsAll}
           holding={holdingFor(detail.stock.ticker)}
+          alert={alerts[detail.stock.ticker]}
+          onSaveAlert={guest ? null : (a) => {
+            const st = detail.stock;
+            setAlerts((o) => { const x = { ...o }; if (a == null) delete x[st.ticker]; else x[st.ticker] = { ...a, symbol: st.symbol || st.ticker }; return x; });
+            if (a && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+            toast(a ? (lang === "en" ? "🔔 Price alert saved" : sk("🔔 Hlídání ceny uloženo")) : (lang === "en" ? "Price alert removed" : sk("Hlídání ceny zrušeno")));
+          }}
           target={targets[detail.stock.ticker]}
           onSetTarget={(v) => setTarget(detail.stock.ticker, v)}
           onEditHolding={demo ? null : (fn) => setPortfolio((pf) => ({ ...pf, brokers: Object.fromEntries(Object.entries(pf.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).map((p) => (p.ticker === detail.stock.ticker && p.noQuote ? fn(p) : p)) }])) }))}
