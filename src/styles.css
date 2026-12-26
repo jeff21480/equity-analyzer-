@@ -3561,3 +3561,9 @@ html.light .tmix-bar .tg { background: #0f0b26; }
 .pfb-pct { font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.08); white-space: nowrap; }
 .pfb-pct.up { background: rgba(31,201,127,.15); }
 .pfb-pct.down { background: rgba(255,92,108,.15); }
+/* opened list: tile on the whole width, "Zavřít" beside it on the right (outside the frame) */
+.wl3-tiles.focus, .wl3-tiles.focus:has(> .wl3-tile:nth-child(4)) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.wl3-close-out { all: unset; cursor: pointer; white-space: nowrap; padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--text); border: 1px solid rgba(195,140,255,.45); background: rgba(107,43,255,.18); }
+.wl3-close-out:hover { background: rgba(107,43,255,.3); }
+.wl3-close-out:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.wl3-tiles.focus .wl3-tile-s { white-space: normal; }

@@ -439,13 +439,15 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                 <div className="wl3-tile-h">
                   <span className="wl3-ic" aria-hidden="true">{ic}</span>
                   <span className="wl3-tile-t"><span className="wl3-tile-l">{l}</span><span className="wl3-tile-s">{sub}</span></span>
-                  <i aria-hidden="true">{open ? (lang === "en" ? "Close ▴" : sk("Zavřít ▴")) : (lang === "en" ? "Open ▾" : sk("Otevřít ▾"))}</i>
+                  {!open && <i aria-hidden="true">{lang === "en" ? "Open ▾" : sk("Otevřít ▾")}</i>}
                 </div>
                 {shut && previews[k]}
               </div>
             );
           });
         })()}
+        {/* the opened list: "Zavřít" outside the tile, on the right – it never covers the tile's text */}
+        {!shut && <button type="button" className="wl3-close-out" onClick={() => setShut(true)}>{lang === "en" ? "Close ▴" : sk("Zavřít ▴")}</button>}
       </div>
       {!shut && list === "day" && <div className="wl3-day">{dayPanel}</div>}
       {!shut && list !== "day" && <>
