@@ -233,6 +233,7 @@ export default function App() {
     const lots = [];
     let qty = 0, cost = 0, currency = null;
     const brokers = [];
+    const extra = {};
     for (const [id, acc] of Object.entries(portfolio.brokers || {})) {
       for (const p of acc.positions || []) {
         if (p.ticker !== ticker) continue;
@@ -241,10 +242,13 @@ export default function App() {
         currency = currency || p.currency;
         if (Number.isFinite(p.qty) && Number.isFinite(p.avgPrice)) { qty += p.qty; cost += p.qty * p.avgPrice; }
         for (const l of p.lots || []) lots.push({ ...l, broker: bn });
+        // fund / bond without a market price: statement data for its own detail
+        if (p.noQuote) Object.assign(extra, { offline: true, isin: p.isin, category: p.category, maturity: p.maturity, ter: p.ter, price: p.statementPrice,
+          paidIncome: (extra.paidIncome || 0) + (p.paidIncome || 0), reportDate: acc.reportDate, accountFees: acc.accountFees || [] });
       }
     }
     if (!brokers.length) return null;
-    return { lots, qty, avgPrice: qty ? cost / qty : NaN, currency: currency || "USD", brokers };
+    return { lots, qty, avgPrice: qty ? cost / qty : NaN, currency: currency || "USD", brokers, ...extra };
   };
   const toastTimer = useRef(null);
   // link "…/?add=AAPL,MSFT" adds those tickers to Oblíbené (watchlist), then cleans the address bar
@@ -1567,6 +1571,7 @@ export default function App() {
           holding={holdingFor(detail.stock.ticker)}
           target={targets[detail.stock.ticker]}
           onSetTarget={(v) => setTarget(detail.stock.ticker, v)}
+          onEditHolding={demo ? null : (fn) => setPortfolio((pf) => ({ ...pf, brokers: Object.fromEntries(Object.entries(pf.brokers || {}).map(([id, acc]) => [id, { ...acc, positions: (acc.positions || []).map((p) => (p.ticker === detail.stock.ticker && p.noQuote ? fn(p) : p)) }])) }))}
           nextEarnings={(fundamentals[detail.stock.symbol] || fundamentals[detail.stock.ticker])?.nextEarnings}
           fair={(() => { const k = String(detail.stock.ticker || "").toUpperCase().replace(/\.(US)$/, ""); return saved.find((x) => (x.ticker || x.name || "").toUpperCase().replace(/\.(US)$/, "") === k && Number.isFinite(x.base)) || null; })()}
           quote={quotes[detail.stock.symbol || detail.stock.ticker] || detail.quote}

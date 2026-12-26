@@ -5,9 +5,28 @@ import { track } from "./usage.js";
 
 // a purchase price typed in by hand survives a new statement that still has none for that position
 function keepManualAvg(prevPositions, positions) {
+  positions = keepHandFills(prevPositions, positions);
   const man = new Map((prevPositions || []).filter((x) => x.avgManual && Number.isFinite(x.avgPrice)).map((x) => [x.brokerSymbol || x.ticker, x.avgPrice]));
   if (!man.size) return positions;
   return positions.map((x) => (!Number.isFinite(x.avgPrice) && man.has(x.brokerSymbol || x.ticker) ? { ...x, avgPrice: man.get(x.brokerSymbol || x.ticker), avgManual: true, investedAcc: undefined } : x));
+}
+
+// purchases typed in by hand into a fund / bond (the bank statement has no dates) and its yearly
+// fee (TER) stay when a newer statement is uploaded
+function keepHandFills(prevPositions, positions) {
+  const old = new Map((prevPositions || []).filter((x) => x.noQuote && ((x.lots || []).some((l) => l.fill) || Number.isFinite(x.ter))).map((x) => [x.isin || x.brokerSymbol, x]));
+  if (!old.size) return positions;
+  return positions.map((x) => {
+    const o = old.get(x.isin || x.brokerSymbol);
+    if (!o) return x;
+    return { ...x, lots: [...(x.lots || []), ...(o.lots || []).filter((l) => l.fill)], ...(Number.isFinite(o.ter) ? { ter: o.ter } : {}) };
+  });
+}
+// account fees from several statements (Erste: "Cena za vedení investic" each quarter) – each once
+function mergeFees(a = [], b = []) {
+  const m = new Map();
+  for (const f of [...a, ...b]) m.set(`${f.date}|${f.amount}|${f.label || ""}`, f);
+  return [...m.values()].sort((x, y) => String(x.date).localeCompare(String(y.date)));
 }
 
 // a sale typed in by hand stays until a statement that already covers its day arrives
@@ -62,6 +81,7 @@ export async function importStatement(b, file, setPortfolio) {
             ? { accountCurrency: res.accountCurrency, positions: keepManualAvg(prev.positions, res.positions), reportDate: res.reportDate, cash: res.cash || null, fileName: safeName }
             : {}),
           accountCurrency: prev.accountCurrency || res.accountCurrency,
+          ...(res.accountFees ? { accountFees: mergeFees(prev.accountFees, res.accountFees) } : {}),
           trades: mergeTrades((prev.trades || []).filter((t) => !t.hand || !res.reportDate || String(t.closeTime || "") > String(res.reportDate)), res.trades || []),
           statements,
           importedAt: new Date().toISOString(),

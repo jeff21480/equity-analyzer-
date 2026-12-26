@@ -54,7 +54,8 @@ export function parseErsteItems(pages) {
   const reportDate = dm ? `${dm[3]}-${dm[2]}-${dm[1]}` : null;
 
   const positions = [];
-  let kind = null;
+  const accountFees = [];
+  let kind = null, feeSec = false;
   for (const items of pages) {
     const lines = linesOf(items);
     let block = null; // product being read: its lines until the ISIN line
@@ -63,8 +64,19 @@ export function parseErsteItems(pages) {
       const right = ln.cells.filter((c) => c.x >= 150);
       // section header in capitals ("DLUHOPISY A DLUHOVÉ CENNÉ PAPÍRY")
       if (left && left === left.toUpperCase() && /[A-ZÁ-Ž]{5}/.test(left) && !right.length) {
+        if (/SPRÁVA|VYSVĚTLIV|SLOŽENÍ|PODÍLOV|DLUHOPIS|AKCIE/i.test(left)) feeSec = /SPRÁVA/i.test(left);
         const k = sectionKind(left);
         if (k || /SPRÁVA|VYSVĚTLIV|SLOŽENÍ/i.test(left)) { kind = k; block = null; }
+        continue;
+      }
+      // "SPRÁVA MAJETKOVÉHO ÚČTU": 31.03.2026 | 02.04.2026 | Cena za vedení investic | 101.61 | uhrazeno
+      if (feeSec) {
+        const cs = ln.cells.map((c) => c.s);
+        const amt = cs.find((s, i) => i >= 2 && NUM.test(s));
+        if (DATE.test(cs[0] || "") && amt) {
+          const label = cs.filter((s) => /[a-zá-ž]{3}/i.test(s) && !/uhrazen|neuhrazen/i.test(s)).join(" ");
+          accountFees.push({ date: cs[0].split(".").reverse().join("-"), amount: num(amt), ccy: "CZK", label: label || "Poplatek" });
+        }
         continue;
       }
       if (!kind) continue;
@@ -92,7 +104,7 @@ export function parseErsteItems(pages) {
   for (const p of positions) if (p.noQuote) seen[p.ticker] = (seen[p.ticker] || 0) + 1;
   for (const p of positions) if (p.noQuote && seen[p.ticker] > 1) p.ticker = `${p.ticker}-${p.isin.slice(-4)}`;
   if (!positions.length) throw new Error("Erste Premier: ve výpisu nebyly nalezeny žádné fondy ani dluhopisy.");
-  return { accountCurrency: "CZK", positions, reportDate, cash: null, trades: [] };
+  return { accountCurrency: "CZK", positions, reportDate, cash: null, trades: [], accountFees };
 }
 
 function toPosition(b, isin) {

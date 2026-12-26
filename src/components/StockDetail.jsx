@@ -13,6 +13,8 @@ import TickerLogo from "./TickerLogo.jsx";
 import { TargetLine, TargetDialog } from "./TargetPrice.jsx";
 import CompanyAbout from "./CompanyAbout.jsx";
 import ExtLine from "./ExtLine.jsx";
+import FundLots, { TimeTest } from "./FundLots.jsx";
+import { isOffline } from "../data/provider.js";
 
 function scoreColor(s) {
   if (!Number.isFinite(s)) return "var(--muted)";
@@ -22,7 +24,43 @@ function scoreColor(s) {
 }
 
 // Stock analysis panel: price + chart, company health 0–10, valuation and profitability.
-export default function StockDetail({ stock, sectorOverrides, alert, onSaveAlert, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
+export default function StockDetail(props) {
+  const { stock, holding } = props;
+  // a fund / bond without a market price (Erste…) → its own simple detail, no stock analysis
+  if (holding?.offline || isOffline(stock.symbol)) return <OfflineDetail {...props} />;
+  return <StockDetailInner {...props} />;
+}
+
+function OfflineDetail({ stock, holding, quote, onEditHolding, onClose, lang }) {
+  const cz = lang !== "en";
+  const price = Number.isFinite(holding?.price) ? holding.price : quote?.price;
+  useEffect(() => {
+    const esc = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop detail-backdrop" onClick={onClose}>
+      <div className="detail card" role="dialog" aria-modal="true" aria-label={stock.name || stock.ticker} onClick={(e) => e.stopPropagation()}>
+        <div className="detail-head">
+          <TickerLogo ticker={stock.ticker} name={stock.name} size={48} />
+          <div className="dh-id">
+            <h2>{stock.name || stock.ticker}</h2>
+            <div className="muted small">{holding?.category === "BOND" ? (cz ? sk("Dluhopis") : "Bond") : cz ? sk("Podílový fond") : "Mutual fund"}{holding?.isin ? ` · ${holding.isin}` : ""}</div>
+          </div>
+          <div className="dh-price">
+            <div className="dh-p">{fmtMoney(price, holding?.currency || "CZK", lang, price < 10 ? 4 : 2)}</div>
+            <span className="muted small">{cz ? sk("cena z výpisu") : "statement price"}</span>
+          </div>
+          <button className="wl-x dh-close" onClick={onClose} aria-label="×">×</button>
+        </div>
+        {holding ? <FundLots holding={holding} price={price} lang={lang} onEdit={onEditHolding || (() => {})} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function StockDetailInner({ stock, sectorOverrides, alert, onSaveAlert, quote, holding, target, onSetTarget, fair, nextEarnings, inWatch, onToggleWatch, onValuate, onClose, lang, t }) {
   const D = t.detail;
   const [stats, setStats] = useState(null);
   const [full, setFull] = useState(false);
@@ -218,7 +256,7 @@ function MyBuys({ holding, price, qprice = price, lang, D, target, onSetTarget, 
       {lots.length ? (
         <div className="table-wrap" style={{ marginTop: 10 }}>
           <table className="positions">
-            <thead><tr><th>{D.buyDate}</th><th>{D.broker}</th><th className="num">{D.qty}</th><th className="num">{D.buyPrice}</th><th className="num">{D.lotCost}</th><th className="num">{D.lotNow}</th><th className="num">{D.result}</th></tr></thead>
+            <thead><tr><th>{D.buyDate}</th><th>{D.broker}</th><th className="num">{D.qty}</th><th className="num">{D.buyPrice}</th><th className="num">{D.lotCost}</th><th className="num">{D.lotNow}</th><th className="num">{D.result}</th><th>{lang === "en" ? "3-year test" : sk("Časový test")}</th></tr></thead>
             <tbody>
               {lots.map((l, i) => {
                 const lc = l.qty * l.price, lv = Number.isFinite(price) ? l.qty * price : NaN, lp = lv - lc;
@@ -231,6 +269,7 @@ function MyBuys({ holding, price, qprice = price, lang, D, target, onSetTarget, 
                     <td className="num">{fmtMoney(lc, ccy, lang, 0)}</td>
                     <td className="num">{fmtMoney(lv, ccy, lang, 0)}</td>
                     <td className={`num strong ${tone(lp)}`}>{fmtPct((lp / lc) * 100, lang, 1)}</td>
+                    <td><TimeTest date={l.date} lang={lang} /></td>
                   </tr>
                 );
               })}

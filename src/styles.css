@@ -3540,3 +3540,21 @@ html.light .tmix-bar .tg { background: #0f0b26; }
 .tmix-plan li:last-child { border-bottom: 0; }
 .tmix-edit { max-width: 560px; }
 .broker-group { margin-top: 18px; }
+.fl-h { margin: 16px 0 8px; font-size: 15px; }
+.fl-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--border, rgba(255,255,255,.1)); }
+.fl-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.fl-form input { padding: 8px 10px; border-radius: 8px; font-size: 15px; }
+.fl-btns { display: flex; gap: 8px; align-items: end; }
+.fl-add { margin-top: 10px; display: inline-block; }
+.fl-costs { display: grid; gap: 6px; }
+.fl-ter { align-items: center; flex-wrap: wrap; gap: 6px; }
+.fl-ter-in { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fl-ter-in input { width: 70px; padding: 6px 8px; border-radius: 8px; text-align: right; }
+.tt-ok { font-weight: 700; white-space: nowrap; }
+.tt-wait { white-space: nowrap; }
+.fl-lots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fl-lots li { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); display: grid; gap: 3px; }
+.fl-l1 { display: flex; align-items: center; gap: 10px; }
+.fl-l1 .tt-ok, .fl-l1 .tt-wait { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 13px; background: rgba(255,255,255,.06); }
+.fl-l1 .tt-ok { background: rgba(31,201,127,.14); }
+.fl-del { margin-left: 4px; }
