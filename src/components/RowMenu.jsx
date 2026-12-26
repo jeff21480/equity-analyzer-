@@ -14,6 +14,7 @@ const BROKER_URLS = {
   etoro: "https://www.etoro.com/portfolio",
   tastytrade: "https://my.tastytrade.com/",
   fio: "https://ebroker.fio.cz/",
+  erste: "https://george.csas.cz/",
 };
 
 /**

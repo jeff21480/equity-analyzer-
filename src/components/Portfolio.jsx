@@ -201,8 +201,12 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
           )}
           <h3 className="card-title">{t.supported}</h3>
           <p className="muted small">{t.privacy}</p>
+          {[["brokers", BROKERS.filter((b) => b.group !== "bank")], ["bank", BROKERS.filter((b) => b.group === "bank")]].map(([grp, list]) => list.length > 0 && (
+          <div key={grp}>
+          {grp === "bank" && <h3 className="card-title broker-group">{lang === "en" ? "Banks and funds" : sk("Banky a fondy")}</h3>}
+          {grp === "bank" && <p className="muted small">{lang === "en" ? "Investment products from your bank – mutual funds and bonds. They have no live market price, so the value from the latest statement is used." : sk("Investice u banky – podílové fondy a dluhopisy. Nemají burzovní cenu v reálném čase, počítá se s hodnotou z posledního výpisu.")}</p>}
           <div className="broker-grid">
-            {BROKERS.map((b) => (
+            {list.map((b) => (
               <div key={b.id} className={`broker-tile ${b.status}`}>
                 <div className="bt-name">{brokerName(b, lang)}</div>
                 <div className={`badge ${b.status}`}>{b.status === "ready" ? t.ready : t.soon}</div>
@@ -229,6 +233,8 @@ export default function Portfolio({ portfolio, setPortfolio, quotes, sectorOverr
               </div>
             ))}
           </div>
+          </div>
+          ))}
         </div>
       )}
     </section>

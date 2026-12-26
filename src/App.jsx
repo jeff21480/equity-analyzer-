@@ -1011,9 +1011,9 @@ export default function App() {
           // "krypto" = real coins only; bitcoin miners / treasury firms (MSTR, IREN…) are stocks even in the crypto sector
           for (const r of rows) if (!tickers.has(r.ticker)) tickers.set(r.ticker, assetKind(r));
           const kinds = [...tickers.values()];
-          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length, metals = kinds.filter((k) => k === "commodities").length;
+          const etf = kinds.filter((k) => k === "etf").length, crypto = kinds.filter((k) => k === "crypto").length, metals = kinds.filter((k) => k === "commodities").length, bonds = kinds.filter((k) => k === "bond").length;
           const cfd = kinds.filter((k) => k === "cfd").length, opts = kinds.filter((k) => k === "option").length;
-          const stocks = kinds.length - etf - crypto - metals - cfd - opts;
+          const stocks = kinds.length - etf - bonds - crypto - metals - cfd - opts;
           const cz = lang !== "en";
           return (
             <div className="pf-summary">
@@ -1166,7 +1166,7 @@ export default function App() {
                   {(!pfSect || pfSect === "perf") && <YtdBar portfolio={pfPortfolio} quotes={quotes} baseCcy={baseCcy} lang={lang} year={curYear} hasTrades={hasTrades} />}
                   <div className="pfs-grid pfs-grid6">
                     <div><span>{cz ? sk("Hodnota") : "Value"}</span><b>{fmtMoney(total.value, baseCcy, lang, 0)}</b>
-                      <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`, metals && `${metals} ${cz ? (metals === 1 ? sk("kov") : sk("kovy")) : "metals"}`, cfd && `${cfd} CFD`, opts && `${opts} ${cz ? sk("opce") : "options"}`].filter(Boolean).join(" · ")}</em>
+                      <em>{kinds.length} {cz ? sk("pozic") : "positions"} · {[stocks && `${stocks} ${cz ? sk("akcií") : "stocks"}`, etf && `${etf} ETF`, bonds && `${bonds} ${cz ? sk("dluhopisy") : "bonds"}`, crypto && `${crypto} ${cz ? sk("krypto") : "crypto"}`, metals && `${metals} ${cz ? (metals === 1 ? sk("kov") : sk("kovy")) : "metals"}`, cfd && `${cfd} CFD`, opts && `${opts} ${cz ? sk("opce") : "options"}`].filter(Boolean).join(" · ")}</em>
                       {rows.some((r) => r.fxFee > 0) && <em className="pfs-cash" title={cz ? sk("XTB převádí hodnotu akcií v cizí měně na koruny s poplatkem 0,5 % – hodnota i zisk jsou proto po jeho odečtení, stejně jako v XTB.") : "After XTB's 0.5 % currency conversion fee"}>{cz ? sk("po měnovém poplatku XTB 0,5 %") : "after XTB 0.5 % FX fee"}</em>}
                       {cashNow > 0 && <em className="pfs-cash" title={cz ? sk("Volná hotovost na účtech u brokerů podle posledního výpisu") : "Free cash at brokers (last statement)"}>💵 {cz ? sk("+ hotovost") : "+ cash"} {fmtMoney(cashNow, baseCcy, lang, 0)} = <b>{fmtMoney(total.value + cashNow, baseCcy, lang, 0)}</b> {cz ? sk("celkem") : "total"}</em>}</div>
                     <div><span>{cz ? sk("Dnes") : "Today"}</span><b className={tone(total.dayPct)}>{fmtPct(total.dayPct, lang)}</b>

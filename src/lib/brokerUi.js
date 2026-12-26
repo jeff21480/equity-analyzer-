@@ -1,5 +1,5 @@
 // Broker presentation helpers (accent colours, statement period).
-const BK_COLORS = { xtb: "#e0313b", revolut: "#3b7bff", revolut_crypto: "#f7931a", trading212: "#1aa3e8", ibkr: "#d6282e", tastytrade: "#f05a28", etoro: "#13c636", degiro: "#2a9df4", fio: "#1f5fbf", portu: "#00b386", manual: "#8b7cf6" };
+const BK_COLORS = { xtb: "#e0313b", revolut: "#3b7bff", revolut_crypto: "#f7931a", trading212: "#1aa3e8", ibkr: "#d6282e", tastytrade: "#f05a28", etoro: "#13c636", degiro: "#2a9df4", fio: "#1f5fbf", erste: "#2870ed", portu: "#00b386", manual: "#8b7cf6" };
 export function brokerColor(id) { return BK_COLORS[id] || "#8b7cf6"; }
 // statement period from a file name like ..._2026-10-05_2026-11-05.xlsx
 export function periodOf(name) {

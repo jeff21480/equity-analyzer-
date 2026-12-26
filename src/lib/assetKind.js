@@ -1,5 +1,5 @@
 // What a holding is, for grouping in "Moje akcie" and the portfolio summary:
-// "stock" | "etf" | "crypto" | "commodities" | "cfd" (leveraged / short – not owned) | "option"
+// "stock" | "etf" | "bond" | "crypto" | "commodities" | "cfd" (leveraged / short – not owned) | "option"
 // r = a portfolio row or position (ticker, brokerSymbol, category, name, qty, sector)
 const COIN_RE = /^(BTC|ETH|SOL|XRP|ADA|DOGE|DOT|LTC|BNB|AVAX|LINK|TRX|XLM|SHIB|MATIC|POL|ATOM|UNI|BCH|ETC)([-/.]?(USDT?|EUR|USD|CRYPTO|CC))?$/i;
 const COIN_NAME_RE = /^(BITCOIN|ETHEREUM|RIPPLE|LITECOIN|DOGECOIN|CARDANO|SOLANA)$/i;
@@ -15,9 +15,10 @@ export function assetKind(r) {
   // instruments are always CFDs), and short positions
   if (["CFD", "IND", "FX", "FOREX", "CRT", "CMD"].includes(cat) || /_\d+$/.test(sym) || /\bCFD\b/i.test(String(r?.name || "")) || Number(r?.qty) < 0) return "cfd";
   if (/crypt/i.test(cat) || COIN_RE.test(String(r?.ticker || "")) || COIN_NAME_RE.test(String(r?.ticker || ""))) return "crypto";
+  if (r?.sector === "bonds" || cat === "BOND") return "bond";
   if (r?.sector === "etf") return "etf";
   if (r?.sector === "commodities") return "commodities";
   return "stock";
 }
 
-export const KIND_ORDER = ["stock", "etf", "crypto", "commodities", "cfd", "option"];
+export const KIND_ORDER = ["stock", "etf", "bond", "crypto", "commodities", "cfd", "option"];

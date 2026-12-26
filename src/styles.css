@@ -3539,3 +3539,4 @@ html.light .tmix-bar .tg { background: #0f0b26; }
 .tmix-plan li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .tmix-plan li:last-child { border-bottom: 0; }
 .tmix-edit { max-width: 560px; }
+.broker-group { margin-top: 18px; }

@@ -11,7 +11,7 @@ const parseXtb = lazy("parseXtb"), parseRevolutPdf = lazy("parseRevolutPdf"), pa
   mergeT212Sheets = lazy("mergeT212Sheets"), t212Raw = lazy("t212Raw"), combineT212 = lazy("combineT212"), parseEtoro = lazy("parseEtoro"),
   parseRevolutCsv = lazy("parseRevolutCsv"), parseRevolutCryptoPdf = lazy("parseRevolutCryptoPdf"), parseRevolutCryptoSheets = lazy("parseRevolutCryptoSheets"), parseDegiroPdf = lazy("parseDegiroPdf"),
   parseTastytradePdf = lazy("parseTastytradePdf"), combineTastyAll = lazy("combineTastyAll"), parseFioPdf = lazy("parseFioPdf"),
-  combineFioStatements = lazy("combineFioStatements");
+  combineFioStatements = lazy("combineFioStatements"), parseErstePdf = lazy("parseErstePdf");
 
 export const BROKERS = [
   { id: "xtb", name: "XTB", status: "ready", formats: ".xlsx", parse: parseXtb,
@@ -48,6 +48,11 @@ export const BROKERS = [
     steps: { cz: ["Otevřete aplikaci Revolut a přejděte do části „Krypto“.", "Klepněte na „…“ (Více) → „Výpisy“ (Statements).", "Zvolte „Výpis z účtu“ (Account statement) v PDF – nebo „Výpis transakcí“ v Excelu (CSV). Obojí funguje.", "Jako období zvolte od prvního nákupu kryptoměn do dneška a soubor uložte do telefonu.", "Zde u „Revolut Krypto“ klikněte na „Nahrát výpis“ a vyberte soubor přímo tak, jak ho Revolut stáhl."], en: ["Open the Revolut app and go to “Crypto”.", "Tap “…” (More) → “Statements”.", "Choose “Account statement” (PDF) or the transaction statement (Excel/CSV) – both work.", "Pick the period from your first crypto purchase until today and save it.", "Here tap “Upload statement” next to “Revolut Crypto” and pick the file exactly as Revolut saved it."] },
     howto: { cz: "Aplikace Revolut → Krypto → … → Výpisy → Výpis z účtu (PDF) nebo Excel/CSV, období od prvního nákupu.", en: "Revolut app → Crypto → … → Statements → Account statement (PDF), since the first purchase." } },
   { id: "portu", name: "Portu", status: "soon", formats: ".csv" },
+  // banks and their investment products (funds, bonds) – shown in their own group "Banky a fondy"
+  { id: "erste", name: "Erste Premier / Česká spořitelna", nameEn: "Erste Premier / Česká spořitelna", group: "bank", status: "ready", formats: ".pdf", parseFile: parseErstePdf,
+    years: { cz: "Výpis „Přehled portfolia“ ukazuje, co držíte ke dni výpisu (fondy, dluhopisy, hodnotu a investovanou částku). Nahrávejte vždy ten nejnovější – nahrazuje předchozí. Fondy a dluhopisy nemají burzovní cenu v reálném čase, proto se ukazuje hodnota z výpisu.", en: "The “Přehled portfolia” statement shows what you hold on its date (funds, bonds, value and amount invested). Always upload the newest one – it replaces the previous one. Funds and bonds have no live market price, so the statement value is shown." },
+    steps: { cz: ["Přihlaste se do George (george.csas.cz) nebo do aplikace George.", "Otevřete svůj majetkový (investiční) účet Erste Premier – v Georgi „Investice“.", "Stáhněte výpis „Přehled portfolia – Výpis z majetkového účtu“ v PDF (chodí také e-mailem nebo do Dokumentů v Georgi; případně o něj požádejte bankéře).", "Zde u „Erste Premier / Česká spořitelna“ klikněte na „Nahrát výpis“ a vyberte PDF."], en: ["Sign in to George (george.csas.cz) or the George app.", "Open your Erste Premier securities (investment) account – “Investments” in George.", "Download the “Přehled portfolia – Výpis z majetkového účtu” PDF (also sent by e-mail or in George Documents; or ask your banker).", "Here tap “Upload statement” next to “Erste Premier / Česká spořitelna” and pick the PDF."] },
+    howto: { cz: "George → Investice → výpis „Přehled portfolia“ (PDF).", en: "George → Investments → “Přehled portfolia” statement (PDF)." } },
   { id: "manual", name: "Ruční zadání", nameEn: "Manual entry", status: "ready", formats: "" },
 ];
 

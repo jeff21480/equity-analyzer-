@@ -17,6 +17,7 @@ export const SECTORS = {
   crypto: { cz: "Krypto a těžba", en: "Crypto & mining" },
   commodities: { cz: "Zlato a komodity", en: "Gold & commodities" },
   etf: { cz: "ETF / fondy", en: "ETFs / funds" },
+  bonds: { cz: "Dluhopisy", en: "Bonds" },
   cash: { cz: "Hotovost", en: "Cash" },
   unknown: { cz: "Nezařazeno", en: "Unclassified" },
 };
@@ -165,6 +166,7 @@ export function sectorOf(ticker, overrides = {}, category = "", name = "") {
   // XTB CFD categories: CRT = crypto, CMD = commodities
   if (["COMMODITY", "COMMODITIES", "CMD"].includes(cat) || /^X(AU|AG|PT|PD)\//.test(t)) return "commodities";
   if (["CRYPTO", "CRT", "CRYPTOCURRENCY"].includes(cat)) return "crypto";
+  if (cat === "BOND") return "bonds";
   if (MAP[b]) return MAP[b];
   const plain = !["STC", "STOCK", "ETF", "FUND"].includes(cat); // a real share / fund named like a metal stays what it is
   if (plain && /^(GOLD|SILVER|PLATINUM|PALLADIUM|OIL|OIL\.WTI|BRENT|NATGAS|COPPER|WHEAT|CORN|SOYBEAN|COFFEE|COCOA|SUGAR|COTTON)$/.test(b)) return "commodities";

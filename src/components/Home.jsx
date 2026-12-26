@@ -60,7 +60,9 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
     for (const [id, a] of Object.entries(portfolio.brokers || {})) {
       const acc = { ...a, __id: id };
       for (const p of acc.positions || []) {
-        if (!m.has(p.ticker)) m.set(p.ticker, { ticker: p.ticker, name: p.name, symbol: quoteSymbol(p), currency: p.currency, brokers: [] });
+        if (!m.has(p.ticker)) m.set(p.ticker, { ticker: p.ticker, name: p.name, symbol: quoteSymbol(p), currency: p.currency, brokers: [],
+          // funds / bonds without a market price (Erste…) → the price from the statement
+          ...(p.noQuote ? { q0: { price: p.statementPrice, currency: p.currency, changePct: NaN, offline: true } } : {}) });
         const h = m.get(p.ticker);
         if (!h.brokers.includes(acc.__id)) h.brokers.push(acc.__id);
       }
@@ -253,11 +255,11 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
   }
   const kindBy = {};
   for (const r of overview?.rows || []) if (!kindBy[r.ticker]) kindBy[r.ticker] = assetKind(r);
-  const kindN = { stock: 0, etf: 0, crypto: 0, commodities: 0, cfd: 0, option: 0 };
+  const kindN = { stock: 0, etf: 0, bond: 0, crypto: 0, commodities: 0, cfd: 0, option: 0 };
   for (const tk of heldSet) kindN[kindBy[tk] || "stock"]++;
   const kindLabel = (k, n) => lang === "en"
-    ? { stock: `📈 Stocks (${n})`, etf: `🧺 ETFs (${n})`, crypto: `🪙 Crypto (${n})`, commodities: `🥇 Commodities (${n})`, cfd: `⚡ Leverage / CFD (${n}) – not owned, borrowed money`, option: `🎯 Options (${n}) – contracts, not shares` }[k]
-    : { stock: sk`📈 Akcie (${n})`, etf: sk`🧺 ETF fondy (${n})`, crypto: sk`🪙 Krypto (${n})`, commodities: sk`🥇 Komodity a kovy (${n})`, cfd: sk`⚡ Na páku / CFD (${n}) – nevlastníte, obchod s pákou`, option: sk`🎯 Opce (${n}) – kontrakty, ne nakoupené akcie` }[k];
+    ? { stock: `📈 Stocks (${n})`, etf: `🧺 ETFs (${n})`, bond: `📜 Bonds (${n})`, crypto: `🪙 Crypto (${n})`, commodities: `🥇 Commodities (${n})`, cfd: `⚡ Leverage / CFD (${n}) – not owned, borrowed money`, option: `🎯 Options (${n}) – contracts, not shares` }[k]
+    : { stock: sk`📈 Akcie (${n})`, etf: sk`🧺 ETF a fondy (${n})`, bond: sk`📜 Dluhopisy (${n})`, crypto: sk`🪙 Krypto (${n})`, commodities: sk`🥇 Komodity a kovy (${n})`, cfd: sk`⚡ Na páku / CFD (${n}) – nevlastníte, obchod s pákou`, option: sk`🎯 Opce (${n}) – kontrakty, ne nakoupené akcie` }[k];
   const plbOk = list === "mine" && heldSet.size > 0 && !!overview; // "Z čeho je můj zisk" only in Moje akcie
   const sizeSum = Object.values(sizeBy).reduce((a, b) => a + b, 0);
   const cols = list === "mine" && heldSet.size > 0; // desktop table columns: value · gain/loss · weight
@@ -419,7 +421,7 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
           return [
             ["fav", ICON_CROWN, lang === "en" ? "Favourites" : sk("Oblíbené"), nStocks(favTiles.length)],
             ["hot", ICON_FLAME, "Hot", nStocks(hotL.length)],
-            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), kindN.etf + kindN.crypto + kindN.commodities + kindN.cfd + kindN.option ? [kindN.stock && nStocks(kindN.stock), kindN.etf && `${kindN.etf} ETF`, kindN.crypto && (lang === "en" ? `${kindN.crypto} crypto` : sk`${kindN.crypto} krypto`), kindN.commodities && (lang === "en" ? `${kindN.commodities} commod.` : sk`${kindN.commodities} komod.`), kindN.cfd && `${kindN.cfd} CFD`, kindN.option && (lang === "en" ? `${kindN.option} options` : sk`${kindN.option} opce`)].filter(Boolean).join(" · ") : nStocks(heldSet.size)],
+            ["mine", ICON_CHART, lang === "en" ? "My stocks" : sk("Moje akcie"), kindN.etf + kindN.bond + kindN.crypto + kindN.commodities + kindN.cfd + kindN.option ? [kindN.stock && nStocks(kindN.stock), kindN.etf && `${kindN.etf} ETF`, kindN.bond && (lang === "en" ? `${kindN.bond} bonds` : sk`${kindN.bond} dluhop.`), kindN.crypto && (lang === "en" ? `${kindN.crypto} crypto` : sk`${kindN.crypto} krypto`), kindN.commodities && (lang === "en" ? `${kindN.commodities} commod.` : sk`${kindN.commodities} komod.`), kindN.cfd && `${kindN.cfd} CFD`, kindN.option && (lang === "en" ? `${kindN.option} options` : sk`${kindN.option} opce`)].filter(Boolean).join(" · ") : nStocks(heldSet.size)],
             ...(dayPanel ? [["day", <span key="i" style={{ fontSize: 26 }}>📰</span>, lang === "en" ? "Today" : sk("Přehled dne"), lang === "en" ? "briefing · news · signals" : sk("briefing · zprávy · signály")]] : []),
           ].map(([k, ic, l, sub]) => {
             const open = list === k && !shut;

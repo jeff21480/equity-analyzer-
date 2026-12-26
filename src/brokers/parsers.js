@@ -8,4 +8,5 @@ export { parseRevolutCryptoPdf, parseRevolutCryptoSheets } from "./revolutCrypto
 export { parseDegiroPdf } from "./degiro.js";
 export { parseTastytradePdf, combineTastyAll } from "./tastytrade.js";
 export { parseFioPdf, combineFioStatements } from "./fio.js";
+export { parseErstePdf } from "./erste.js";
 

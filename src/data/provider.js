@@ -10,8 +10,12 @@ import { demoQuotes, demoFx, demoFundamentals, demoHistory, demoStats, demoOhlc,
 let liveAvailable = null; // null = unknown, true/false after first attempt
 
 // hints: { symbol: lastKnownPrice } – used only by the demo fallback
+// "#ISIN" = a fund / bond without a market price (Erste, bank products) → never asked for live data
+export const isOffline = (s) => String(s || "").startsWith("#");
+const onlineOnly = (symbols) => [...new Set(symbols.filter((s) => s && !isOffline(s)))];
+
 export async function getQuotes(symbols, hints = {}, opts = {}) {
-  const list = [...new Set(symbols.filter(Boolean))];
+  const list = onlineOnly(symbols);
   if (!list.length) return { source: "demo", quotes: {} };
 
   if (liveAvailable !== false) {
@@ -62,7 +66,7 @@ async function resolveAliases(unknown, hints, quotes) {
 // Earnings dates + dividends. Same pattern: /api/fundamentals, else demo.
 let fundLive = null;
 export async function getFundamentals(symbols, prices = {}) {
-  const list = [...new Set(symbols.filter(Boolean))];
+  const list = onlineOnly(symbols);
   if (!list.length) return { source: "demo", data: {} };
   if (fundLive !== false) {
     try {
@@ -91,7 +95,7 @@ export async function getFundamentals(symbols, prices = {}) {
 // Company news headlines (live only – no demo headlines are invented).
 let newsLive = null;
 export async function getNews(symbols) {
-  const list = [...new Set(symbols.filter(Boolean))];
+  const list = onlineOnly(symbols);
   if (!list.length || newsLive === false) return {};
   try {
     const res = await fetch(`/api/news?symbols=${encodeURIComponent(list.join(","))}`);
@@ -124,7 +128,7 @@ export async function getMarketNews() {
 const logoCache = {};
 let logoLive = null;
 export async function getLogos(symbols) {
-  const missing = [...new Set(symbols.filter((x) => x && !(x in logoCache)))];
+  const missing = [...new Set(symbols.filter((x) => x && !isOffline(x) && !(x in logoCache)))];
   if (missing.length && logoLive !== false) {
     try {
       const res = await fetch(`/api/logo?symbols=${encodeURIComponent(missing.join(","))}`);
@@ -154,7 +158,7 @@ export function newsLinks(symbol) {
 // ~1 month of daily closes per symbol (for sparklines). /api/history, else demo.
 let histLive = null;
 export async function getHistory(symbols, prices = {}, days = 22) {
-  const list = [...new Set(symbols.filter(Boolean))];
+  const list = onlineOnly(symbols);
   if (!list.length) return {};
   if (histLive !== false) {
     try {
@@ -176,7 +180,7 @@ export async function getHistory(symbols, prices = {}, days = 22) {
 // Daily candles [o, h, l, c] per symbol. /api/history?ohlc=1, else demo.
 let ohlcLive = null;
 export async function getOhlc(symbols, prices = {}, days = 22) {
-  const list = [...new Set(symbols.filter(Boolean))];
+  const list = onlineOnly(symbols);
   if (!list.length) return {};
   if (ohlcLive !== false) {
     try {
@@ -248,7 +252,7 @@ export function getStats(symbol, price, name) {
   return p;
 }
 async function loadStats(symbol, price, name) {
-  if (statsLive !== false) {
+  if (statsLive !== false && !isOffline(symbol)) {
     // a failed attempt (slow start of the server, a dropped connection) is tried once more; only a missing
     // API (local preview without a server) switches to demo numbers – never a single hiccup for the whole session
     for (let i = 0; i < 2; i++) {
@@ -267,7 +271,7 @@ async function loadStats(symbol, price, name) {
 
 let finLive = null;
 export async function getFinancials(symbol, price, period = "annual", name) {
-  if (finLive !== false) {
+  if (finLive !== false && !isOffline(symbol)) {
     try {
       const r = await fetch(`/api/financials?symbol=${encodeURIComponent(symbol)}&period=${period}`);
       const ct = r.headers.get("content-type") || "";

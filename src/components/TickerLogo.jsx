@@ -12,7 +12,7 @@ function colorFor(s) {
 const SUFFIX = { US: "", UK: ".L", NL: ".AS", FR: ".PA", PL: ".WA", CZ: ".PR", DE: ".DE" };
 export function publicLogoUrl(symbol) {
   const s = String(symbol || "").toUpperCase().trim();
-  if (!s || s.includes("/") || /^(BTC|ETH|SOL|XRP|DOGE|ADA)$/.test(s)) return null;
+  if (!s || s.startsWith("#") || s.includes("/") || /^(BTC|ETH|SOL|XRP|DOGE|ADA)$/.test(s)) return null;
   const [base, suf] = s.split(".");
   const fmpSym = !suf ? base : suf.length === 1 ? `${base}-${suf}` /* BRK.B */ : base + (SUFFIX[suf] ?? `.${suf}`);
   return `https://financialmodelingprep.com/image-stock/${encodeURIComponent(fmpSym)}.png`;
