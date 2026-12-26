@@ -1096,7 +1096,7 @@ export default function App() {
                           <div className="pfb-h"><span className="pfb-name">{id === "all" ? <>Σ {cz ? sk("Dohromady") : "Together"}</> : <><i />{bName(id)}</>}</span><em className="pfb-x">{on ? (cz ? sk("✕ Zavřít") : "✕ Close") : "▾"}</em></div>
                           <b className="pfb-val">{Number.isFinite(tt?.value) ? fmtMoney(tt.value, baseCcy, lang, 0) : "—"}</b>
                           <span className="pfb-sub">
-                            {Number.isFinite(tt?.pl) && <span className={tone(tt.pl)}>{fmtSignedMoney(tt.pl, baseCcy, lang, 0)}</span>}
+                            {Number.isFinite(tt?.pl) && <span className={tone(tt.pl)}>{fmtSignedMoney(tt.pl, baseCcy, lang, 0)}{Number.isFinite(tt.plPct) && <em className={`pfb-pct ${tone(tt.plPct)}`} title={cz ? sk("Zisk / ztráta v % z investované částky") : "Profit / loss in % of the amount invested"}>{fmtPct(tt.plPct, lang, 1)}</em>}</span>}
                             <span className="muted">{(() => { const k = id === "all" ? brokerIds.length : n; const few = k >= 2 && k <= 4; return id === "all" ? (cz ? (few ? sk`${k} brokeři` : sk`${k} brokerů`) : `${k} brokers`) : (cz ? (k === 1 ? sk("1 pozice") : few ? sk`${k} pozice` : sk`${k} pozic`) : `${k} positions`); })()}</span>
                           </span>
                         </div>

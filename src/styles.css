@@ -3558,3 +3558,6 @@ html.light .tmix-bar .tg { background: #0f0b26; }
 .fl-l1 .tt-ok, .fl-l1 .tt-wait { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 13px; background: rgba(255,255,255,.06); }
 .fl-l1 .tt-ok { background: rgba(31,201,127,.14); }
 .fl-del { margin-left: 4px; }
+.pfb-pct { font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.08); white-space: nowrap; }
+.pfb-pct.up { background: rgba(31,201,127,.15); }
+.pfb-pct.down { background: rgba(255,92,108,.15); }
