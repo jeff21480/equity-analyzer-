@@ -98,6 +98,39 @@ async function yahooQuoteOne(sym, ys) {
 }
 
 const CACHE = new Map(); // symbol -> { at, q }
+
+// crypto → CoinGecko (the same source as the Krypto tab). One ticker can belong to several coins ("MEW-USD"
+// on other providers is a tiny, rarely traded token whose stale close showed +77 % every day) – CoinGecko's
+// `symbols` query returns the largest coin by market cap for each ticker, with a real 24 h change.
+export async function coingeckoQuotes(symbols) {
+  const bySym = {};
+  for (const s of symbols) { const c = cryptoBase(s); if (c) (bySym[c.toLowerCase()] ||= []).push(s); }
+  const list = Object.keys(bySym);
+  if (!list.length) return {};
+  const key = process.env.COINGECKO_API_KEY;
+  const r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&symbols=${encodeURIComponent(list.join(","))}&include_tokens=top&per_page=250`,
+    { headers: { accept: "application/json", ...(key ? { "x-cg-demo-api-key": key } : {}) } });
+  if (!r.ok) throw new Error(`CoinGecko ${r.status}`);
+  const rows = await r.json();
+  const best = {};
+  for (const c of Array.isArray(rows) ? rows : []) {
+    const k = String(c.symbol || "").toLowerCase();
+    if (!bySym[k] || !(Number(c.current_price) > 0)) continue;
+    if (!best[k] || (c.market_cap || 0) > (best[k].market_cap || 0)) best[k] = c;
+  }
+  const out = {};
+  for (const [k, c] of Object.entries(best)) {
+    const price = Number(c.current_price), pct = Number(c.price_change_percentage_24h);
+    const prev = Number.isFinite(pct) ? price / (1 + pct / 100) : NaN;
+    for (const sym of bySym[k]) out[sym] = {
+      symbol: sym, name: c.name, currency: "USD", price,
+      previousClose: prev, change: Number.isFinite(prev) ? price - prev : NaN, changePct: Number.isFinite(pct) ? pct : NaN,
+      high: Number(c.high_24h) || NaN, low: Number(c.low_24h) || NaN, exchange: "CoinGecko", source: "coingecko",
+      time: c.last_updated ? Date.parse(c.last_updated) : undefined, crypto: true,
+    };
+  }
+  return out;
+}
 const EXT = new Map(); // symbol -> { at, x } pre-market / after-hours price
 
 async function twelveData(symbols, key) {
@@ -216,9 +249,17 @@ export default async function handler(req, res) {
   const eve = germanEvening();
   const deEve = (s) => eve && /\.DE$/.test(yahooSymbol(s) || "");
   const yOnly = (s) => ONLY_YAHOO.has(s.toUpperCase()) || deEve(s);
+  // crypto first from CoinGecko (cached 2 min); what it does not know goes the usual way below
+  const cgNeed = symbols.filter((sym) => cryptoBase(sym) && !(CACHE.get(sym)?.q?.source === "coingecko" && now - CACHE.get(sym).at < 120_000));
+  if (cgNeed.length) {
+    const got = await coingeckoQuotes(cgNeed).catch(() => ({}));
+    for (const [sym, q] of Object.entries(got)) CACHE.set(sym, { at: now, q });
+  }
+  const cgOk = (sym) => CACHE.get(sym)?.q?.source === "coingecko" && now - CACHE.get(sym).at < 600_000;
   const usSyms = fhOn ? symbols.filter((s) => isUsSymbol(s) && !yOnly(s)) : [];
-  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s) && !yOnly(s)) : [];
+  const tdSyms = key ? symbols.filter((s) => !usSyms.includes(s) && !yOnly(s) && !cgOk(s)) : [];
   let error = null;
+
 
   const fhFetch = usSyms.filter((s) => stale(s, 60_000)).sort(oldestFirst).slice(0, bulk ? 15 : 30);
   const tdTTL = paid ? 60_000 : 20 * 60_000;
