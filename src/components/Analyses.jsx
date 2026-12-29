@@ -551,11 +551,15 @@ export default function Analyses({ list = [], setList, setRemoved, portfolio, qu
             {list.map((x) => {
               const avg = x.scores?.length ? x.scores.reduce((a, s) => a + s.score, 0) / x.scores.length : null;
               return (
-                <button key={x.symbol} className={`an-item ${x.symbol === openSym ? "active" : ""}`} onClick={() => setOpenSym(x.symbol)}>
-                  <b>{x.deep ? "📑 " : ""}{base(x.symbol)}</b>
-                  {avg != null && <span className="an-mini" style={{ color: scoreColor(avg) }}>{avg.toFixed(1)}</span>}
-                  <small>{new Date(x.date).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</small>
-                </button>
+                <div key={x.symbol} className="an-item-w">
+                  <button className={`an-item ${x.symbol === openSym ? "active" : ""}`} onClick={() => setOpenSym(x.symbol)}>
+                    <b>{x.deep ? "📑 " : ""}{base(x.symbol)}</b>
+                    {avg != null && <span className="an-mini" style={{ color: scoreColor(avg) }}>{avg.toFixed(1)}</span>}
+                    <small>{new Date(x.date).toLocaleDateString(cz ? sk("cs-CZ") : "en-US")}</small>
+                  </button>
+                  <button className="an-x" title={cz ? sk("Odstranit analýzu") : "Remove analysis"} aria-label={cz ? sk`Odstranit analýzu ${base(x.symbol)}` : `Remove ${base(x.symbol)}`}
+                    onClick={() => { if (confirm(cz ? sk`Smazat analýzu ${base(x.symbol)}?` : `Delete ${base(x.symbol)}?`)) remove(x.symbol); }}>×</button>
+                </div>
               );
             })}
           </div>

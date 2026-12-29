@@ -3567,3 +3567,11 @@ html.light .tmix-bar .tg { background: #0f0b26; }
 .wl3-close-out:hover { background: rgba(107,43,255,.3); }
 .wl3-close-out:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
 .wl3-tiles.focus .wl3-tile-s { white-space: normal; }
+/* Moje analýzy: × to remove an analysis */
+.an-item-w { position: relative; display: flex; }
+.an-item-w > .an-item { flex: 1; padding-right: 26px; }
+.an-x { all: unset; cursor: pointer; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; line-height: 1;
+  background: #2a2350; color: #fff; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.an-x:hover { background: #d92d4b; border-color: #d92d4b; }
+html.light .an-x { background: #fff; color: #0f0b26; border-color: rgba(15,11,38,.35); }
+html.light .an-x:hover { background: #d92d4b; color: #fff; }
