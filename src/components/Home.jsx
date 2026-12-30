@@ -252,7 +252,15 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
     const b = (buyBy[r.ticker] ||= { cost: 0, qty: 0, ccy: r.currency, mixed: false });
     if (b.ccy !== r.currency) { b.mixed = true; continue; }
     b.cost += r.avgPrice * r.qty; b.qty += r.qty;
+    if (r.price > 0) b.px = r.price; // current price in the position currency → lets us show the buy price in the quote's currency
   }
+  // average buy price in the same currency as the price shown next to it (Revolut crypto: bought in CZK, quoted in USD)
+  const buyOf = (it) => {
+    const b = buyBy[it.ticker]; if (!b?.qty) return null;
+    const avg = b.cost / b.qty, qc = it.q?.currency;
+    if (qc && qc !== b.ccy && b.px > 0 && it.price > 0) return { avg: avg * (it.price / b.px), ccy: qc, orig: avg, origCcy: b.ccy };
+    return { avg, ccy: b.ccy };
+  };
   const kindBy = {};
   for (const r of overview?.rows || []) if (!kindBy[r.ticker]) kindBy[r.ticker] = assetKind(r);
   const kindN = { stock: 0, etf: 0, bond: 0, crypto: 0, commodities: 0, cfd: 0, option: 0 };
@@ -547,8 +555,8 @@ export default function Home({ onFocus, dayPanel, openDayReq = 0, morningNews = 
                   <div className="wl3-price">
                     <b>{it.q ? mm(it.price) : "—"}<small>{it.q?.currency || it.currency || ""}</small>
                     {list === "mine" && it.held && buyBy[it.ticker]?.qty > 0 && (
-                      <span className={`wl3-buy ${Number.isFinite(it.price) && (it.q?.currency || buyBy[it.ticker].ccy) === buyBy[it.ticker].ccy ? (it.price >= buyBy[it.ticker].cost / buyBy[it.ticker].qty ? "up" : "down") : ""}`} title={lang === "en" ? "My average purchase price per share" : sk("Moje průměrná nákupní cena za kus")}>
-                        {lang === "en" ? "Bought" : sk("Nákup")} {mm(buyBy[it.ticker].cost / buyBy[it.ticker].qty)} {buyBy[it.ticker].ccy}
+                      <span className={`wl3-buy ${Number.isFinite(it.price) && (it.q?.currency || buyOf(it).ccy) === buyOf(it).ccy ? (it.price >= buyOf(it).avg ? "up" : "down") : ""}`} title={(lang === "en" ? "My average purchase price per share" : sk("Moje průměrná nákupní cena za kus")) + (buyOf(it).orig ? ` · ${mm(buyOf(it).orig)} ${buyOf(it).origCcy}` : "")}>
+                        {lang === "en" ? "Bought" : sk("Nákup")} {mm(buyOf(it).avg)} {buyOf(it).ccy}
                       </span>
                     )}
                     </b>
