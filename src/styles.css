@@ -3575,3 +3575,8 @@ html.light .tmix-bar .tg { background: #0f0b26; }
 .an-x:hover { background: #d92d4b; border-color: #d92d4b; }
 html.light .an-x { background: #fff; color: #0f0b26; border-color: rgba(15,11,38,.35); }
 html.light .an-x:hover { background: #d92d4b; color: #fff; }
+/* broker tile: free cash + total with cash (matches the broker's own balance) */
+.pfb-cash { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,.18); font-size: 13.5px; font-weight: 600; color: #cfe9d8; line-height: 1.45; }
+.pfb-cash b { color: #fff; font-weight: 800; }
+html.light .pfb-cash { color: #14532d; border-top-color: rgba(15,11,38,.2); }
+html.light .pfb-cash b { color: #0f0b26; }

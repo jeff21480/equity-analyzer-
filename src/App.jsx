@@ -1099,6 +1099,10 @@ export default function App() {
                             {Number.isFinite(tt?.pl) && <span className={tone(tt.pl)}>{fmtSignedMoney(tt.pl, baseCcy, lang, 0)}{Number.isFinite(tt.plPct) && <em className={`pfb-pct ${tone(tt.plPct)}`} title={cz ? sk("Zisk / ztráta v % z investované částky") : "Profit / loss in % of the amount invested"}>{fmtPct(tt.plPct, lang, 1)}</em>}</span>}
                             <span className="muted">{(() => { const k = id === "all" ? brokerIds.length : n; const few = k >= 2 && k <= 4; return id === "all" ? (cz ? (few ? sk`${k} brokeři` : sk`${k} brokerů`) : `${k} brokers`) : (cz ? (k === 1 ? sk("1 pozice") : few ? sk`${k} pozice` : sk`${k} pozic`) : `${k} positions`); })()}</span>
                           </span>
+                          {(() => { const c = cashTotal(id === "all" ? Object.values(portfolio.brokers || {}) : [portfolio.brokers?.[id]], baseCcy); return c >= 1 && Number.isFinite(tt?.value) ? (
+                            <span className="pfb-cash" title={cz ? sk("Volná hotovost na účtu podle posledního výpisu – broker ji ukazuje v celkovém zůstatku") : "Free cash on the account (last statement) – the broker includes it in the balance"}>
+                              💵 {cz ? sk("+ hotovost") : "+ cash"} {fmtMoney(c, baseCcy, lang, 0)}<br /><b>{cz ? sk("S hotovostí") : "With cash"} {fmtMoney(tt.value + c, baseCcy, lang, 0)}</b>
+                            </span>) : null; })()}
                         </div>
                       );
                     })}
